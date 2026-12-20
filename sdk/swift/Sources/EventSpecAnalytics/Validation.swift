@@ -151,26 +151,45 @@ public struct ValidationHook: Hook {
   private static func matches(_ value: Any, _ type: PropertyType) -> Bool {
     switch type {
     case .string: return value is String
-    case .boolean: return value is Bool
+    case .boolean: return isBoolean(value)
     case .number: return number(value) != nil
     case .integer:
-      if isInteger(value) { return true }
-      if let d = value as? Double { return d.rounded() == d && d.isFinite }
-      return false
+      guard let n = number(value) else { return false }
+      return n.rounded() == n
     case .object: return value is [String: Any?] || value is [String: Any]
     case .array: return value is [Any?] || value is [Any]
     }
   }
 
-  private static func isInteger(_ value: Any) -> Bool {
-    value is Int || value is Int8 || value is Int16 || value is Int32 || value is Int64
-      || value is UInt || value is UInt8 || value is UInt16 || value is UInt32 || value is UInt64
+  /// `value` as an `NSNumber`, only when it actually is one (as `JSONSerialization` produces),
+  /// never by bridging a native Swift value.
+  private static func nsNumber(_ value: Any) -> NSNumber? {
+    Swift.type(of: value) is NSNumber.Type ? value as? NSNumber : nil
   }
 
-  /// The numeric value of `value`, or `nil` when it is not a number. `Bool` is never a number,
-  /// even though Foundation can bridge it to `NSNumber`.
+  /// Representation-aware: a native `Bool`, or an `NSNumber` that is a boolean (`kCFBoolean*`),
+  /// but not an `NSNumber` holding 0 or 1. Plain `value is Bool` cannot tell these apart on
+  /// Apple platforms, where every `NSNumber` 0 or 1 bridges to `Bool`.
+  private static func isBoolean(_ value: Any) -> Bool {
+    if Swift.type(of: value) == Bool.self { return true }
+    guard let n = nsNumber(value) else { return false }
+    #if canImport(Darwin)
+      return CFGetTypeID(n) == CFBooleanGetTypeID()
+    #else
+      return String(cString: n.objCType) == "c"
+    #endif
+  }
+
+  /// The numeric value of `value`, or `nil` when it is not a finite number. Booleans are never
+  /// numbers; `NaN` and infinities are rejected so they cannot slip past `minimum`/`maximum`.
   private static func number(_ value: Any) -> Double? {
-    if value is Bool { return nil }
+    guard let n = rawNumber(value), n.isFinite else { return nil }
+    return n
+  }
+
+  private static func rawNumber(_ value: Any) -> Double? {
+    if isBoolean(value) { return nil }
+    if let n = nsNumber(value) { return n.doubleValue }
     switch value {
     case let v as Double: return v
     case let v as Float: return Double(v)

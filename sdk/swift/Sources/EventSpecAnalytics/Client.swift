@@ -157,7 +157,8 @@ public final class Client: Sendable {
     traits: [String: Any?] = [:],
     options: TrackOptions? = nil
   ) async throws -> DispatchResult {
-    try await dispatch(.identify, "$identify", .active, traits, options) { p, base, env in
+    try await dispatch(.identify, "$identify", .active, traits, options, identity: userId) {
+      p, base, env in
       try await p.identify(
         IdentifyMessage(
           messageId: base.messageId,
@@ -222,7 +223,9 @@ public final class Client: Sendable {
     previousId: String,
     options: TrackOptions? = nil
   ) async throws -> DispatchResult {
-    try await dispatch(.alias, "$alias", .active, [:], options) { p, base, env in
+    // The payload keeps the explicit `userId`: it is the identity being aliased to, as in Go.
+    try await dispatch(.alias, "$alias", .active, [:], options, identity: userId) {
+      p, base, env in
       try await p.alias(
         AliasMessage(
           messageId: base.messageId,
@@ -260,11 +263,12 @@ public final class Client: Sendable {
     _ status: EventStatus,
     _ properties: [String: Any?],
     _ options: TrackOptions?,
+    identity: String? = nil,
     send: @escaping Send
   ) async throws -> DispatchResult {
     let opts = options ?? TrackOptions()
-    let isDraft = status == .draft
-    if (opts.noop || isDraft) && !(isDraft && allowDraftDispatch) {
+    // An explicit noop always wins; draft dispatch only lifts the draft gate.
+    if opts.noop || (status == .draft && !allowDraftDispatch) {
       return .empty
     }
 
@@ -272,11 +276,18 @@ public final class Client: Sendable {
     let snapshot = state.withLock { $0 }
     let hooks = globalHooks + snapshot.hooks + snapshot.providers.flatMap { $0.hooks }
 
-    var context = globalContext
-    if let tx = AnalyticsContext.transaction { context = .merge(context, tx) }
-    if let tx = transaction { context = .merge(context, tx) }
-    context = .merge(context, snapshot.context)
-    if let override = opts.contextOverride { context = .merge(context, override) }
+    // Aliased keys are normalized within each level before merging, so a higher level wins
+    // whichever spelling either level used.
+    var context = globalContext.normalizingAliases()
+    if let tx = AnalyticsContext.transaction { context = .merge(context, tx.normalizingAliases()) }
+    if let tx = transaction { context = .merge(context, tx.normalizingAliases()) }
+    context = .merge(context, snapshot.context.normalizingAliases())
+    if let override = opts.contextOverride {
+      context = .merge(context, override.normalizingAliases())
+    }
+    // identify and alias name a user explicitly. When nothing ambient identifies one, hooks
+    // (identity-hash sampling, for one) must see that user rather than an empty id.
+    if let identity, context.userId.isEmpty { context.userId = identity }
 
     // Copy the properties in, dropping unset optionals, so no hook can reach the caller's dict.
     let present: [String: Any] = properties.compactMapValues { $0 }

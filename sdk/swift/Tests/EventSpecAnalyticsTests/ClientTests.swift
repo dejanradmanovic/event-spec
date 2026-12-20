@@ -105,6 +105,18 @@ struct ClientTests {
     #expect(capture.tracks.current.isEmpty)
   }
 
+  @Test func noopDraftIsDroppedEvenWhenDraftDispatchIsAllowed() async throws {
+    let capture = CaptureProvider()
+    let log = Box<[String]>([])
+    let client = Client(
+      providers: [capture], hooks: [RecordingHook("h", log: log)], allowDraftDispatch: true)
+
+    try await client.track(Event(name: "E", status: .draft), options: TrackOptions(noop: true))
+
+    #expect(capture.tracks.current.isEmpty)
+    #expect(log.current.isEmpty)
+  }
+
   // MARK: - Hook ordering
 
   @Test func beforeRunsOnceAndOtherStagesRunPerProviderInReverseOrder() async throws {
@@ -304,6 +316,59 @@ struct ClientTests {
 
     #expect(seen.current.first?.operation == .identify)
     #expect(seen.current.first?.eventName == "$identify")
+  }
+
+  @Test func identifyAndAliasHooksSeeTheExplicitUserWhenNothingAmbientIsSet() async throws {
+    let seen = Box<[HookContext]>([])
+    let capture = CaptureProvider()
+    let client = Client(
+      providers: [capture], hooks: [RecordingHook("h", log: Box([]), seen: seen)])
+
+    try await client.identify(userId: "u1")
+    try await client.alias(userId: "u2", previousId: "anon")
+
+    #expect(seen.current.map(\.context.userId) == ["u1", "u2"])
+    #expect(capture.identifies.current.first?.userId == "u1")
+    #expect(capture.aliases.current.first?.userId == "u2")
+  }
+
+  @Test func identityHashSamplingEvaluatesTheIdentifiedUser() async throws {
+    let capture = CaptureProvider()
+    let sampling = SamplingHook { _ in SamplingPolicy(strategy: .userIdHash, rate: 0.5) }
+    let client = Client(providers: [capture], hooks: [sampling])
+
+    // "user-42" is kept at 0.5; the empty id, which hooks used to see, is dropped.
+    try await client.identify(userId: "user-42")
+    #expect(capture.identifies.current.map(\.userId) == ["user-42"])
+  }
+
+  @Test func ambientUserStillWinsForIdentify() async throws {
+    let seen = Box<[HookContext]>([])
+    let client = Client(
+      providers: [CaptureProvider()], hooks: [RecordingHook("h", log: Box([]), seen: seen)],
+      context: AnalyticsContext(userId: "ambient"))
+
+    try await client.identify(userId: "explicit")
+
+    #expect(seen.current.first?.context.userId == "ambient")
+  }
+
+  @Test func ipAliasesResolveByLevelNotBySpelling() async throws {
+    for (globalKey, invocationKey) in [("ip_address", "ip"), ("ip", "ip_address"), ("ip", "ip")] {
+      resetGlobalState()
+      setGlobalContext(AnalyticsContext(attributes: [globalKey: "10.0.0.1"]))
+      let capture = CaptureProvider()
+      let client = Client(providers: [capture])
+
+      try await client.track(
+        Event(name: "E"),
+        options: TrackOptions(
+          contextOverride: AnalyticsContext(attributes: [invocationKey: "10.0.0.2"])))
+
+      let ctx = try #require(capture.tracks.current.first).context
+      #expect(ctx.ipAddress == "10.0.0.2", "global \(globalKey), invocation \(invocationKey)")
+      #expect(ctx.extra?["ip"] == nil)
+    }
   }
 
   @Test func flushAndShutdownReachEveryProvider() async throws {

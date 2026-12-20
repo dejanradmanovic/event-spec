@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 
 @testable import EventSpecAnalytics
@@ -76,6 +77,37 @@ struct ValidationTests {
     for (type, value, valid) in cases {
       let result = violations(["p": PropertySchema(type: type)], ["p": value])
       #expect(result.isEmpty == valid, "\(value) as \(type)")
+    }
+  }
+
+  @Test func nonFiniteNumbersAreRejected() {
+    for value in [Double.nan, .infinity, -.infinity] {
+      #expect(
+        violations(["n": PropertySchema(type: .number, maximum: 10)], ["n": value]).count == 1)
+      #expect(violations(["n": PropertySchema(type: .integer)], ["n": value]).count == 1)
+    }
+    #expect(violations(["n": PropertySchema(type: .number)], ["n": Float.nan]).count == 1)
+    #expect(violations(["n": PropertySchema(type: .number)], ["n": Float(2.5)]).isEmpty)
+  }
+
+  @Test func booleansAreRepresentationAware() {
+    let cases: [(PropertyType, Any, Bool, String)] = [
+      (.boolean, true, true, "native true"),
+      (.boolean, false, true, "native false"),
+      (.number, true, false, "native true as number"),
+      (.boolean, NSNumber(value: true), true, "NSNumber true"),
+      (.number, NSNumber(value: true), false, "NSNumber true as number"),
+      (.number, NSNumber(value: 1), true, "NSNumber 1"),
+      (.number, NSNumber(value: 0), true, "NSNumber 0"),
+      (.integer, NSNumber(value: 1), true, "NSNumber 1 as integer"),
+      (.boolean, NSNumber(value: 1), false, "NSNumber 1 as boolean"),
+      (.boolean, NSNumber(value: 0), false, "NSNumber 0 as boolean"),
+      (.number, NSNumber(value: 2.5), true, "NSNumber 2.5"),
+      (.integer, NSNumber(value: 2.5), false, "NSNumber 2.5 as integer"),
+    ]
+    for (type, value, valid, label) in cases {
+      #expect(
+        violations(["p": PropertySchema(type: type)], ["p": value]).isEmpty == valid, "\(label)")
     }
   }
 

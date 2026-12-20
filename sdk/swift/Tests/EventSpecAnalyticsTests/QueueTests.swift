@@ -85,4 +85,46 @@ struct QueueTests {
     #expect(options.maxSize == 10_000)
     #expect(options.batchSize == 100)
   }
+
+  @Test func sizesMutatedAfterInitAreNormalizedByTheQueue() async throws {
+    var options = QueueOptions(flushInterval: 0)
+    options.batchSize = 0
+    options.maxSize = -5
+    let (queue, batches) = makeQueue(options)
+
+    for i in 1...3 { try await queue.enqueue(i) }
+    try await queue.flush()
+
+    #expect(batches.current == [[1, 2, 3]])
+  }
+
+  @Test func nonFiniteOrHugeIntervalsDisableTheTimerInsteadOfTrapping() async throws {
+    for interval in [Double.infinity, .nan, 1e300] {
+      let (queue, batches) = makeQueue(QueueOptions(batchSize: 100, flushInterval: interval))
+      try await queue.enqueue(1)
+      #expect(batches.current.isEmpty)
+      try await queue.shutdown()
+      #expect(batches.current == [[1]])
+    }
+  }
+
+  @Test func shutdownWaitsForADeliveryTheTimerAlreadyStarted() async throws {
+    let started = Box(false)
+    let finished = Box(false)
+    let queue = EventQueue<Int>(options: QueueOptions(batchSize: 100, flushInterval: 0.01)) {
+      _ in
+      started.update { $0 = true }
+      try await Task.sleep(nanoseconds: 200_000_000)
+      finished.update { $0 = true }
+    }
+    try await queue.enqueue(1)
+    for _ in 0..<200 where !started.current {
+      try await Task.sleep(nanoseconds: 5_000_000)
+    }
+    #expect(started.current)
+
+    try await queue.shutdown()
+
+    #expect(finished.current)
+  }
 }

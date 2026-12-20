@@ -28,6 +28,16 @@ public struct AnalyticsContext: @unchecked Sendable {
     )
   }
 
+  /// This context with `ip` folded into `ip_address`, the canonical spelling. When a level sets
+  /// both, `ip_address` wins and `ip` is dropped.
+  func normalizingAliases() -> AnalyticsContext {
+    guard let ip = attributes["ip"] else { return self }
+    var copy = self
+    copy.attributes.removeValue(forKey: "ip")
+    if copy.attributes["ip_address"] == nil { copy.attributes["ip_address"] = ip }
+    return copy
+  }
+
   /// Level 2 of the context chain when bound with `withTransaction(_:operation:)`: the Swift
   /// equivalent of Go's transaction context stored in `context.Context`, scoped to a task tree.
   @TaskLocal public static var transaction: AnalyticsContext?

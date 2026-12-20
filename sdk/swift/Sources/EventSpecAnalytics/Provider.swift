@@ -70,8 +70,17 @@ public struct MessageContext: @unchecked Sendable {
     var extra: [String: Any?] = [:]
     for (key, value) in attributes {
       switch key {
-      case "ip_address", "ip":
+      case "ip_address":
         if let s = value as? String { ipAddress = s } else { extra[key] = value }
+      case "ip":
+        // `ip_address` wins when both are present, independent of dictionary order.
+        if attributes["ip_address"] != nil {
+          extra[key] = value
+        } else if let s = value as? String {
+          ipAddress = s
+        } else {
+          extra[key] = value
+        }
       case "user_agent":
         if let s = value as? String { userAgent = s } else { extra[key] = value }
       case "locale":
