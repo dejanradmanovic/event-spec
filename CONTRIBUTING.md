@@ -119,9 +119,21 @@ Examples:
 
 ## Releasing
 
-`release.yml` extracts the released version's section into the GitHub Release body
-**before** it pushes the tag, so a release needs a promoted section. The promotion is an
-ordinary PR, merged before the release workflow is dispatched:
+Dispatch **Release** (`release.yml`) from `main` with the version **without** a leading `v`
+(`1.2.3`). Nothing is tagged or published until a gate has passed:
+
+- **preflight** — the version is `MAJOR.MINOR.PATCH`, the tag `v{version}` doesn't exist
+  yet, and `CHANGELOG.md` has a section for the version
+- **tests** — Go (with `-race`), TypeScript, Kotlin and Swift, with the same commands as CI
+
+Then the `tag` job pushes `v{version}`, which releases the Go module and the Swift package.
+After that, the GitHub Release with binaries and Docker images, the npm packages and the
+Maven artifacts are published in parallel. A failure anywhere in the gate leaves nothing
+published. A failure after it, in one publish job, doesn't undo the others.
+
+The release body comes from the version's `CHANGELOG.md` section, so a release needs a
+promoted section. The promotion is an ordinary PR, merged before the release workflow is
+dispatched:
 
 1. Rename `## [Unreleased]` to `## [x.y.z] - YYYY-MM-DD`.
 2. Add a fresh `## [Unreleased]` heading above it. Leaving it empty until the next change
@@ -130,8 +142,8 @@ ordinary PR, merged before the release workflow is dispatched:
 4. Preview the body the release will carry:
    `go run ./internal/changelog/cmd/release-notes -version x.y.z`.
 
-Dispatching a version with no section fails the run at the pre-tag step, before any tag
-exists.
+Dispatching a version with no section fails the run in preflight, before anything is tagged
+or published.
 
 ## Issue triage
 
