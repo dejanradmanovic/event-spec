@@ -11,6 +11,14 @@ version heading in a separate pull request just before the release is dispatched
 
 ## [Unreleased]
 
+### Fixed
+
+- **Event specs published while the server runs are enforced right away.** Before, a spec
+  published through `POST /v1/events` or the admin UI was not seen by validation or sampling
+  until the server restarted. A new event was accepted without validation, a new version
+  was checked against the old one, and a `deleted` or `deprecated` status had no effect.
+  The next relayed event now uses the new definition.
+
 ## [0.5.2] - 2026-12-20
 
 Adds the Swift event-spec server provider. This is the first release with a `v`-tag that
