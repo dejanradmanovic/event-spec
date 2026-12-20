@@ -4,7 +4,7 @@ sidebar_position: 2
 
 # Adding Providers
 
-This guide walks through adding a new analytics provider to event-spec. The Go implementation is the reference; TypeScript and Kotlin follow the same structure.
+This guide walks through adding a new analytics provider to event-spec. The Go implementation is the reference; TypeScript, Kotlin and Swift follow the same structure.
 
 ## File structure
 
@@ -161,5 +161,6 @@ Add a page at `docs/docs/providers/<name>.md` following the [Amplitude provider 
 - [ ] TypeScript provider exports the same capability set as the Go implementation
 - [ ] Kotlin provider implemented as a separate Gradle submodule at `sdk/kotlin/provider-<name>/` following `sdk/kotlin/provider-amplitude/`
 - [ ] Kotlin provider added to `sdk/kotlin/settings.gradle.kts` (`include(":provider-<name>")`)
-- [ ] Provider added to every SDK in the repo (currently: Go at `provider/<name>/`, TypeScript at `sdk/typescript/packages/provider-<name>/`, Kotlin at `sdk/kotlin/provider-<name>/`)
+- [ ] Swift provider implemented as its own target at `sdk/swift/Sources/EventSpec<Name>/`, following `sdk/swift/Sources/EventSpecAmplitude/` (HTTP, retry and rate limiting come from the shared `EventSpecHTTP` target), with a matching library product and test target in the root `Package.swift`
+- [ ] Provider added to every SDK in the repo (currently: Go at `provider/<name>/`, TypeScript at `sdk/typescript/packages/provider-<name>/`, Kotlin at `sdk/kotlin/provider-<name>/`, Swift at `sdk/swift/Sources/EventSpec<Name>/`)
 - [ ] `make test && make lint` passes

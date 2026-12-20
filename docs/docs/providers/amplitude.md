@@ -43,6 +43,26 @@ dependencies {
 ```
 
 </TabItem>
+<TabItem value="swift" label="Swift">
+
+Add the event-spec package and the `EventSpecAmplitude` library to your target. In Xcode: **File → Add Package Dependencies…**, enter `https://github.com/dejanradmanovic/event-spec`, and pick `EventSpecAmplitude`. Or in `Package.swift`:
+
+```swift title="Package.swift"
+dependencies: [
+    .package(url: "https://github.com/dejanradmanovic/event-spec", from: "0.5.2"),
+],
+targets: [
+    .target(
+        name: "MyApp",
+        dependencies: [
+            .product(name: "EventSpecAnalytics", package: "event-spec"),
+            .product(name: "EventSpecAmplitude", package: "event-spec"),
+        ]
+    ),
+]
+```
+
+</TabItem>
 </Tabs>
 
 ## Basic setup
@@ -88,6 +108,21 @@ val amp = AmplitudeProvider(AmplitudeConfig(
 ```
 
 </TabItem>
+<TabItem value="swift" label="Swift">
+
+```swift
+import EventSpecAmplitude
+
+let amplitude = try AmplitudeProvider(config: AmplitudeConfig(apiKey: "YOUR_AMPLITUDE_API_KEY"))
+```
+
+The initializer throws only if the endpoint or proxy URL is malformed.
+
+:::note API keys in apps
+An Amplitude API key bundled into an iOS or macOS app can be read by anyone who has the app. If that matters to you, send events through the [event-spec server provider](./event-spec.md) instead: the app then holds only an event-spec key, and the Amplitude key stays on your server.
+:::
+
+</TabItem>
 </Tabs>
 
 ## Full configuration (Go)
@@ -125,6 +160,47 @@ amp, err := amplitude.New(amplitude.Config{
 })
 ```
 
+## Full configuration (Swift)
+
+```swift
+import EventSpecAmplitude
+import EventSpecAnalytics
+
+let amplitude = try AmplitudeProvider(config: AmplitudeConfig(
+    apiKey: "YOUR_AMPLITUDE_API_KEY",
+    providerConfig: ProviderConfig(
+        // Proxy through your domain to bypass ad-blockers
+        proxyURL: "https://analytics.yourcompany.com/amp",
+        proxyMode: .reverseProxy,
+
+        // Batching (seconds)
+        batchSize: 100,
+        flushInterval: 5,
+        maxQueueSize: 10_000,
+        overflowPolicy: .dropOldest,
+
+        // Retry (seconds); maxRetries: 0 turns retries off
+        retry: RetryConfig(
+            maxRetries: 3,
+            initialBackoff: 0.1,
+            maxBackoff: 30,
+            multiplier: 2,
+            jitter: true
+        ),
+
+        // Rate limiting; requestsPerSecond: 0 turns it off
+        rateLimit: RateLimitConfig(requestsPerSecond: 30),
+
+        // Per-request timeout (seconds)
+        timeout: 30
+    )
+))
+```
+
+Track events are queued and sent in batches. Identify, group and alias are sent right away, so profile and identity changes reach Amplitude before the events that depend on them. Call `try await client.flush()` before your app is suspended or exits to send what is still queued.
+
+To use your own HTTP stack, or a fake one in tests, pass `transport:` with any type that conforms to `HTTPTransport`.
+
 ## Configuration reference
 
 ### Secret management
@@ -134,12 +210,16 @@ amp, err := amplitude.New(amplitude.Config{
 | `SecretEnvVar` | Reads the API key from the environment variable named by `APIKey` (e.g. `APIKey: "${AMPLITUDE_API_KEY}"`) |
 | `SecretPlain` | Uses `APIKey` as the literal key value (not recommended in production) |
 
+The Swift provider takes the key value directly (`AmplitudeConfig(apiKey:)`); read it from wherever your app keeps configuration.
+
 ### Proxy modes
 
 | `ProxyMode` | Behavior |
 |------------|---------|
 | `ProxyNone` | Sends directly to `api2.amplitude.com` |
 | `ProxyReverseProxy` | Routes through `ProxyURL` (your reverse proxy forwards to Amplitude) |
+
+In Swift the modes are `.direct`, `.reverseProxy` (keeps Amplitude's path under your proxy URL, e.g. `https://analytics.yourcompany.com/amp/batch`), and `.custom` (sends to the proxy URL exactly as given).
 
 The proxy mode is used to bypass browser ad-blockers in client-side applications by routing analytics through your own domain.
 
@@ -150,6 +230,8 @@ The proxy mode is used to bypass browser ad-blockers in client-side applications
 | `OverflowDropOldest` | Drops oldest buffered events when queue is full |
 | `OverflowDropNewest` | Drops new events when queue is full (back pressure) |
 | `OverflowBlock` | Blocks the caller until queue space is available |
+
+Swift supports `.dropOldest` and `.dropNewest`.
 
 ## Destination config (YAML)
 
@@ -166,4 +248,4 @@ config:
 
 ## Supported operations
 
-All five analytics operations are supported: `track`, `identify`, `group`, `page`, `alias`.
+`track`, `identify`, `group` and `alias` are supported in every SDK. Amplitude has no page concept, so `page` is rejected with an unsupported-operation error (`ErrUnsupportedOperation` in Go, `ProviderError.unsupportedOperation(.page)` in Swift) instead of being silently dropped. Through the client, the call reports that provider as failed. See the [capability matrix](./index.md).

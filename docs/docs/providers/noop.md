@@ -6,7 +6,7 @@ sidebar_position: 4
 
 The noop provider silently discards all events. It is useful as a default provider during development or testing when you don't want real data sent to an analytics service.
 
-The noop provider is currently available for Go only. For Kotlin, use an inline object:
+The noop provider is currently available for Go only. For Kotlin and Swift, define a small inline provider:
 
 ## Usage
 
@@ -43,6 +43,26 @@ val noopProvider = object : Provider {
 }
 
 val client = Client(ClientOptions(providers = listOf(noopProvider)))
+```
+
+</TabItem>
+<TabItem value="swift" label="Swift (inline)">
+
+```swift
+import EventSpecAnalytics
+
+struct NoopProvider: Provider {
+    let metadata = ProviderMetadata(name: "noop", version: "1.0.0")
+    func track(_ message: TrackMessage) async throws {}
+    func identify(_ message: IdentifyMessage) async throws {}
+    func group(_ message: GroupMessage) async throws {}
+    func page(_ message: PageMessage) async throws {}
+    func alias(_ message: AliasMessage) async throws {}
+    func flush() async throws {}
+    func shutdown() async throws {}
+}
+
+let client = Client(providers: [NoopProvider()])
 ```
 
 </TabItem>

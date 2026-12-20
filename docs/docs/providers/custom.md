@@ -141,9 +141,63 @@ export class MyProvider implements Provider {
 }
 ```
 
+## Implementing the interface (Swift)
+
+```swift
+import EventSpecAnalytics
+
+final class MyProvider: Provider {
+    let metadata = ProviderMetadata(
+        name: "my-provider",
+        version: "1.0.0",
+        capabilities: ProviderCapabilities(
+            track: true, identify: false, group: false, page: false, alias: false)
+    )
+
+    func track(_ message: TrackMessage) async throws {
+        // Send message to your backend
+    }
+
+    func identify(_ message: IdentifyMessage) async throws {
+        throw ProviderError.unsupportedOperation(.identify)
+    }
+
+    func group(_ message: GroupMessage) async throws {
+        throw ProviderError.unsupportedOperation(.group)
+    }
+
+    func page(_ message: PageMessage) async throws {
+        throw ProviderError.unsupportedOperation(.page)
+    }
+
+    func alias(_ message: AliasMessage) async throws {
+        throw ProviderError.unsupportedOperation(.alias)
+    }
+
+    func flush() async throws {}
+    func shutdown() async throws {}
+}
+```
+
+Providers must be `Sendable`. A `final class` with only `let` properties, or a `struct`, satisfies that; keep mutable state in an `actor`.
+
+To batch, hold an `EventQueue` and enqueue from `track`; its handler receives each batch:
+
+```swift
+private let queue = EventQueue<TrackMessage>(
+    options: QueueOptions(batchSize: 100, flushInterval: 10)
+) { batch in
+    // send batch to your backend
+}
+
+func track(_ message: TrackMessage) async throws { try await queue.enqueue(message) }
+func flush() async throws { try await queue.flush() }
+func shutdown() async throws { try await queue.shutdown() }
+```
+
 ## Important: unsupported operations
 
-Return `provider.ErrUnsupportedOperation` (Go) or throw `new Error('unsupported')` (TypeScript) for operations your provider doesn't support. Never silently return `nil` / `void` — that would look like a successful delivery.
+Return `provider.ErrUnsupportedOperation` (Go), throw `new Error('unsupported')` (TypeScript), or throw `ProviderError.unsupportedOperation(...)` (Swift) for operations your provider doesn't support. Never silently return `nil` / `void` — that would look like a successful delivery.
 
 ## Using built-in infrastructure
 

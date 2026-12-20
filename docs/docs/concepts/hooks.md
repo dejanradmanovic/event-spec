@@ -121,6 +121,33 @@ class MyHook : UnimplementedHook() {
 ```
 
 </TabItem>
+<TabItem value="swift" label="Swift">
+
+```swift
+public protocol Hook: Sendable {
+    // Return an EventEnvelope to replace the event, nil to leave it as is; throw to cancel.
+    func before(_ hc: HookContext, hints: HookHints) async throws -> EventEnvelope?
+    func after(_ hc: HookContext, result: HookResult, hints: HookHints) async throws
+    func error(_ hc: HookContext, error: any Error, hints: HookHints)
+    func finally(_ hc: HookContext, result: HookResult, hints: HookHints)
+}
+```
+
+Every stage has a default implementation that does nothing, so a hook implements only the stages it needs:
+
+```swift
+struct MyHook: Hook {
+    func before(_ hc: HookContext, hints: HookHints) async throws -> EventEnvelope? {
+        // Inspect or change the event before dispatch
+        guard hc.eventName == "Product Viewed" else { return nil }  // pass through unchanged
+        var envelope = hc.message
+        envelope.properties["hook_applied"] = true
+        return envelope
+    }
+}
+```
+
+</TabItem>
 </Tabs>
 
 ## HookContext
@@ -181,6 +208,20 @@ data class EventEnvelope(
 Throwing from `before()` cancels dispatch entirely and marks the event as `Dropped`. Return `null` to pass through unchanged, or return a new `EventEnvelope` to replace the event.
 
 </TabItem>
+<TabItem value="swift" label="Swift">
+
+```swift
+public struct EventEnvelope {
+    public var eventName: String
+    public var properties: [String: Any?]
+    public var context: AnalyticsContext
+    public var metadata: [String: Any?]
+}
+```
+
+Throwing from `before` cancels dispatch for every provider, and the call (`track`, `identify`, …) throws that error. Return `nil` to pass through unchanged, or return a modified copy of `hc.message` to replace the event for all later hooks and providers.
+
+</TabItem>
 </Tabs>
 
 ## Registering hooks
@@ -230,6 +271,22 @@ val client = Client(ClientOptions(
 ))
 
 // Provider-level (from provider.hooks())
+```
+
+</TabItem>
+<TabItem value="swift" label="Swift">
+
+```swift
+// API-level (applies to all clients)
+addGlobalHooks(MyHook())
+
+// Client-level
+let client = Client(
+    providers: [amplitude],
+    hooks: [ValidationHook(lookup: schemaLookup), SamplingHook(lookup: samplingLookup)]
+)
+
+// Provider-level (from the provider's `hooks` property)
 ```
 
 </TabItem>

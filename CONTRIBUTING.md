@@ -28,11 +28,21 @@ make hooks   # install pre-commit and pre-push hooks
 | Command | What it does |
 |---|---|
 | `make build` | Compile the CLI binary |
-| `make test` | Run tests with race detector |
-| `make test-cover` | Run tests and open HTML coverage report |
-| `make lint` | Run golangci-lint |
+| `make test` | Run Go, Kotlin and Swift tests |
+| `make test-kotlin` / `make test-swift` | Run one SDK's tests (Swift is skipped without a Swift toolchain) |
+| `make test-cover` | Run Go tests and open HTML coverage report |
+| `make lint` | Run golangci-lint plus the Kotlin and Swift format checks |
+| `make lint-kotlin` / `make lint-swift` | Check one SDK's formatting (Swift is skipped without `swift-format`) |
 | `make fmt` | Format all Go source files |
+| `make fmt-kotlin` / `make fmt-swift` | Format one SDK's sources |
+| `make vet` | Run go vet |
 | `make tidy` | Tidy and verify go modules |
+| `make install-tools` | Install golangci-lint, lefthook, pnpm + TypeScript dependencies, and swift-format (macOS with Homebrew) |
+| `make hooks` | Install the git hooks with lefthook |
+
+The race detector is not part of `make test`; run `go test -race ./...` for it.
+
+The Swift SDK is built and tested from the repository root (`swift build`, `swift test`), where `Package.swift` lives. It builds on macOS and on Linux with a Swift 6 toolchain; on Windows, use WSL.
 
 - Never exec `git` directly — use `testutil.GitCommand` / `testutil.RunGit`
 - Why: git exports `GIT_DIR` into hook environments, and it overrides `cmd.Dir` and `-C`, so an unguarded fixture operates on your own checkout under `pre-push`
@@ -43,8 +53,10 @@ make hooks   # install pre-commit and pre-push hooks
 
 After running `make hooks`, the following checks run automatically:
 
-- **pre-commit** — `gofmt` (auto-formats staged files), `go vet`
-- **pre-push** — `go test -race ./...`, `golangci-lint run`
+- **pre-commit** — `gofmt` (auto-formats staged Go files), `go vet`; when their files are staged, `pnpm format:check && pnpm typecheck && pnpm lint` (TypeScript), `ktfmtCheck` (Kotlin), and `swift format lint --strict` (Swift)
+- **pre-push** — `go test ./...`, `golangci-lint run`; when their files changed, `pnpm test` (TypeScript), Gradle `test` (Kotlin), and `swift test` (Swift)
+
+The Swift hooks skip with a message when no Swift toolchain is installed, so you can push without one; CI runs them on macOS and Linux.
 
 ## Adding a new analytics provider
 
