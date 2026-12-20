@@ -58,16 +58,20 @@ func (s *Server) handleGetEventVersion(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) handlePublishEvent(w http.ResponseWriter, r *http.Request) {
 	var event spec.EventDef
-	if err := json.NewDecoder(r.Body).Decode(&event); err != nil {
-		jsonError(w, "invalid JSON: "+err.Error(), http.StatusBadRequest)
-		return
-	}
-	if event.Namespace == "" || event.Name == "" || event.Version == "" {
-		jsonError(w, "namespace, name, and version are required", http.StatusBadRequest)
+	if err := decodeSpecBody(r, &event); err != nil {
+		jsonError(w, err.Error(), http.StatusBadRequest)
 		return
 	}
 	if event.Status == "" {
 		event.Status = spec.StatusDraft
+	}
+	if verrs := spec.ValidateEventDef(&event); len(verrs) > 0 {
+		msgs := make([]string, len(verrs))
+		for i, e := range verrs {
+			msgs[i] = e.Field + ": " + e.Message
+		}
+		jsonError(w, "invalid event spec: "+strings.Join(msgs, "; "), http.StatusBadRequest)
+		return
 	}
 	userID, _ := r.Context().Value(ctxUserID).(string)
 	if err := s.st.PublishEvent(r.Context(), event, userID); err != nil {
