@@ -8,6 +8,7 @@ updates:
     open-pull-requests-limit: 15
     labels:
       - dependencies
+      - go
 
   - package-ecosystem: npm
     directory: /sdk/typescript
@@ -17,6 +18,7 @@ updates:
     open-pull-requests-limit: 10
     labels:
       - dependencies
+      - typescript
     groups:
       typescript-tooling:
         patterns:
@@ -37,6 +39,7 @@ updates:
     open-pull-requests-limit: 10
     labels:
       - dependencies
+      - kotlin
 
   - package-ecosystem: github-actions
     directory: /
@@ -45,6 +48,7 @@ updates:
       day: monday
     labels:
       - dependencies
+      - github-actions
 
   - package-ecosystem: swift
     directory: /
@@ -54,3 +58,4 @@ updates:
     open-pull-requests-limit: 10
     labels:
       - dependencies
+      - swift
