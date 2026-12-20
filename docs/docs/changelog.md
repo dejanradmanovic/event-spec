@@ -18,6 +18,13 @@ version heading in a separate pull request just before the release is dispatched
 
 ## [Unreleased]
 
+## [0.5.2] - 2026-12-20
+
+Adds the Swift event-spec server provider. This is the first release with a `v`-tag that
+Go modules and Swift Package Manager can resolve since 0.5.0: the 0.5.1 run tagged
+`vv0.5.1` by mistake, and that tag has been removed. The 0.5.1 npm packages and Maven
+artifacts are unaffected; for Go and Swift, use `0.5.2`.
+
 ### Added
 
 - **Swift event-spec server provider**, as the separate `EventSpecServerProvider` product.
