@@ -132,7 +132,10 @@ class ClientTest {
     val p = CaptureProvider()
     val client =
         Client(
-            ClientOptions(providers = listOf(p), context = AnalyticsContext(userId = "client-user"))
+            ClientOptions(
+                providers = listOf(p),
+                context = AnalyticsContext(userId = "client-user"),
+            ),
         )
     client.track(Event("Ev"))
     assertEquals("client-user", p.tracked[0].userId)
@@ -155,7 +158,10 @@ class ClientTest {
     val p = CaptureProvider()
     val base =
         Client(
-            ClientOptions(providers = listOf(p), context = AnalyticsContext(userId = "client-user"))
+            ClientOptions(
+                providers = listOf(p),
+                context = AnalyticsContext(userId = "client-user"),
+            ),
         )
     val scoped = base.withTransaction(AnalyticsContext(userId = "tx-user"))
     scoped.track(Event("Ev"))
@@ -168,7 +174,10 @@ class ClientTest {
     val p = CaptureProvider()
     val client =
         Client(
-            ClientOptions(providers = listOf(p), context = AnalyticsContext(userId = "client-user"))
+            ClientOptions(
+                providers = listOf(p),
+                context = AnalyticsContext(userId = "client-user"),
+            ),
         )
     client.track(
         Event("Ev"),

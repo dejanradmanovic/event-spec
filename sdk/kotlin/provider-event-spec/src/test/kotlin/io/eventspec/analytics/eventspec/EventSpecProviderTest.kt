@@ -47,7 +47,7 @@ class EventSpecProviderTest {
                 source = "s",
                 providerConfig =
                     ProviderConfig(retryConfig = RetryConfig(maxRetries = 0, initialBackoffMs = 1)),
-            )
+            ),
         )
     // First shutdown will fail to connect (no server), but that error is propagated.
     // We just verify the second call throws.
