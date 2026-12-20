@@ -81,7 +81,7 @@ func (s *Server) eventLookup(eventName string) (*spec.EventDef, bool) {
 	}
 
 	s.eventCacheMu.RLock()
-	def, ready := s.eventsByName[eventName], s.eventCacheReady
+	def, ready, gen := s.eventsByName[eventName], s.eventCacheReady, s.eventCacheGen
 	s.eventCacheMu.RUnlock()
 	if ready {
 		return def, def != nil
@@ -99,12 +99,17 @@ func (s *Server) eventLookup(eventName string) (*spec.EventDef, bool) {
 		def = s.eventsByName[eventName]
 		return def, def != nil
 	}
-	s.eventsByName = make(map[string]*spec.EventDef, len(events))
+	byName := make(map[string]*spec.EventDef, len(events))
 	for i := range events {
-		s.eventsByName[events[i].EventName] = &events[i]
+		byName[events[i].EventName] = &events[i]
 	}
-	s.eventCacheReady = true
-	def = s.eventsByName[eventName]
+	// If a publish committed while this load was reading, the list may predate it: answer this
+	// lookup from it, but don't cache it, so the next lookup reloads.
+	if s.eventCacheGen == gen {
+		s.eventsByName = byName
+		s.eventCacheReady = true
+	}
+	def = byName[eventName]
 	return def, def != nil
 }
 
