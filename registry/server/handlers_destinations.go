@@ -33,8 +33,8 @@ func (s *Server) handleGetDestination(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) handleCreateDestination(w http.ResponseWriter, r *http.Request) {
 	var dest spec.DestinationDef
-	if err := json.NewDecoder(r.Body).Decode(&dest); err != nil {
-		jsonError(w, "invalid JSON: "+err.Error(), http.StatusBadRequest)
+	if err := decodeSpecBody(r, &dest); err != nil {
+		jsonError(w, err.Error(), http.StatusBadRequest)
 		return
 	}
 	if dest.Name == "" || dest.Provider == "" {
@@ -54,8 +54,8 @@ func (s *Server) handleCreateDestination(w http.ResponseWriter, r *http.Request)
 func (s *Server) handleUpdateDestination(w http.ResponseWriter, r *http.Request) {
 	name := r.PathValue("name")
 	var dest spec.DestinationDef
-	if err := json.NewDecoder(r.Body).Decode(&dest); err != nil {
-		jsonError(w, "invalid JSON: "+err.Error(), http.StatusBadRequest)
+	if err := decodeSpecBody(r, &dest); err != nil {
+		jsonError(w, err.Error(), http.StatusBadRequest)
 		return
 	}
 	dest.Name = name

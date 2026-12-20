@@ -18,6 +18,54 @@ version heading in a separate pull request just before the release is dispatched
 
 ## [Unreleased]
 
+### Breaking
+
+- **The server API uses the spec's own key names for event specs, sources and
+  destinations.** JSON now has the same keys as the YAML files (`event_name`,
+  `display_name`, `provider_overrides`, `runtime_endpoint`, `version_pinning`, …) instead
+  of Go field names (`EventName`, `DisplayName`, …). This changes:
+  - the responses of `GET /v1/events` and `GET /v1/events/{namespace}/{name}[/{version}]`,
+    and of `GET /v1/admin/sources` and `GET /v1/admin/destinations`, with or without a name;
+  - the `event` object in webhook payloads;
+  - the bodies `POST /v1/events`, `POST`/`PUT /v1/admin/sources` and
+    `POST`/`PUT /v1/admin/destinations` expect.
+
+  Webhook receivers and scripts that read or send these objects need the new keys.
+  Upgrade the `event-spec` CLI together with the server. An older CLI publishing to a new
+  server gets a `400` naming the unknown key. An older CLI reading from a new server, or a
+  new CLI reading from an older one, gets specs with the multi-word fields empty. The CLI's
+  offline cache starts empty after the upgrade, because entries written by older versions
+  are no longer read.
+
+### Added
+
+- **`POST /v1/events`, and the source and destination endpoints, accept YAML** with
+  `Content-Type: application/yaml`, so a spec file can be published as it is:
+  `curl --data-binary @specs/ecommerce/product_viewed/1-0-0.yaml`.
+
+### Fixed
+
+- **`POST /v1/events` no longer stores specs with fields missing.** Keys it didn't
+  recognize, such as the documented `event_name`, were silently dropped and the request
+  still returned `201`. The stored spec had an empty `event_name`, so it never matched an
+  event and was never enforced. Unknown keys are now a `400` that names the key, and the
+  spec gets the same checks as `event-spec validate`: a spec without `event_name`, or with
+  a malformed version, is rejected. Sources and destinations had the same problem with
+  `runtime_endpoint`, `version_pinning`, `client_validation` and other multi-word keys, and
+  now reject unknown keys too.
+- **Event specs published while the server runs are enforced right away.** Before, a spec
+  published through `POST /v1/events` or the admin UI was not seen by validation or sampling
+  until the server restarted. A new event was accepted without validation, a new version
+  was checked against the old one, and a `deleted` or `deprecated` status had no effect.
+  The next relayed event now uses the new definition.
+
+## [0.5.2] - 2026-12-20
+
+Adds the Swift event-spec server provider. This is the first release with a `v`-tag that
+Go modules and Swift Package Manager can resolve since 0.5.0: the 0.5.1 run tagged
+`vv0.5.1` by mistake, and that tag has been removed. The 0.5.1 npm packages and Maven
+artifacts are unaffected; for Go and Swift, use `0.5.2`.
+
 ### Added
 
 - **Swift event-spec server provider**, as the separate `EventSpecServerProvider` product.

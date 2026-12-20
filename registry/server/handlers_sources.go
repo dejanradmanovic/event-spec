@@ -33,8 +33,8 @@ func (s *Server) handleGetSourceAdmin(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) handleCreateSource(w http.ResponseWriter, r *http.Request) {
 	var src spec.SourceDef
-	if err := json.NewDecoder(r.Body).Decode(&src); err != nil {
-		jsonError(w, "invalid JSON: "+err.Error(), http.StatusBadRequest)
+	if err := decodeSpecBody(r, &src); err != nil {
+		jsonError(w, err.Error(), http.StatusBadRequest)
 		return
 	}
 	if src.Name == "" || src.Language == "" {
@@ -54,8 +54,8 @@ func (s *Server) handleCreateSource(w http.ResponseWriter, r *http.Request) {
 func (s *Server) handleUpdateSource(w http.ResponseWriter, r *http.Request) {
 	name := r.PathValue("name")
 	var src spec.SourceDef
-	if err := json.NewDecoder(r.Body).Decode(&src); err != nil {
-		jsonError(w, "invalid JSON: "+err.Error(), http.StatusBadRequest)
+	if err := decodeSpecBody(r, &src); err != nil {
+		jsonError(w, err.Error(), http.StatusBadRequest)
 		return
 	}
 	src.Name = name
