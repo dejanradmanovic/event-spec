@@ -1,0 +1,100 @@
+/// Open-ended values passed from a call site to every hook stage.
+public typealias HookHints = [String: any Sendable]
+
+/// The analytics call a hook is running for.
+public enum AnalyticsOperation: String, Sendable {
+  case track, identify, group, page, alias
+}
+
+/// The mutable event representation passed through `before` hooks. Return a replacement from
+/// `before` to change what subsequent hooks and every provider receive.
+///
+/// `@unchecked Sendable` for the same reason as `AnalyticsContext`: property values must be
+/// immutable value types.
+public struct EventEnvelope: @unchecked Sendable {
+  public var eventName: String
+  public var properties: [String: Any?]
+  public var context: AnalyticsContext
+  /// Hook-private data: routing hints, consent flags, enrichment.
+  public var metadata: [String: Any?]
+
+  public init(
+    eventName: String,
+    properties: [String: Any?] = [:],
+    context: AnalyticsContext = AnalyticsContext(),
+    metadata: [String: Any?] = [:]
+  ) {
+    self.eventName = eventName
+    self.properties = properties
+    self.context = context
+    self.metadata = metadata
+  }
+}
+
+/// What a hook sees at each stage.
+public struct HookContext: Sendable {
+  public var operation: AnalyticsOperation
+  public var eventName: String
+  public var context: AnalyticsContext
+  /// The event as it currently stands, including its properties. In `before` it reflects every
+  /// replacement returned by earlier hooks.
+  public var message: EventEnvelope
+  /// The provider this result is for. `nil` in `before`, set in `after`, `error` and `finally`.
+  public var provider: String?
+
+  public init(
+    operation: AnalyticsOperation,
+    eventName: String,
+    context: AnalyticsContext,
+    message: EventEnvelope,
+    provider: String? = nil
+  ) {
+    self.operation = operation
+    self.eventName = eventName
+    self.context = context
+    self.message = message
+    self.provider = provider
+  }
+}
+
+/// The outcome passed to `after` and `finally`.
+public struct HookResult: Sendable {
+  public var delivered: Bool
+  public var dropped: Bool
+  public var error: (any Error)?
+
+  public init(delivered: Bool, dropped: Bool = false, error: (any Error)? = nil) {
+    self.delivered = delivered
+    self.dropped = dropped
+    self.error = error
+  }
+}
+
+/// Middleware for the event pipeline.
+///
+/// Ordering is governance-first: global hooks, then client hooks, then provider hooks for
+/// `before`; the reverse for `after`, `error` and `finally`. `before` runs once and gates every
+/// provider; the other three run once per provider result.
+///
+/// Every stage has a default no-op implementation, so a hook implements only what it needs.
+public protocol Hook: Sendable {
+  /// Return a replacement envelope to change the event, `nil` to leave it as is, or throw to
+  /// cancel the event for every provider.
+  func before(_ hc: HookContext, hints: HookHints) async throws -> EventEnvelope?
+
+  /// Called per provider on success. A thrown error is ignored: delivery has already happened.
+  func after(_ hc: HookContext, result: HookResult, hints: HookHints) async throws
+
+  /// Called per provider on failure.
+  func error(_ hc: HookContext, error: any Error, hints: HookHints)
+
+  /// Always called after `after` or `error`.
+  func finally(_ hc: HookContext, result: HookResult, hints: HookHints)
+}
+
+extension Hook {
+  public func before(_ hc: HookContext, hints: HookHints) async throws -> EventEnvelope? { nil }
+  public func after(_ hc: HookContext, result: HookResult, hints: HookHints) async throws {}
+  public func error(_ hc: HookContext, error: any Error, hints: HookHints) {}
+  public func finally(_ hc: HookContext, result: HookResult, hints: HookHints) {}
+}

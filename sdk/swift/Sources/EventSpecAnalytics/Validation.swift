@@ -1,0 +1,190 @@
+import Foundation
+
+public enum PropertyType: String, Sendable {
+  case string, number, integer, boolean, object, array
+}
+
+public struct PropertySchema: Sendable {
+  public var type: PropertyType
+  public var required: Bool
+  public var enumValues: [String]?
+  public var pattern: String?
+  public var minimum: Double?
+  public var maximum: Double?
+
+  public init(
+    type: PropertyType,
+    required: Bool = false,
+    enumValues: [String]? = nil,
+    pattern: String? = nil,
+    minimum: Double? = nil,
+    maximum: Double? = nil
+  ) {
+    self.type = type
+    self.required = required
+    self.enumValues = enumValues
+    self.pattern = pattern
+    self.minimum = minimum
+    self.maximum = maximum
+  }
+}
+
+/// The registered definition of an event, as the validation hook needs it.
+public struct EventSchema: Sendable {
+  public var eventName: String
+  public var status: EventStatus
+  public var properties: [String: PropertySchema]
+
+  public init(
+    eventName: String,
+    status: EventStatus = .active,
+    properties: [String: PropertySchema] = [:]
+  ) {
+    self.eventName = eventName
+    self.status = status
+    self.properties = properties
+  }
+}
+
+public struct ValidationViolation: Sendable, Equatable {
+  public var field: String
+  public var message: String
+}
+
+/// Thrown by `ValidationHook` when an event's properties do not match its schema.
+public struct ValidationError: Error, CustomStringConvertible {
+  public let eventName: String
+  public let violations: [ValidationViolation]
+
+  public var description: String {
+    let msgs = violations.map { $0.field.isEmpty ? $0.message : "\($0.field): \($0.message)" }
+    return "event \"\(eventName)\" failed schema validation: \(msgs.joined(separator: "; "))"
+  }
+}
+
+/// Thrown by `ValidationHook` when the event's status is `deleted`. Dispatch is blocked so a
+/// retired event still called somewhere fails loudly instead of losing data.
+public struct DeletedEventError: Error, Equatable, CustomStringConvertible {
+  public let eventName: String
+
+  public var description: String { "event \"\(eventName)\" is deleted and cannot be dispatched" }
+}
+
+/// Validates event properties against the registered schema in the `before` stage, and gates
+/// dispatch on lifecycle status:
+///
+/// - `deleted`: throws `DeletedEventError`
+/// - `deprecated`: calls `onDeprecated`, then validates as normal
+/// - `draft`, `active`: validates as normal
+///
+/// Events with no registered schema pass through unchanged. Properties are additional-allowed:
+/// keys the schema does not declare are not violations.
+public struct ValidationHook: Hook {
+  public typealias Lookup = @Sendable (_ eventName: String) -> EventSchema?
+  public typealias DeprecationHandler = @Sendable (_ eventName: String) -> Void
+
+  private let lookup: Lookup
+  private let onDeprecated: DeprecationHandler?
+
+  /// `onDeprecated` is optional; without it, deprecation is not reported.
+  public init(lookup: @escaping Lookup, onDeprecated: DeprecationHandler? = nil) {
+    self.lookup = lookup
+    self.onDeprecated = onDeprecated
+  }
+
+  public func before(_ hc: HookContext, hints: HookHints) async throws -> EventEnvelope? {
+    guard let schema = lookup(hc.eventName) else { return nil }
+    switch schema.status {
+    case .deleted: throw DeletedEventError(eventName: hc.eventName)
+    case .deprecated: onDeprecated?(hc.eventName)
+    case .draft, .active: break
+    }
+    let violations = Self.validate(hc.message.properties, against: schema)
+    if !violations.isEmpty {
+      throw ValidationError(eventName: hc.eventName, violations: violations)
+    }
+    return nil
+  }
+
+  static func validate(_ properties: [String: Any?], against schema: EventSchema)
+    -> [ValidationViolation]
+  {
+    var violations: [ValidationViolation] = []
+    for (name, prop) in schema.properties.sorted(by: { $0.key < $1.key }) {
+      guard let entry = properties[name], let value = entry else {
+        if prop.required {
+          violations.append(ValidationViolation(field: name, message: "is required"))
+        }
+        continue
+      }
+      violations.append(
+        contentsOf: check(value, prop).map { ValidationViolation(field: name, message: $0) })
+    }
+    return violations
+  }
+
+  private static func check(_ value: Any, _ prop: PropertySchema) -> [String] {
+    guard matches(value, prop.type) else { return ["must be of type \(prop.type.rawValue)"] }
+    var errors: [String] = []
+    if let allowed = prop.enumValues, !allowed.isEmpty {
+      if let s = value as? String, !allowed.contains(s) {
+        errors.append("must be one of: \(allowed.joined(separator: ", "))")
+      }
+    }
+    if let pattern = prop.pattern, let s = value as? String {
+      if let regex = try? NSRegularExpression(pattern: pattern) {
+        let range = NSRange(s.startIndex..., in: s)
+        if regex.firstMatch(in: s, range: range) == nil {
+          errors.append("must match pattern \(pattern)")
+        }
+      } else {
+        errors.append("schema pattern \(pattern) is not a valid regular expression")
+      }
+    }
+    if let n = number(value) {
+      if let min = prop.minimum, n < min { errors.append("must be >= \(min)") }
+      if let max = prop.maximum, n > max { errors.append("must be <= \(max)") }
+    }
+    return errors
+  }
+
+  private static func matches(_ value: Any, _ type: PropertyType) -> Bool {
+    switch type {
+    case .string: return value is String
+    case .boolean: return value is Bool
+    case .number: return number(value) != nil
+    case .integer:
+      if isInteger(value) { return true }
+      if let d = value as? Double { return d.rounded() == d && d.isFinite }
+      return false
+    case .object: return value is [String: Any?] || value is [String: Any]
+    case .array: return value is [Any?] || value is [Any]
+    }
+  }
+
+  private static func isInteger(_ value: Any) -> Bool {
+    value is Int || value is Int8 || value is Int16 || value is Int32 || value is Int64
+      || value is UInt || value is UInt8 || value is UInt16 || value is UInt32 || value is UInt64
+  }
+
+  /// The numeric value of `value`, or `nil` when it is not a number. `Bool` is never a number,
+  /// even though Foundation can bridge it to `NSNumber`.
+  private static func number(_ value: Any) -> Double? {
+    if value is Bool { return nil }
+    switch value {
+    case let v as Double: return v
+    case let v as Float: return Double(v)
+    case let v as Int: return Double(v)
+    case let v as Int8: return Double(v)
+    case let v as Int16: return Double(v)
+    case let v as Int32: return Double(v)
+    case let v as Int64: return Double(v)
+    case let v as UInt: return Double(v)
+    case let v as UInt8: return Double(v)
+    case let v as UInt16: return Double(v)
+    case let v as UInt32: return Double(v)
+    case let v as UInt64: return Double(v)
+    default: return nil
+    }
+  }
+}

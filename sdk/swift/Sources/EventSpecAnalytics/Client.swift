@@ -1,0 +1,395 @@
+import Foundation
+
+/// The lifecycle state of an event in its spec.
+public enum EventStatus: String, Sendable {
+  case draft, active, deprecated, deleted
+}
+
+/// The canonical event passed to `Client.track`.
+///
+/// `nil` property values are dropped before hooks and providers see the event, so an optional
+/// field the caller left unset is absent rather than present-and-null.
+public struct Event: @unchecked Sendable {
+  public var name: String
+  public var status: EventStatus
+  public var properties: [String: Any?]
+
+  public init(name: String, status: EventStatus = .active, properties: [String: Any?] = [:]) {
+    self.name = name
+    self.status = status
+    self.properties = properties
+  }
+}
+
+/// Per-call overrides for `track`, `identify`, `group`, `page` and `alias`.
+public struct TrackOptions: Sendable {
+  /// Level 4 of the context chain, the highest priority.
+  public var contextOverride: AnalyticsContext?
+  public var hints: HookHints
+  /// Drop the call before any hook or provider runs. Draft events behave this way by default.
+  public var noop: Bool
+
+  public init(
+    contextOverride: AnalyticsContext? = nil,
+    hints: HookHints = [:],
+    noop: Bool = false
+  ) {
+    self.contextOverride = contextOverride
+    self.hints = hints
+    self.noop = noop
+  }
+}
+
+public enum DeliveryState: String, Sendable {
+  /// The event entered the provider's queue.
+  case accepted
+  /// The provider confirmed receipt.
+  case delivered
+  /// The provider rejected the event.
+  case failed
+  /// The event was intentionally discarded.
+  case dropped
+}
+
+public struct ProviderResult: Sendable {
+  public var providerName: String
+  public var state: DeliveryState
+  public var error: (any Error)?
+  /// Seconds spent in the provider call.
+  public var latency: Double
+}
+
+public struct DispatchResult: Sendable {
+  public var success: [ProviderResult]
+  public var failed: [ProviderResult]
+
+  /// True when at least one provider succeeded.
+  public var partialSuccess: Bool { !success.isEmpty }
+
+  public static let empty = DispatchResult(success: [], failed: [])
+}
+
+/// The primary API for sending analytics events.
+///
+/// Context is merged from four levels, highest priority last: global (`setGlobalContext`),
+/// transaction (`AnalyticsContext.withTransaction` or `withTransaction(_:)`), client
+/// (`init(context:)` or `setContext`), and invocation (`TrackOptions.contextOverride`).
+///
+/// Draft events, and calls with `TrackOptions.noop`, are dropped before any hook or provider runs
+/// unless the client was created with `allowDraftDispatch: true`, which lets draft events through.
+public final class Client: Sendable {
+  private struct State {
+    var providers: [any Provider]
+    var hooks: [any Hook]
+    var context: AnalyticsContext
+  }
+
+  private let state: Locked<State>
+  private let transaction: AnalyticsContext?
+  private let allowDraftDispatch: Bool
+
+  public init(
+    providers: [any Provider] = [],
+    hooks: [any Hook] = [],
+    context: AnalyticsContext = AnalyticsContext(),
+    allowDraftDispatch: Bool = false
+  ) {
+    self.state = Locked(State(providers: providers, hooks: hooks, context: context))
+    self.transaction = nil
+    self.allowDraftDispatch = allowDraftDispatch
+  }
+
+  private init(state: State, transaction: AnalyticsContext?, allowDraftDispatch: Bool) {
+    self.state = Locked(state)
+    self.transaction = transaction
+    self.allowDraftDispatch = allowDraftDispatch
+  }
+
+  public func addProvider(_ providers: any Provider...) {
+    state.withLock { $0.providers.append(contentsOf: providers) }
+  }
+
+  /// Replaces the client-level context (level 3).
+  public func setContext(_ context: AnalyticsContext) {
+    state.withLock { $0.context = context }
+  }
+
+  /// A copy of this client with `context` bound at the transaction level (level 2). The copy
+  /// starts with this client's providers, hooks and context, and changes to either do not
+  /// affect the other.
+  public func withTransaction(_ context: AnalyticsContext) -> Client {
+    Client(
+      state: state.withLock { $0 },
+      transaction: context,
+      allowDraftDispatch: allowDraftDispatch
+    )
+  }
+
+  /// Dispatches a track event. Throws only when the event is cancelled before dispatch: by a
+  /// hook, such as validation or sampling. Per-provider failures are in `trackDetailed`.
+  public func track(_ event: Event, options: TrackOptions? = nil) async throws {
+    _ = try await trackDetailed(event, options: options)
+  }
+
+  /// Dispatches a track event and returns every provider's outcome.
+  @discardableResult
+  public func trackDetailed(_ event: Event, options: TrackOptions? = nil) async throws
+    -> DispatchResult
+  {
+    try await dispatch(.track, event.name, event.status, event.properties, options) {
+      p, base, env in
+      try await p.track(
+        TrackMessage(
+          messageId: base.messageId,
+          timestamp: base.timestamp,
+          eventName: env.eventName,
+          properties: env.properties,
+          userId: env.context.userId,
+          anonymousId: env.context.anonymousId,
+          context: MessageContext(attributes: env.context.attributes)
+        ))
+    }
+  }
+
+  @discardableResult
+  public func identify(
+    userId: String,
+    traits: [String: Any?] = [:],
+    options: TrackOptions? = nil
+  ) async throws -> DispatchResult {
+    try await dispatch(.identify, "$identify", .active, traits, options) { p, base, env in
+      try await p.identify(
+        IdentifyMessage(
+          messageId: base.messageId,
+          timestamp: base.timestamp,
+          userId: env.context.userId.isEmpty ? userId : env.context.userId,
+          anonymousId: env.context.anonymousId,
+          traits: env.properties,
+          context: MessageContext(attributes: env.context.attributes)
+        ))
+    }
+  }
+
+  @discardableResult
+  public func group(
+    groupId: String,
+    traits: [String: Any?] = [:],
+    options: TrackOptions? = nil
+  ) async throws -> DispatchResult {
+    var props = traits
+    props["group_id"] = groupId
+    return try await dispatch(.group, "$group", .active, props, options) { p, base, env in
+      let resolved = env.properties["group_id"].flatMap { $0 }.map { "\($0)" } ?? groupId
+      try await p.group(
+        GroupMessage(
+          messageId: base.messageId,
+          timestamp: base.timestamp,
+          userId: env.context.userId,
+          anonymousId: env.context.anonymousId,
+          groupId: resolved,
+          traits: env.properties,
+          context: MessageContext(attributes: env.context.attributes)
+        ))
+    }
+  }
+
+  @discardableResult
+  public func page(
+    name: String,
+    properties: [String: Any?] = [:],
+    options: TrackOptions? = nil
+  ) async throws -> DispatchResult {
+    var props = properties
+    props["name"] = name
+    return try await dispatch(.page, "$page", .active, props, options) { p, base, env in
+      let resolved = env.properties["name"].flatMap { $0 }.map { "\($0)" } ?? name
+      try await p.page(
+        PageMessage(
+          messageId: base.messageId,
+          timestamp: base.timestamp,
+          userId: env.context.userId,
+          anonymousId: env.context.anonymousId,
+          name: resolved,
+          properties: env.properties,
+          context: MessageContext(attributes: env.context.attributes)
+        ))
+    }
+  }
+
+  @discardableResult
+  public func alias(
+    userId: String,
+    previousId: String,
+    options: TrackOptions? = nil
+  ) async throws -> DispatchResult {
+    try await dispatch(.alias, "$alias", .active, [:], options) { p, base, env in
+      try await p.alias(
+        AliasMessage(
+          messageId: base.messageId,
+          timestamp: base.timestamp,
+          userId: userId,
+          previousId: previousId,
+          context: MessageContext(attributes: env.context.attributes)
+        ))
+    }
+  }
+
+  /// Flushes every provider, then throws the first failure if any provider failed.
+  public func flush() async throws {
+    try await forEachProvider { try await $0.flush() }
+  }
+
+  /// Shuts down every provider, then throws the first failure if any provider failed.
+  public func shutdown() async throws {
+    try await forEachProvider { try await $0.shutdown() }
+  }
+
+  // MARK: - Pipeline
+
+  private struct MessageBase {
+    let messageId: String
+    let timestamp: Date
+  }
+
+  private typealias Send =
+    @Sendable (any Provider, MessageBase, EventEnvelope) async throws -> Void
+
+  private func dispatch(
+    _ operation: AnalyticsOperation,
+    _ eventName: String,
+    _ status: EventStatus,
+    _ properties: [String: Any?],
+    _ options: TrackOptions?,
+    send: @escaping Send
+  ) async throws -> DispatchResult {
+    let opts = options ?? TrackOptions()
+    let isDraft = status == .draft
+    if (opts.noop || isDraft) && !(isDraft && allowDraftDispatch) {
+      return .empty
+    }
+
+    let (globalContext, globalHooks) = globalSnapshot()
+    let snapshot = state.withLock { $0 }
+    let hooks = globalHooks + snapshot.hooks + snapshot.providers.flatMap { $0.hooks }
+
+    var context = globalContext
+    if let tx = AnalyticsContext.transaction { context = .merge(context, tx) }
+    if let tx = transaction { context = .merge(context, tx) }
+    context = .merge(context, snapshot.context)
+    if let override = opts.contextOverride { context = .merge(context, override) }
+
+    // Copy the properties in, dropping unset optionals, so no hook can reach the caller's dict.
+    let present: [String: Any] = properties.compactMapValues { $0 }
+    var envelope = EventEnvelope(
+      eventName: eventName,
+      properties: present.mapValues { Optional($0) },
+      context: context
+    )
+    var hc = HookContext(
+      operation: operation,
+      eventName: eventName,
+      context: context,
+      message: envelope
+    )
+    for hook in hooks {
+      if let replacement = try await hook.before(hc, hints: opts.hints) {
+        envelope = replacement
+        hc.eventName = replacement.eventName
+        hc.context = replacement.context
+        hc.message = replacement
+      }
+    }
+
+    let providers = snapshot.providers
+    if providers.isEmpty { return .empty }
+
+    let finalEnvelope = envelope
+    let finalHC = hc
+    let hints = opts.hints
+    let results = await withTaskGroup(of: (Int, ProviderResult).self) { group in
+      for (index, provider) in providers.enumerated() {
+        group.addTask {
+          let name = provider.metadata.name
+          let base = MessageBase(messageId: UUID().uuidString.lowercased(), timestamp: Date())
+          let start = Date()
+          var callError: (any Error)?
+          do {
+            try await send(provider, base, finalEnvelope)
+          } catch {
+            callError = error
+          }
+          let latency = Date().timeIntervalSince(start)
+
+          var providerHC = finalHC
+          providerHC.provider = name
+          let result = HookResult(delivered: callError == nil, error: callError)
+          for hook in hooks.reversed() {
+            if let callError {
+              hook.error(providerHC, error: callError, hints: hints)
+            } else {
+              try? await hook.after(providerHC, result: result, hints: hints)
+            }
+          }
+          for hook in hooks.reversed() {
+            hook.finally(providerHC, result: result, hints: hints)
+          }
+          return (
+            index,
+            ProviderResult(
+              providerName: name,
+              state: callError == nil ? .delivered : .failed,
+              error: callError,
+              latency: latency
+            )
+          )
+        }
+      }
+      var collected: [(Int, ProviderResult)] = []
+      for await item in group { collected.append(item) }
+      return collected.sorted { $0.0 < $1.0 }.map { $0.1 }
+    }
+
+    return DispatchResult(
+      success: results.filter { $0.error == nil },
+      failed: results.filter { $0.error != nil }
+    )
+  }
+
+  private func forEachProvider(_ body: @escaping @Sendable (any Provider) async throws -> Void)
+    async throws
+  {
+    let providers = state.withLock { $0.providers }
+    let errors = await withTaskGroup(of: (any Error)?.self) { group in
+      for provider in providers {
+        group.addTask {
+          do {
+            try await body(provider)
+            return nil
+          } catch {
+            return error
+          }
+        }
+      }
+      var errors: [any Error] = []
+      for await case let error? in group { errors.append(error) }
+      return errors
+    }
+    if let first = errors.first { throw first }
+  }
+}
+
+/// A value guarded by a lock, for state shared across tasks.
+final class Locked<Value>: @unchecked Sendable {
+  private let lock = NSLock()
+  private var value: Value
+
+  init(_ value: Value) {
+    self.value = value
+  }
+
+  func withLock<R>(_ body: (inout Value) throws -> R) rethrows -> R {
+    lock.lock()
+    defer { lock.unlock() }
+    return try body(&value)
+  }
+}
