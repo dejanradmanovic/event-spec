@@ -345,27 +345,6 @@ struct AmplitudeProviderTests {
 
   // MARK: - Proxy
 
-  @Test func proxyModesRewriteTheURL() throws {
-    let endpoint = AmplitudeConfig.defaultEndpoint
-    let cases: [(ProxyMode, String?, String)] = [
-      (.direct, "https://proxy.example.com/amp", endpoint),
-      (.reverseProxy, nil, endpoint),
-      (.reverseProxy, "https://proxy.example.com", "https://proxy.example.com/batch"),
-      (.reverseProxy, "https://proxy.example.com/", "https://proxy.example.com/batch"),
-      (
-        .reverseProxy, "https://proxy.example.com:8443/amp/",
-        "https://proxy.example.com:8443/amp/batch"
-      ),
-      (.custom, "https://collect.example.com/a/b", "https://collect.example.com/a/b"),
-    ]
-    for (mode, proxy, want) in cases {
-      let config = ProviderConfig(proxyURL: proxy, proxyMode: mode)
-      #expect(
-        try effectiveURL(endpoint: endpoint, config: config).absoluteString == want,
-        "\(mode) \(proxy ?? "nil")")
-    }
-  }
-
   @Test func requestsGoToTheProxy() async throws {
     let transport = FakeTransport()
     let provider = try AmplitudeProvider(
@@ -425,16 +404,6 @@ struct AmplitudeProviderTests {
     // Backoff is capped at 10 ms, so the spacing comes from the limiter: ~150 ms for 4 attempts.
     #expect(elapsed >= 0.12)
     #expect(transport.requests.count == 4)
-  }
-
-  @Test func extremeRatesDoNotTrap() async throws {
-    let huge = try #require(RateLimiter(RateLimitConfig(requestsPerSecond: 1e300)))
-    try await huge.acquire()
-    #expect(RateLimiter(RateLimitConfig(requestsPerSecond: 1e-300)) != nil)
-    #expect(nanoseconds(1e300) == UInt64.max)
-    #expect(nanoseconds(.infinity) == UInt64.max)
-    #expect(nanoseconds(.nan) == 0)
-    #expect(nanoseconds(-1) == 0)
   }
 
   @Test func initialBackoffIsCappedByMaxBackoff() async throws {

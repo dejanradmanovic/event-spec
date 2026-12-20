@@ -1,4 +1,7 @@
 import EventSpecAnalytics
+// Re-exported so `HTTPTransport`, `HTTPRequest`, `HTTPResponse` and `URLSessionTransport`
+// are available to anyone who imports this module, as they were before they moved.
+@_exported import EventSpecHTTP
 import Foundation
 
 /// Errors `AmplitudeProvider` reports. None of them carries the API key.
@@ -21,6 +24,20 @@ public enum AmplitudeError: Error, Equatable, CustomStringConvertible {
       return "amplitude: \(path) holds \(type), which cannot be encoded as JSON"
     }
   }
+
+  init(_ error: HTTPDeliveryError) {
+    switch error {
+    case .invalidURL(let url): self = .invalidURL(url)
+    case .unexpectedStatus(let code): self = .unexpectedStatus(code)
+    case .requestFailed(let reason): self = .requestFailed(reason)
+    case .unencodableValue(let path, let type): self = .unencodableValue(path: path, type: type)
+    }
+  }
+}
+
+/// Runs `body`, reporting a shared-HTTP error as the matching `AmplitudeError`.
+func translatingErrors<T>(_ body: () throws -> T) throws -> T {
+  do { return try body() } catch let error as HTTPDeliveryError { throw AmplitudeError(error) }
 }
 
 /// Sends events to Amplitude through its HTTP batch API.
@@ -44,12 +61,16 @@ public final class AmplitudeProvider: Provider {
 
   /// Throws `AmplitudeError.invalidURL` when the endpoint or proxy URL is malformed.
   public init(config: AmplitudeConfig, transport: (any HTTPTransport)? = nil) throws {
+    let pc = config.providerConfig
     let sender = Sender(
       apiKey: config.apiKey,
-      url: try effectiveURL(endpoint: config.endpoint, config: config.providerConfig),
-      transport: transport ?? URLSessionTransport(timeout: config.providerConfig.timeout),
-      retry: config.providerConfig.retry,
-      limiter: RateLimiter(config.providerConfig.rateLimit)
+      url: try translatingErrors { try resolveURL(endpoint: config.endpoint, config: pc) },
+      http: HTTPSender(
+        transport: transport ?? URLSessionTransport(timeout: pc.timeout),
+        retry: pc.retry,
+        rateLimit: pc.rateLimit,
+        isSuccess: { $0 == 200 }
+      )
     )
     self.sender = sender
     self.queue = EventQueue(options: config.providerConfig.queueOptions) { batch in
@@ -97,60 +118,20 @@ private struct MappedEvent: @unchecked Sendable {
   let payload: [String: Any]
 }
 
-/// Encodes, rate-limits and POSTs one batch, retrying as `RetryConfig` says. Shared by the
-/// provider and its queue, so the queue's flush handler does not retain the provider.
+/// Encodes one batch and hands it to the shared `HTTPSender`. Shared by the provider and its
+/// queue, so the queue's flush handler does not retain the provider.
 private struct Sender: Sendable {
   let apiKey: String
   let url: URL
-  let transport: any HTTPTransport
-  let retry: RetryConfig
-  let limiter: RateLimiter?
+  let http: HTTPSender
 
   func send(_ events: [[String: Any]]) async throws {
     guard !events.isEmpty else { return }
     let body = try AmplitudeMapper.body(apiKey: apiKey, events: events)
-    try await post(body)
-  }
-
-  private func post(_ body: Data) async throws {
-    let request = HTTPRequest(
-      url: url,
-      headers: ["Content-Type": "application/json", "Accept": "application/json"],
-      body: body
-    )
-
-    var backoff = min(retry.initialBackoff, retry.maxBackoff)
-    var lastError = AmplitudeError.requestFailed("no attempt made")
-    for attempt in 0...max(0, retry.maxRetries) {
-      if attempt > 0 {
-        try await Task.sleep(nanoseconds: nanoseconds(jittered(backoff)))
-        backoff = min(backoff * retry.multiplier, retry.maxBackoff)
-      }
-      // Every attempt takes a token, retries included, so retrying a 429 cannot exceed the rate.
-      try await limiter?.acquire()
-      let response: HTTPResponse
-      do {
-        response = try await transport.send(request)
-      } catch {
-        try Task.checkCancellation()
-        lastError = .requestFailed(String(describing: error))
-        continue
-      }
-      if retry.retryableStatusCodes.contains(response.statusCode) {
-        lastError = .unexpectedStatus(response.statusCode)
-        continue
-      }
-      guard response.statusCode == 200 else {
-        throw AmplitudeError.unexpectedStatus(response.statusCode)
-      }
-      return
+    do {
+      try await http.post(body, to: url)
+    } catch let error as HTTPDeliveryError {
+      throw AmplitudeError(error)
     }
-    throw lastError
-  }
-
-  /// Matches Go's `jitteredBackoff`: a uniform draw from [backoff / 2, backoff].
-  private func jittered(_ backoff: Double) -> Double {
-    guard retry.jitter, backoff > 0 else { return backoff }
-    return backoff / 2 + Double.random(in: 0...(backoff / 2))
   }
 }

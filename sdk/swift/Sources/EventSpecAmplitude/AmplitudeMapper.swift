@@ -1,4 +1,5 @@
 import EventSpecAnalytics
+import EventSpecHTTP
 import Foundation
 
 /// Translates runtime messages into Amplitude's HTTP batch payload. The output matches the Go
@@ -105,75 +106,14 @@ enum AmplitudeMapper {
   // MARK: - Coercion
 
   static func coerce(_ properties: [String: Any?], path: String) throws -> [String: Any] {
-    var out: [String: Any] = [:]
-    for (key, value) in properties {
-      out[key] = try coerce(value, path: "\(path).\(key)")
+    try translatingErrors {
+      try JSONValues.coerce(properties, path: path, maxStringLength: maxStringChars)
     }
-    return out
   }
 
-  /// A JSON-safe copy of `value`. Throws for values JSON cannot represent (non-finite numbers,
-  /// arbitrary objects) instead of letting `JSONSerialization` trap on them.
   static func coerce(_ value: Any?, path: String) throws -> Any {
-    guard let value else { return NSNull() }
-    if value is NSNull { return value }
-    if let s = value as? String { return truncate(s) }
-    if isBoolean(value) { return value }
-    if let n = number(value) {
-      guard n.isFinite else { throw AmplitudeError.unencodableValue(path: path, type: "\(n)") }
-      return value
+    try translatingErrors {
+      try JSONValues.coerce(value, path: path, maxStringLength: maxStringChars)
     }
-    if let d = value as? Date { return iso8601(d) }
-    if let m = value as? [String: Any?] { return try coerce(m, path: path) }
-    if let m = value as? [String: Any] { return try coerce(m.mapValues { $0 }, path: path) }
-    if let a = value as? [Any?] {
-      return try a.enumerated().map { try coerce($0.element, path: "\(path)[\($0.offset)]") }
-    }
-    if let a = value as? [Any] {
-      return try a.enumerated().map { try coerce($0.element, path: "\(path)[\($0.offset)]") }
-    }
-    throw AmplitudeError.unencodableValue(path: path, type: "\(Swift.type(of: value))")
-  }
-
-  static func truncate(_ s: String) -> String {
-    let scalars = s.unicodeScalars
-    guard scalars.count > maxStringChars else { return s }
-    return String(String.UnicodeScalarView(scalars.prefix(maxStringChars)))
-  }
-
-  /// A native `Bool`, or an `NSNumber` that is a boolean, but not an `NSNumber` 0 or 1.
-  private static func isBoolean(_ value: Any) -> Bool {
-    if Swift.type(of: value) == Bool.self { return true }
-    guard Swift.type(of: value) is NSNumber.Type, let n = value as? NSNumber else { return false }
-    #if canImport(Darwin)
-      return CFGetTypeID(n) == CFBooleanGetTypeID()
-    #else
-      return String(cString: n.objCType) == "c"
-    #endif
-  }
-
-  private static func number(_ value: Any) -> Double? {
-    if Swift.type(of: value) is NSNumber.Type, let n = value as? NSNumber { return n.doubleValue }
-    switch value {
-    case let v as Double: return v
-    case let v as Float: return Double(v)
-    case let v as Int: return Double(v)
-    case let v as Int8: return Double(v)
-    case let v as Int16: return Double(v)
-    case let v as Int32: return Double(v)
-    case let v as Int64: return Double(v)
-    case let v as UInt: return Double(v)
-    case let v as UInt8: return Double(v)
-    case let v as UInt16: return Double(v)
-    case let v as UInt32: return Double(v)
-    case let v as UInt64: return Double(v)
-    default: return nil
-    }
-  }
-
-  private static func iso8601(_ date: Date) -> String {
-    let formatter = ISO8601DateFormatter()
-    formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-    return formatter.string(from: date)
   }
 }
