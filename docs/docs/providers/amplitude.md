@@ -125,22 +125,37 @@ An Amplitude API key bundled into an iOS or macOS app can be read by anyone who 
 </TabItem>
 </Tabs>
 
-## Full configuration (Go)
+## Full configuration
+
+Every option below is optional except the API key; the values shown are the defaults unless noted.
+
+<Tabs>
+<TabItem value="go" label="Go">
 
 ```go
+import (
+    "time"
+
+    "github.com/dejanradmanovic/event-spec/provider"
+    "github.com/dejanradmanovic/event-spec/provider/amplitude"
+)
+
 amp, err := amplitude.New(amplitude.Config{
+    // Amplitude batch API URL
+    Endpoint: "https://api2.amplitude.com/batch",
+
     ProviderConfig: provider.ProviderConfig{
         APIKey:     "${AMPLITUDE_API_KEY}",
         SecretType: provider.SecretEnvVar,
 
-        // Proxy through your domain to bypass ad-blockers
+        // Proxy through your domain to bypass ad-blockers (default: direct)
         ProxyURL:  "https://analytics.yourcompany.com/amp",
         ProxyMode: provider.ProxyReverseProxy,
 
         // Batching
-        BatchSize:     100,
-        FlushInterval: 5 * time.Second,
-        MaxQueueSize:  10_000,
+        BatchSize:      100,
+        FlushInterval:  10 * time.Second,
+        MaxQueueSize:   10_000,
         OverflowPolicy: provider.OverflowDropOldest,
 
         // Retry
@@ -156,11 +171,97 @@ amp, err := amplitude.New(amplitude.Config{
         RateLimitConfig: provider.RateLimitConfig{
             RequestsPerSecond: 30,
         },
+
+        // Per-request timeout
+        Timeout: 30 * time.Second,
     },
 })
 ```
 
-## Full configuration (Swift)
+</TabItem>
+<TabItem value="ts" label="TypeScript">
+
+```typescript
+import { AmplitudeProvider } from '@dejanradmanovic/event-spec-provider-amplitude';
+
+const amp = new AmplitudeProvider({
+    apiKey: process.env.AMPLITUDE_API_KEY!,
+
+    // Amplitude batch API URL
+    endpoint: 'https://api2.amplitude.com/batch',
+
+    // Proxy through your domain to bypass ad-blockers (default: direct)
+    proxyUrl: 'https://analytics.yourcompany.com/amp',
+    proxyMode: 'reverse_proxy',
+
+    // Batching
+    batchSize: 100,
+    flushIntervalMs: 10_000,
+    maxQueueSize: 10_000,
+    overflowPolicy: 'drop_oldest',
+
+    // Retry
+    retryConfig: {
+        maxRetries: 3,
+        initialBackoffMs: 100,
+        maxBackoffMs: 30_000,
+        multiplier: 2,
+        jitter: true,
+    },
+
+    // Rate limiting (default: unlimited)
+    rateLimitConfig: {
+        requestsPerSecond: 30,
+    },
+});
+```
+
+</TabItem>
+<TabItem value="kotlin" label="Kotlin">
+
+```kotlin
+import io.eventspec.analytics.OverflowPolicy
+import io.eventspec.analytics.ProviderConfig
+import io.eventspec.analytics.ProxyMode
+import io.eventspec.analytics.RateLimitConfig
+import io.eventspec.analytics.RetryConfig
+import io.eventspec.analytics.amplitude.AmplitudeConfig
+import io.eventspec.analytics.amplitude.AmplitudeProvider
+
+val amp = AmplitudeProvider(AmplitudeConfig(
+    apiKey = System.getenv("AMPLITUDE_API_KEY")!!,
+
+    // Amplitude batch API URL
+    endpoint = "https://api2.amplitude.com/batch",
+
+    providerConfig = ProviderConfig(
+        // Proxy through your domain to bypass ad-blockers (default: DIRECT)
+        proxyUrl = "https://analytics.yourcompany.com/amp",
+        proxyMode = ProxyMode.REVERSE_PROXY,
+
+        // Batching
+        batchSize = 100,
+        flushIntervalMs = 10_000,
+        maxQueueSize = 10_000,
+        overflowPolicy = OverflowPolicy.DROP_OLDEST,
+
+        // Retry
+        retryConfig = RetryConfig(
+            maxRetries = 3,
+            initialBackoffMs = 100,
+            maxBackoffMs = 30_000,
+            multiplier = 2.0,
+            jitter = true,
+        ),
+
+        // Rate limiting (default: 0 = unlimited)
+        rateLimitConfig = RateLimitConfig(requestsPerSecond = 30),
+    ),
+))
+```
+
+</TabItem>
+<TabItem value="swift" label="Swift">
 
 ```swift
 import EventSpecAmplitude
@@ -168,18 +269,22 @@ import EventSpecAnalytics
 
 let amplitude = try AmplitudeProvider(config: AmplitudeConfig(
     apiKey: "YOUR_AMPLITUDE_API_KEY",
+
+    // Amplitude batch API URL
+    endpoint: "https://api2.amplitude.com/batch",
+
     providerConfig: ProviderConfig(
-        // Proxy through your domain to bypass ad-blockers
+        // Proxy through your domain to bypass ad-blockers (default: .direct)
         proxyURL: "https://analytics.yourcompany.com/amp",
         proxyMode: .reverseProxy,
 
         // Batching (seconds)
         batchSize: 100,
-        flushInterval: 5,
+        flushInterval: 10,
         maxQueueSize: 10_000,
         overflowPolicy: .dropOldest,
 
-        // Retry (seconds); maxRetries: 0 turns retries off
+        // Retry (seconds)
         retry: RetryConfig(
             maxRetries: 3,
             initialBackoff: 0.1,
@@ -188,7 +293,7 @@ let amplitude = try AmplitudeProvider(config: AmplitudeConfig(
             jitter: true
         ),
 
-        // Rate limiting; requestsPerSecond: 0 turns it off
+        // Rate limiting
         rateLimit: RateLimitConfig(requestsPerSecond: 30),
 
         // Per-request timeout (seconds)
@@ -197,41 +302,56 @@ let amplitude = try AmplitudeProvider(config: AmplitudeConfig(
 ))
 ```
 
-Track events are queued and sent in batches. Identify, group and alias are sent right away, so profile and identity changes reach Amplitude before the events that depend on them. Call `try await client.flush()` before your app is suspended or exits to send what is still queued.
-
 To use your own HTTP stack, or a fake one in tests, pass `transport:` with any type that conforms to `HTTPTransport`.
+
+</TabItem>
+</Tabs>
+
+Track events are queued and sent in batches of `batchSize`, at least every flush interval. Identify, group and alias are sent right away, so profile and identity changes reach Amplitude before the events that depend on them. Call `flush()` on the client before your process or app exits to send what is still queued.
 
 ## Configuration reference
 
-### Secret management
+Durations are `time.Duration` in Go, milliseconds in TypeScript and Kotlin (the `…Ms` fields), and seconds in Swift.
+
+### API key
+
+| Language | How the key is supplied |
+|----------|-------------------------|
+| Go | `APIKey`, interpreted according to `SecretType` (below) |
+| TypeScript, Kotlin, Swift | `apiKey` is the key itself; read it from wherever your app keeps configuration |
+
+In Go, `SecretType` decides what `APIKey` holds:
 
 | `SecretType` | Behavior |
 |-------------|---------|
-| `SecretEnvVar` | Reads the API key from the environment variable named by `APIKey` (e.g. `APIKey: "${AMPLITUDE_API_KEY}"`) |
-| `SecretPlain` | Uses `APIKey` as the literal key value (not recommended in production) |
-
-The Swift provider takes the key value directly (`AmplitudeConfig(apiKey:)`); read it from wherever your app keeps configuration.
+| `SecretInline` (default) | `APIKey` is the literal key (fine for development; avoid committing it) |
+| `SecretEnvVar` | `APIKey` names an environment variable, e.g. `"${AMPLITUDE_API_KEY}"` |
+| `SecretFile` | `APIKey` is a path to a file containing the key |
 
 ### Proxy modes
 
-| `ProxyMode` | Behavior |
-|------------|---------|
-| `ProxyNone` | Sends directly to `api2.amplitude.com` |
-| `ProxyReverseProxy` | Routes through `ProxyURL` (your reverse proxy forwards to Amplitude) |
+| Mode | Go | TypeScript | Kotlin | Swift | Behavior |
+|------|----|------------|--------|-------|----------|
+| Direct (default) | `ProxyDirect` | `'direct'` | `DIRECT` | `.direct` | Sends to the endpoint |
+| Reverse proxy | `ProxyReverseProxy` | `'reverse_proxy'` | `REVERSE_PROXY` | `.reverseProxy` | Swaps the endpoint's scheme and host for the proxy URL's and keeps Amplitude's path under the proxy path, e.g. `https://analytics.yourcompany.com/amp/batch` |
+| Custom | `ProxyCustom` | `'custom'` | `CUSTOM` | `.custom` | Sends to the proxy URL exactly as given |
 
-In Swift the modes are `.direct`, `.reverseProxy` (keeps Amplitude's path under your proxy URL, e.g. `https://analytics.yourcompany.com/amp/batch`), and `.custom` (sends to the proxy URL exactly as given).
-
-The proxy mode is used to bypass browser ad-blockers in client-side applications by routing analytics through your own domain.
+Routing analytics through your own domain keeps browser ad-blockers from dropping events in client-side applications.
 
 ### Overflow policies
 
-| `OverflowPolicy` | Behavior |
-|-----------------|---------|
-| `OverflowDropOldest` | Drops oldest buffered events when queue is full |
-| `OverflowDropNewest` | Drops new events when queue is full (back pressure) |
-| `OverflowBlock` | Blocks the caller until queue space is available |
+What happens when a track event arrives and `maxQueueSize` events are already buffered:
 
-Swift supports `.dropOldest` and `.dropNewest`.
+| Policy | Go | TypeScript | Kotlin | Swift | Behavior |
+|--------|----|------------|--------|-------|----------|
+| Drop oldest (default) | `OverflowDropOldest` | `'drop_oldest'` | `DROP_OLDEST` | `.dropOldest` | Evicts the oldest buffered event |
+| Drop newest | `OverflowDropNewest` | `'drop_newest'` | `DROP_NEWEST` | `.dropNewest` | Discards the incoming event |
+| Block | `OverflowBlock` | — | — | — | The caller waits until there is room |
+
+### Rate limiting and timeout
+
+- `requestsPerSecond` caps requests to Amplitude. Go and Swift default to 30 (Amplitude's limit); TypeScript and Kotlin default to unlimited. A value of 0 means unlimited in TypeScript, Kotlin and Swift; in Go it means the default of 30.
+- The per-request timeout is 30 seconds in Go and Swift, set with `Timeout` / `timeout`. Kotlin uses a fixed 10-second connect and 30-second read timeout; TypeScript uses the runtime's `fetch` default.
 
 ## Destination config (YAML)
 
