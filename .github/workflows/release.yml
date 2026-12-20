@@ -13,15 +13,61 @@ permissions:
   packages: write
 
 jobs:
-  # ── Go: test, tag, CLI binaries, Docker images ───────────────────────────
-  release-go:
-    name: Go — test, tag, build, publish
+  # ── Gate: nothing below publishes until every check here has passed ───────
+  # preflight and the four test jobs run in parallel; `gate` waits for all of them, and
+  # every job that tags or publishes needs it. A failing test in any language,
+  # a version without a CHANGELOG section, a malformed version or an existing tag therefore
+  # stops the release before anything is pushed. The test commands match the per-language
+  # CI workflows (ci.yml, ci-typescript.yml, ci-kotlin.yml, ci-swift.yml).
+  preflight:
+    name: Preflight — version, tag, changelog
     runs-on: ubuntu-latest
 
     steps:
       - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
         with:
-          fetch-depth: 0
+          go-version-file: go.mod
+          cache: true
+
+      # VERSION goes through env rather than into the script text: a `${{ }}` expansion is
+      # substituted before bash parses the line, so quoting alone would not stop command
+      # substitution in a dispatched version string.
+      - name: Version is MAJOR.MINOR.PATCH without a leading v
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          if ! printf '%s' "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::version must look like 1.2.3 (no leading v, no suffix); got '$VERSION'"
+            exit 1
+          fi
+
+      - name: Tag does not exist yet
+        env:
+          VERSION: ${{ inputs.version }}
+        # --exit-code returns 2 when no ref matches; 0 means the tag exists, and anything
+        # else is a failed lookup, which must not pass as "tag is free".
+        run: |
+          status=0
+          git ls-remote --exit-code --tags origin "refs/tags/v$VERSION" >/dev/null || status=$?
+          case "$status" in
+            2) ;;
+            0) echo "::error::tag v$VERSION already exists; pick a new version"; exit 1 ;;
+            *) echo "::error::could not list tags on origin (git ls-remote exit $status)"; exit 1 ;;
+          esac
+
+      - name: CHANGELOG.md has a section for this version
+        env:
+          VERSION: ${{ inputs.version }}
+        run: go run ./internal/changelog/cmd/release-notes -version "$VERSION" -out release-notes.md
+
+  test-go:
+    name: Test — Go
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
 
       - uses: actions/setup-go@v7
         with:
@@ -40,22 +86,149 @@ jobs:
       - name: Test (with race detector)
         run: go test -race ./...
 
-      # Before the tag: a version with no CHANGELOG.md section fails the run while
-      # nothing has been published, instead of leaving a pushed tag with no release.
-      # VERSION goes through env rather than into the script text: a `${{ }}` expansion is
-      # substituted before bash parses the line, so quoting alone would not stop command
-      # substitution in a dispatched version string.
+  test-ts:
+    name: Test — TypeScript
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: sdk/typescript
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6.1.1
+        with:
+          version: 10
+          package_json_file: sdk/typescript/package.json
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: 'pnpm'
+          cache-dependency-path: sdk/typescript/pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Type check
+        run: pnpm typecheck
+
+      - name: Format check
+        run: pnpm format:check
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Test
+        run: pnpm test
+
+      - name: Build
+        run: pnpm build
+
+  test-kotlin:
+    name: Test — Kotlin
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: sdk/kotlin
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - name: Build
+        run: ./gradlew build -x test
+
+      - name: Test
+        run: ./gradlew test
+
+  test-swift:
+    name: Test — Swift
+    runs-on: macos-latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      # Without Package.swift this job passes with a notice, so the gate stays green on a
+      # branch that has no Swift package.
+      - name: Detect Swift package
+        id: detect
+        run: |
+          if [ -f Package.swift ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Package.swift not present - skipping Swift tests"
+          fi
+
+      - name: Toolchain version
+        if: steps.detect.outputs.present == 'true'
+        run: swift --version
+
+      - name: Build
+        if: steps.detect.outputs.present == 'true'
+        run: swift build -c release
+
+      - name: Test
+        if: steps.detect.outputs.present == 'true'
+        run: swift test
+
+  gate:
+    name: Gate — all checks passed
+    needs: [preflight, test-go, test-ts, test-kotlin, test-swift]
+    runs-on: ubuntu-latest
+    steps:
+      - name: All release checks passed
+        env:
+          VERSION: ${{ inputs.version }}
+        run: echo "All release checks passed for v$VERSION."
+
+  # ── Tag: the Go module and Swift package release ─────────────────────────
+  # Go modules and SwiftPM resolve `v{version}` directly, so pushing the tag is their
+  # publication. It runs only after the gate. The publish jobs below wait for it too, so a
+  # failed tag push (preflight checked the tag was free, but a race is possible) leaves
+  # nothing published to npm, Maven or ghcr for a version that has no tag.
+  tag:
+    name: Tag — push v{version} (Go module, Swift package)
+    needs: gate
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Create and push tag
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git tag -a "v$VERSION" -m "Release v$VERSION"
+          git push origin "v$VERSION"
+
+  # ── Go: CLI binaries, GitHub Release, Docker images ──────────────────────
+  release-go:
+    name: Go — build, release, publish images
+    needs: [gate, tag]
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      # preflight already proved the section exists; this writes it out for the release body.
       - name: Extract changelog section
         env:
           VERSION: ${{ inputs.version }}
         run: go run ./internal/changelog/cmd/release-notes -version "$VERSION" -out release-notes.md
-
-      - name: Create and push tag
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git tag -a "v${{ inputs.version }}" -m "Release v${{ inputs.version }}"
-          git push origin "v${{ inputs.version }}"
 
       # The merged-PR list that --generate-notes used to produce, appended under the
       # changelog section. gh only documents prepending extra text via --notes, so the
@@ -153,7 +326,8 @@ jobs:
 
   # ── TypeScript: all packages ─────────────────────────────────────────────
   release-ts:
-    name: TypeScript — build, test, publish all packages
+    name: TypeScript — build, publish all packages
+    needs: [gate, tag]
     runs-on: ubuntu-latest
 
     steps:
@@ -176,18 +350,6 @@ jobs:
         working-directory: sdk/typescript
         run: pnpm install --frozen-lockfile
 
-      - name: Type check
-        working-directory: sdk/typescript
-        run: pnpm -r typecheck
-
-      - name: Lint
-        working-directory: sdk/typescript
-        run: pnpm -r lint
-
-      - name: Test
-        working-directory: sdk/typescript
-        run: pnpm -r test
-
       - name: Build
         working-directory: sdk/typescript
         run: pnpm -r build
@@ -205,6 +367,7 @@ jobs:
   # ── Kotlin: api + provider-amplitude ─────────────────────────────────────
   release-kotlin:
     name: Kotlin — publish analytics-kotlin and analytics-kotlin-provider-amplitude
+    needs: [gate, tag]
     runs-on: ubuntu-latest
 
     steps:
@@ -216,10 +379,6 @@ jobs:
           java-version: '17'
           cache: gradle
 
-      - name: Test
-        working-directory: sdk/kotlin
-        run: ./gradlew test
-
       - name: Publish
         working-directory: sdk/kotlin
         run: ./gradlew publishAllPublicationsToMavenCentralRepository -PreleaseVersion=${{ inputs.version }}
@@ -228,32 +387,3 @@ jobs:
           ORG_GRADLE_PROJECT_mavenCentralPassword: ${{ secrets.MAVEN_PASSWORD }}
           ORG_GRADLE_PROJECT_signingInMemoryKey: ${{ secrets.GPG_PRIVATE_KEY }}
           ORG_GRADLE_PROJECT_signingInMemoryKeyPassword: ${{ secrets.GPG_PASSPHRASE }}
-
-  # ── Swift: build + test only, parallel and NON-GATING ────────────────────
-  # A failure here does not block the release: no other job depends on it and
-  # the tag is pushed from release-go. SPM consumers resolve the
-  # `v{version}` tag created there, so there is nothing to publish.
-  release-swift:
-    name: Swift — build and test (advisory, does not block the release)
-    runs-on: macos-latest
-
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Detect Swift package
-        id: detect
-        run: |
-          if [ -f Package.swift ]; then
-            echo "present=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "present=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::Package.swift not present - skipping Swift release checks"
-          fi
-
-      - name: Build
-        if: steps.detect.outputs.present == 'true'
-        run: swift build -c release
-
-      - name: Test
-        if: steps.detect.outputs.present == 'true'
-        run: swift test
