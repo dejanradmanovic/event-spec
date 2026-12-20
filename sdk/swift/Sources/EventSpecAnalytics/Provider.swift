@@ -64,7 +64,31 @@ public struct MessageContext: @unchecked Sendable {
   public var screen: [String: Any?]?
   public var extra: [String: Any?]?
 
-  public init() {}
+  public init(
+    ipAddress: String? = nil,
+    userAgent: String? = nil,
+    locale: String? = nil,
+    timezone: String? = nil,
+    library: [String: Any?]? = nil,
+    app: [String: Any?]? = nil,
+    device: [String: Any?]? = nil,
+    os: [String: Any?]? = nil,
+    network: [String: Any?]? = nil,
+    screen: [String: Any?]? = nil,
+    extra: [String: Any?]? = nil
+  ) {
+    self.ipAddress = ipAddress
+    self.userAgent = userAgent
+    self.locale = locale
+    self.timezone = timezone
+    self.library = library
+    self.app = app
+    self.device = device
+    self.os = os
+    self.network = network
+    self.screen = screen
+    self.extra = extra
+  }
 
   init(attributes: [String: Any?]) {
     var extra: [String: Any?] = [:]
@@ -123,6 +147,24 @@ public struct TrackMessage: @unchecked Sendable {
   public var userId: String
   public var anonymousId: String
   public var context: MessageContext
+
+  public init(
+    messageId: String,
+    timestamp: Date,
+    eventName: String,
+    properties: [String: Any?] = [:],
+    userId: String = "",
+    anonymousId: String = "",
+    context: MessageContext = MessageContext()
+  ) {
+    self.messageId = messageId
+    self.timestamp = timestamp
+    self.eventName = eventName
+    self.properties = properties
+    self.userId = userId
+    self.anonymousId = anonymousId
+    self.context = context
+  }
 }
 
 public struct IdentifyMessage: @unchecked Sendable {
@@ -132,6 +174,22 @@ public struct IdentifyMessage: @unchecked Sendable {
   public var anonymousId: String
   public var traits: [String: Any?]
   public var context: MessageContext
+
+  public init(
+    messageId: String,
+    timestamp: Date,
+    userId: String,
+    anonymousId: String = "",
+    traits: [String: Any?] = [:],
+    context: MessageContext = MessageContext()
+  ) {
+    self.messageId = messageId
+    self.timestamp = timestamp
+    self.userId = userId
+    self.anonymousId = anonymousId
+    self.traits = traits
+    self.context = context
+  }
 }
 
 public struct GroupMessage: @unchecked Sendable {
@@ -142,6 +200,24 @@ public struct GroupMessage: @unchecked Sendable {
   public var groupId: String
   public var traits: [String: Any?]
   public var context: MessageContext
+
+  public init(
+    messageId: String,
+    timestamp: Date,
+    userId: String = "",
+    anonymousId: String = "",
+    groupId: String,
+    traits: [String: Any?] = [:],
+    context: MessageContext = MessageContext()
+  ) {
+    self.messageId = messageId
+    self.timestamp = timestamp
+    self.userId = userId
+    self.anonymousId = anonymousId
+    self.groupId = groupId
+    self.traits = traits
+    self.context = context
+  }
 }
 
 public struct PageMessage: @unchecked Sendable {
@@ -152,6 +228,24 @@ public struct PageMessage: @unchecked Sendable {
   public var name: String
   public var properties: [String: Any?]
   public var context: MessageContext
+
+  public init(
+    messageId: String,
+    timestamp: Date,
+    userId: String = "",
+    anonymousId: String = "",
+    name: String,
+    properties: [String: Any?] = [:],
+    context: MessageContext = MessageContext()
+  ) {
+    self.messageId = messageId
+    self.timestamp = timestamp
+    self.userId = userId
+    self.anonymousId = anonymousId
+    self.name = name
+    self.properties = properties
+    self.context = context
+  }
 }
 
 public struct AliasMessage: Sendable {
@@ -160,6 +254,20 @@ public struct AliasMessage: Sendable {
   public var userId: String
   public var previousId: String
   public var context: MessageContext
+
+  public init(
+    messageId: String,
+    timestamp: Date,
+    userId: String,
+    previousId: String,
+    context: MessageContext = MessageContext()
+  ) {
+    self.messageId = messageId
+    self.timestamp = timestamp
+    self.userId = userId
+    self.previousId = previousId
+    self.context = context
+  }
 }
 
 /// The stable contract between the runtime and a vendor adapter.

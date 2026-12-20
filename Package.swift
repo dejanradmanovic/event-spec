@@ -14,14 +14,25 @@ let package = Package(
     .watchOS(.v6),
   ],
   products: [
-    .library(name: "EventSpecAnalytics", targets: ["EventSpecAnalytics"])
+    .library(name: "EventSpecAnalytics", targets: ["EventSpecAnalytics"]),
+    .library(name: "EventSpecAmplitude", targets: ["EventSpecAmplitude"]),
   ],
   targets: [
     .target(name: "EventSpecAnalytics", path: "sdk/swift/Sources/EventSpecAnalytics"),
+    .target(
+      name: "EventSpecAmplitude",
+      dependencies: ["EventSpecAnalytics"],
+      path: "sdk/swift/Sources/EventSpecAmplitude"
+    ),
     .testTarget(
       name: "EventSpecAnalyticsTests",
       dependencies: ["EventSpecAnalytics"],
       path: "sdk/swift/Tests/EventSpecAnalyticsTests"
+    ),
+    .testTarget(
+      name: "EventSpecAmplitudeTests",
+      dependencies: ["EventSpecAmplitude", "EventSpecAnalytics"],
+      path: "sdk/swift/Tests/EventSpecAmplitudeTests"
     ),
   ]
 )
