@@ -62,7 +62,7 @@ class EventSpecProvider(private val config: EventSpecConfig) : Provider {
                         attributes = buildAttributes(msg.context),
                     ),
                 timestamp = msg.timestamp.toString(),
-            )
+            ),
         ),
     )
   }
@@ -82,7 +82,7 @@ class EventSpecProvider(private val config: EventSpecConfig) : Provider {
                         attributes = buildAttributes(msg.context),
                     ),
                 timestamp = msg.timestamp.toString(),
-            )
+            ),
         ),
     )
   }
@@ -103,7 +103,7 @@ class EventSpecProvider(private val config: EventSpecConfig) : Provider {
                         attributes = buildAttributes(msg.context),
                     ),
                 timestamp = msg.timestamp.toString(),
-            )
+            ),
         ),
     )
   }
@@ -124,7 +124,7 @@ class EventSpecProvider(private val config: EventSpecConfig) : Provider {
                         attributes = buildAttributes(msg.context),
                     ),
                 timestamp = msg.timestamp.toString(),
-            )
+            ),
         ),
     )
   }
@@ -139,7 +139,7 @@ class EventSpecProvider(private val config: EventSpecConfig) : Provider {
                 userId = msg.userId.ifEmpty { null },
                 previousId = msg.previousId.ifEmpty { null },
                 timestamp = msg.timestamp.toString(),
-            )
+            ),
         ),
     )
   }
