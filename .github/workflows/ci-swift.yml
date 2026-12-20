@@ -30,18 +30,10 @@ jobs:
       - name: Toolchain version
         run: swift --version
 
-      # `swift format` is a toolchain subcommand only on recent Swift releases; fall
-      # back to a standalone `swift-format` on PATH, and install it if neither is there.
+      # `swift format` ships with the toolchain on macos-latest (Swift 6.3.3 as of
+      # 2026-12), so there is no standalone swift-format or brew fallback (#195).
       - name: Format check
-        run: |
-          if swift format --version >/dev/null 2>&1; then
-            swift format lint --strict --recursive sdk/swift/Sources sdk/swift/Tests Package.swift
-          else
-            if ! command -v swift-format >/dev/null 2>&1; then
-              brew install swift-format
-            fi
-            swift-format lint --strict --recursive sdk/swift/Sources sdk/swift/Tests Package.swift
-          fi
+        run: swift format lint --strict --recursive sdk/swift/Sources sdk/swift/Tests Package.swift
 
       - name: Build
         run: swift build
