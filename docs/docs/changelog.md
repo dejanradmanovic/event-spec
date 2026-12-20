@@ -18,6 +18,12 @@ version heading in a separate pull request just before the release is dispatched
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-20
+
+First release with the Swift SDK. The npm packages and Maven artifacts are published at
+`0.5.1`. The `v0.5.0` tag and GitHub Release were made by hand on the same commit and have
+no packages or binaries behind them, so use `0.5.1`.
+
 ### Breaking
 
 - **`event-spec pull` no longer passes `GIT_*` environment variables through to git.**
@@ -64,6 +70,24 @@ version heading in a separate pull request just before the release is dispatched
 
 ### Added
 
+- **Swift SDK.** Add this repository as a Swift package and depend on the
+  `EventSpecAnalytics` product: `Client`, `Provider` and `Hook`, the four-level context
+  merge, a batching `EventQueue`, and the built-in sampling and validation hooks. Supports
+  iOS 13, macOS 10.15, tvOS 13 and watchOS 6 and later, and Linux; builds in Swift 6
+  language mode. `Package.swift` is at the repository root, so SwiftPM resolves the package
+  straight from the repository URL and a version tag.
+  ([issue #172](https://github.com/dejanradmanovic/event-spec/issues/172),
+  [PR #266](https://github.com/dejanradmanovic/event-spec/pull/266))
+- **Swift Amplitude provider**, as the separate `EventSpecAmplitude` product. Track events
+  are batched; identify, group and alias are sent immediately; page is reported as
+  unsupported. Retries, proxy rewriting and rate limiting work as in the Go provider, and the
+  request bodies match it field for field.
+  ([issue #174](https://github.com/dejanradmanovic/event-spec/issues/174),
+  [PR #268](https://github.com/dejanradmanovic/event-spec/pull/268))
+- **`event-spec generate --lang swift`**, which generates typed Swift tracking functions
+  for the SDK above.
+  ([issue #173](https://github.com/dejanradmanovic/event-spec/issues/173),
+  [PR #180](https://github.com/dejanradmanovic/event-spec/pull/180))
 - `CHANGELOG.md` itself, plus a release workflow that puts the released version's section
   at the top of the GitHub Release body.
   ([issue #205](https://github.com/dejanradmanovic/event-spec/issues/205))
