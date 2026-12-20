@@ -37,6 +37,21 @@ updates:
           - 'prettier*'
           - 'vite-plugin-dts'
 
+  - package-ecosystem: npm
+    directory: /docs
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    labels:
+      - dependencies
+      - documentation
+    groups:
+      # Docusaurus packages share one version and must be updated together.
+      docusaurus:
+        patterns:
+          - '@docusaurus/*'
+
   - package-ecosystem: gradle
     directory: /sdk/kotlin
     schedule:
