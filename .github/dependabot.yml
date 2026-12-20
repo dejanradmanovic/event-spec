@@ -19,6 +19,12 @@ updates:
     labels:
       - dependencies
       - typescript
+    # typescript-eslint supports TypeScript only below 6.1 (its peer range), so a
+    # TypeScript 7 bump breaks `pnpm lint`. Drop this once typescript-eslint supports 7:
+    # https://github.com/typescript-eslint/typescript-eslint/issues/10940
+    ignore:
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']
     groups:
       typescript-tooling:
         patterns:
