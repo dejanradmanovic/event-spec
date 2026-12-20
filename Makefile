@@ -41,10 +41,10 @@ test-kotlin:
 test-swift:
 	@if ! command -v swift >/dev/null 2>&1; then \
 		echo "swift not found - skipping Swift tests"; \
-	elif [ ! -f sdk/swift/Package.swift ]; then \
-		echo "sdk/swift/Package.swift not found - skipping Swift tests"; \
+	elif [ ! -f Package.swift ]; then \
+		echo "Package.swift not found - skipping Swift tests"; \
 	else \
-		swift test --package-path sdk/swift; \
+		swift test; \
 	fi
 
 ## lint: run all linters (Go + Kotlin + Swift)
@@ -61,10 +61,10 @@ lint-kotlin:
 lint-swift:
 	@if ! command -v swift-format >/dev/null 2>&1; then \
 		echo "swift-format not found - skipping Swift lint"; \
-	elif [ ! -f sdk/swift/Package.swift ]; then \
-		echo "sdk/swift/Package.swift not found - skipping Swift lint"; \
+	elif [ ! -f Package.swift ]; then \
+		echo "Package.swift not found - skipping Swift lint"; \
 	else \
-		swift-format lint --recursive --strict sdk/swift; \
+		swift-format lint --recursive --strict sdk/swift Package.swift; \
 	fi
 
 ## fmt: format Go source files (see fmt-kotlin, fmt-swift for the SDKs)
@@ -79,10 +79,10 @@ fmt-kotlin:
 fmt-swift:
 	@if ! command -v swift-format >/dev/null 2>&1; then \
 		echo "swift-format not found - skipping Swift format"; \
-	elif [ ! -f sdk/swift/Package.swift ]; then \
-		echo "sdk/swift/Package.swift not found - skipping Swift format"; \
+	elif [ ! -f Package.swift ]; then \
+		echo "Package.swift not found - skipping Swift format"; \
 	else \
-		swift-format format --in-place --recursive sdk/swift; \
+		swift-format format --in-place --recursive sdk/swift Package.swift; \
 	fi
 
 ## factory: serve the software factory dashboard (board, backlog and merged PRs)

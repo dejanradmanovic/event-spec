@@ -18,6 +18,17 @@ Responses are JSON. Errors follow the shape:
 { "error": "description of what went wrong" }
 ```
 
+### Spec bodies
+
+Event specs, sources and destinations use the same key names over the API as in their YAML files (`event_name`, `display_name`, `runtime_endpoint`, …); see the [event](../spec-reference/event.md), [source](../spec-reference/source.md) and [destination](../spec-reference/destination.md) references. Responses and webhook payloads use those keys too.
+
+Requests that create or update one of them accept either form:
+
+- **JSON** — the default, with `Content-Type: application/json`
+- **YAML** — with `Content-Type: application/yaml`, so a spec file can be sent as it is
+
+A body with a key the spec doesn't define, or with more than one object or YAML document, is rejected with `400` and an error naming the problem. Nothing is stored.
+
 ---
 
 ## Health
@@ -73,9 +84,37 @@ Version format: `MAJOR-MINOR-PATCH` (e.g. `1-0-0`).
 
 Publish a new event spec version. Requires `publisher`.
 
-**Request body** — event spec YAML/JSON object.
+**Request body** — an event spec, as JSON or YAML (see [Spec bodies](#spec-bodies)). `status` defaults to `draft` when omitted.
 
-**Response `201`** on success.
+```json
+{
+  "namespace": "ecommerce",
+  "name": "product_viewed",
+  "version": "1-0-0",
+  "status": "active",
+  "type": "track",
+  "event_name": "Product Viewed",
+  "properties": {
+    "product_id": { "type": "string", "required": true },
+    "qty": { "type": "integer" }
+  }
+}
+```
+
+To publish a spec file directly:
+
+```bash
+curl -X POST "$SERVER/v1/events" \
+  -H "Authorization: Bearer $API_KEY" \
+  -H "Content-Type: application/yaml" \
+  --data-binary @specs/ecommerce/product_viewed/1-0-0.yaml
+```
+
+The spec is checked the same way as `event-spec validate` checks spec files: `namespace`, `name`, `version`, `event_name`, `status` and `type` are required, and the version must be `MAJOR-MINOR-PATCH`.
+
+**Response `201`** on success. **`400`** if the body can't be decoded, has an unknown key, or the spec is invalid; the error lists every problem, e.g. `invalid event spec: event_name: required`.
+
+A published spec takes effect for [relay](#analytics-relay) validation and sampling on the next event.
 
 ---
 
@@ -357,7 +396,7 @@ List all registered sources. Requires `admin`.
 
 Create a source. Requires `admin`.
 
-**Request body** — source definition object:
+**Request body** — a source definition, as JSON or YAML (see [Spec bodies](#spec-bodies)):
 
 ```json
 {
@@ -403,7 +442,7 @@ List all registered destinations. Requires `admin`.
 
 Create a destination. Requires `admin`.
 
-**Request body** — destination definition object:
+**Request body** — a destination definition, as JSON or YAML (see [Spec bodies](#spec-bodies)):
 
 ```json
 {
@@ -465,7 +504,24 @@ Register a webhook URL. Requires `admin`.
 { "url": "https://hooks.example.com/event-spec" }
 ```
 
-**Response `201`** on success. The server will `POST` a JSON payload to this URL whenever an event spec is published.
+**Response `201`** on success. The server will `POST` a JSON payload to this URL whenever an event spec is published:
+
+```json
+{
+  "event": {
+    "namespace": "ecommerce",
+    "name": "product_viewed",
+    "version": "1-0-0",
+    "status": "active",
+    "type": "track",
+    "event_name": "Product Viewed",
+    "properties": { "product_id": { "type": "string", "required": true } }
+  },
+  "published_by": "alice"
+}
+```
+
+`event` is the published spec, with the keys described in [Spec bodies](#spec-bodies).
 
 ---
 

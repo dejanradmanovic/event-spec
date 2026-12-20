@@ -11,7 +11,7 @@ This guide walks through the complete flow: write an event spec → validate →
 ## Prerequisites
 
 - [event-spec CLI installed](./installation.md)
-- Go 1.21+, Node.js 18+, or JDK 17+ (depending on your target language)
+- Go 1.21+, Node.js 18+, JDK 17+, or Swift 6 / Xcode 16+ (depending on your target language)
 
 ## Step 1 — Workspace setup
 
@@ -130,6 +130,22 @@ generated/
 ```
 
 </TabItem>
+<TabItem value="swift" label="Swift">
+
+```bash
+event-spec generate --lang swift --out ./Sources/MyApp/Analytics
+```
+
+This creates:
+```
+Sources/MyApp/Analytics/
+├── EventSpec.swift           # EventSpec struct
+└── ProductViewed.swift       # enum, properties struct, async tracking method
+```
+
+Generate into a folder that belongs to your app target (or a local Swift package) so the files compile with your code.
+
+</TabItem>
 </Tabs>
 
 ## Step 5 — Instrument your app
@@ -213,6 +229,26 @@ fun main() = runBlocking {
     ))
 }
 ```
+
+</TabItem>
+<TabItem value="swift" label="Swift">
+
+```swift title="Analytics.swift"
+import EventSpecAmplitude
+import EventSpecAnalytics
+
+let amplitude = try AmplitudeProvider(config: AmplitudeConfig(apiKey: "YOUR_AMPLITUDE_API_KEY"))
+let client = Client(providers: [amplitude])
+let es = EventSpec(client: client)
+
+try await es.productViewed(ProductViewedProperties(
+    category: .electronics,
+    productId: "SKU-123"
+    // currency omitted — uses default nil
+))
+```
+
+Add the event-spec Swift package to your project first, with its `EventSpecAnalytics` and `EventSpecAmplitude` libraries; see [Swift SDK](../sdks/swift.md#installation).
 
 </TabItem>
 </Tabs>

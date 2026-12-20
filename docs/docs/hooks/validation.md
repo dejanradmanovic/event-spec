@@ -75,6 +75,36 @@ val client = Client(ClientOptions(
 ```
 
 </TabItem>
+<TabItem value="swift" label="Swift">
+
+The Swift hook validates against schemas you supply: return the `EventSchema` for an event name, or `nil` to let the event through unchecked.
+
+```swift
+import EventSpecAnalytics
+
+let schemas: [String: EventSchema] = [
+    "Product Viewed": EventSchema(
+        eventName: "Product Viewed",
+        properties: [
+            "product_id": PropertySchema(type: .string, required: true),
+            "category": PropertySchema(
+                type: .string, required: true, enumValues: ["clothing", "electronics", "other"]),
+            "price": PropertySchema(type: .number, minimum: 0),
+        ]
+    ),
+]
+
+let hook = ValidationHook(
+    lookup: { eventName in schemas[eventName] },
+    onDeprecated: { eventName in print("deprecated event: \(eventName)") }
+)
+
+let client = Client(providers: [amplitude], hooks: [hook])
+```
+
+A violation throws `ValidationError` from the call, listing every failing field in `violations`. An event whose schema has status `.deleted` throws `DeletedEventError`.
+
+</TabItem>
 </Tabs>
 
 ## Behavior

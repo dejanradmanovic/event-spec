@@ -84,6 +84,20 @@ setGlobalContext(AnalyticsContext(
 ```
 
 </TabItem>
+<TabItem value="swift" label="Swift">
+
+```swift
+import EventSpecAnalytics
+
+setGlobalContext(AnalyticsContext(
+    attributes: [
+        "locale": Locale.current.identifier,
+        "app": ["name": "my-app", "version": "2.1.0"],
+    ]
+))
+```
+
+</TabItem>
 </Tabs>
 
 ## HTTP middleware (transaction context)
@@ -143,6 +157,21 @@ val reqClient = client.withTransaction(AnalyticsContext(
 
 // In a route handler:
 reqClient.track(Event(name = "Checkout Started", properties = mapOf("cart_value" to 149.99)))
+```
+
+</TabItem>
+<TabItem value="swift" label="Swift">
+
+```swift
+// Per request in a server app (for example a Vapor route), or per signed-in session in an app
+let reqClient = client.withTransaction(AnalyticsContext(
+    userId: currentUser.id,
+    anonymousId: sessionId,
+    attributes: ["request_id": requestId]
+))
+
+// Later, anywhere that has reqClient:
+try await reqClient.track(Event(name: "Checkout Started", properties: ["cart_value": 149.99]))
 ```
 
 </TabItem>
@@ -214,6 +243,18 @@ client.identify("user-123", mapOf(
 ```
 
 </TabItem>
+<TabItem value="swift" label="Swift">
+
+```swift
+try await client.identify(userId: "user-123", traits: [
+    "email": "alice@example.com",
+    "name": "Alice",
+    "plan": "pro",
+    "created_at": "2026-01-15T10:00:00Z",
+])
+```
+
+</TabItem>
 </Tabs>
 
 The resulting message sent to every provider separates the two buckets cleanly:
@@ -262,6 +303,15 @@ await reqClient.identify('', { plan: 'enterprise' });
 // withTransaction has already bound userId — pass "" to let context win
 val reqClient = client.withTransaction(AnalyticsContext(userId = userId))
 reqClient.identify("", mapOf("plan" to "enterprise"))
+```
+
+</TabItem>
+<TabItem value="swift" label="Swift">
+
+```swift
+// withTransaction has already bound userId — pass "" to let context win
+let reqClient = client.withTransaction(AnalyticsContext(userId: userId))
+try await reqClient.identify(userId: "", traits: ["plan": "enterprise"])
 ```
 
 </TabItem>

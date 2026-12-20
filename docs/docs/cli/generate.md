@@ -16,7 +16,7 @@ event-spec generate [source] [flags]
 
 | Flag | Default | Description |
 |------|---------|-------------|
-| `--lang` | `""` | Target language: `go` \| `typescript`. Required when no source is specified. Overrides source config. |
+| `--lang` | `""` | Target language: `go` \| `typescript` \| `kotlin` \| `swift`. Required when no source is specified. Overrides source config. |
 | `--out` | `./generated` | Output directory for generated files. Overrides source config. |
 
 ## Usage
@@ -37,6 +37,12 @@ event-spec generate --lang go --out ./generated
 
 # TypeScript
 event-spec generate --lang typescript --out ./src/analytics/generated
+
+# Kotlin
+event-spec generate --lang kotlin --out ./generated
+
+# Swift — into a folder of your app target
+event-spec generate --lang swift --out ./Sources/MyApp/Analytics
 ```
 
 ### Without event-spec.yaml

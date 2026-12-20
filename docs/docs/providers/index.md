@@ -14,9 +14,11 @@ application code never depends on a vendor SDK directly.
 | [Amplitude](./amplitude.md)          | Go         |   ✅   |    ✅     |   ✅   |  ❌   |   ✅   | Available |
 | [Amplitude](./amplitude.md)          | TypeScript |   ✅   |    ✅     |   ✅   |  ❌   |   ✅   | Available |
 | [Amplitude](./amplitude.md)          | Kotlin     |   ✅   |    ✅     |   ✅   |  ❌   |   ✅   | Available |
+| [Amplitude](./amplitude.md)          | Swift      |   ✅   |    ✅     |   ✅   |  ❌   |   ✅   | Available |
 | [event-spec server](./event-spec.md) | Go         |   ✅   |    ✅     |   ✅   |  ✅   |   ✅   | Available |
 | [event-spec server](./event-spec.md) | TypeScript |   ✅   |    ✅     |   ✅   |  ✅   |   ✅   | Available |
 | [event-spec server](./event-spec.md) | Kotlin     |   ✅   |    ✅     |   ✅   |  ✅   |   ✅   | Available |
+| [event-spec server](./event-spec.md) | Swift      |   ✅   |    ✅     |   ✅   |  ✅   |   ✅   | Available |
 | [Noop](./noop.md)                    | Go         |   ✅   |    ✅     |   ✅   |  ✅   |   ✅   | Available |
 | PostHog                              | Go         |   ❌   |    ❌     |   ❌   |  ❌   |   ❌   | Planned   |
 | Mixpanel                             | Go         |   ❌   |    ❌     |   ❌   |  ❌   |   ❌   | Planned   |
@@ -26,7 +28,7 @@ application code never depends on a vendor SDK directly.
 
 ## Provider error semantics
 
-Providers that don't support an operation return `ErrUnsupportedOperation` — they never silently no-op. This prevents
+Providers that don't support an operation return `ErrUnsupportedOperation` (in Swift, throw `ProviderError.unsupportedOperation`) — they never silently no-op. This prevents
 data from appearing delivered when it was actually discarded.
 
 ## See also

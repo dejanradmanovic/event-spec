@@ -53,10 +53,38 @@ type Server struct {
 	hooksEnabled atomic.Bool
 
 	// eventsByName is a lazily-populated, write-invalidated cache of EventName → EventDef.
-	// Used by eventLookup to avoid a DB round-trip on every relay call.
+	// Used by eventLookup to avoid a DB round-trip on every relay call. Every event write
+	// goes through eventCacheStore, which calls invalidateEventCache after it commits.
+	// eventCacheGen counts invalidations, so a load that overlaps a publish is not cached.
 	eventCacheMu    sync.RWMutex
 	eventCacheReady bool
+	eventCacheGen   uint64
 	eventsByName    map[string]*spec.EventDef
+}
+
+// eventCacheStore wraps the server's Store so that every event write, from the REST API,
+// the admin UI or Server.PublishEvent, invalidates the event cache once it has committed.
+// PublishEvent is the Store's only method that writes events.
+type eventCacheStore struct {
+	Store
+	invalidate func()
+}
+
+func (e *eventCacheStore) PublishEvent(ctx context.Context, event spec.EventDef, userID string) error {
+	if err := e.Store.PublishEvent(ctx, event, userID); err != nil {
+		return err
+	}
+	e.invalidate()
+	return nil
+}
+
+// invalidateEventCache drops the cached event definitions; the next lookup reloads them.
+func (s *Server) invalidateEventCache() {
+	s.eventCacheMu.Lock()
+	s.eventCacheReady = false
+	s.eventsByName = nil
+	s.eventCacheGen++
+	s.eventCacheMu.Unlock()
 }
 
 // New creates a Server backed by st.
@@ -66,12 +94,12 @@ func New(st Store, cfg Config) *Server {
 		cfg.Port = 8080
 	}
 	s := &Server{
-		st:        st,
 		cfg:       cfg,
 		mux:       http.NewServeMux(),
 		startedAt: time.Now(),
 		clients:   make(map[string]*analytics.Client),
 	}
+	s.st = &eventCacheStore{Store: st, invalidate: s.invalidateEventCache}
 	s.hooksEnabled.Store(!cfg.HooksDisabled)
 
 	// DB setting overrides the startup Config value so the admin endpoint
@@ -157,17 +185,10 @@ func (s *Server) GetDestination(ctx context.Context, name string) (*spec.Destina
 
 // PublishEvent implements registry.Registry.
 // The userID is extracted from ctx (populated by the auth middleware for HTTP requests).
-// Invalidates the event name cache so hook lookups pick up the new definition immediately.
+// The store invalidates the event cache, so hook lookups pick up the new definition immediately.
 func (s *Server) PublishEvent(ctx context.Context, event spec.EventDef) error {
 	userID, _ := ctx.Value(ctxUserID).(string)
-	err := s.st.PublishEvent(ctx, event, userID)
-	if err == nil {
-		s.eventCacheMu.Lock()
-		s.eventCacheReady = false
-		s.eventsByName = nil
-		s.eventCacheMu.Unlock()
-	}
-	return err
+	return s.st.PublishEvent(ctx, event, userID)
 }
 
 // Diff implements registry.Registry.

@@ -243,19 +243,17 @@ jobs:
       - name: Detect Swift package
         id: detect
         run: |
-          if [ -f sdk/swift/Package.swift ]; then
+          if [ -f Package.swift ]; then
             echo "present=true" >> "$GITHUB_OUTPUT"
           else
             echo "present=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::sdk/swift/Package.swift not present - skipping Swift release checks"
+            echo "::notice::Package.swift not present - skipping Swift release checks"
           fi
 
       - name: Build
         if: steps.detect.outputs.present == 'true'
-        working-directory: sdk/swift
         run: swift build -c release
 
       - name: Test
         if: steps.detect.outputs.present == 'true'
-        working-directory: sdk/swift
         run: swift test

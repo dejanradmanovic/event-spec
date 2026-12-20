@@ -20,6 +20,72 @@ version heading in a separate pull request just before the release is dispatched
 
 ### Breaking
 
+- **The server API uses the spec's own key names for event specs, sources and
+  destinations.** JSON now has the same keys as the YAML files (`event_name`,
+  `display_name`, `provider_overrides`, `runtime_endpoint`, `version_pinning`, …) instead
+  of Go field names (`EventName`, `DisplayName`, …). This changes:
+  - the responses of `GET /v1/events` and `GET /v1/events/{namespace}/{name}[/{version}]`,
+    and of `GET /v1/admin/sources` and `GET /v1/admin/destinations`, with or without a name;
+  - the `event` object in webhook payloads;
+  - the bodies `POST /v1/events`, `POST`/`PUT /v1/admin/sources` and
+    `POST`/`PUT /v1/admin/destinations` expect.
+
+  Webhook receivers and scripts that read or send these objects need the new keys.
+  Upgrade the `event-spec` CLI together with the server. An older CLI publishing to a new
+  server gets a `400` naming the unknown key. An older CLI reading from a new server, or a
+  new CLI reading from an older one, gets specs with the multi-word fields empty. The CLI's
+  offline cache starts empty after the upgrade, because entries written by older versions
+  are no longer read.
+
+### Added
+
+- **`POST /v1/events`, and the source and destination endpoints, accept YAML** with
+  `Content-Type: application/yaml`, so a spec file can be published as it is:
+  `curl --data-binary @specs/ecommerce/product_viewed/1-0-0.yaml`.
+
+### Fixed
+
+- **`POST /v1/events` no longer stores specs with fields missing.** Keys it didn't
+  recognize, such as the documented `event_name`, were silently dropped and the request
+  still returned `201`. The stored spec had an empty `event_name`, so it never matched an
+  event and was never enforced. Unknown keys are now a `400` that names the key, and the
+  spec gets the same checks as `event-spec validate`: a spec without `event_name`, or with
+  a malformed version, is rejected. Sources and destinations had the same problem with
+  `runtime_endpoint`, `version_pinning`, `client_validation` and other multi-word keys, and
+  now reject unknown keys too.
+- **Event specs published while the server runs are enforced right away.** Before, a spec
+  published through `POST /v1/events` or the admin UI was not seen by validation or sampling
+  until the server restarted. A new event was accepted without validation, a new version
+  was checked against the old one, and a `deleted` or `deprecated` status had no effect.
+  The next relayed event now uses the new definition.
+
+## [0.5.2] - 2026-12-20
+
+Adds the Swift event-spec server provider. This is the first release with a `v`-tag that
+Go modules and Swift Package Manager can resolve since 0.5.0: the 0.5.1 run tagged
+`vv0.5.1` by mistake, and that tag has been removed. The 0.5.1 npm packages and Maven
+artifacts are unaffected; for Go and Swift, use `0.5.2`.
+
+### Added
+
+- **Swift event-spec server provider**, as the separate `EventSpecServerProvider` product.
+  `EventSpecProvider` sends track, identify, group, page and alias to an event-spec
+  ingestion server's `/v1/*` endpoints with a bearer token, so an app holds only an
+  event-spec key and vendor keys stay on your server. Property values keep their JSON
+  types, so the server validates them against your schemas. Retries, rate limiting and the
+  proxy settings come from the same `ProviderConfig` as the Amplitude provider.
+- **Swift documentation.** A Swift SDK page, and Swift examples on every page that has
+  Kotlin ones: quickstart, installation, context, hooks, providers, Amplitude, event-spec
+  server, custom and noop providers, sampling, validation and code generation.
+
+## [0.5.1] - 2026-12-20
+
+First release with the Swift SDK. The npm packages and Maven artifacts are published at
+`0.5.1`. The `v0.5.0` tag and GitHub Release were made by hand on the same commit and have
+no packages or binaries behind them, so use `0.5.1`.
+
+### Breaking
+
 - **`event-spec pull` no longer passes `GIT_*` environment variables through to git.**
   Every variable whose name starts with `GIT_` is removed from the environment before git
   starts, so an inherited `GIT_DIR` can no longer retarget your checkout, and
@@ -64,6 +130,24 @@ version heading in a separate pull request just before the release is dispatched
 
 ### Added
 
+- **Swift SDK.** Add this repository as a Swift package and depend on the
+  `EventSpecAnalytics` product: `Client`, `Provider` and `Hook`, the four-level context
+  merge, a batching `EventQueue`, and the built-in sampling and validation hooks. Supports
+  iOS 13, macOS 10.15, tvOS 13 and watchOS 6 and later, and Linux; builds in Swift 6
+  language mode. `Package.swift` is at the repository root, so SwiftPM resolves the package
+  straight from the repository URL and a version tag.
+  ([issue #172](https://github.com/dejanradmanovic/event-spec/issues/172),
+  [PR #266](https://github.com/dejanradmanovic/event-spec/pull/266))
+- **Swift Amplitude provider**, as the separate `EventSpecAmplitude` product. Track events
+  are batched; identify, group and alias are sent immediately; page is reported as
+  unsupported. Retries, proxy rewriting and rate limiting work as in the Go provider, and the
+  request bodies match it field for field.
+  ([issue #174](https://github.com/dejanradmanovic/event-spec/issues/174),
+  [PR #268](https://github.com/dejanradmanovic/event-spec/pull/268))
+- **`event-spec generate --lang swift`**, which generates typed Swift tracking functions
+  for the SDK above.
+  ([issue #173](https://github.com/dejanradmanovic/event-spec/issues/173),
+  [PR #180](https://github.com/dejanradmanovic/event-spec/pull/180))
 - `CHANGELOG.md` itself, plus a release workflow that puts the released version's section
   at the top of the GitHub Release body.
   ([issue #205](https://github.com/dejanradmanovic/event-spec/issues/205))

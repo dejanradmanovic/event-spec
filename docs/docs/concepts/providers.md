@@ -69,6 +69,25 @@ interface Provider {
 ```
 
 </TabItem>
+<TabItem value="swift" label="Swift">
+
+```swift
+public protocol Provider: Sendable {
+    var metadata: ProviderMetadata { get }
+    var hooks: [any Hook] { get }  // defaults to []
+
+    func track(_ message: TrackMessage) async throws
+    func identify(_ message: IdentifyMessage) async throws
+    func group(_ message: GroupMessage) async throws
+    func page(_ message: PageMessage) async throws
+    func alias(_ message: AliasMessage) async throws
+
+    func flush() async throws
+    func shutdown() async throws
+}
+```
+
+</TabItem>
 </Tabs>
 
 Providers that don't support a given operation return `ErrUnsupportedOperation` rather than silently no-op — preventing silent data loss.
@@ -129,6 +148,19 @@ data class ProviderCapabilities(
 ```
 
 </TabItem>
+<TabItem value="swift" label="Swift">
+
+```swift
+public struct ProviderCapabilities {
+    public var track: Bool
+    public var identify: Bool
+    public var group: Bool
+    public var page: Bool
+    public var alias: Bool
+}
+```
+
+</TabItem>
 </Tabs>
 
 The runtime checks capabilities before dispatch and records `Dropped` outcomes for unsupported operations.
@@ -183,6 +215,19 @@ val result = client.trackDetailed(event)
 ```
 
 </TabItem>
+<TabItem value="swift" label="Swift">
+
+```swift
+let client = Client(providers: [amplitudeProvider, eventSpecProvider])
+
+// Both providers receive the event concurrently, in a task group.
+// Per-provider outcomes accessible via trackDetailed:
+let result = try await client.trackDetailed(event)
+// result.success  — providers that succeeded
+// result.failed   — providers that failed (permanent)
+```
+
+</TabItem>
 </Tabs>
 
 ## Delivery states
@@ -197,8 +242,8 @@ val result = client.trackDetailed(event)
 
 | Provider | Language | Status |
 |----------|----------|--------|
-| [Amplitude](../providers/amplitude.md) | Go, TypeScript, Kotlin | ✅ Available |
-| [event-spec server](../providers/event-spec.md) | Go, TypeScript, Kotlin | ✅ Available |
+| [Amplitude](../providers/amplitude.md) | Go, TypeScript, Kotlin, Swift | ✅ Available |
+| [event-spec server](../providers/event-spec.md) | Go, TypeScript, Kotlin, Swift | ✅ Available |
 | [Noop](../providers/noop.md) | Go | ✅ Available |
 | PostHog | Go | ❌ Planned |
 | Mixpanel | Go | ❌ Planned |
