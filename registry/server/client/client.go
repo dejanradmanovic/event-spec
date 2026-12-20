@@ -505,13 +505,18 @@ func sanitizeForFS(s string) string {
 	return strings.NewReplacer("/", "_", "?", "_", "&", "_", "=", "_").Replace(s)
 }
 
+// cacheFileSuffix carries the cache format version. v2 is the snake_case spec JSON
+// (event_name, display_name, …); files written by older CLIs used Go field names and would
+// decode with those fields empty, so they are left unread.
+const cacheFileSuffix = ".v2.json"
+
 func (c *Client) readCache(key string) ([]byte, error) {
-	return os.ReadFile(filepath.Join(c.cfg.CacheDir, key+".json"))
+	return os.ReadFile(filepath.Join(c.cfg.CacheDir, key+cacheFileSuffix))
 }
 
 func (c *Client) writeCache(key string, data []byte) error {
 	if err := os.MkdirAll(c.cfg.CacheDir, 0o755); err != nil {
 		return err
 	}
-	return os.WriteFile(filepath.Join(c.cfg.CacheDir, key+".json"), data, 0o644)
+	return os.WriteFile(filepath.Join(c.cfg.CacheDir, key+cacheFileSuffix), data, 0o644)
 }
