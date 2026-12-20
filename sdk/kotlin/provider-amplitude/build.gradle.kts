@@ -1,5 +1,3 @@
-import com.vanniktech.maven.publish.SonatypeHost
-
 plugins {
   alias(libs.plugins.kotlin.jvm)
   alias(libs.plugins.kotlin.serialization)
@@ -27,7 +25,7 @@ tasks.test { useJUnitPlatform() }
 kotlin { jvmToolchain(17) }
 
 mavenPublishing {
-  publishToMavenCentral(SonatypeHost.CENTRAL_PORTAL)
+  publishToMavenCentral()
   signAllPublications()
 
   coordinates("io.event-spec", "kotlin-provider-amplitude", version.toString())
