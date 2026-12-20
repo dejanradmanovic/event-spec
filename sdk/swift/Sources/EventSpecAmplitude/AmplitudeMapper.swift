@@ -12,7 +12,8 @@ enum AmplitudeMapper {
   static let maxStringChars = 1024
 
   static func event(_ m: TrackMessage) throws -> [String: Any] {
-    var ev = base(type: m.eventName, time: m.timestamp, userId: m.userId, deviceId: m.anonymousId)
+    var ev = try base(
+      type: m.eventName, time: m.timestamp, userId: m.userId, deviceId: m.anonymousId)
     put(&ev, "event_properties", try coerce(m.properties, path: "event_properties"))
     put(&ev, "insert_id", m.messageId)
     try apply(m.context, to: &ev)
@@ -20,7 +21,8 @@ enum AmplitudeMapper {
   }
 
   static func event(_ m: IdentifyMessage) throws -> [String: Any] {
-    var ev = base(type: "$identify", time: m.timestamp, userId: m.userId, deviceId: m.anonymousId)
+    var ev = try base(
+      type: "$identify", time: m.timestamp, userId: m.userId, deviceId: m.anonymousId)
     ev["user_properties"] = ["$set": try coerce(m.traits, path: "user_properties.$set")]
     put(&ev, "insert_id", m.messageId)
     try apply(m.context, to: &ev)
@@ -28,7 +30,7 @@ enum AmplitudeMapper {
   }
 
   static func event(_ m: GroupMessage) throws -> [String: Any] {
-    var ev = base(
+    var ev = try base(
       type: "$groupidentify", time: m.timestamp, userId: m.userId, deviceId: m.anonymousId)
     ev["group_type"] = "group"
     put(&ev, "group_value", m.groupId)
@@ -40,7 +42,8 @@ enum AmplitudeMapper {
 
   /// An alias is an `$identify` that links `previousId` (as `device_id`) to `userId`.
   static func event(_ m: AliasMessage) throws -> [String: Any] {
-    var ev = base(type: "$identify", time: m.timestamp, userId: m.userId, deviceId: m.previousId)
+    var ev = try base(
+      type: "$identify", time: m.timestamp, userId: m.userId, deviceId: m.previousId)
     put(&ev, "insert_id", m.messageId)
     try apply(m.context, to: &ev)
     return ev
@@ -56,15 +59,26 @@ enum AmplitudeMapper {
   // MARK: - Fields
 
   private static func base(type: String, time: Date, userId: String, deviceId: String)
-    -> [String: Any]
+    throws -> [String: Any]
   {
     var ev: [String: Any] = [
       "event_type": type,
-      "time": Int64((time.timeIntervalSince1970 * 1000).rounded(.down)),
+      "time": try milliseconds(time),
     ]
     put(&ev, "user_id", userId)
     put(&ev, "device_id", deviceId)
     return ev
+  }
+
+  /// Epoch milliseconds, rounded down. A date too far out to fit `Int64` would trap in the
+  /// conversion, so it is rejected instead.
+  static func milliseconds(_ time: Date) throws -> Int64 {
+    let ms = (time.timeIntervalSince1970 * 1000).rounded(.down)
+    // Double(Int64.max) rounds up to 2^63, which is itself out of range: hence `<`.
+    guard ms.isFinite, ms >= Double(Int64.min), ms < Double(Int64.max) else {
+      throw AmplitudeError.unencodableValue(path: "time", type: "Date")
+    }
+    return Int64(ms)
   }
 
   private static func put(_ ev: inout [String: Any], _ key: String, _ value: String?) {

@@ -110,8 +110,8 @@ actor RateLimiter {
   init?(_ config: RateLimitConfig) {
     guard config.requestsPerSecond > 0, config.requestsPerSecond.isFinite else { return nil }
     rate = config.requestsPerSecond
-    let burstSize = config.burstSize ?? Int((config.requestsPerSecond * 2).rounded(.up))
-    burst = Double(max(1, burstSize))
+    // Kept in Double: converting `rps * 2` to Int would trap for a very large rate.
+    burst = max(1, config.burstSize.map(Double.init) ?? (config.requestsPerSecond * 2).rounded(.up))
     tokens = burst
     last = ProcessInfo.processInfo.systemUptime
   }
@@ -126,9 +126,17 @@ actor RateLimiter {
         return
       }
       let wait = (1 - tokens) / rate
-      try await Task.sleep(nanoseconds: UInt64(wait * 1_000_000_000))
+      try await Task.sleep(nanoseconds: nanoseconds(wait))
     }
   }
+}
+
+/// Seconds to a sleep duration, clamped: a tiny rate gives a wait too long for `UInt64`
+/// nanoseconds, and converting that unchecked would trap.
+func nanoseconds(_ seconds: Double) -> UInt64 {
+  let scaled = seconds * 1_000_000_000
+  guard scaled > 0 else { return 0 }  // also NaN
+  return scaled < Double(UInt64.max) ? UInt64(scaled) : UInt64.max  // +infinity included
 }
 
 /// The URL requests go to, after applying the proxy settings. Mirrors the Go runtime's

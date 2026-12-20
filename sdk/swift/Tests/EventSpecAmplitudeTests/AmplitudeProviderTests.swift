@@ -412,6 +412,67 @@ struct AmplitudeProviderTests {
     #expect(transport.requests.count == 4)
   }
 
+  @Test func retriesAreRateLimitedToo() async throws {
+    let transport = FakeTransport([.status(503), .status(503), .status(503), .status(200)])
+    let provider = try makeProvider(transport) {
+      $0.rateLimit = RateLimitConfig(requestsPerSecond: 20, burstSize: 1)
+    }
+    let start = ProcessInfo.processInfo.systemUptime
+    try await provider.alias(
+      AliasMessage(messageId: "a", timestamp: fixtureTime, userId: "u", previousId: "p"))
+    let elapsed = ProcessInfo.processInfo.systemUptime - start
+
+    // Backoff is capped at 10 ms, so the spacing comes from the limiter: ~150 ms for 4 attempts.
+    #expect(elapsed >= 0.12)
+    #expect(transport.requests.count == 4)
+  }
+
+  @Test func extremeRatesDoNotTrap() async throws {
+    let huge = try #require(RateLimiter(RateLimitConfig(requestsPerSecond: 1e300)))
+    try await huge.acquire()
+    #expect(RateLimiter(RateLimitConfig(requestsPerSecond: 1e-300)) != nil)
+    #expect(nanoseconds(1e300) == UInt64.max)
+    #expect(nanoseconds(.infinity) == UInt64.max)
+    #expect(nanoseconds(.nan) == 0)
+    #expect(nanoseconds(-1) == 0)
+  }
+
+  @Test func initialBackoffIsCappedByMaxBackoff() async throws {
+    let transport = FakeTransport([.status(503), .status(200)])
+    let provider = try makeProvider(transport) {
+      $0.retry = RetryConfig(initialBackoff: 3600, maxBackoff: 0.01)
+    }
+    try await provider.alias(
+      AliasMessage(messageId: "a", timestamp: fixtureTime, userId: "u", previousId: "p"))
+    #expect(transport.requests.count == 2)
+  }
+
+  // MARK: - Timestamps
+
+  @Test func unrepresentableTimestampsThrowInsteadOfTrapping() async throws {
+    let transport = FakeTransport()
+    let provider = try makeProvider(transport)
+    for far in [1e300, -1e300] {
+      let t = Date(timeIntervalSince1970: far)
+      await #expect(throws: AmplitudeError.unencodableValue(path: "time", type: "Date")) {
+        try await provider.track(TrackMessage(messageId: "t", timestamp: t, eventName: "E"))
+      }
+      await #expect(throws: AmplitudeError.self) {
+        try await provider.identify(IdentifyMessage(messageId: "i", timestamp: t, userId: "u"))
+      }
+      await #expect(throws: AmplitudeError.self) {
+        try await provider.group(GroupMessage(messageId: "g", timestamp: t, groupId: "acme"))
+      }
+      await #expect(throws: AmplitudeError.self) {
+        try await provider.alias(
+          AliasMessage(messageId: "a", timestamp: t, userId: "u", previousId: "p"))
+      }
+    }
+    try await provider.flush()
+    #expect(transport.requests.isEmpty)
+    #expect(try AmplitudeMapper.milliseconds(Date(timeIntervalSince1970: -0.0005)) == -1)
+  }
+
   // MARK: - Secrets
 
   @Test func apiKeyNeverAppearsInDescriptionsOrErrors() async throws {

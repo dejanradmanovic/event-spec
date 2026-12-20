@@ -40,7 +40,7 @@ public final class AmplitudeProvider: Provider {
   )
 
   private let sender: Sender
-  private let queue: EventQueue<TrackMessage>
+  private let queue: EventQueue<MappedEvent>
 
   /// Throws `AmplitudeError.invalidURL` when the endpoint or proxy URL is malformed.
   public init(config: AmplitudeConfig, transport: (any HTTPTransport)? = nil) throws {
@@ -53,15 +53,15 @@ public final class AmplitudeProvider: Provider {
     )
     self.sender = sender
     self.queue = EventQueue(options: config.providerConfig.queueOptions) { batch in
-      try await sender.send(try batch.map(AmplitudeMapper.event))
+      try await sender.send(batch.map(\.payload))
     }
   }
 
-  /// Queues the event. An event that cannot be encoded is rejected here, so it is reported for
-  /// this call instead of failing the whole batch later.
+  /// Maps the event and queues the result. An event that cannot be encoded is rejected here, so
+  /// it is reported for this call instead of failing the whole batch later, and later changes to
+  /// mutable objects inside the message's properties cannot reach the queued payload.
   public func track(_ message: TrackMessage) async throws {
-    _ = try AmplitudeMapper.event(message)
-    try await queue.enqueue(message)
+    try await queue.enqueue(MappedEvent(payload: try AmplitudeMapper.event(message)))
   }
 
   public func identify(_ message: IdentifyMessage) async throws {
@@ -91,6 +91,12 @@ public final class AmplitudeProvider: Provider {
   }
 }
 
+/// An event already mapped by `AmplitudeMapper`: only strings, numbers, booleans, `NSNull`, and
+/// fresh arrays and dictionaries of those, none of which is shared or mutated afterwards.
+private struct MappedEvent: @unchecked Sendable {
+  let payload: [String: Any]
+}
+
 /// Encodes, rate-limits and POSTs one batch, retrying as `RetryConfig` says. Shared by the
 /// provider and its queue, so the queue's flush handler does not retain the provider.
 private struct Sender: Sendable {
@@ -107,20 +113,21 @@ private struct Sender: Sendable {
   }
 
   private func post(_ body: Data) async throws {
-    try await limiter?.acquire()
     let request = HTTPRequest(
       url: url,
       headers: ["Content-Type": "application/json", "Accept": "application/json"],
       body: body
     )
 
-    var backoff = retry.initialBackoff
+    var backoff = min(retry.initialBackoff, retry.maxBackoff)
     var lastError = AmplitudeError.requestFailed("no attempt made")
     for attempt in 0...max(0, retry.maxRetries) {
       if attempt > 0 {
         try await Task.sleep(nanoseconds: nanoseconds(jittered(backoff)))
         backoff = min(backoff * retry.multiplier, retry.maxBackoff)
       }
+      // Every attempt takes a token, retries included, so retrying a 429 cannot exceed the rate.
+      try await limiter?.acquire()
       let response: HTTPResponse
       do {
         response = try await transport.send(request)
@@ -145,11 +152,5 @@ private struct Sender: Sendable {
   private func jittered(_ backoff: Double) -> Double {
     guard retry.jitter, backoff > 0 else { return backoff }
     return backoff / 2 + Double.random(in: 0...(backoff / 2))
-  }
-
-  private func nanoseconds(_ seconds: Double) -> UInt64 {
-    let scaled = seconds * 1_000_000_000
-    guard scaled.isFinite, scaled > 0 else { return 0 }
-    return scaled < Double(UInt64.max) ? UInt64(scaled) : UInt64.max
   }
 }
