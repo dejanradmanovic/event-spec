@@ -1,15 +1,19 @@
 name: CI - Swift SDK
 
+# The package manifest is at the repo root (so SPM can resolve this repo by URL);
+# the sources live under sdk/swift/.
 on:
   push:
     branches: [main]
     paths:
       - 'sdk/swift/**'
+      - 'Package.swift'
       - '.github/workflows/ci-swift.yml'
   pull_request:
     branches: [main]
     paths:
       - 'sdk/swift/**'
+      - 'Package.swift'
       - '.github/workflows/ci-swift.yml'
 
 permissions:
@@ -19,9 +23,6 @@ jobs:
   swift:
     name: Swift SDK
     runs-on: macos-latest
-    defaults:
-      run:
-        working-directory: sdk/swift
 
     steps:
       - uses: actions/checkout@v7
@@ -34,12 +35,12 @@ jobs:
       - name: Format check
         run: |
           if swift format --version >/dev/null 2>&1; then
-            swift format lint --strict --recursive Sources Tests
+            swift format lint --strict --recursive sdk/swift/Sources sdk/swift/Tests Package.swift
           else
             if ! command -v swift-format >/dev/null 2>&1; then
               brew install swift-format
             fi
-            swift-format lint --strict --recursive Sources Tests
+            swift-format lint --strict --recursive sdk/swift/Sources sdk/swift/Tests Package.swift
           fi
 
       - name: Build
