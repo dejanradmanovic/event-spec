@@ -20,10 +20,10 @@ pre-commit:
     # The echo message stays unquoted: lefthook mangles quoted multi-word strings
     # in run: on Windows.
     swift-fmt:
-      glob: "sdk/swift/**"
+      glob: "{sdk/swift/**,Package.swift}"
       run: |
         if swift format --version >/dev/null 2>&1; then
-          swift format lint --strict --recursive sdk/swift/Sources sdk/swift/Tests
+          swift format lint --strict --recursive sdk/swift/Sources sdk/swift/Tests Package.swift
         else
           echo swift format unavailable - skipping swift-fmt
         fi
@@ -52,10 +52,10 @@ pre-push:
     # if/then/else, not `cmd && cmd || echo`: the latter returns 0 when swift test
     # itself fails, which would make the hook silently useless.
     swift-tests:
-      glob: "sdk/swift/**"
+      glob: "{sdk/swift/**,Package.swift}"
       run: |
         if command -v swift >/dev/null 2>&1; then
-          swift test --package-path sdk/swift
+          swift test
         else
           echo swift toolchain not found - skipping swift-tests
         fi

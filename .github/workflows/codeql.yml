@@ -39,6 +39,7 @@ jobs:
               - '.github/workflows/codeql.yml'
             swift:
               - 'sdk/swift/**'
+              - 'Package.swift'
               - '.github/workflows/codeql.yml'
 
   analyze-go:
@@ -145,11 +146,11 @@ jobs:
       - name: Detect Swift package
         id: detect
         run: |
-          if [ -f sdk/swift/Package.swift ]; then
+          if [ -f Package.swift ]; then
             echo "present=true" >> "$GITHUB_OUTPUT"
           else
             echo "present=false" >> "$GITHUB_OUTPUT"
-            echo "sdk/swift/Package.swift not found - skipping Swift analysis"
+            echo "Package.swift not found - skipping Swift analysis"
           fi
 
       - name: Initialize CodeQL
@@ -161,7 +162,7 @@ jobs:
 
       - name: Build
         if: steps.detect.outputs.present == 'true'
-        run: swift build --package-path sdk/swift
+        run: swift build
 
       - name: Perform CodeQL Analysis
         if: steps.detect.outputs.present == 'true'
