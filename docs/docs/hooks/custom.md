@@ -135,6 +135,36 @@ val client = Client(ClientOptions(
 ```
 
 </TabItem>
+<TabItem value="swift" label="Swift">
+
+```swift
+import EventSpecAnalytics
+
+struct NoConsentError: Error {}
+
+struct ConsentHook: Hook {
+    let consentStore: ConsentStore
+
+    // before runs once before any provider receives the event.
+    // Throw to cancel dispatch (event is Dropped).
+    func before(_ hc: HookContext, hints: HookHints) async throws -> EventEnvelope? {
+        if hc.context.userId.isEmpty { return nil }  // anonymous users always pass
+        guard await consentStore.hasConsent(hc.context.userId, for: "analytics") else {
+            throw NoConsentError()  // throw = drop
+        }
+        return nil  // pass through unchanged
+    }
+
+    // finally runs after every provider result (success or failure).
+    func finally(_ hc: HookContext, result: HookResult, hints: HookHints) {
+        print("event=\(hc.eventName) delivered=\(result.delivered)")
+    }
+}
+
+let client = Client(providers: [amplitude], hooks: [ConsentHook(consentStore: store)])
+```
+
+</TabItem>
 </Tabs>
 
 ## Mutating the envelope
@@ -183,6 +213,19 @@ override suspend fun before(hc: HookContext, hints: HookHints): EventEnvelope? {
         "server_timestamp" to System.currentTimeMillis(),
         "region" to region,
     ))
+}
+```
+
+</TabItem>
+<TabItem value="swift" label="Swift">
+
+```swift
+func before(_ hc: HookContext, hints: HookHints) async throws -> EventEnvelope? {
+    var envelope = hc.message
+    envelope.properties["email"] = nil  // strip PII
+    envelope.properties["server_timestamp"] = Int(Date().timeIntervalSince1970 * 1000)
+    envelope.properties["region"] = region
+    return envelope
 }
 ```
 

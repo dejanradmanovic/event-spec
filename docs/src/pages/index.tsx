@@ -81,6 +81,18 @@ es.productViewed(ProductViewedProperties(
     productId = "SKU-123",
 ))`;
 
+const SWIFT_USAGE = `import EventSpecAmplitude
+import EventSpecAnalytics
+
+let amp = try AmplitudeProvider(config: AmplitudeConfig(apiKey: "YOUR_AMPLITUDE_API_KEY"))
+let client = Client(providers: [amp])
+let es = EventSpec(client: client)
+
+try await es.productViewed(ProductViewedProperties(
+    category: .electronics,
+    productId: "SKU-123"
+))`;
+
 const FEATURES = [
   {
     icon: '📋',
@@ -98,7 +110,7 @@ const FEATURES = [
     icon: '⚡',
     title: 'Codegen Layer',
     description:
-      'Generate language-native typed wrappers from your event registry for Go, TypeScript, and Kotlin (Swift, Python planned).',
+      'Generate language-native typed wrappers from your event registry for Go, TypeScript, Kotlin, and Swift (Python planned).',
   },
   {
     icon: '🏛️',
@@ -121,7 +133,7 @@ const SDKS = [
   { name: 'Go', available: true },
   { name: 'TypeScript', available: true },
   { name: 'Kotlin', available: true },
-  { name: 'Swift', available: false },
+  { name: 'Swift', available: true },
   { name: 'Python', available: false },
   { name: 'Rust', available: false },
 ];
@@ -203,7 +215,7 @@ export default function Home(): React.ReactElement {
             </TabItem>
             <TabItem value="generate" label="2. Generate">
               <CodeBlock language="bash" title="Terminal">
-                {`# Generate Go wrappers\nevent-spec generate --lang go --out ./generated\n\n# Generate TypeScript wrappers\nevent-spec generate --lang typescript --out ./src/analytics/generated\n\n# Generate Kotlin wrappers\nevent-spec generate --lang kotlin --out ./generated`}
+                {`# Generate Go wrappers\nevent-spec generate --lang go --out ./generated\n\n# Generate TypeScript wrappers\nevent-spec generate --lang typescript --out ./src/analytics/generated\n\n# Generate Kotlin wrappers\nevent-spec generate --lang kotlin --out ./generated\n\n# Generate Swift wrappers\nevent-spec generate --lang swift --out ./Sources/MyApp/Analytics`}
               </CodeBlock>
             </TabItem>
             <TabItem value="go" label="3. Use (Go)">
@@ -219,6 +231,11 @@ export default function Home(): React.ReactElement {
             <TabItem value="kotlin" label="3. Use (Kotlin)">
               <CodeBlock language="kotlin" title="main.kt">
                 {KOTLIN_USAGE}
+              </CodeBlock>
+            </TabItem>
+            <TabItem value="swift" label="3. Use (Swift)">
+              <CodeBlock language="swift" title="App.swift">
+                {SWIFT_USAGE}
               </CodeBlock>
             </TabItem>
           </Tabs>

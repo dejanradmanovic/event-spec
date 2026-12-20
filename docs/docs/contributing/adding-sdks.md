@@ -16,7 +16,7 @@ An event-spec SDK for a language has three parts:
 
 ## Step 1 — Core runtime
 
-The TypeScript SDK (`sdk/typescript/packages/api`) and the Kotlin SDK (`sdk/kotlin/api/`) are the reference implementations to follow alongside the Go `analytics/` package.
+The TypeScript SDK (`sdk/typescript/packages/api`), the Kotlin SDK (`sdk/kotlin/api/`) and the Swift SDK (`sdk/swift/Sources/EventSpecAnalytics/`) are the reference implementations to follow alongside the Go `analytics/` package.
 
 For JVM/Gradle-based languages, use a multi-module Gradle build with a `gradle/libs.versions.toml` version catalog. See `sdk/kotlin/` for the reference structure:
 
@@ -27,6 +27,18 @@ sdk/<language>/
 │   └── libs.versions.toml        # centralised dependency versions
 └── api/
     └── src/main/kotlin/...
+```
+
+For Swift Package Manager, keep the manifest at the **repository root** — SwiftPM can only resolve a package from a repository URL when `Package.swift` is at the top — and point each target's `path` into `sdk/swift/`. See the root `Package.swift`:
+
+```
+Package.swift                         # products and targets, paths into sdk/swift/
+sdk/swift/
+├── Sources/
+│   ├── EventSpecAnalytics/           # core runtime
+│   ├── EventSpecHTTP/                # shared HTTP transport, retry, rate limiting
+│   └── EventSpec<Provider>/          # one target per provider
+└── Tests/
 ```
 
 For other languages, create a new directory:
@@ -125,7 +137,7 @@ Each provider for the new language follows the same pattern as the Go Amplitude 
 2. Update the provider capability matrix in `docs/docs/providers/index.md`
 3. Update the codegen table in `docs/docs/concepts/codegen.md`
 4. Update the landing page SDK strip in `docs/src/pages/index.tsx`
-5. Add a language tab to every page that shows Go/TypeScript examples — see the Kotlin PR for the full list of pages to update
+5. Add a language tab to every page that shows Go/TypeScript examples — pages with a Swift tab are the current full list (search `docs/docs` for `value="swift"`)
 
 ## Checklist
 

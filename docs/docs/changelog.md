@@ -18,6 +18,18 @@ version heading in a separate pull request just before the release is dispatched
 
 ## [Unreleased]
 
+### Added
+
+- **Swift event-spec server provider**, as the separate `EventSpecServerProvider` product.
+  `EventSpecProvider` sends track, identify, group, page and alias to an event-spec
+  ingestion server's `/v1/*` endpoints with a bearer token, so an app holds only an
+  event-spec key and vendor keys stay on your server. Property values keep their JSON
+  types, so the server validates them against your schemas. Retries, rate limiting and the
+  proxy settings come from the same `ProviderConfig` as the Amplitude provider.
+- **Swift documentation.** A Swift SDK page, and Swift examples on every page that has
+  Kotlin ones: quickstart, installation, context, hooks, providers, Amplitude, event-spec
+  server, custom and noop providers, sampling, validation and code generation.
+
 ## [0.5.1] - 2026-12-20
 
 First release with the Swift SDK. The npm packages and Maven artifacts are published at

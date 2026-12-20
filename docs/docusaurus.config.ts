@@ -110,6 +110,7 @@ const config: Config = {
             { label: 'SDK — Go', to: '/docs/sdks/go' },
             { label: 'SDK — TypeScript', to: '/docs/sdks/typescript' },
             { label: 'SDK — Kotlin', to: '/docs/sdks/kotlin' },
+            { label: 'SDK — Swift', to: '/docs/sdks/swift' },
           ],
         },
         {
@@ -144,7 +145,7 @@ const config: Config = {
     prism: {
       theme: prismThemes.github,
       darkTheme: prismThemes.dracula,
-      additionalLanguages: ['go', 'bash', 'yaml', 'typescript', 'kotlin', 'json'],
+      additionalLanguages: ['go', 'bash', 'yaml', 'typescript', 'kotlin', 'swift', 'json'],
     },
     zoom: {
       selector: '.markdown img',

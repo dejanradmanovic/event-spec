@@ -17,7 +17,7 @@ import TabItem from '@theme/TabItem';
 | Centralised provider credentials | ✅ API keys live server-side only |
 | Dynamic provider routing without client updates | ✅ Change server config, not client code |
 | PII filtering or server-side governance hooks | ✅ Applied server-side before reaching any vendor |
-| Native mobile apps requiring offline buffering | ❌ Use the embedded Amplitude or PostHog provider instead |
+| Apps that must keep events while offline | ❌ Each call is sent right away and not stored; a request that still fails after its retries is reported as failed |
 
 ## Installation
 
@@ -50,6 +50,26 @@ event-spec-provider-event-spec = { module = "io.event-spec:kotlin-provider-event
 dependencies {
     implementation(libs.event.spec.provider.event.spec)
 }
+```
+
+</TabItem>
+<TabItem value="swift" label="Swift">
+
+Add the event-spec package and the `EventSpecServerProvider` library to your target (requires 0.5.2 or later). In Xcode: **File → Add Package Dependencies…**, enter `https://github.com/dejanradmanovic/event-spec`, and pick `EventSpecServerProvider`. Or in `Package.swift`:
+
+```swift title="Package.swift"
+dependencies: [
+    .package(url: "https://github.com/dejanradmanovic/event-spec", from: "0.5.2"),
+],
+targets: [
+    .target(
+        name: "MyApp",
+        dependencies: [
+            .product(name: "EventSpecAnalytics", package: "event-spec"),
+            .product(name: "EventSpecServerProvider", package: "event-spec"),
+        ]
+    ),
+]
 ```
 
 </TabItem>
@@ -99,6 +119,21 @@ val p = EventSpecProvider(EventSpecConfig(
     source = "web-app",
 ))
 ```
+
+</TabItem>
+<TabItem value="swift" label="Swift">
+
+```swift
+import EventSpecServerProvider
+
+let p = try EventSpecProvider(config: EventSpecConfig(
+    baseURL: "https://events.internal",
+    apiKey: "bearer-token",
+    source: "ios-app"
+))
+```
+
+The initializer throws only if the base URL or proxy URL is malformed.
 
 </TabItem>
 </Tabs>
@@ -167,6 +202,29 @@ val p = EventSpecProvider(EventSpecConfig(
 ```
 
 </TabItem>
+<TabItem value="swift" label="Swift">
+
+```swift
+import EventSpecAnalytics
+import EventSpecServerProvider
+
+let p = try EventSpecProvider(config: EventSpecConfig(
+    baseURL: "https://events.internal",
+    apiKey: "bearer-token",
+    source: "ios-app",
+    providerConfig: ProviderConfig(
+        proxyURL: "https://analytics.yourcompany.com",
+        proxyMode: .reverseProxy,
+        retry: RetryConfig(maxRetries: 5, jitter: true),
+        rateLimit: RateLimitConfig(requestsPerSecond: 100),
+        timeout: 30  // seconds, per request
+    )
+))
+```
+
+Errors are reported as `EventSpecError`: `.unexpectedStatus(code)` for a non-2xx answer after retries (for example `400` when the server's schema validation rejects the event), `.requestFailed` when the server can't be reached, and `.shutdown` after `shutdown()`. None of them contains the API key.
+
+</TabItem>
 </Tabs>
 
 ## Wire format
@@ -177,9 +235,9 @@ Every request includes `Authorization: Bearer <api-key>` and `Content-Type: appl
 | Method | Endpoint | Key body fields |
 |--------|----------|-----------------|
 | `track` | `POST /v1/track` | `source`, `event_name`, `properties`, `context`, `timestamp` |
-| `identify` | `POST /v1/identify` | `source`, `user_id`, `anonymous_id`, `traits`, `timestamp` |
-| `group` | `POST /v1/group` | `source`, `user_id`, `group_id`, `traits`, `timestamp` |
-| `page` | `POST /v1/page` | `source`, `user_id`, `name`, `properties`, `timestamp` |
+| `identify` | `POST /v1/identify` | `source`, `user_id`, `traits`, `context`, `timestamp` |
+| `group` | `POST /v1/group` | `source`, `group_id`, `traits`, `context`, `timestamp` |
+| `page` | `POST /v1/page` | `source`, `name`, `properties`, `context`, `timestamp` |
 | `alias` | `POST /v1/alias` | `source`, `user_id`, `previous_id`, `timestamp` |
 | `flush` | `POST /v1/flush` | `source` |
 
@@ -199,8 +257,18 @@ Every request includes `Authorization: Bearer <api-key>` and `Content-Type: appl
 }
 ```
 
-`context.attributes` is populated from `MessageContext.UserAgent`, `MessageContext.IPAddress`, and
-`MessageContext.Extra`. If omitted, the server fills them in from the HTTP request automatically.
+`context` carries `user_id` and `anonymous_id` (identify sends `user_id` at the top level and only
+`anonymous_id` in `context`), plus `attributes`. `context.attributes` is populated from
+`MessageContext.UserAgent`, `MessageContext.IPAddress`, and `MessageContext.Extra`. If omitted, the
+server fills them in from the HTTP request automatically.
+
+Property and trait values keep their JSON types — numbers stay numbers, nested maps stay objects —
+so the server can validate them against the event's schema.
+
+:::caution Kotlin
+The Kotlin provider currently sends every property, trait and attribute value as a string, so the
+server rejects events whose schema expects a number, boolean, object or array.
+:::
 
 ## Flush and shutdown
 
