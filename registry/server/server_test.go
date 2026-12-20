@@ -38,6 +38,10 @@ type mockStore struct {
 
 	publishCalled bool
 	published     spec.EventDef
+
+	// afterListEvents, when set, runs once after ListEvents has built its result: a hook for
+	// simulating a write that lands while a reader holds a now-stale list.
+	afterListEvents func()
 }
 
 type keyEntry struct{ userID, role string }
@@ -61,7 +65,12 @@ func (m *mockStore) ListEvents(ctx context.Context, filter registry.ListFilter) 
 	if err != nil {
 		return nil, err
 	}
-	return registry.DeduplicateByLatest(all), nil
+	latest := registry.DeduplicateByLatest(all)
+	if hook := m.afterListEvents; hook != nil {
+		m.afterListEvents = nil
+		hook()
+	}
+	return latest, nil
 }
 
 func (m *mockStore) GetEvent(_ context.Context, namespace, name, version string) (*spec.EventDef, error) {

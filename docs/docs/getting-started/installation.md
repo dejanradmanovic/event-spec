@@ -81,6 +81,20 @@ For the Amplitude provider:
 npm install @dejanradmanovic/event-spec-provider-amplitude
 ```
 
+## Kotlin SDK
+
+Published to GitHub Packages as `io.event-spec:api-kotlin`, with providers as separate artifacts. See [Kotlin SDK — Installation](../sdks/kotlin.md#installation) for the Gradle setup.
+
+## Swift SDK
+
+Add the package with Swift Package Manager. In Xcode choose **File → Add Package Dependencies…** and enter:
+
+```
+https://github.com/dejanradmanovic/event-spec
+```
+
+Then add the `EventSpecAnalytics` library to your target, plus `EventSpecAmplitude` or `EventSpecServerProvider` for the provider you use. See [Swift SDK — Installation](../sdks/swift.md#installation) for the `Package.swift` form.
+
 ## Workspace setup
 
 Create an `event-spec.yaml` in your project root to configure the registry mode and directory layout:

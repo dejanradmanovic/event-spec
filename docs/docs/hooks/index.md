@@ -72,6 +72,15 @@ class MyHook : UnimplementedHook() {
 ```
 
 </TabItem>
+<TabItem value="swift" label="Swift">
+
+```swift
+struct MyHook: Hook {
+    // implement only the stages you need
+}
+```
+
+</TabItem>
 </Tabs>
 
 ## Registering hooks
@@ -113,6 +122,20 @@ addGlobalHooks(myCustomHook);
 val client = Client(ClientOptions(
     hooks = listOf(ValidationHook(validator), SamplingHook(lookup)),
 ))
+
+// API-level (applies to all clients)
+addGlobalHooks(myCustomHook)
+```
+
+</TabItem>
+<TabItem value="swift" label="Swift">
+
+```swift
+// Client-level hooks
+let client = Client(
+    providers: [amplitude],
+    hooks: [ValidationHook(lookup: schemaLookup), SamplingHook(lookup: samplingLookup)]
+)
 
 // API-level (applies to all clients)
 addGlobalHooks(myCustomHook)

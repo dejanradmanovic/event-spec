@@ -28,18 +28,35 @@ make hooks   # install pre-commit and pre-push hooks
 | Command | What it does |
 |---|---|
 | `make build` | Compile the CLI binary |
-| `make test` | Run tests with race detector |
-| `make test-cover` | Run tests and open HTML coverage report |
-| `make lint` | Run golangci-lint |
+| `make test` | Run Go, Kotlin and Swift tests |
+| `make test-kotlin` / `make test-swift` | Run one SDK's tests (Swift is skipped without a Swift toolchain) |
+| `make test-cover` | Run Go tests and open HTML coverage report |
+| `make lint` | Run golangci-lint plus the Kotlin and Swift format checks |
+| `make lint-kotlin` / `make lint-swift` | Check one SDK's formatting (Swift is skipped without `swift-format`) |
 | `make fmt` | Format all Go source files |
+| `make fmt-kotlin` / `make fmt-swift` | Format one SDK's sources |
+| `make vet` | Run go vet |
 | `make tidy` | Tidy and verify go modules |
+| `make install-tools` | Install golangci-lint, lefthook, pnpm + TypeScript dependencies, and swift-format (macOS with Homebrew) |
+| `make hooks` | Install the git hooks with lefthook |
+
+The race detector is not part of `make test`; run `go test -race ./...` for it.
+
+The Swift SDK is built and tested from the repository root (`swift build`, `swift test`), where `Package.swift` lives. It builds on macOS and on Linux with a Swift 6 toolchain; on Windows, use WSL.
+
+- Never exec `git` directly — use `testutil.GitCommand` / `testutil.RunGit`
+- Why: git exports `GIT_DIR` into hook environments, and it overrides `cmd.Dir` and `-C`, so an unguarded fixture operates on your own checkout under `pre-push`
+- `TestNoUnguardedGitExec` fails the build when a new direct call site appears
+- Running the Go tests needs git >= 2.32 (`GIT_CONFIG_GLOBAL`)
 
 ## Pre-commit hooks
 
 After running `make hooks`, the following checks run automatically:
 
-- **pre-commit** — `gofmt` (auto-formats staged files), `go vet`
-- **pre-push** — `go test -race ./...`, `golangci-lint run`
+- **pre-commit** — `gofmt` (auto-formats staged Go files), `go vet`; when their files are staged, `pnpm format:check && pnpm typecheck && pnpm lint` (TypeScript), `ktfmtCheck` (Kotlin), and `swift format lint --strict` (Swift)
+- **pre-push** — `go test ./...`, `golangci-lint run`; when their files changed, `pnpm test` (TypeScript), Gradle `test` (Kotlin), and `swift test` (Swift)
+
+The Swift hooks skip with a message when no Swift toolchain is installed, so you can push without one; CI runs them on macOS and Linux.
 
 ## Adding a new analytics provider
 
@@ -76,7 +93,45 @@ Examples:
 - One PR per issue
 - Link the issue in the description: `Closes #N`
 - Keep PRs focused; refactors unrelated to the issue go in separate PRs
+- A user-visible behaviour change adds a `CHANGELOG.md` entry under `## [Unreleased]` in
+  the same PR (see **Changelog** below)
 - All CI checks must pass before merge
+
+## Changelog
+
+`CHANGELOG.md` follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+- If a PR changes something a user can observe — CLI behaviour, flags, config keys,
+  generated code, SDK or provider APIs, an error message someone scripts against — it adds
+  a bullet under `## [Unreleased]`, in the same PR, under `### Added`, `### Changed`,
+  `### Deprecated`, `### Removed`, `### Fixed`, `### Security` or `### Breaking`.
+- Internal refactors, test-only changes and typo fixes need no entry.
+- A `### Breaking` entry says what to do, not only what changed: name the old setting and
+  the new one, and link the issue or PR.
+- Links in `CHANGELOG.md` must be absolute. The file is mirrored to
+  `docs/docs/changelog.md` for [event-spec.io](https://event-spec.io/docs/changelog),
+  which builds with `onBrokenLinks: 'throw'`. After editing `CHANGELOG.md`, regenerate the
+  mirror and commit it:
+
+  ```bash
+  go test ./internal/changelog -update
+  ```
+
+## Releasing
+
+`release.yml` extracts the released version's section into the GitHub Release body
+**before** it pushes the tag, so a release needs a promoted section. The promotion is an
+ordinary PR, merged before the release workflow is dispatched:
+
+1. Rename `## [Unreleased]` to `## [x.y.z] - YYYY-MM-DD`.
+2. Add a fresh `## [Unreleased]` heading above it. Leaving it empty until the next change
+   lands is fine; nothing fails on an empty `## [Unreleased]`.
+3. Regenerate and commit the docs mirror: `go test ./internal/changelog -update`.
+4. Preview the body the release will carry:
+   `go run ./internal/changelog/cmd/release-notes -version x.y.z`.
+
+Dispatching a version with no section fails the run at the pre-tag step, before any tag
+exists.
 
 ## Issue triage
 

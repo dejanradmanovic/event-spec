@@ -1,0 +1,211 @@
+---
+sidebar_label: Changelog
+sidebar_position: 99
+---
+
+# Changelog
+
+<!-- generated from CHANGELOG.md; run: go test ./internal/changelog -update -->
+
+All notable changes to event-spec are recorded here.
+
+The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/), and
+this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+Each released version gets a `## [x.y.z] - YYYY-MM-DD` section. Unreleased work lands
+under `## [Unreleased]` in the pull request that makes the change, and is promoted to a
+version heading in a separate pull request just before the release is dispatched.
+
+## [Unreleased]
+
+### Breaking
+
+- **The server API uses the spec's own key names for event specs, sources and
+  destinations.** JSON now has the same keys as the YAML files (`event_name`,
+  `display_name`, `provider_overrides`, `runtime_endpoint`, `version_pinning`, …) instead
+  of Go field names (`EventName`, `DisplayName`, …). This changes:
+  - the responses of `GET /v1/events` and `GET /v1/events/{namespace}/{name}[/{version}]`,
+    and of `GET /v1/admin/sources` and `GET /v1/admin/destinations`, with or without a name;
+  - the `event` object in webhook payloads;
+  - the bodies `POST /v1/events`, `POST`/`PUT /v1/admin/sources` and
+    `POST`/`PUT /v1/admin/destinations` expect.
+
+  Webhook receivers and scripts that read or send these objects need the new keys.
+  Upgrade the `event-spec` CLI together with the server. An older CLI publishing to a new
+  server gets a `400` naming the unknown key. An older CLI reading from a new server, or a
+  new CLI reading from an older one, gets specs with the multi-word fields empty. The CLI's
+  offline cache starts empty after the upgrade, because entries written by older versions
+  are no longer read.
+
+### Added
+
+- **`POST /v1/events`, and the source and destination endpoints, accept YAML** with
+  `Content-Type: application/yaml`, so a spec file can be published as it is:
+  `curl --data-binary @specs/ecommerce/product_viewed/1-0-0.yaml`.
+
+### Fixed
+
+- **`POST /v1/events` no longer stores specs with fields missing.** Keys it didn't
+  recognize, such as the documented `event_name`, were silently dropped and the request
+  still returned `201`. The stored spec had an empty `event_name`, so it never matched an
+  event and was never enforced. Unknown keys are now a `400` that names the key, and the
+  spec gets the same checks as `event-spec validate`: a spec without `event_name`, or with
+  a malformed version, is rejected. Sources and destinations had the same problem with
+  `runtime_endpoint`, `version_pinning`, `client_validation` and other multi-word keys, and
+  now reject unknown keys too.
+- **Event specs published while the server runs are enforced right away.** Before, a spec
+  published through `POST /v1/events` or the admin UI was not seen by validation or sampling
+  until the server restarted. A new event was accepted without validation, a new version
+  was checked against the old one, and a `deleted` or `deprecated` status had no effect.
+  The next relayed event now uses the new definition.
+
+## [0.5.2] - 2026-12-20
+
+Adds the Swift event-spec server provider. This is the first release with a `v`-tag that
+Go modules and Swift Package Manager can resolve since 0.5.0: the 0.5.1 run tagged
+`vv0.5.1` by mistake, and that tag has been removed. The 0.5.1 npm packages and Maven
+artifacts are unaffected; for Go and Swift, use `0.5.2`.
+
+### Added
+
+- **Swift event-spec server provider**, as the separate `EventSpecServerProvider` product.
+  `EventSpecProvider` sends track, identify, group, page and alias to an event-spec
+  ingestion server's `/v1/*` endpoints with a bearer token, so an app holds only an
+  event-spec key and vendor keys stay on your server. Property values keep their JSON
+  types, so the server validates them against your schemas. Retries, rate limiting and the
+  proxy settings come from the same `ProviderConfig` as the Amplitude provider.
+- **Swift documentation.** A Swift SDK page, and Swift examples on every page that has
+  Kotlin ones: quickstart, installation, context, hooks, providers, Amplitude, event-spec
+  server, custom and noop providers, sampling, validation and code generation.
+
+## [0.5.1] - 2026-12-20
+
+First release with the Swift SDK. The npm packages and Maven artifacts are published at
+`0.5.1`. The `v0.5.0` tag and GitHub Release were made by hand on the same commit and have
+no packages or binaries behind them, so use `0.5.1`.
+
+### Breaking
+
+- **`event-spec pull` no longer passes `GIT_*` environment variables through to git.**
+  Every variable whose name starts with `GIT_` is removed from the environment before git
+  starts, so an inherited `GIT_DIR` can no longer retarget your checkout, and
+  `GIT_SSH_COMMAND` (or the older `GIT_SSH`), `GIT_ASKPASS`, `GIT_PROXY_COMMAND`,
+  `GIT_EXTERNAL_DIFF`, `GIT_EXEC_PATH` and `GIT_CONFIG_COUNT` with `GIT_CONFIG_KEY_n` /
+  `GIT_CONFIG_VALUE_n` can no longer decide which program git executes. If you
+  authenticate or configure git through one of those variables today, move the setting
+  into your git config:
+
+  | Instead of | Use |
+  |---|---|
+  | `GIT_SSH_COMMAND="ssh -i ~/.ssh/deploy_key"`, or the older `GIT_SSH` | `git config --global core.sshCommand "ssh -i ~/.ssh/deploy_key"` |
+  | `GIT_ASKPASS=/path/to/askpass` | `git config --global core.askPass /path/to/askpass` |
+  | `GIT_PROXY_COMMAND=/path/to/proxy` | `git config --global core.gitProxy /path/to/proxy` — applies to `git://` remotes only; an HTTPS remote needs `git config --global http.proxy http://host:port` instead |
+  | `GIT_EXTERNAL_DIFF=/path/to/diff` | `git config --global diff.external /path/to/diff` — never affects a pull, which only runs `clone`, `fetch` and `checkout` |
+  | `GIT_CONFIG_COUNT=1` with `GIT_CONFIG_KEY_0=<key>` / `GIT_CONFIG_VALUE_0=<value>` | `git config --global <key> <value>` |
+
+  `GIT_EXEC_PATH` has no git config equivalent: git accepts it only as the `--exec-path`
+  option, which `event-spec` never passes. To run a non-default git, put it first on
+  `PATH`.
+
+  **If the value is a credential, do not persist it.** The usual reason to reach for
+  `GIT_CONFIG_KEY_n` in CI is `http.extraHeader=Authorization: Bearer <token>` or
+  `url.https://<token>@host/.insteadOf`, and `git config --global` writes that token in
+  plaintext to `~/.gitconfig` — created mode 0644, echoed by `git config --list`, and
+  routinely swept up by dotfile backups, image layers and CI caches — plus a copy in your
+  shell history. That is worse than the environment variable it replaces. Put secrets in a
+  `credential.helper`, or in a `.git/config` you do not commit, and keep `--global` for
+  settings that are not themselves credentials.
+
+  Two values are now set for you instead of inherited: `GIT_TERMINAL_PROMPT=0`, so a pull
+  fails fast rather than blocking on a credential prompt, and
+  `GIT_ALLOW_PROTOCOL=file:git:http:https:ssh`, so a registry `remote:` cannot select a
+  command-executing transport such as `ext::`. When a pull fails and one of the dropped
+  variables was set, the error names it, so a dropped `GIT_SSH_COMMAND` does not look like
+  a broken key. Your git **config** is untouched: `url.*.insteadOf`, `core.sshCommand` and
+  `credential.helper` in `~/.gitconfig` or the repository's `.git/config` all still apply.
+
+  Details: [git registry docs](https://event-spec.io/docs/registry/git),
+  [issue #184](https://github.com/dejanradmanovic/event-spec/issues/184),
+  [PR #197](https://github.com/dejanradmanovic/event-spec/pull/197).
+
+### Added
+
+- **Swift SDK.** Add this repository as a Swift package and depend on the
+  `EventSpecAnalytics` product: `Client`, `Provider` and `Hook`, the four-level context
+  merge, a batching `EventQueue`, and the built-in sampling and validation hooks. Supports
+  iOS 13, macOS 10.15, tvOS 13 and watchOS 6 and later, and Linux; builds in Swift 6
+  language mode. `Package.swift` is at the repository root, so SwiftPM resolves the package
+  straight from the repository URL and a version tag.
+  ([issue #172](https://github.com/dejanradmanovic/event-spec/issues/172),
+  [PR #266](https://github.com/dejanradmanovic/event-spec/pull/266))
+- **Swift Amplitude provider**, as the separate `EventSpecAmplitude` product. Track events
+  are batched; identify, group and alias are sent immediately; page is reported as
+  unsupported. Retries, proxy rewriting and rate limiting work as in the Go provider, and the
+  request bodies match it field for field.
+  ([issue #174](https://github.com/dejanradmanovic/event-spec/issues/174),
+  [PR #268](https://github.com/dejanradmanovic/event-spec/pull/268))
+- **`event-spec generate --lang swift`**, which generates typed Swift tracking functions
+  for the SDK above.
+  ([issue #173](https://github.com/dejanradmanovic/event-spec/issues/173),
+  [PR #180](https://github.com/dejanradmanovic/event-spec/pull/180))
+- `CHANGELOG.md` itself, plus a release workflow that puts the released version's section
+  at the top of the GitHub Release body.
+  ([issue #205](https://github.com/dejanradmanovic/event-spec/issues/205))
+
+### Fixed
+
+- **`event-spec pull` kept the cache frozen when `registry.ref` named a branch.** A
+  `registry.ref` holding a branch name was checked out as a local branch, and the local
+  branch a shallow clone creates is never advanced by a fetch: every later pull printed
+  `✓ Indexed N event(s).` and indexed the same commit as the first one, forever. On a
+  fresh cache the opposite half of the bug applied — the clone followed
+  `registry.branch` and ignored `registry.ref` entirely, so a pin to a commit or tag was
+  silently not honoured.
+
+  `registry.ref` is now resolved against the remote — `refs/tags/<ref>`, then
+  `refs/remotes/origin/<ref>`, then `<ref>` as a commit SHA — and checked out detached,
+  so a branch-named ref follows the remote branch while a commit or tag still pins. The
+  tag is tried first, which is git's own precedence for a bare name. All three forms are
+  looked up and they all have to agree: if any two resolve to different commits the pull
+  fails and names every SHA it found, so nobody who can push a branch can take over a
+  tag pin or a commit pin — git allows a branch named with a full 40-hex SHA, and such a
+  branch used to win over the commit itself. Two of one name at the *same* commit still
+  resolve normally, and annotated tags are compared by the commit they point at. The
+  cache is never left on a local branch. Nothing to change in your config: a `ref`
+  naming a branch now does what it looked like it did. `registry.branch` remains the
+  plainer way to say "follow a branch".
+
+  Four consequences worth knowing. Setting `registry.ref` makes the first clone a full
+  one, because a `--depth 1` clone holds neither an older commit nor any tag — a slower
+  first pull on a large tracking-plan repo, and that repo's whole history on disk in the
+  cache. A pinned pull also fetches the one tag its `registry.ref` names, so the tag a
+  pin names is as fresh as the branches beside it; an upstream tag that moved cannot
+  retarget a cache that already has it, and no other tag is fetched, so a ref-less cache
+  stays shallow and a tag moving on the remote cannot affect a pull that does not name
+  it. A `registry.ref` that resolves to two different commits is refused with every SHA
+  named rather than resolved to one of them, which means **anyone who can push a ref to
+  the tracking plan can stop your pulls**: a tag named `main` is enough to block every
+  consumer whose `registry.ref` is `main`, where the same value under `registry.branch`
+  cannot be blocked at all, so prefer `registry.branch` when you mean to follow a
+  branch. Recovering from a refusal takes `event-spec pull --force` as well as removing
+  the extra ref upstream, because a pull prunes neither branches nor tags. And when a
+  ref cannot be found at all, the error asks the remote before recommending anything: it
+  says `event-spec pull --force` only when the remote really does have that ref and the
+  cache does not, and otherwise says the remote has no such tag or branch and prints the
+  `git ls-remote` command that lists what it does have — re-cloning never fixes a typo.
+  A `registry.ref` or `registry.branch` that is not a name the remote could have —
+  `HEAD`, `main~2`, `v1.4.0^{}`, `refs/heads/main`, anything starting with `-` — is
+  refused before anything is cloned.
+
+  Details: [git registry docs](https://event-spec.io/docs/registry/git),
+  [issue #211](https://github.com/dejanradmanovic/event-spec/issues/211).
+
+## Earlier releases
+
+Entries in this file start after `v0.4.2`. The releases up to and including `v0.4.2`
+(`v0.1.1`, `v0.2.0`, `v0.4.0`, `v0.4.1`, `v0.4.2`) were published with auto-generated
+notes — a flat list of merged pull request titles — and are deliberately **not**
+backfilled: splitting those titles into Added/Changed/Breaking sections after the fact
+would read as recorded history while being reconstruction. For anything released before
+this file existed, read the published notes on
+[the releases page](https://github.com/dejanradmanovic/event-spec/releases).

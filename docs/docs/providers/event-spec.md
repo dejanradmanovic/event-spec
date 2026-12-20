@@ -17,7 +17,7 @@ import TabItem from '@theme/TabItem';
 | Centralised provider credentials | ✅ API keys live server-side only |
 | Dynamic provider routing without client updates | ✅ Change server config, not client code |
 | PII filtering or server-side governance hooks | ✅ Applied server-side before reaching any vendor |
-| Native mobile apps requiring offline buffering | ❌ Use the embedded Amplitude or PostHog provider instead |
+| Apps that must keep events while offline | ❌ Each call is sent right away and not stored; a request that still fails after its retries is reported as failed |
 
 ## Installation
 
@@ -50,6 +50,26 @@ event-spec-provider-event-spec = { module = "io.event-spec:kotlin-provider-event
 dependencies {
     implementation(libs.event.spec.provider.event.spec)
 }
+```
+
+</TabItem>
+<TabItem value="swift" label="Swift">
+
+Add the event-spec package and the `EventSpecServerProvider` library to your target (requires 0.5.2 or later). In Xcode: **File → Add Package Dependencies…**, enter `https://github.com/dejanradmanovic/event-spec`, and pick `EventSpecServerProvider`. Or in `Package.swift`:
+
+```swift title="Package.swift"
+dependencies: [
+    .package(url: "https://github.com/dejanradmanovic/event-spec", from: "0.5.2"),
+],
+targets: [
+    .target(
+        name: "MyApp",
+        dependencies: [
+            .product(name: "EventSpecAnalytics", package: "event-spec"),
+            .product(name: "EventSpecServerProvider", package: "event-spec"),
+        ]
+    ),
+]
 ```
 
 </TabItem>
@@ -101,15 +121,43 @@ val p = EventSpecProvider(EventSpecConfig(
 ```
 
 </TabItem>
+<TabItem value="swift" label="Swift">
+
+```swift
+import EventSpecServerProvider
+
+let p = try EventSpecProvider(config: EventSpecConfig(
+    baseURL: "https://events.internal",
+    apiKey: "bearer-token",
+    source: "ios-app"
+))
+```
+
+The initializer throws only if the base URL or proxy URL is malformed.
+
+</TabItem>
 </Tabs>
 
 ## Full configuration
+
+The base URL, API key and source are required; everything else is optional. Each call is sent as its own request, so the batching and queue settings (`batchSize`, flush interval, `maxQueueSize`, overflow policy) have no effect on this provider.
 
 <Tabs>
 <TabItem value="go" label="Go">
 
 ```go
+import (
+    "time"
+
+    "github.com/dejanradmanovic/event-spec/provider"
+    eventspec "github.com/dejanradmanovic/event-spec/provider/event-spec"
+)
+
 p, err := eventspec.New(eventspec.Config{
+    BaseURL: "https://events.internal",
+    APIKey:  "bearer-token",
+    Source:  "web-app",
+
     ProviderConfig: provider.ProviderConfig{
         // Proxy through your domain to route through a firewall or bypass ad-blockers
         ProxyURL:  "https://analytics.yourcompany.com",
@@ -120,32 +168,51 @@ p, err := eventspec.New(eventspec.Config{
             MaxRetries:     5,
             InitialBackoff: 100 * time.Millisecond,
             MaxBackoff:     30 * time.Second,
+            Multiplier:     2.0,
             Jitter:         true,
         },
 
-        // Token-bucket rate limiting
+        // Rate limiting
         RateLimitConfig: provider.RateLimitConfig{
             RequestsPerSecond: 100,
         },
+
+        // Per-request timeout
+        Timeout: 30 * time.Second,
     },
-    BaseURL: "https://events.internal",
-    APIKey:  "bearer-token",
-    Source:  "web-app",
 })
 ```
+
+`APIKey` is interpreted according to `SecretType`, as for the [Amplitude provider](./amplitude.md#api-key) — e.g. `APIKey: "${EVENT_SPEC_API_KEY}"` with `SecretType: provider.SecretEnvVar`.
 
 </TabItem>
 <TabItem value="ts" label="TypeScript">
 
 ```typescript
+import { EventSpecProvider } from '@dejanradmanovic/event-spec-provider';
+
 const p = new EventSpecProvider({
     baseURL: 'https://events.internal',
     apiKey: 'bearer-token',
     source: 'web-app',
+
+    // Proxy through your domain to route through a firewall or bypass ad-blockers
     proxyUrl: 'https://analytics.yourcompany.com',
     proxyMode: 'reverse_proxy',
-    retryConfig: { maxRetries: 5, jitter: true },
-    rateLimitConfig: { requestsPerSecond: 100 },
+
+    // Retry on transient HTTP errors (429, 500, 502, 503, 504)
+    retryConfig: {
+        maxRetries: 5,
+        initialBackoffMs: 100,
+        maxBackoffMs: 30_000,
+        multiplier: 2,
+        jitter: true,
+    },
+
+    // Rate limiting
+    rateLimitConfig: {
+        requestsPerSecond: 100,
+    },
 });
 ```
 
@@ -153,21 +220,79 @@ const p = new EventSpecProvider({
 <TabItem value="kotlin" label="Kotlin">
 
 ```kotlin
+import io.eventspec.analytics.ProviderConfig
+import io.eventspec.analytics.ProxyMode
+import io.eventspec.analytics.RateLimitConfig
+import io.eventspec.analytics.RetryConfig
+import io.eventspec.analytics.eventspec.EventSpecConfig
+import io.eventspec.analytics.eventspec.EventSpecProvider
+
 val p = EventSpecProvider(EventSpecConfig(
     baseUrl = "https://events.internal",
     apiKey = "bearer-token",
     source = "web-app",
+
     providerConfig = ProviderConfig(
+        // Proxy through your domain to route through a firewall or bypass ad-blockers
         proxyUrl = "https://analytics.yourcompany.com",
         proxyMode = ProxyMode.REVERSE_PROXY,
-        retryConfig = RetryConfig(maxRetries = 5, jitter = true),
+
+        // Retry on transient HTTP errors (429, 500, 502, 503, 504)
+        retryConfig = RetryConfig(
+            maxRetries = 5,
+            initialBackoffMs = 100,
+            maxBackoffMs = 30_000,
+            multiplier = 2.0,
+            jitter = true,
+        ),
+
+        // Rate limiting
         rateLimitConfig = RateLimitConfig(requestsPerSecond = 100),
     ),
 ))
 ```
 
 </TabItem>
+<TabItem value="swift" label="Swift">
+
+```swift
+import EventSpecAnalytics
+import EventSpecServerProvider
+
+let p = try EventSpecProvider(config: EventSpecConfig(
+    baseURL: "https://events.internal",
+    apiKey: "bearer-token",
+    source: "ios-app",
+
+    providerConfig: ProviderConfig(
+        // Proxy through your domain to route through a firewall or bypass ad-blockers
+        proxyURL: "https://analytics.yourcompany.com",
+        proxyMode: .reverseProxy,
+
+        // Retry on transient HTTP errors (429, 500, 502, 503, 504), in seconds
+        retry: RetryConfig(
+            maxRetries: 5,
+            initialBackoff: 0.1,
+            maxBackoff: 30,
+            multiplier: 2,
+            jitter: true
+        ),
+
+        // Rate limiting
+        rateLimit: RateLimitConfig(requestsPerSecond: 100),
+
+        // Per-request timeout (seconds)
+        timeout: 30
+    )
+))
+```
+
+Errors are reported as `EventSpecError`: `.unexpectedStatus(code)` for a non-2xx answer after retries (for example `400` when the server's schema validation rejects the event), `.requestFailed` when the server can't be reached, and `.shutdown` after `shutdown()`. None of them contains the API key.
+
+</TabItem>
 </Tabs>
+
+Proxy modes, units and the rate-limit and timeout defaults are the same as for the Amplitude provider; see its [configuration reference](./amplitude.md#configuration-reference).
 
 ## Wire format
 
@@ -177,9 +302,9 @@ Every request includes `Authorization: Bearer <api-key>` and `Content-Type: appl
 | Method | Endpoint | Key body fields |
 |--------|----------|-----------------|
 | `track` | `POST /v1/track` | `source`, `event_name`, `properties`, `context`, `timestamp` |
-| `identify` | `POST /v1/identify` | `source`, `user_id`, `anonymous_id`, `traits`, `timestamp` |
-| `group` | `POST /v1/group` | `source`, `user_id`, `group_id`, `traits`, `timestamp` |
-| `page` | `POST /v1/page` | `source`, `user_id`, `name`, `properties`, `timestamp` |
+| `identify` | `POST /v1/identify` | `source`, `user_id`, `traits`, `context`, `timestamp` |
+| `group` | `POST /v1/group` | `source`, `group_id`, `traits`, `context`, `timestamp` |
+| `page` | `POST /v1/page` | `source`, `name`, `properties`, `context`, `timestamp` |
 | `alias` | `POST /v1/alias` | `source`, `user_id`, `previous_id`, `timestamp` |
 | `flush` | `POST /v1/flush` | `source` |
 
@@ -199,8 +324,18 @@ Every request includes `Authorization: Bearer <api-key>` and `Content-Type: appl
 }
 ```
 
-`context.attributes` is populated from `MessageContext.UserAgent`, `MessageContext.IPAddress`, and
-`MessageContext.Extra`. If omitted, the server fills them in from the HTTP request automatically.
+`context` carries `user_id` and `anonymous_id` (identify sends `user_id` at the top level and only
+`anonymous_id` in `context`), plus `attributes`. `context.attributes` is populated from
+`MessageContext.UserAgent`, `MessageContext.IPAddress`, and `MessageContext.Extra`. If omitted, the
+server fills them in from the HTTP request automatically.
+
+Property and trait values keep their JSON types — numbers stay numbers, nested maps stay objects —
+so the server can validate them against the event's schema.
+
+:::caution Kotlin
+The Kotlin provider currently sends every property, trait and attribute value as a string, so the
+server rejects events whose schema expects a number, boolean, object or array.
+:::
 
 ## Flush and shutdown
 

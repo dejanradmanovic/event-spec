@@ -32,7 +32,8 @@ flowchart TD
     Engine["Codegen Engine"]
     Go["Go SDK"]
     TS["TypeScript SDK"]
-    Swift["Swift / Kotlin / … SDKs"]
+    Kt["Kotlin SDK"]
+    Swift["Swift SDK"]
     Runtime["Core Runtime\ntrack · identify · group · page · alias\nhooks · context · queueing"]
     Amp["Amplitude"]
     PH["PostHog"]
@@ -41,8 +42,9 @@ flowchart TD
     Reg --> CLI --> Engine
     Engine -->|generates| Go
     Engine -->|generates| TS
+    Engine -->|generates| Kt
     Engine -->|generates| Swift
-    Go & TS & Swift --> Runtime
+    Go & TS & Kt & Swift --> Runtime
     Runtime --> Amp & PH & Mix
 ```
 

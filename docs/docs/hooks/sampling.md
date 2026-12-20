@@ -53,6 +53,17 @@ val hook = SamplingHook { eventName ->
 ```
 
 </TabItem>
+<TabItem value="swift" label="Swift">
+
+```swift
+import EventSpecAnalytics
+
+let hook = SamplingHook { eventName in
+    SamplingPolicy(strategy: .userIdHash, rate: 0.1)
+}
+```
+
+</TabItem>
 </Tabs>
 
 ### `random`
@@ -85,6 +96,15 @@ const hook = new SamplingHook({
 ```kotlin
 val hook = SamplingHook { eventName ->
     SamplingPolicy(strategy = SamplingStrategy.RANDOM, rate = 0.05)
+}
+```
+
+</TabItem>
+<TabItem value="swift" label="Swift">
+
+```swift
+let hook = SamplingHook { eventName in
+    SamplingPolicy(strategy: .random, rate: 0.05)
 }
 ```
 

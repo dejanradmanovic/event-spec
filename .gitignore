@@ -18,6 +18,14 @@ coverage.html
 registry.db
 .env
 
+# Software factory working state (the skill, agents and dashboard are tracked)
+/factory/board.json
+/factory/jobs/
+/factory/groom/
+/factory/github.json
+/factory/__pycache__/
+/.worktrees/
+
 # Go workspace
 go.work
 go.work.sum
@@ -30,3 +38,7 @@ go.work.sum
 # OS
 .DS_Store
 Thumbs.db
+# Swift Package Manager (manifest at the repo root, sources in sdk/swift/)
+/.build/
+/.swiftpm/
+/Package.resolved

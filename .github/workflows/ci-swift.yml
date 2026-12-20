@@ -1,0 +1,42 @@
+name: CI - Swift SDK
+
+# The package manifest is at the repo root (so SPM can resolve this repo by URL);
+# the sources live under sdk/swift/.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'sdk/swift/**'
+      - 'Package.swift'
+      - '.github/workflows/ci-swift.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'sdk/swift/**'
+      - 'Package.swift'
+      - '.github/workflows/ci-swift.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  swift:
+    name: Swift SDK
+    runs-on: macos-latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Toolchain version
+        run: swift --version
+
+      # `swift format` ships with the toolchain on macos-latest (Swift 6.3.3 as of
+      # 2026-12), so there is no standalone swift-format or brew fallback (#195).
+      - name: Format check
+        run: swift format lint --strict --recursive sdk/swift/Sources sdk/swift/Tests Package.swift
+
+      - name: Build
+        run: swift build
+
+      - name: Test
+        run: swift test

@@ -67,86 +67,86 @@ type SchemaVer struct {
 
 // PropertyDef describes a single event property.
 type PropertyDef struct {
-	Type        PropertyType `yaml:"type"`
-	Required    bool         `yaml:"required"`
-	Description string       `yaml:"description,omitempty"`
-	Enum        []string     `yaml:"enum,omitempty"`
-	Pattern     string       `yaml:"pattern,omitempty"`
-	Minimum     *float64     `yaml:"minimum,omitempty"`
-	Maximum     *float64     `yaml:"maximum,omitempty"`
-	Default     any          `yaml:"default,omitempty"`
-	Aliases     []string     `yaml:"aliases,omitempty"`
+	Type        PropertyType `yaml:"type" json:"type"`
+	Required    bool         `yaml:"required" json:"required"`
+	Description string       `yaml:"description,omitempty" json:"description,omitempty"`
+	Enum        []string     `yaml:"enum,omitempty" json:"enum,omitempty"`
+	Pattern     string       `yaml:"pattern,omitempty" json:"pattern,omitempty"`
+	Minimum     *float64     `yaml:"minimum,omitempty" json:"minimum,omitempty"`
+	Maximum     *float64     `yaml:"maximum,omitempty" json:"maximum,omitempty"`
+	Default     any          `yaml:"default,omitempty" json:"default,omitempty"`
+	Aliases     []string     `yaml:"aliases,omitempty" json:"aliases,omitempty"`
 }
 
 // ProviderOverride holds per-provider event name and property name mappings.
 type ProviderOverride struct {
-	EventName   string            `yaml:"event_name,omitempty"`
-	PropertyMap map[string]string `yaml:"property_map,omitempty"`
+	EventName   string            `yaml:"event_name,omitempty" json:"event_name,omitempty"`
+	PropertyMap map[string]string `yaml:"property_map,omitempty" json:"property_map,omitempty"`
 }
 
 // SamplingConfig declares the default sampling policy for an event.
 type SamplingConfig struct {
-	Strategy SamplingStrategy `yaml:"strategy"`
-	Rate     float64          `yaml:"rate"`
+	Strategy SamplingStrategy `yaml:"strategy" json:"strategy"`
+	Rate     float64          `yaml:"rate" json:"rate"`
 }
 
 // EventDef is the parsed representation of an event spec YAML file.
 type EventDef struct {
-	Schema            string                      `yaml:"$schema"`
-	Name              string                      `yaml:"name"`
-	DisplayName       string                      `yaml:"display_name,omitempty"`
-	Description       string                      `yaml:"description,omitempty"`
-	Version           string                      `yaml:"version"`
-	Changelog         string                      `yaml:"changelog,omitempty"`
-	Status            EventStatus                 `yaml:"status"`
-	Namespace         string                      `yaml:"namespace"`
-	Tags              []string                    `yaml:"tags,omitempty"`
-	Owner             string                      `yaml:"owner,omitempty"`
-	Type              EventType                   `yaml:"type"`
-	EventName         string                      `yaml:"event_name"`
-	Required          bool                        `yaml:"required,omitempty"`
-	Properties        map[string]PropertyDef      `yaml:"properties"`
-	ContextProperties []string                    `yaml:"context_properties,omitempty"`
-	ProviderOverrides map[string]ProviderOverride `yaml:"provider_overrides,omitempty"`
-	Destinations      []string                    `yaml:"destinations,omitempty"`
-	Sampling          *SamplingConfig             `yaml:"sampling,omitempty"`
-	PropertyPriority  PropertyPriority            `yaml:"property_priority,omitempty"`
+	Schema            string                      `yaml:"$schema" json:"$schema"`
+	Name              string                      `yaml:"name" json:"name"`
+	DisplayName       string                      `yaml:"display_name,omitempty" json:"display_name,omitempty"`
+	Description       string                      `yaml:"description,omitempty" json:"description,omitempty"`
+	Version           string                      `yaml:"version" json:"version"`
+	Changelog         string                      `yaml:"changelog,omitempty" json:"changelog,omitempty"`
+	Status            EventStatus                 `yaml:"status" json:"status"`
+	Namespace         string                      `yaml:"namespace" json:"namespace"`
+	Tags              []string                    `yaml:"tags,omitempty" json:"tags,omitempty"`
+	Owner             string                      `yaml:"owner,omitempty" json:"owner,omitempty"`
+	Type              EventType                   `yaml:"type" json:"type"`
+	EventName         string                      `yaml:"event_name" json:"event_name"`
+	Required          bool                        `yaml:"required,omitempty" json:"required,omitempty"`
+	Properties        map[string]PropertyDef      `yaml:"properties" json:"properties"`
+	ContextProperties []string                    `yaml:"context_properties,omitempty" json:"context_properties,omitempty"`
+	ProviderOverrides map[string]ProviderOverride `yaml:"provider_overrides,omitempty" json:"provider_overrides,omitempty"`
+	Destinations      []string                    `yaml:"destinations,omitempty" json:"destinations,omitempty"`
+	Sampling          *SamplingConfig             `yaml:"sampling,omitempty" json:"sampling,omitempty"`
+	PropertyPriority  PropertyPriority            `yaml:"property_priority,omitempty" json:"property_priority,omitempty"`
 
 	// SourcePath is populated by the loader, not present in YAML.
-	SourcePath string `yaml:"-"`
+	SourcePath string `yaml:"-" json:"-"`
 }
 
 // SourceOutput is the codegen output configuration for a source.
 type SourceOutput struct {
-	Path    string `yaml:"path"`
-	Package string `yaml:"package,omitempty"`
+	Path    string `yaml:"path" json:"path"`
+	Package string `yaml:"package,omitempty" json:"package,omitempty"`
 }
 
 // SourceDef is the parsed representation of a source YAML file.
 type SourceDef struct {
-	Name             string            `yaml:"name"`
-	Platform         string            `yaml:"platform,omitempty"`
-	Language         string            `yaml:"language"`
-	Mode             string            `yaml:"mode,omitempty"`
-	RuntimeEndpoint  string            `yaml:"runtime_endpoint,omitempty"`
-	Events           []string          `yaml:"events"`
-	Destinations     []string          `yaml:"destinations,omitempty"`
-	Output           SourceOutput      `yaml:"output"`
-	VersionPinning   map[string]string `yaml:"version_pinning,omitempty"`
-	ClientValidation bool              `yaml:"client_validation,omitempty"`
+	Name             string            `yaml:"name" json:"name"`
+	Platform         string            `yaml:"platform,omitempty" json:"platform,omitempty"`
+	Language         string            `yaml:"language" json:"language"`
+	Mode             string            `yaml:"mode,omitempty" json:"mode,omitempty"`
+	RuntimeEndpoint  string            `yaml:"runtime_endpoint,omitempty" json:"runtime_endpoint,omitempty"`
+	Events           []string          `yaml:"events" json:"events"`
+	Destinations     []string          `yaml:"destinations,omitempty" json:"destinations,omitempty"`
+	Output           SourceOutput      `yaml:"output" json:"output"`
+	VersionPinning   map[string]string `yaml:"version_pinning,omitempty" json:"version_pinning,omitempty"`
+	ClientValidation bool              `yaml:"client_validation,omitempty" json:"client_validation,omitempty"`
 
 	// SourcePath is populated by the loader, not present in YAML.
-	SourcePath string `yaml:"-"`
+	SourcePath string `yaml:"-" json:"-"`
 }
 
 // DestinationDef is the parsed representation of a destination YAML file.
 type DestinationDef struct {
-	Name     string         `yaml:"name"`
-	Provider string         `yaml:"provider"`
-	Config   map[string]any `yaml:"config,omitempty"`
+	Name     string         `yaml:"name" json:"name"`
+	Provider string         `yaml:"provider" json:"provider"`
+	Config   map[string]any `yaml:"config,omitempty" json:"config,omitempty"`
 
 	// SourcePath is populated by the loader, not present in YAML.
-	SourcePath string `yaml:"-"`
+	SourcePath string `yaml:"-" json:"-"`
 }
 
 // Registry mode constants.
@@ -162,9 +162,12 @@ type RegistryConfig struct {
 	Mode string `yaml:"mode"` // local | git | server
 
 	// git mode: remote repository settings.
-	Remote   string `yaml:"remote,omitempty"`    // git clone URL of the shared tracking-plan repo
-	Branch   string `yaml:"branch,omitempty"`    // branch to track (default: main)
-	Ref      string `yaml:"ref,omitempty"`       // optional commit SHA or tag pin; empty = HEAD of Branch
+	Remote string `yaml:"remote,omitempty"` // git clone URL of the shared tracking-plan repo
+	Branch string `yaml:"branch,omitempty"` // branch to follow; each pull moves to its remote tip (default: main)
+	// Ref pins the cache to an exact commit SHA or tag, overriding Branch.
+	// It is resolved against the remote, so a branch name is accepted too and
+	// follows that branch. Empty = follow Branch.
+	Ref      string `yaml:"ref,omitempty"`
 	CacheDir string `yaml:"cache_dir,omitempty"` // local clone path (default: ~/.event-spec/cache/<hash>)
 	// SpecsDir (git mode only) is the path to the specs directory within the remote repo.
 	// Resolved relative to the repo root. Defaults to "specs".
