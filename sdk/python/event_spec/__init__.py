@@ -31,6 +31,7 @@ from .context import (
     merge,
     transaction,
 )
+from .deprecation import deprecated
 from .errors import EventDroppedError, EventSpecError, UnsupportedOperationError
 from .hooks import BaseHook, EventEnvelope, Hook, HookContext, HookHints, HookResult, Operation
 from .noop import NoopProvider
@@ -106,6 +107,7 @@ __all__ = [
     "add_global_provider",
     "build_message_context",
     "current_transaction",
+    "deprecated",
     "flush",
     "fnv1a32",
     "merge",

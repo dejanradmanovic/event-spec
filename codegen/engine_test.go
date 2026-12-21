@@ -11,6 +11,7 @@ import (
 	"github.com/dejanradmanovic/event-spec/codegen"
 	_ "github.com/dejanradmanovic/event-spec/codegen/golang"
 	_ "github.com/dejanradmanovic/event-spec/codegen/kotlin"
+	_ "github.com/dejanradmanovic/event-spec/codegen/python"
 	_ "github.com/dejanradmanovic/event-spec/codegen/swift"
 	_ "github.com/dejanradmanovic/event-spec/codegen/typescript"
 	"github.com/dejanradmanovic/event-spec/spec"
@@ -127,6 +128,67 @@ func TestGenerate_DeletedEventAbsent_Swift(t *testing.T) {
 	}
 }
 
+func TestGenerate_Python(t *testing.T) {
+	events := testEvents()
+	outDir := t.TempDir()
+	if err := codegen.Run(events, "python", outDir, "test-workspace", "test-source", ""); err != nil {
+		t.Fatalf("Run: %v", err)
+	}
+	compareOrUpdate(t, outDir, filepath.Join("testdata", "golden", "python"))
+}
+
+func TestGenerate_Python_StatusAware(t *testing.T) {
+	events := testStatusEvents()
+	outDir := t.TempDir()
+	if err := codegen.Run(events, "python", outDir, "test-workspace", "test-source", ""); err != nil {
+		t.Fatalf("Run: %v", err)
+	}
+	compareOrUpdate(t, outDir, filepath.Join("testdata", "golden", "python_status"))
+}
+
+// Python is the only target where ordinary spec names (return, from, class) are reserved
+// words, so it has its own golden set.
+func TestGenerate_Python_Keywords(t *testing.T) {
+	events := []*spec.EventDef{testKeywordEvent()}
+	outDir := t.TempDir()
+	if err := codegen.Run(events, "python", outDir, "test-workspace", "test-source", ""); err != nil {
+		t.Fatalf("Run: %v", err)
+	}
+	compareOrUpdate(t, outDir, filepath.Join("testdata", "golden", "python_keywords"))
+}
+
+func TestGenerate_NoPropsEventPythonHasFile(t *testing.T) {
+	events := []*spec.EventDef{testSessionStartedEvent()}
+	outDir := t.TempDir()
+	if err := codegen.Run(events, "python", outDir, "", "", ""); err != nil {
+		t.Fatalf("Run: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(outDir, "session_started.py")); err != nil {
+		t.Errorf("expected session_started.py to be generated: %v", err)
+	}
+}
+
+func TestGenerate_DeletedEventAbsent_Python(t *testing.T) {
+	events := []*spec.EventDef{testDeletedEvent()}
+	outDir := t.TempDir()
+	if err := codegen.Run(events, "python", outDir, "", "", ""); err != nil {
+		t.Fatalf("Run: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(outDir, "legacy_pageview.py")); !os.IsNotExist(err) {
+		t.Error("deleted event should produce no Python file")
+	}
+}
+
+func TestLookupLang_Python(t *testing.T) {
+	lc, err := codegen.LookupLang("python")
+	if err != nil {
+		t.Fatalf("LookupLang: %v", err)
+	}
+	if lc.ID != "python" || lc.FileExt != ".py" {
+		t.Errorf("LookupLang(python) = {ID: %q, FileExt: %q}", lc.ID, lc.FileExt)
+	}
+}
+
 func TestLookupLang_Swift(t *testing.T) {
 	lc, err := codegen.LookupLang("swift")
 	if err != nil {
@@ -167,7 +229,7 @@ func TestLookupLang_UnsupportedNamesSupported(t *testing.T) {
 
 func TestRegisteredLangs_SortedAndComplete(t *testing.T) {
 	got := codegen.RegisteredLangs()
-	for _, want := range []string{"go", "kotlin", "swift", "typescript"} {
+	for _, want := range []string{"go", "kotlin", "python", "swift", "typescript"} {
 		if !slices.Contains(got, want) {
 			t.Errorf("RegisteredLangs() missing %q: %v", want, got)
 		}
@@ -365,6 +427,25 @@ func testDraftEvent() *spec.EventDef {
 		Type:        spec.TypeTrack,
 		Properties: map[string]spec.PropertyDef{
 			"wishlist_id": {Type: spec.PropertyTypeString, Required: true},
+		},
+	}
+}
+
+// testKeywordEvent is an event whose name and property names are Python keywords.
+func testKeywordEvent() *spec.EventDef {
+	return &spec.EventDef{
+		Schema:      "https://event-spec.io/schemas/event/v1",
+		Name:        "return",
+		DisplayName: "Return",
+		EventName:   "Return",
+		Version:     "1-0-0",
+		Status:      spec.StatusActive,
+		Namespace:   "ecommerce",
+		Type:        spec.TypeTrack,
+		Properties: map[string]spec.PropertyDef{
+			"from":   {Type: spec.PropertyTypeString, Required: true},
+			"class":  {Type: spec.PropertyTypeString, Enum: []string{"economy", "business"}},
+			"global": {Type: spec.PropertyTypeBoolean},
 		},
 	}
 }
