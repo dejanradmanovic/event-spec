@@ -64,6 +64,17 @@ let hook = SamplingHook { eventName in
 ```
 
 </TabItem>
+<TabItem value="python" label="Python">
+
+```python
+from event_spec import SamplingHook, SamplingPolicy, SamplingStrategy
+
+hook = SamplingHook(lambda event_name: SamplingPolicy(SamplingStrategy.USER_ID_HASH, 0.1))
+```
+
+A sampled-out event is dropped quietly: `track` returns normally, and `track_detailed` returns a result with `dropped=True`.
+
+</TabItem>
 </Tabs>
 
 ### `random`
@@ -106,6 +117,13 @@ val hook = SamplingHook { eventName ->
 let hook = SamplingHook { eventName in
     SamplingPolicy(strategy: .random, rate: 0.05)
 }
+```
+
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python
+hook = SamplingHook(lambda event_name: SamplingPolicy(SamplingStrategy.RANDOM, 0.05))
 ```
 
 </TabItem>

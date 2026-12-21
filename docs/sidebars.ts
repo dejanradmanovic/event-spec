@@ -124,6 +124,8 @@ const sidebars: SidebarsConfig = {
         'sdks/go',
         'sdks/typescript',
         'sdks/kotlin',
+        'sdks/swift',
+        'sdks/python',
       ],
     },
   ],

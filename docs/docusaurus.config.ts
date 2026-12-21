@@ -116,6 +116,7 @@ const config: Config = {
             { label: 'SDK — TypeScript', to: '/docs/sdks/typescript' },
             { label: 'SDK — Kotlin', to: '/docs/sdks/kotlin' },
             { label: 'SDK — Swift', to: '/docs/sdks/swift' },
+            { label: 'SDK — Python', to: '/docs/sdks/python' },
           ],
         },
         {

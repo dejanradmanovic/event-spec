@@ -105,6 +105,34 @@ let client = Client(providers: [amplitude], hooks: [hook])
 A violation throws `ValidationError` from the call, listing every failing field in `violations`. An event whose schema has status `.deleted` throws `DeletedEventError`.
 
 </TabItem>
+<TabItem value="python" label="Python">
+
+The Python hook validates against schemas you supply: return the `EventSchema` for an event name, or `None` to let the event through unchecked.
+
+```python
+from event_spec import Client, EventSchema, PropertySchema, PropertyType, ValidationHook
+
+schemas = {
+    "Product Viewed": EventSchema(
+        "Product Viewed",
+        {
+            "product_id": PropertySchema(PropertyType.STRING, required=True),
+            "category": PropertySchema(
+                PropertyType.STRING, required=True, enum=("clothing", "electronics", "other")
+            ),
+            "price": PropertySchema(PropertyType.NUMBER, minimum=0),
+        },
+    ),
+}
+
+hook = ValidationHook(schemas.get)
+
+client = Client([amplitude], hooks=[hook])
+```
+
+A violation raises `ValidationError` from the call, listing every failing field in `violations`. An event whose schema has status `EventStatus.DELETED` raises `DeletedEventError`. A deprecated event is logged as a warning on the `event_spec.validation` logger; pass `logger=` to use your own.
+
+</TabItem>
 </Tabs>
 
 ## Behavior

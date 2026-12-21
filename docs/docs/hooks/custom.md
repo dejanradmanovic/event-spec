@@ -165,6 +165,42 @@ let client = Client(providers: [amplitude], hooks: [ConsentHook(consentStore: st
 ```
 
 </TabItem>
+<TabItem value="python" label="Python">
+
+```python
+from event_spec import (
+    BaseHook,
+    Client,
+    EventDroppedError,
+    EventEnvelope,
+    HookContext,
+    HookHints,
+    HookResult,
+)
+
+
+class ConsentHook(BaseHook):
+    def __init__(self, consent_store: ConsentStore) -> None:
+        self.consent_store = consent_store
+
+    # before runs once before any provider receives the event.
+    # Raise EventDroppedError to drop it quietly; any other exception cancels it with an error.
+    def before(self, hc: HookContext, hints: HookHints) -> EventEnvelope | None:
+        if not hc.context.user_id:
+            return None  # anonymous users always pass
+        if not self.consent_store.has_consent(hc.context.user_id, "analytics"):
+            raise EventDroppedError("no analytics consent")
+        return None  # pass through unchanged
+
+    # finally_ runs after every provider result (success or failure).
+    def finally_(self, hc: HookContext, result: HookResult, hints: HookHints) -> None:
+        print(f"event={hc.event_name} delivered={result.delivered}")
+
+
+client = Client([amplitude], hooks=[ConsentHook(store)])
+```
+
+</TabItem>
 </Tabs>
 
 ## Mutating the envelope
@@ -227,6 +263,24 @@ func before(_ hc: HookContext, hints: HookHints) async throws -> EventEnvelope? 
     envelope.properties["region"] = region
     return envelope
 }
+```
+
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python
+import dataclasses
+import time
+
+from event_spec import BaseHook, EventEnvelope, HookContext, HookHints
+
+
+class EnrichHook(BaseHook):
+    def before(self, hc: HookContext, hints: HookHints) -> EventEnvelope | None:
+        properties = {k: v for k, v in hc.message.properties.items() if k != "email"}  # strip PII
+        properties["server_timestamp"] = int(time.time() * 1000)
+        properties["region"] = region
+        return dataclasses.replace(hc.message, properties=properties)
 ```
 
 </TabItem>

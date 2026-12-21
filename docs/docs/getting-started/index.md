@@ -34,6 +34,7 @@ flowchart TD
     TS["TypeScript SDK"]
     Kt["Kotlin SDK"]
     Swift["Swift SDK"]
+    Py["Python SDK"]
     Runtime["Core Runtime\ntrack · identify · group · page · alias\nhooks · context · queueing"]
     Amp["Amplitude"]
     PH["PostHog"]
@@ -44,7 +45,8 @@ flowchart TD
     Engine -->|generates| TS
     Engine -->|generates| Kt
     Engine -->|generates| Swift
-    Go & TS & Kt & Swift --> Runtime
+    Engine -->|generates| Py
+    Go & TS & Kt & Swift & Py --> Runtime
     Runtime --> Amp & PH & Mix
 ```
 

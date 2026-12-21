@@ -98,6 +98,22 @@ setGlobalContext(AnalyticsContext(
 ```
 
 </TabItem>
+<TabItem value="python" label="Python">
+
+```python
+from event_spec import AnalyticsContext, set_global_context
+
+set_global_context(
+    AnalyticsContext(
+        attributes={
+            "locale": "en-US",
+            "app": {"name": "my-app", "version": "2.1.0"},
+        }
+    )
+)
+```
+
+</TabItem>
 </Tabs>
 
 ## HTTP middleware (transaction context)
@@ -173,6 +189,37 @@ let reqClient = client.withTransaction(AnalyticsContext(
 // Later, anywhere that has reqClient:
 try await reqClient.track(Event(name: "Checkout Started", properties: ["cart_value": 149.99]))
 ```
+
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python
+from collections.abc import Iterable
+from wsgiref.types import StartResponse, WSGIApplication, WSGIEnvironment
+
+import event_spec
+from event_spec import AnalyticsContext, Event
+
+
+# WSGI middleware; the same `with` block works in Django, Flask or FastAPI middleware.
+class AnalyticsMiddleware:
+    def __init__(self, app: WSGIApplication) -> None:
+        self.app = app
+
+    def __call__(self, environ: WSGIEnvironment, start_response: StartResponse) -> Iterable[bytes]:
+        tx = AnalyticsContext(
+            user_id=extract_user_id(environ),
+            attributes={"request_id": environ.get("HTTP_X_REQUEST_ID", "")},
+        )
+        with event_spec.transaction(tx):
+            return self.app(environ, start_response)
+
+
+# In a request handler, with no client argument or user id to pass along:
+client.track(Event("Checkout Started", {"cart_value": 149.99}))
+```
+
+`event_spec.transaction` keeps the context in a `contextvars` variable, so it follows the request across threads and asyncio tasks. To bind it to a client object instead, use `client.with_transaction(tx)`, which returns a copy.
 
 </TabItem>
 </Tabs>
@@ -255,6 +302,21 @@ try await client.identify(userId: "user-123", traits: [
 ```
 
 </TabItem>
+<TabItem value="python" label="Python">
+
+```python
+client.identify(
+    "user-123",
+    {
+        "email": "alice@example.com",
+        "name": "Alice",
+        "plan": "pro",
+        "created_at": "2026-01-15T10:00:00Z",
+    },
+)
+```
+
+</TabItem>
 </Tabs>
 
 The resulting message sent to every provider separates the two buckets cleanly:
@@ -312,6 +374,14 @@ reqClient.identify("", mapOf("plan" to "enterprise"))
 // withTransaction has already bound userId — pass "" to let context win
 let reqClient = client.withTransaction(AnalyticsContext(userId: userId))
 try await reqClient.identify(userId: "", traits: ["plan": "enterprise"])
+```
+
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python
+# The middleware's transaction has already bound user_id — pass "" to let context win
+client.identify("", {"plan": "enterprise"})
 ```
 
 </TabItem>

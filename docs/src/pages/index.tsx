@@ -93,6 +93,19 @@ try await es.productViewed(ProductViewedProperties(
     productId: "SKU-123"
 ))`;
 
+const PYTHON_USAGE = `import os
+
+from event_spec import Client
+from event_spec_amplitude import AmplitudeConfig, AmplitudeProvider
+
+from myapp.analytics import EventSpec
+
+amp = AmplitudeProvider(AmplitudeConfig(api_key=os.environ["AMPLITUDE_API_KEY"]))
+client = Client([amp])
+es = EventSpec(client)
+
+es.product_viewed({"category": "electronics", "product_id": "SKU-123"})`;
+
 const FEATURES = [
   {
     icon: '📋',
@@ -110,7 +123,7 @@ const FEATURES = [
     icon: '⚡',
     title: 'Codegen Layer',
     description:
-      'Generate language-native typed wrappers from your event registry for Go, TypeScript, Kotlin, and Swift (Python planned).',
+      'Generate language-native typed wrappers from your event registry for Go, TypeScript, Kotlin, Swift, and Python.',
   },
   {
     icon: '🏛️',
@@ -134,7 +147,7 @@ const SDKS = [
   { name: 'TypeScript', available: true },
   { name: 'Kotlin', available: true },
   { name: 'Swift', available: true },
-  { name: 'Python', available: false },
+  { name: 'Python', available: true },
   { name: 'Rust', available: false },
 ];
 
@@ -215,7 +228,7 @@ export default function Home(): React.ReactElement {
             </TabItem>
             <TabItem value="generate" label="2. Generate">
               <CodeBlock language="bash" title="Terminal">
-                {`# Generate Go wrappers\nevent-spec generate --lang go --out ./generated\n\n# Generate TypeScript wrappers\nevent-spec generate --lang typescript --out ./src/analytics/generated\n\n# Generate Kotlin wrappers\nevent-spec generate --lang kotlin --out ./generated\n\n# Generate Swift wrappers\nevent-spec generate --lang swift --out ./Sources/MyApp/Analytics`}
+                {`# Generate Go wrappers\nevent-spec generate --lang go --out ./generated\n\n# Generate TypeScript wrappers\nevent-spec generate --lang typescript --out ./src/analytics/generated\n\n# Generate Kotlin wrappers\nevent-spec generate --lang kotlin --out ./generated\n\n# Generate Swift wrappers\nevent-spec generate --lang swift --out ./Sources/MyApp/Analytics\n\n# Generate Python wrappers\nevent-spec generate --lang python --out ./myapp/analytics`}
               </CodeBlock>
             </TabItem>
             <TabItem value="go" label="3. Use (Go)">
@@ -236,6 +249,11 @@ export default function Home(): React.ReactElement {
             <TabItem value="swift" label="3. Use (Swift)">
               <CodeBlock language="swift" title="App.swift">
                 {SWIFT_USAGE}
+              </CodeBlock>
+            </TabItem>
+            <TabItem value="python" label="3. Use (Python)">
+              <CodeBlock language="python" title="main.py">
+                {PYTHON_USAGE}
               </CodeBlock>
             </TabItem>
           </Tabs>

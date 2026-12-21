@@ -95,6 +95,20 @@ https://github.com/dejanradmanovic/event-spec
 
 Then add the `EventSpecAnalytics` library to your target, plus `EventSpecAmplitude` or `EventSpecServerProvider` for the provider you use. See [Swift SDK — Installation](../sdks/swift.md#installation) for the `Package.swift` form.
 
+## Python SDK
+
+Published to PyPI as `event-spec`, with providers as separate packages:
+
+```bash
+# uv
+uv add event-spec event-spec-amplitude
+
+# pip
+pip install event-spec event-spec-amplitude
+```
+
+Use `event-spec-provider` instead of `event-spec-amplitude` for the [event-spec server provider](../providers/event-spec.md). See [Python SDK](../sdks/python.md).
+
 ## Workspace setup
 
 Create an `event-spec.yaml` in your project root to configure the registry mode and directory layout:

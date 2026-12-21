@@ -18,7 +18,7 @@ sources/<source_name>.yaml
 |-------|------|----------|-------------|
 | `name` | string | Yes | Machine-readable source name. Used as the CLI argument to `generate`, `audit`, `diff`. |
 | `platform` | string | No | Platform hint: `web`, `mobile`, `server`, `cli`. Informational. |
-| `language` | string | Yes | Target language for codegen: `go` \| `typescript` \| `swift` \| `kotlin` |
+| `language` | string | Yes | Target language for codegen: `go` \| `typescript` \| `swift` \| `kotlin` \| `python` |
 | `events` | list[string] | No | Event patterns to include. Supports glob syntax. Empty = all events. |
 | `destinations` | list[string] | No | Destination names this source sends to. Informational. |
 | `output.path` | string | No | Output directory for generated files. Default: `./generated`. |
