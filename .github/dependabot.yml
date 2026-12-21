@@ -80,3 +80,19 @@ updates:
     labels:
       - dependencies
       - swift
+
+  - package-ecosystem: uv
+    directory: /sdk/python
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 10
+    labels:
+      - dependencies
+      - python
+    groups:
+      # The core package has no runtime dependencies; everything here is dev tooling
+      # (pytest, ruff, mypy), so one PR a week covers it.
+      python-tooling:
+        patterns:
+          - '*'
