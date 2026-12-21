@@ -8,7 +8,6 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
-from conftest import Server
 from event_spec_amplitude import (
     DEFAULT_ENDPOINT,
     AmplitudeConfig,
@@ -38,6 +37,7 @@ from event_spec import (
     TransportError,
     UnsupportedOperationError,
 )
+from tests.http_server import Server
 
 KEY = "sk-secret-amplitude-key"
 NOW = datetime(2026, 1, 1, tzinfo=UTC)
@@ -50,7 +50,7 @@ def make(server: Server, **pc: object) -> AmplitudeProvider:
     return AmplitudeProvider(
         AmplitudeConfig(
             api_key=KEY,
-            endpoint=server.url,
+            endpoint=server.url + "/batch",
             provider_config=ProviderConfig(**settings),  # type: ignore[arg-type]
         )
     )
@@ -254,7 +254,7 @@ def _texts(err: BaseException) -> list[str]:
 
 
 def test_api_key_is_not_in_repr(server: Server) -> None:
-    config = AmplitudeConfig(api_key=KEY, endpoint=server.url)
+    config = AmplitudeConfig(api_key=KEY, endpoint=server.url + "/batch")
     assert KEY not in repr(config)
     assert KEY not in str(config)
     p = AmplitudeProvider(config)
@@ -309,7 +309,9 @@ def test_api_key_from_env_var(server: Server, monkeypatch: pytest.MonkeyPatch) -
     monkeypatch.setenv("AMPLITUDE_KEY", KEY)
     p = AmplitudeProvider(
         AmplitudeConfig(
-            api_key="${AMPLITUDE_KEY}", secret_type=SecretType.ENV_VAR, endpoint=server.url
+            api_key="${AMPLITUDE_KEY}",
+            secret_type=SecretType.ENV_VAR,
+            endpoint=server.url + "/batch",
         )
     )
     p.track(track())
@@ -322,7 +324,9 @@ def test_api_key_from_file(server: Server, tmp_path: Path) -> None:
     secret = tmp_path / "key"
     secret.write_text(f"  {KEY}\n", encoding="utf-8")
     p = AmplitudeProvider(
-        AmplitudeConfig(api_key=str(secret), secret_type=SecretType.FILE, endpoint=server.url)
+        AmplitudeConfig(
+            api_key=str(secret), secret_type=SecretType.FILE, endpoint=server.url + "/batch"
+        )
     )
     p.track(track())
     p.flush()
@@ -331,7 +335,7 @@ def test_api_key_from_file(server: Server, tmp_path: Path) -> None:
 
 
 def test_reverse_proxy(server: Server) -> None:
-    base = server.url.removesuffix("/batch")
+    base = server.url
     p = AmplitudeProvider(
         AmplitudeConfig(
             api_key=KEY,

@@ -8,6 +8,7 @@ on:
       - 'hooks/sampling/testdata/**'
       - 'codegen/testdata/golden/python*/**'
       - 'provider/amplitude/testdata/**'
+      - 'provider/event-spec/testdata/**'
       - '.github/workflows/ci-python.yml'
   pull_request:
     branches: [main]
@@ -16,6 +17,7 @@ on:
       - 'hooks/sampling/testdata/**'
       - 'codegen/testdata/golden/python*/**'
       - 'provider/amplitude/testdata/**'
+      - 'provider/event-spec/testdata/**'
       - '.github/workflows/ci-python.yml'
 
 permissions:

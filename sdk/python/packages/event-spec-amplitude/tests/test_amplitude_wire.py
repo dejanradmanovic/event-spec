@@ -13,7 +13,6 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
-from conftest import Server
 from event_spec_amplitude import AmplitudeConfig, AmplitudeProvider
 
 from event_spec import (
@@ -24,6 +23,7 @@ from event_spec import (
     ProviderConfig,
     TrackMessage,
 )
+from tests.http_server import Server
 
 WIRE_BODIES = (
     Path(__file__).resolve().parents[5] / "provider" / "amplitude" / "testdata" / "wire_bodies.json"
@@ -170,7 +170,7 @@ def go_bodies() -> dict[str, str]:
 
 
 def test_every_go_case_is_covered(server: Server, go_bodies: dict[str, str]) -> None:
-    p = AmplitudeProvider(AmplitudeConfig(api_key="wire-key", endpoint=server.url))
+    p = AmplitudeProvider(AmplitudeConfig(api_key="wire-key", endpoint=server.url + "/batch"))
     assert set(cases(p)) == set(go_bodies)
     p.shutdown()
 
@@ -192,7 +192,7 @@ def test_body_matches_go(server: Server, go_bodies: dict[str, str], case: str) -
     p = AmplitudeProvider(
         AmplitudeConfig(
             api_key="wire-key",
-            endpoint=server.url,
+            endpoint=server.url + "/batch",
             provider_config=ProviderConfig(batch_size=1000, flush_interval=3600),
         )
     )

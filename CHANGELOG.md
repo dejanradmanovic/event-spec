@@ -36,6 +36,16 @@ version heading in a separate pull request just before the release is dispatched
   page concept. The API key can come from an environment variable or a file
   (`secret_type`), and it is never included in `repr()` or error messages. It uses only
   the standard library.
+- **event-spec server provider for Python**, published to PyPI as `event-spec-provider`
+  (`pip install event-spec-provider`):
+  `EventSpecProvider(EventSpecConfig(base_url=..., api_key=..., source=...))`. It forwards
+  track, identify, group, page and alias to the event-spec server, which runs validation,
+  sampling and delivery, so a Python service needs only the server URL, an API key and a
+  source name. Each call is one request that returns once the server has accepted it.
+  Property values keep their JSON types, `flush` asks the server to send what it has
+  queued, and calls after `shutdown` raise `ProviderShutdownError`. Like the Amplitude
+  provider, it uses only the standard library and never includes the API key in `repr()` or
+  error messages.
 - **Shared HTTP settings in the Python runtime**: `ProviderConfig`, `RetryConfig`,
   `RateLimitConfig`, `ProxyMode`, `SecretType`, `Transport`, `RateLimiter` and
   `resolve_secret`, for providers that send over HTTP: batching, retry with exponential
