@@ -366,7 +366,7 @@ jobs:
 
   # ── Kotlin: api + provider-amplitude ─────────────────────────────────────
   release-kotlin:
-    name: Kotlin — publish analytics-kotlin and analytics-kotlin-provider-amplitude
+    name: Kotlin — publish to GitHub Packages and Maven Central
     needs: [gate, tag]
     runs-on: ubuntu-latest
 
@@ -379,10 +379,24 @@ jobs:
           java-version: '17'
           cache: gradle
 
-      - name: Publish
+      # GitHub Packages first: a version there can be deleted and republished, a Maven
+      # Central version can't. A Maven Central failure therefore still leaves the release
+      # installable from GitHub Packages, and fails this job so it is visible.
+      - name: Publish to GitHub Packages
         working-directory: sdk/kotlin
-        run: ./gradlew publishAllPublicationsToMavenCentralRepository -PreleaseVersion=${{ inputs.version }}
+        run: ./gradlew publishAllPublicationsToGitHubPackagesRepository -PreleaseVersion="$VERSION"
         env:
+          VERSION: ${{ inputs.version }}
+          ORG_GRADLE_PROJECT_GitHubPackagesUsername: ${{ github.actor }}
+          ORG_GRADLE_PROJECT_GitHubPackagesPassword: ${{ secrets.GITHUB_TOKEN }}
+          ORG_GRADLE_PROJECT_signingInMemoryKey: ${{ secrets.GPG_PRIVATE_KEY }}
+          ORG_GRADLE_PROJECT_signingInMemoryKeyPassword: ${{ secrets.GPG_PASSPHRASE }}
+
+      - name: Publish to Maven Central
+        working-directory: sdk/kotlin
+        run: ./gradlew publishAllPublicationsToMavenCentralRepository -PreleaseVersion="$VERSION"
+        env:
+          VERSION: ${{ inputs.version }}
           ORG_GRADLE_PROJECT_mavenCentralUsername: ${{ secrets.MAVEN_USERNAME }}
           ORG_GRADLE_PROJECT_mavenCentralPassword: ${{ secrets.MAVEN_PASSWORD }}
           ORG_GRADLE_PROJECT_signingInMemoryKey: ${{ secrets.GPG_PRIVATE_KEY }}

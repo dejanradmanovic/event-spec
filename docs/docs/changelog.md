@@ -42,6 +42,11 @@ version heading in a separate pull request just before the release is dispatched
 - **`POST /v1/events`, and the source and destination endpoints, accept YAML** with
   `Content-Type: application/yaml`, so a spec file can be published as it is:
   `curl --data-binary @specs/ecommerce/product_viewed/1-0-0.yaml`.
+- **The Kotlin artifacts are published to GitHub Packages**
+  (`https://maven.pkg.github.com/dejanradmanovic/event-spec`), as well as to Maven
+  Central: `io.event-spec:kotlin-api`, `kotlin-provider-amplitude` and
+  `kotlin-provider-event-spec`. The installation docs now use the correct artifact IDs
+  and explain how to authenticate.
 
 ### Fixed
 

@@ -83,7 +83,7 @@ npm install @dejanradmanovic/event-spec-provider-amplitude
 
 ## Kotlin SDK
 
-Published to GitHub Packages as `io.event-spec:api-kotlin`, with providers as separate artifacts. See [Kotlin SDK — Installation](../sdks/kotlin.md#installation) for the Gradle setup.
+Published to GitHub Packages as `io.event-spec:kotlin-api`, with providers as separate artifacts. See [Kotlin SDK — Installation](../sdks/kotlin.md#installation) for the Gradle setup.
 
 ## Swift SDK
 

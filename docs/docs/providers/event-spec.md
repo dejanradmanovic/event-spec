@@ -43,7 +43,7 @@ npm install @dejanradmanovic/event-spec-provider
 Add to `gradle/libs.versions.toml`:
 ```toml
 [libraries]
-event-spec-provider-event-spec = { module = "io.event-spec:kotlin-provider-event-spec", version = "1.0.0" }
+event-spec-provider-event-spec = { module = "io.event-spec:kotlin-provider-event-spec", version = "0.6.0" }
 ```
 
 ```kotlin title="build.gradle.kts"
