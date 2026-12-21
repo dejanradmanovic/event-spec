@@ -20,9 +20,18 @@ dependencies {
   testImplementation(project(":api"))
 }
 
-tasks.test { useJUnitPlatform() }
+tasks.test {
+  useJUnitPlatform()
+  // Request bodies the Go provider sends for the inputs in WireParityTest.
+  val wireBodies = rootProject.file("../../provider/event-spec/testdata/wire_bodies.json")
+  inputs.file(wireBodies)
+  systemProperty("eventspec.wireBodies", wireBodies.absolutePath)
+}
 
-kotlin { jvmToolchain(17) }
+kotlin {
+  jvmToolchain(17)
+  compilerOptions { optIn.add("io.eventspec.analytics.InternalEventSpecApi") }
+}
 
 mavenPublishing {
   publishToMavenCentral()

@@ -5,11 +5,13 @@ on:
     branches: [main]
     paths:
       - 'sdk/kotlin/**'
+      - 'provider/event-spec/testdata/**'
       - '.github/workflows/ci-kotlin.yml'
   pull_request:
     branches: [main]
     paths:
       - 'sdk/kotlin/**'
+      - 'provider/event-spec/testdata/**'
       - '.github/workflows/ci-kotlin.yml'
 
 permissions:

@@ -22,7 +22,10 @@ dependencies {
 
 tasks.test { useJUnitPlatform() }
 
-kotlin { jvmToolchain(17) }
+kotlin {
+  jvmToolchain(17)
+  compilerOptions { optIn.add("io.eventspec.analytics.InternalEventSpecApi") }
+}
 
 mavenPublishing {
   publishToMavenCentral()

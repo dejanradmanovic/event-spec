@@ -332,10 +332,10 @@ server fills them in from the HTTP request automatically.
 Property and trait values keep their JSON types — numbers stay numbers, nested maps stay objects —
 so the server can validate them against the event's schema.
 
-:::caution Kotlin
-The Kotlin provider currently sends every property, trait and attribute value as a string, so the
-server rejects events whose schema expects a number, boolean, object or array.
-:::
+A number JSON cannot represent (`NaN` or infinity) fails the call before anything is sent: Go
+returns a `json: unsupported value` error, Kotlin throws `UnencodableValueException` and Swift
+throws `HTTPDeliveryError.unencodableValue`, the last two naming the offending key. TypeScript
+sends it as `null`, as `JSON.stringify` does.
 
 ## Flush and shutdown
 

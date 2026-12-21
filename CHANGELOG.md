@@ -38,6 +38,13 @@ version heading in a separate pull request just before the release is dispatched
 
 ### Fixed
 
+- **The Kotlin event-spec provider keeps value types.** It sent every property, trait and
+  `MessageContext.extra` value as a string (`3` as `"3"`, `null` as `""`, a map as
+  `"{a=1}"`), so the server rejected any event whose schema expects a number, boolean,
+  object or array. Values now keep their JSON types, and the request bodies match the Go
+  provider's. A `NaN` or infinite number throws `UnencodableValueException`, naming the
+  key, before anything is sent. The Amplitude provider now throws the same exception
+  instead of kotlinx's `JsonEncodingException`.
 - **`POST /v1/events` no longer stores specs with fields missing.** Keys it didn't
   recognize, such as the documented `event_name`, were silently dropped and the request
   still returned `201`. The stored spec had an empty `event_name`, so it never matched an
