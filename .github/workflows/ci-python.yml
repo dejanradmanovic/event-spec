@@ -1,0 +1,62 @@
+name: CI - Python SDK
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'sdk/python/**'
+      - 'hooks/sampling/testdata/**'
+      - '.github/workflows/ci-python.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'sdk/python/**'
+      - 'hooks/sampling/testdata/**'
+      - '.github/workflows/ci-python.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    name: Python SDK (${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # The requires-python floor and the newest release. Keep the first in step with
+        # requires-python in sdk/python/pyproject.toml.
+        python-version: ['3.11', '3.15']
+    defaults:
+      run:
+        working-directory: sdk/python
+
+    steps:
+      - uses: actions/checkout@v7
+
+      # python-version sets UV_PYTHON, which overrides sdk/python/.python-version.
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          python-version: ${{ matrix.python-version }}
+          enable-cache: true
+          cache-dependency-glob: sdk/python/uv.lock
+
+      # --locked fails on a uv.lock that no longer matches pyproject.toml, instead of
+      # rewriting it.
+      - name: Install dependencies
+        run: uv sync --locked
+
+      - name: Format check
+        run: uv run --locked ruff format --check .
+
+      - name: Lint
+        run: uv run --locked ruff check .
+
+      - name: Type check
+        run: uv run --locked mypy --strict event_spec tests
+
+      - name: Test
+        run: uv run --locked pytest
+
+      - name: Build
+        run: uv build --all-packages
