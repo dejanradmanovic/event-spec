@@ -40,6 +40,16 @@ func ToCamelCase(s string) string {
 	return strings.Join(words, "")
 }
 
+// ToSnakeCase converts a snake_case, kebab-case or space-separated string to
+// lower snake_case.
+func ToSnakeCase(s string) string {
+	words := SplitWords(s)
+	for i, w := range words {
+		words[i] = strings.ToLower(w)
+	}
+	return strings.Join(words, "_")
+}
+
 // SplitWords splits s on underscores, hyphens, and whitespace.
 func SplitWords(s string) []string {
 	return strings.FieldsFunc(s, func(r rune) bool {

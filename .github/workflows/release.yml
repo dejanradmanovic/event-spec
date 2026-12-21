@@ -210,6 +210,11 @@ jobs:
       - name: Test
         run: uv run --locked pytest
 
+      # The Python the code generator emits, as committed in its golden files, must
+      # type-check against this runtime.
+      - name: Type-check generated code
+        run: uv run --locked mypy --strict ../../codegen/testdata/golden/python ../../codegen/testdata/golden/python_status ../../codegen/testdata/golden/python_keywords
+
   gate:
     name: Gate — all checks passed
     needs: [preflight, test-go, test-ts, test-kotlin, test-swift, test-python]

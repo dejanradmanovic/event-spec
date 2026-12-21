@@ -25,6 +25,15 @@ version heading in a separate pull request just before the release is dispatched
   as the provider when analytics is turned off. Hooks still run, so validation and
   sampling behave as they would with a real provider. Replace a hand-written no-op
   provider with `NoopProvider()` (`new NoopProvider()` in TypeScript).
+- **Python code generation**: `event-spec generate --lang python` writes a package with
+  one module per event and an `EventSpec` class:
+  `EventSpec(client).product_viewed({"product_id": "p1", "category": "clothing"})`.
+  Properties are a `TypedDict` (optional ones are `NotRequired` and sent only when set),
+  enum properties are `Literal` types, and names that are Python keywords get a trailing
+  underscore (`from_`) while the event still sends the spec's name (`from`). Deprecated
+  events are marked with `event_spec.deprecated`, which type checkers and editors report
+  at the call site, and draft events are not sent unless the client enables draft
+  dispatch.
 
 ## [0.6.0] - 2026-12-21
 

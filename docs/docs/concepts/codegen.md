@@ -36,6 +36,7 @@ flowchart TD
 | TypeScript | `camelCase` | `PascalCase` |
 | Kotlin | `camelCase` | `PascalCase` |
 | Swift | `camelCase` | `PascalCase` |
+| Python | `snake_case` | `PascalCase` |
 
 Enum values follow the pattern `<EventName><PropertyName><Value>`. For example, a `category` property with value `electronics` on `product_viewed` generates:
 
@@ -43,19 +44,20 @@ Enum values follow the pattern `<EventName><PropertyName><Value>`. For example, 
 - TypeScript: `ProductViewedCategory.Electronics`
 - Kotlin: `ProductViewedCategory.ELECTRONICS`
 - Swift: `ProductViewedCategory.electronics`
+- Python: the string `"electronics"`, typed as `ProductViewedCategory = Literal["clothing", "electronics", ...]`
 
 ## Type mapping
 
-| Spec type | Go type | TypeScript type | Kotlin type | Swift type |
-|-----------|---------|----------------|-------------|
-| `string` | `string` | `string` | `String` | `String` |
-| `number` | `float64` | `number` | `Double` | `Double` |
-| `integer` | `int64` | `number` | `Long` | `Int` |
-| `boolean` | `bool` | `boolean` | `Boolean` | `Bool` |
-| `object` | `map[string]any` | `Record<string, unknown>` | `Map<String, Any?>` | `[String: Any?]` |
-| `array` | `[]any` | `unknown[]` | `List<Any?>` | `[Any?]` |
+| Spec type | Go type | TypeScript type | Kotlin type | Swift type | Python type |
+|-----------|---------|----------------|-------------|------------|-------------|
+| `string` | `string` | `string` | `String` | `String` | `str` |
+| `number` | `float64` | `number` | `Double` | `Double` | `float` |
+| `integer` | `int64` | `number` | `Long` | `Int` | `int` |
+| `boolean` | `bool` | `boolean` | `Boolean` | `Bool` | `bool` |
+| `object` | `map[string]any` | `Record<string, unknown>` | `Map<String, Any?>` | `[String: Any?]` | `dict[str, object]` |
+| `array` | `[]any` | `unknown[]` | `List<Any?>` | `[Any?]` | `list[object]` |
 
-Optional properties (not `required: true`) become pointer types in Go (`*string`, `*float64`) and optional types in Kotlin and Swift (`String?`, `Double?`).
+Optional properties (not `required: true`) become pointer types in Go (`*string`, `*float64`) and optional types in Kotlin and Swift (`String?`, `Double?`). In Python, properties are a `TypedDict` and optional ones are `NotRequired` keys, sent only when you set them.
 
 ## Generated output
 
@@ -318,7 +320,7 @@ events:
 | TypeScript | ✅ Available |
 | Kotlin | ✅ Available |
 | Swift | ✅ Available |
-| Python | ❌ Planned |
+| Python | ✅ Available |
 | Rust | ❌ Planned |
 
 ## Running codegen
@@ -332,6 +334,7 @@ event-spec generate --lang go --out ./generated
 event-spec generate --lang typescript --out ./src/analytics/generated
 event-spec generate --lang kotlin --out ./generated
 event-spec generate --lang swift --out ./Sources/MyApp/Analytics
+event-spec generate --lang python --out ./myapp/analytics
 ```
 
 See [CLI — generate](../cli/generate.md) for full flag documentation.
