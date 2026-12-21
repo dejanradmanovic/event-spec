@@ -140,7 +140,7 @@ tidy:
 	go mod tidy
 	go mod verify
 
-## install-tools: install dev tools (golangci-lint, lefthook, swift-format) and the TypeScript and Python SDK dependencies
+## install-tools: install dev tools (golangci-lint, lefthook, swift-format, uv) and the TypeScript and Python SDK dependencies
 install-tools:
 	go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@latest
 	go install github.com/evilmartians/lefthook@latest
@@ -153,10 +153,25 @@ install-tools:
 	else \
 		echo "swift-format: skipped (needs macOS + Homebrew); see https://github.com/swiftlang/swift-format"; \
 	fi
-	@if ! command -v uv >/dev/null 2>&1; then \
-		echo "uv: not installed - skipping the Python SDK; install it from https://docs.astral.sh/uv/getting-started/installation/"; \
-	elif [ ! -f sdk/python/pyproject.toml ]; then \
+	@# uv comes from a package manager, never a downloaded install script. winget reports a
+	@# non-zero exit when uv is already installed but not yet on this shell's PATH, so its
+	@# failure is reported rather than fatal.
+	@if command -v uv >/dev/null 2>&1; then \
+		echo "uv already installed"; \
+	elif command -v brew >/dev/null 2>&1; then \
+		brew install uv; \
+	elif command -v winget >/dev/null 2>&1; then \
+		winget install --exact --id astral-sh.uv --accept-source-agreements --accept-package-agreements || \
+			echo "uv: winget did not install it - see https://docs.astral.sh/uv/getting-started/installation/"; \
+	elif command -v pipx >/dev/null 2>&1; then \
+		pipx install uv; \
+	else \
+		echo "uv: skipped (needs Homebrew, winget or pipx); see https://docs.astral.sh/uv/getting-started/installation/"; \
+	fi
+	@if [ ! -f sdk/python/pyproject.toml ]; then \
 		echo "sdk/python/pyproject.toml not found - skipping Python SDK dependencies"; \
+	elif ! command -v uv >/dev/null 2>&1; then \
+		echo "uv not found in this shell - skipping Python SDK dependencies (if it was just installed, open a new shell and run make install-tools again)"; \
 	else \
 		uv sync --directory sdk/python --locked; \
 	fi

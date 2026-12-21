@@ -7,7 +7,7 @@ Thank you for your interest in contributing. This document covers the developmen
 - Go 1.26+
 - [golangci-lint](https://golangci-lint.run/usage/install/)
 - [lefthook](https://github.com/evilmartians/lefthook) (for git hooks)
-- [uv](https://docs.astral.sh/uv/getting-started/installation/), only for the Python SDK; it installs the Python version the SDK pins
+- [uv](https://docs.astral.sh/uv/getting-started/installation/), only for the Python SDK; it installs the Python version the SDK pins. `make install-tools` installs it with Homebrew, winget or pipx, whichever it finds first
 
 Install all dev tools at once:
 
@@ -38,7 +38,7 @@ make hooks   # install pre-commit and pre-push hooks
 | `make fmt-kotlin` / `make fmt-swift` / `make fmt-python` | Format one SDK's sources |
 | `make vet` | Run go vet |
 | `make tidy` | Tidy and verify go modules |
-| `make install-tools` | Install golangci-lint, lefthook, pnpm + TypeScript dependencies, swift-format (macOS with Homebrew), and the Python SDK's dependencies (when uv is installed) |
+| `make install-tools` | Install golangci-lint, lefthook, pnpm + TypeScript dependencies, swift-format (macOS with Homebrew), uv (Homebrew, winget or pipx) and the Python SDK's dependencies |
 | `make hooks` | Install the git hooks with lefthook |
 
 The race detector is not part of `make test`; run `go test -race ./...` for it.
