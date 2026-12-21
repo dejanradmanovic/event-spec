@@ -117,6 +117,18 @@ Examples:
   go test ./internal/changelog -update
   ```
 
+## Versions in the docs
+
+Don't write a release number into a docs page: it goes stale with the next release. Write
+`@@VERSION@@` instead (`from: "@@VERSION@@"`, `event-spec-cli:v@@VERSION@@`). The docs build
+replaces it with the latest GitHub release, in prose, inline code, code blocks and link URLs,
+and the docs are rebuilt after every successful release. Offline, the build falls back to the
+newest released section of `CHANGELOG.md`; `EVENT_SPEC_VERSION=1.2.3 npm run build` overrides
+both.
+
+Numbers that aren't "the current release" stay literal, such as a minimum version a feature
+needs ("requires 0.5.2 or later") or a provider's own `Version` in an example.
+
 ## Releasing
 
 Dispatch **Release** (`release.yml`) from `main` with the version **without** a leading `v`

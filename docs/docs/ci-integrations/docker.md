@@ -15,7 +15,7 @@ The CLI image exposes every `event-spec` subcommand. Use it in any CI system tha
 | Tag | Description |
 |-----|-------------|
 | `latest` | Most recent release |
-| `v0.3.1` | Specific semver release |
+| `v@@VERSION@@` | Specific semver release |
 
 Multi-arch: `linux/amd64` + `linux/arm64`.
 
@@ -103,8 +103,8 @@ image: ghcr.io/dejanradmanovic/event-spec-cli@sha256:<digest>
 
 ```bash
 # Pull and find the digest
-docker pull ghcr.io/dejanradmanovic/event-spec-cli:v0.3.1
-docker inspect --format='{{index .RepoDigests 0}}' ghcr.io/dejanradmanovic/event-spec-cli:v0.3.1
+docker pull ghcr.io/dejanradmanovic/event-spec-cli:v@@VERSION@@
+docker inspect --format='{{index .RepoDigests 0}}' ghcr.io/dejanradmanovic/event-spec-cli:v@@VERSION@@
 ```
 
 ---

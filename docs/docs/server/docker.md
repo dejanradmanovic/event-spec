@@ -11,7 +11,7 @@ The registry server ships as a pre-built Docker image published to GitHub Contai
 | Tag | Description |
 |-----|-------------|
 | `latest` | Most recent release |
-| `v0.3.1` | Specific semver release |
+| `v@@VERSION@@` | Specific semver release |
 
 Multi-arch: `linux/amd64` + `linux/arm64`. The image is based on `alpine:3` and includes `ca-certificates` and `git`.
 
@@ -153,9 +153,9 @@ services:
 Find the digest for a tagged release:
 
 ```bash
-docker pull ghcr.io/dejanradmanovic/event-spec-server:v0.3.1
+docker pull ghcr.io/dejanradmanovic/event-spec-server:v@@VERSION@@
 docker inspect --format='{{index .RepoDigests 0}}' \
-  ghcr.io/dejanradmanovic/event-spec-server:v0.3.1
+  ghcr.io/dejanradmanovic/event-spec-server:v@@VERSION@@
 ```
 
 ---

@@ -19,7 +19,7 @@ Add the GitHub Packages repository and declare dependencies in your `libs.versio
 
 ```toml title="gradle/libs.versions.toml"
 [versions]
-event-spec = "0.1.0"
+event-spec = "@@VERSION@@"
 
 [libraries]
 event-spec-api = { module = "io.event-spec:api-kotlin", version.ref = "event-spec" }

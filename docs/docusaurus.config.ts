@@ -1,6 +1,10 @@
 import { themes as prismThemes } from 'prism-react-renderer';
 import type { Config } from '@docusaurus/types';
 import type * as Preset from '@docusaurus/preset-classic';
+import { remarkLatestVersion, resolveLatestVersion } from './src/remark/latestVersion';
+
+// Filled in by createConfig() below, before any page is compiled.
+const latestVersion = { version: '' };
 
 const config: Config = {
   title: 'event-spec',
@@ -38,6 +42,7 @@ const config: Config = {
         docs: {
           sidebarPath: './sidebars.ts',
           editUrl: 'https://github.com/dejanradmanovic/event-spec/edit/main/docs/',
+          remarkPlugins: [[remarkLatestVersion, latestVersion]],
         },
         blog: false,
         theme: {
@@ -157,4 +162,7 @@ const config: Config = {
   } satisfies Preset.ThemeConfig,
 };
 
-export default config;
+export default async function createConfig(): Promise<Config> {
+  latestVersion.version = await resolveLatestVersion();
+  return { ...config, customFields: { ...config.customFields, latestVersion: latestVersion.version } };
+}

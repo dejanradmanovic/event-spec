@@ -43,7 +43,7 @@ npm install @dejanradmanovic/event-spec-provider
 Add to `gradle/libs.versions.toml`:
 ```toml
 [libraries]
-event-spec-provider-event-spec = { module = "io.event-spec:kotlin-provider-event-spec", version = "1.0.0" }
+event-spec-provider-event-spec = { module = "io.event-spec:kotlin-provider-event-spec", version = "@@VERSION@@" }
 ```
 
 ```kotlin title="build.gradle.kts"
@@ -59,7 +59,7 @@ Add the event-spec package and the `EventSpecServerProvider` library to your tar
 
 ```swift title="Package.swift"
 dependencies: [
-    .package(url: "https://github.com/dejanradmanovic/event-spec", from: "0.5.2"),
+    .package(url: "https://github.com/dejanradmanovic/event-spec", from: "@@VERSION@@"),
 ],
 targets: [
     .target(
