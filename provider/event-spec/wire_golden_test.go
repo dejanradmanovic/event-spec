@@ -22,12 +22,14 @@ import (
 var updateWire = flag.Bool("update", false, "rewrite testdata/wire_bodies.json")
 
 // wireBodiesPath holds the request bodies this provider sends for a fixed set of inputs. Other
-// SDKs' event-spec providers (sdk/kotlin/provider-event-spec) build the same inputs and compare
-// their bodies against this file, so it is the cross-SDK reference for the wire format.
+// SDKs' event-spec providers (sdk/kotlin/provider-event-spec, sdk/python/packages/
+// event-spec-provider) build the same inputs and compare their bodies against this file, so it
+// is the cross-SDK reference for the wire format.
 const wireBodiesPath = "testdata/wire_bodies.json"
 
 // The inputs below are mirrored in sdk/kotlin/provider-event-spec/src/test/kotlin/.../
-// WireParityTest.kt. Change both together, then run `go test ./provider/event-spec -update`.
+// WireParityTest.kt and sdk/python/packages/event-spec-provider/tests/test_event_spec_wire.py.
+// Change them together, then run `go test ./provider/event-spec -update`.
 
 var wireTime = time.Date(2026, 1, 1, 12, 0, 0, 123_000_000, time.UTC)
 
@@ -153,7 +155,7 @@ func TestWireBodiesGolden(t *testing.T) {
 	}
 	if !bytes.Equal(bytes.ReplaceAll(want, []byte("\r\n"), []byte("\n")), out) {
 		t.Errorf("%s is out of date with the provider's request bodies; run "+
-			"`go test ./provider/event-spec -update` and update the Kotlin parity test if the "+
+			"`go test ./provider/event-spec -update` and update the Kotlin and Python parity tests if the "+
 			"wire format changed on purpose", wireBodiesPath)
 	}
 }
