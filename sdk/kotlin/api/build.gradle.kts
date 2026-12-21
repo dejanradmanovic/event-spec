@@ -12,6 +12,7 @@ repositories { mavenCentral() }
 
 dependencies {
   implementation(libs.kotlinx.coroutines.core)
+  api(libs.kotlinx.serialization.json)
   testImplementation(kotlin("test"))
   testImplementation(libs.kotlinx.coroutines.test)
 }

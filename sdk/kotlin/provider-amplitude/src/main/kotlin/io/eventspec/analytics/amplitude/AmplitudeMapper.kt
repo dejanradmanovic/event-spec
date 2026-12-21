@@ -104,7 +104,7 @@ private fun applyMessageContext(ev: AmplitudeEvent, mc: MessageContext): Amplitu
         val existing = ev.eventProperties?.toMutableMap() ?: mutableMapOf()
         for ((k, v) in extra) {
           if (k !in existing) {
-            existing[k] = coerceValue(v as Any?)
+            existing[k] = JsonValues.toJsonElement(v, "context.extra.$k", MAX_STRING_CHARS)
           }
         }
         JsonObject(existing)
@@ -121,30 +121,11 @@ private fun applyMessageContext(ev: AmplitudeEvent, mc: MessageContext): Amplitu
   )
 }
 
-// coerceProperties recursively applies Amplitude property constraints.
-internal fun coerceProperties(props: Map<String, Any?>?): JsonObject? {
-  if (props == null) return null
-  return JsonObject(props.mapValues { (_, v) -> coerceValue(v) })
+// coerceProperties converts props to JSON, truncating every string to Amplitude's
+// MAX_STRING_CHARS code-point limit.
+internal fun coerceProperties(props: Map<String, Any?>?): JsonObject? = props?.let {
+  JsonValues.toJsonObject(it, maxStringLength = MAX_STRING_CHARS)
 }
-
-private fun coerceValue(v: Any?): JsonElement =
-    when (v) {
-      null -> JsonNull
-      is String -> JsonPrimitive(truncateString(v))
-      is Number -> JsonPrimitive(v)
-      is Boolean -> JsonPrimitive(v)
-      is Map<*, *> -> {
-        @Suppress("UNCHECKED_CAST")
-        coerceProperties(v as Map<String, Any?>) ?: JsonObject(emptyMap())
-      }
-      is List<*> -> JsonArray(v.map { coerceValue(it) })
-      is Array<*> -> JsonArray(v.map { coerceValue(it) })
-      else -> JsonPrimitive(v.toString())
-    }
 
 // truncateString truncates s to at most MAX_STRING_CHARS Unicode code points.
-internal fun truncateString(s: String): String {
-  val codePoints = s.codePoints().toArray()
-  if (codePoints.size <= MAX_STRING_CHARS) return s
-  return String(codePoints, 0, MAX_STRING_CHARS)
-}
+internal fun truncateString(s: String): String = JsonValues.truncate(s, MAX_STRING_CHARS)

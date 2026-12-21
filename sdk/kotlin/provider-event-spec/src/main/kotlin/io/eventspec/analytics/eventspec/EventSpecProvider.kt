@@ -13,6 +13,9 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 
 // EventSpecProvider is a thin-client Provider that forwards every analytics call
 // to an event-spec runtime ingestion server over HTTP.
@@ -54,7 +57,7 @@ class EventSpecProvider(private val config: EventSpecConfig) : Provider {
             TrackRequest(
                 source = config.source,
                 eventName = msg.eventName,
-                properties = msg.properties.mapValues { (_, v) -> v?.toString() ?: "" },
+                properties = toJson(msg.properties, "properties"),
                 context =
                     ContextPayload(
                         userId = msg.userId.ifEmpty { null },
@@ -75,7 +78,7 @@ class EventSpecProvider(private val config: EventSpecConfig) : Provider {
             IdentifyRequest(
                 source = config.source,
                 userId = msg.userId.ifEmpty { null },
-                traits = msg.traits.mapValues { (_, v) -> v?.toString() ?: "" },
+                traits = toJson(msg.traits, "traits"),
                 context =
                     ContextPayload(
                         anonymousId = msg.anonymousId.ifEmpty { null },
@@ -95,7 +98,7 @@ class EventSpecProvider(private val config: EventSpecConfig) : Provider {
             GroupRequest(
                 source = config.source,
                 groupId = msg.groupId,
-                traits = msg.traits.mapValues { (_, v) -> v?.toString() ?: "" },
+                traits = toJson(msg.traits, "traits"),
                 context =
                     ContextPayload(
                         userId = msg.userId.ifEmpty { null },
@@ -116,7 +119,7 @@ class EventSpecProvider(private val config: EventSpecConfig) : Provider {
             PageRequest(
                 source = config.source,
                 name = msg.name,
-                properties = msg.properties.mapValues { (_, v) -> v?.toString() ?: "" },
+                properties = toJson(msg.properties, "properties"),
                 context =
                     ContextPayload(
                         userId = msg.userId.ifEmpty { null },
@@ -214,13 +217,20 @@ class EventSpecProvider(private val config: EventSpecConfig) : Provider {
         }
       }
 
+  // toJson keeps every value's JSON type, as the Go and TypeScript providers do. Strings are
+  // not truncated: length limits are a vendor concern, not the server's. An empty map is
+  // omitted, like Go's omitempty.
+  private fun toJson(values: Map<String, Any?>, path: String): JsonObject? =
+      if (values.isEmpty()) null else JsonValues.toJsonObject(values, path)
+
   // buildAttributes merges standard MessageContext fields into a flat map for the server.
-  private fun buildAttributes(mc: MessageContext): Map<String, String>? {
-    val attrs = mutableMapOf<String, String>()
-    mc.userAgent?.takeIf { it.isNotEmpty() }?.let { attrs["user_agent"] = it }
-    mc.ipAddress?.takeIf { it.isNotEmpty() }?.let { attrs["ip_address"] = it }
-    mc.extra?.forEach { (k, v) -> attrs[k] = v.toString() }
-    return if (attrs.isEmpty()) null else attrs
+  // extra values keep their JSON types; user_agent and ip_address are strings.
+  private fun buildAttributes(mc: MessageContext): JsonObject? {
+    val attrs = mutableMapOf<String, JsonElement>()
+    mc.userAgent?.takeIf { it.isNotEmpty() }?.let { attrs["user_agent"] = JsonPrimitive(it) }
+    mc.ipAddress?.takeIf { it.isNotEmpty() }?.let { attrs["ip_address"] = JsonPrimitive(it) }
+    mc.extra?.let { attrs.putAll(JsonValues.toJsonObject(it, "context.extra")) }
+    return if (attrs.isEmpty()) null else JsonObject(attrs)
   }
 }
 

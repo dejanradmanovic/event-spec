@@ -4,6 +4,8 @@ import io.eventspec.analytics.*
 import java.time.Instant
 import kotlin.test.*
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 
 class EventSpecProviderTest {
 
@@ -65,7 +67,7 @@ class EventSpecProviderTest {
         TrackRequest(
             source = "web",
             eventName = "Product Viewed",
-            properties = mapOf("sku" to "123"),
+            properties = JsonObject(mapOf("sku" to JsonPrimitive("123"))),
             context = ContextPayload(userId = "u1", anonymousId = "a1"),
             timestamp = Instant.ofEpochMilli(1000).toString(),
         )
