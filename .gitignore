@@ -23,8 +23,12 @@ registry.db
 /factory/jobs/
 /factory/groom/
 /factory/github.json
-/factory/__pycache__/
 /.worktrees/
+
+# Python bytecode, written wherever Python code is imported from (the SDK's tests import
+# the codegen golden files)
+__pycache__/
+*.pyc
 
 # Go workspace
 go.work

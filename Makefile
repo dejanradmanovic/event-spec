@@ -94,7 +94,7 @@ lint-python:
 		cd sdk/python && \
 		uv run --locked ruff format --check . && \
 		uv run --locked ruff check . && \
-		uv run --locked mypy --strict event_spec tests; \
+		uv run --locked mypy --strict event_spec tests packages; \
 	fi
 
 ## fmt: format Go source files (see fmt-kotlin, fmt-swift, fmt-python for the SDKs)

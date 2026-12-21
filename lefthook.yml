@@ -74,7 +74,7 @@ pre-push:
       glob: "sdk/python/**"
       run: |
         if command -v uv >/dev/null 2>&1 && [ -f sdk/python/pyproject.toml ]; then
-          uv run --directory sdk/python --locked mypy --strict event_spec tests && uv run --directory sdk/python --locked pytest
+          uv run --directory sdk/python --locked mypy --strict event_spec tests packages && uv run --directory sdk/python --locked pytest
         else
           echo uv or sdk/python not found - skipping python-tests
         fi

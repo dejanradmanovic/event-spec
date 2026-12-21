@@ -205,7 +205,7 @@ jobs:
         run: uv run --locked ruff check .
 
       - name: Type check
-        run: uv run --locked mypy --strict event_spec tests
+        run: uv run --locked mypy --strict event_spec tests packages
 
       - name: Test
         run: uv run --locked pytest
@@ -470,6 +470,11 @@ jobs:
             while IFS= read -r -d '' project; do
               uv version --frozen --directory "$(dirname "$project")" "$VERSION"
             done
+          # Each provider requires the runtime released with it, which is the one it was
+          # tested against.
+          for member in packages/*/; do
+            uv add --frozen --directory "$member" "event-spec==$VERSION"
+          done
 
       - name: Build
         run: uv build --all-packages --out-dir dist
