@@ -11,6 +11,14 @@ version heading in a separate pull request just before the release is dispatched
 
 ## [Unreleased]
 
+### Added
+
+- **`NoopProvider` in the TypeScript, Kotlin, Swift and Python core packages**, matching
+  Go's `provider/noop`. It accepts every call and discards it, for development, tests, or
+  as the provider when analytics is turned off. Hooks still run, so validation and
+  sampling behave as they would with a real provider. Replace a hand-written no-op
+  provider with `NoopProvider()` (`new NoopProvider()` in TypeScript).
+
 ## [0.6.0] - 2026-12-21
 
 Adds the Python runtime, published to PyPI as `event-spec`. Changes the server API to use

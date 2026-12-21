@@ -16,6 +16,7 @@ export type {
   Provider,
 } from './provider';
 export { ErrUnsupportedOperation } from './provider';
+export { NoopProvider } from './noop';
 
 export type { OverflowPolicy, QueueOptions, FlushCallback } from './queue';
 export { EventQueue } from './queue';

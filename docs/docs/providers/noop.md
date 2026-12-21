@@ -4,9 +4,11 @@ sidebar_position: 4
 
 # Noop Provider
 
-The noop provider silently discards all events. It is useful as a default provider during development or testing when you don't want real data sent to an analytics service.
+The noop provider accepts every call and discards it. Use it when you want the analytics
+calls in your code to run without sending anything to an analytics service, for example in
+local development, in tests, or when analytics is turned off.
 
-The noop provider is currently available for Go only. For Kotlin and Swift, define a small inline provider:
+Every SDK includes it in its core package, so it needs no extra dependency.
 
 ## Usage
 
@@ -17,7 +19,10 @@ import TabItem from '@theme/TabItem';
 <TabItem value="go" label="Go">
 
 ```go
-import "github.com/dejanradmanovic/event-spec/provider/noop"
+import (
+    "github.com/dejanradmanovic/event-spec/analytics"
+    "github.com/dejanradmanovic/event-spec/provider/noop"
+)
 
 client := analytics.NewClient(
     analytics.WithProviders(noop.New()),
@@ -25,56 +30,57 @@ client := analytics.NewClient(
 ```
 
 </TabItem>
-<TabItem value="kotlin" label="Kotlin (inline)">
+<TabItem value="typescript" label="TypeScript">
 
-```kotlin
-import io.eventspec.analytics.*
+```typescript
+import { Client, NoopProvider } from '@dejanradmanovic/event-spec-api';
 
-val noopProvider = object : Provider {
-    override fun metadata() = ProviderMetadata(name = "noop", version = "1.0.0")
-    override fun hooks(): List<Hook> = emptyList()
-    override suspend fun track(msg: TrackMessage) {}
-    override suspend fun identify(msg: IdentifyMessage) {}
-    override suspend fun group(msg: GroupMessage) {}
-    override suspend fun page(msg: PageMessage) {}
-    override suspend fun alias(msg: AliasMessage) {}
-    override suspend fun flush() {}
-    override suspend fun shutdown() {}
-}
-
-val client = Client(ClientOptions(providers = listOf(noopProvider)))
+const client = new Client({ providers: [new NoopProvider()] });
 ```
 
 </TabItem>
-<TabItem value="swift" label="Swift (inline)">
+<TabItem value="kotlin" label="Kotlin">
+
+```kotlin
+import io.eventspec.analytics.Client
+import io.eventspec.analytics.ClientOptions
+import io.eventspec.analytics.NoopProvider
+
+val client = Client(ClientOptions(providers = listOf(NoopProvider())))
+```
+
+</TabItem>
+<TabItem value="swift" label="Swift">
 
 ```swift
 import EventSpecAnalytics
-
-struct NoopProvider: Provider {
-    let metadata = ProviderMetadata(name: "noop", version: "1.0.0")
-    func track(_ message: TrackMessage) async throws {}
-    func identify(_ message: IdentifyMessage) async throws {}
-    func group(_ message: GroupMessage) async throws {}
-    func page(_ message: PageMessage) async throws {}
-    func alias(_ message: AliasMessage) async throws {}
-    func flush() async throws {}
-    func shutdown() async throws {}
-}
 
 let client = Client(providers: [NoopProvider()])
 ```
 
 </TabItem>
+<TabItem value="python" label="Python">
+
+```python
+from event_spec import Client, NoopProvider
+
+client = Client([NoopProvider()])
+```
+
+</TabItem>
 </Tabs>
+
+Hooks still run for every event: validation still rejects an invalid event, and sampling still
+drops events. Only delivery is skipped. Calls through the noop provider are reported as
+successful, under the provider name `noop`.
 
 ## Use cases
 
-- **Development** — prevent local development events from polluting production analytics
+- **Development** — keep local development events out of production analytics
 - **Tests** — when you only care about hook behavior, not provider delivery
-- **Feature flags** — use the noop provider as a fallback when analytics is disabled at runtime
+- **Feature flags** — use the noop provider as the fallback when analytics is disabled at runtime
 
-## Comparison with testutil providers
+## Comparison with the Go test providers
 
 | Provider | Records events | Purpose |
 |----------|---------------|---------|

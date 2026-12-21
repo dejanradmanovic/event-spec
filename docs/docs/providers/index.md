@@ -20,6 +20,10 @@ application code never depends on a vendor SDK directly.
 | [event-spec server](./event-spec.md) | Kotlin     |   ✅   |    ✅     |   ✅   |  ✅   |   ✅   | Available |
 | [event-spec server](./event-spec.md) | Swift      |   ✅   |    ✅     |   ✅   |  ✅   |   ✅   | Available |
 | [Noop](./noop.md)                    | Go         |   ✅   |    ✅     |   ✅   |  ✅   |   ✅   | Available |
+| [Noop](./noop.md)                    | TypeScript |   ✅   |    ✅     |   ✅   |  ✅   |   ✅   | Available |
+| [Noop](./noop.md)                    | Kotlin     |   ✅   |    ✅     |   ✅   |  ✅   |   ✅   | Available |
+| [Noop](./noop.md)                    | Swift      |   ✅   |    ✅     |   ✅   |  ✅   |   ✅   | Available |
+| [Noop](./noop.md)                    | Python     |   ✅   |    ✅     |   ✅   |  ✅   |   ✅   | Available |
 | PostHog                              | Go         |   ❌   |    ❌     |   ❌   |  ❌   |   ❌   | Planned   |
 | Mixpanel                             | Go         |   ❌   |    ❌     |   ❌   |  ❌   |   ❌   | Planned   |
 | Segment                              | Go         |   ❌   |    ❌     |   ❌   |  ❌   |   ❌   | Planned   |

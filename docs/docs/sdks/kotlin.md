@@ -10,7 +10,7 @@ The Kotlin SDK provides the analytics runtime for JVM and Android applications.
 
 | Module | Maven coordinates | Purpose |
 |--------|-------------------|---------|
-| `api` | `io.event-spec:kotlin-api` | Core runtime — Client, Provider interface, Hook system, context |
+| `api` | `io.event-spec:kotlin-api` | Core runtime — Client, Provider interface, Hook system, context, [`NoopProvider`](../providers/noop.md) |
 | `provider-amplitude` | `io.event-spec:kotlin-provider-amplitude` | Amplitude HTTP API adapter |
 | `provider-event-spec` | `io.event-spec:kotlin-provider-event-spec` | Forwards events to an event-spec runtime server |
 

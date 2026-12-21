@@ -12,7 +12,7 @@ The package `event-spec` provides these libraries:
 
 | Library | Purpose |
 |---------|---------|
-| `EventSpecAnalytics` | Core runtime — `Client`, `Provider` protocol, hooks, context |
+| `EventSpecAnalytics` | Core runtime — `Client`, `Provider` protocol, hooks, context, [`NoopProvider`](../providers/noop.md) |
 | `EventSpecAmplitude` | [Amplitude](../providers/amplitude.md) HTTP API adapter |
 | `EventSpecServerProvider` | [event-spec server](../providers/event-spec.md) thin client |
 
