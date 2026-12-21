@@ -244,7 +244,7 @@ let result = try await client.trackDetailed(event)
 |----------|----------|--------|
 | [Amplitude](../providers/amplitude.md) | Go, TypeScript, Kotlin, Swift | ✅ Available |
 | [event-spec server](../providers/event-spec.md) | Go, TypeScript, Kotlin, Swift | ✅ Available |
-| [Noop](../providers/noop.md) | Go | ✅ Available |
+| [Noop](../providers/noop.md) | Go, TypeScript, Kotlin, Swift, Python | ✅ Available |
 | PostHog | Go | ❌ Planned |
 | Mixpanel | Go | ❌ Planned |
 | Segment | Go | ❌ Planned |

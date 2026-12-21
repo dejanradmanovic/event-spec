@@ -33,6 +33,7 @@ from .context import (
 )
 from .errors import EventDroppedError, EventSpecError, UnsupportedOperationError
 from .hooks import BaseHook, EventEnvelope, Hook, HookContext, HookHints, HookResult, Operation
+from .noop import NoopProvider
 from .provider import (
     AliasMessage,
     GroupMessage,
@@ -78,6 +79,7 @@ __all__ = [
     "HookResult",
     "IdentifyMessage",
     "MessageContext",
+    "NoopProvider",
     "Operation",
     "OverflowPolicy",
     "PageMessage",
