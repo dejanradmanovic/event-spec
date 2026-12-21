@@ -16,7 +16,7 @@ An event-spec SDK for a language has three parts:
 
 ## Step 1 — Core runtime
 
-The TypeScript SDK (`sdk/typescript/packages/api`), the Kotlin SDK (`sdk/kotlin/api/`) and the Swift SDK (`sdk/swift/Sources/EventSpecAnalytics/`) are the reference implementations to follow alongside the Go `analytics/` package.
+The TypeScript SDK (`sdk/typescript/packages/api`), the Kotlin SDK (`sdk/kotlin/api/`), the Swift SDK (`sdk/swift/Sources/EventSpecAnalytics/`) and the Python SDK (`sdk/python/event_spec/`) are the reference implementations to follow alongside the Go `analytics/` package.
 
 For JVM/Gradle-based languages, use a multi-module Gradle build with a `gradle/libs.versions.toml` version catalog. See `sdk/kotlin/` for the reference structure:
 
@@ -27,6 +27,17 @@ sdk/<language>/
 │   └── libs.versions.toml        # centralised dependency versions
 └── api/
     └── src/main/kotlin/...
+```
+
+For languages with a package manager that supports workspaces, keep the core runtime and each provider as separate packages in one workspace, so a provider's dependencies never become the core's. See `sdk/python/` for the reference structure, a [uv](https://docs.astral.sh/uv/) workspace:
+
+```
+sdk/python/
+├── pyproject.toml                # the core package; [tool.uv.workspace] members = ["packages/*"]
+├── event_spec/                   # core runtime, no dependencies
+└── packages/
+    ├── event-spec-amplitude/     # one distribution per provider, depending on event-spec
+    └── event-spec-provider/
 ```
 
 For Swift Package Manager, keep the manifest at the **repository root** — SwiftPM can only resolve a package from a repository URL when `Package.swift` is at the top — and point each target's `path` into `sdk/swift/`. See the root `Package.swift`:
@@ -133,11 +144,11 @@ Each provider for the new language follows the same pattern as the Go Amplitude 
 
 ## Step 4 — Document it
 
-1. Add an SDK page at `docs/docs/sdks/<language>.md`
+1. Add an SDK page at `docs/docs/sdks/<language>.md`, and list it in the SDK sidebar in `docs/sidebars.ts` and the footer links in `docs/docusaurus.config.ts`
 2. Update the provider capability matrix in `docs/docs/providers/index.md`
 3. Update the codegen table in `docs/docs/concepts/codegen.md`
 4. Update the landing page SDK strip in `docs/src/pages/index.tsx`
-5. Add a language tab to every page that shows Go/TypeScript examples — pages with a Swift tab are the current full list (search `docs/docs` for `value="swift"`)
+5. Add a language tab to every page that shows Go/TypeScript examples — pages with a Python tab are the current full list (search `docs/docs` for `value="python"`)
 
 ## Checklist
 

@@ -148,6 +148,36 @@ struct MyHook: Hook {
 ```
 
 </TabItem>
+<TabItem value="python" label="Python">
+
+```python
+class Hook(Protocol):
+    # Return an EventEnvelope to replace the event, None to leave it as is; raise to cancel.
+    def before(self, hc: HookContext, hints: HookHints) -> EventEnvelope | None: ...
+    def after(self, hc: HookContext, result: HookResult, hints: HookHints) -> None: ...
+    def error(self, hc: HookContext, err: Exception, hints: HookHints) -> None: ...
+    def finally_(self, hc: HookContext, result: HookResult, hints: HookHints) -> None: ...
+```
+
+`finally_` has a trailing underscore because `finally` is a keyword. Subclass `BaseHook`, whose stages do nothing, to implement only the stages you need:
+
+```python
+import dataclasses
+
+from event_spec import BaseHook, EventEnvelope, HookContext, HookHints
+
+
+class MyHook(BaseHook):
+    def before(self, hc: HookContext, hints: HookHints) -> EventEnvelope | None:
+        # Inspect or change the event before dispatch
+        if hc.event_name != "Product Viewed":
+            return None  # pass through unchanged
+        return dataclasses.replace(
+            hc.message, properties={**hc.message.properties, "hook_applied": True}
+        )
+```
+
+</TabItem>
 </Tabs>
 
 ## HookContext
@@ -222,6 +252,20 @@ public struct EventEnvelope {
 Throwing from `before` cancels dispatch for every provider, and the call (`track`, `identify`, …) throws that error. Return `nil` to pass through unchanged, or return a modified copy of `hc.message` to replace the event for all later hooks and providers.
 
 </TabItem>
+<TabItem value="python" label="Python">
+
+```python
+@dataclass(frozen=True)
+class EventEnvelope:
+    event_name: str
+    properties: Mapping[str, object]
+    context: AnalyticsContext
+    metadata: Mapping[str, object]
+```
+
+Raising from `before` cancels dispatch for every provider, and the call (`track`, `identify`, …) raises that error. Raise `EventDroppedError` instead to drop the event quietly: the call returns normally, and `track_detailed` reports it as dropped. Return `None` to pass through unchanged, or a modified copy of `hc.message` (`dataclasses.replace(...)`) to replace the event for all later hooks and providers.
+
+</TabItem>
 </Tabs>
 
 ## Registering hooks
@@ -287,6 +331,25 @@ let client = Client(
 )
 
 // Provider-level (from the provider's `hooks` property)
+```
+
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python
+import event_spec
+from event_spec import Client, SamplingHook, ValidationHook
+
+# API-level (applies to all clients)
+event_spec.add_global_hooks(MyHook())
+
+# Client-level
+client = Client(
+    [amplitude],
+    hooks=[ValidationHook(schema_lookup), SamplingHook(sampling_lookup)],
+)
+
+# Provider-level (from the provider's `hooks()` method)
 ```
 
 </TabItem>

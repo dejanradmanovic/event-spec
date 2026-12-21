@@ -195,13 +195,98 @@ func flush() async throws { try await queue.flush() }
 func shutdown() async throws { try await queue.shutdown() }
 ```
 
+## Implementing the interface (Python)
+
+`Provider` is a `typing.Protocol`, so a provider is any class with these methods; it doesn't inherit from anything. Methods should return without waiting on the network: hold an `EventQueue`, enqueue in the methods, and send each batch from the function you give it, which runs on the queue's background thread:
+
+```python
+from collections.abc import Sequence
+
+from event_spec import (
+    AliasMessage,
+    EventQueue,
+    GroupMessage,
+    Hook,
+    IdentifyMessage,
+    PageMessage,
+    ProviderCapabilities,
+    ProviderMetadata,
+    TrackMessage,
+    UnsupportedOperationError,
+)
+
+
+class MyProvider:
+    def __init__(self) -> None:
+        self._queue: EventQueue[TrackMessage] = EventQueue(
+            self._send, batch_size=100, flush_interval=10
+        )
+
+    def metadata(self) -> ProviderMetadata:
+        return ProviderMetadata("my-provider", "1.0.0", ProviderCapabilities(track=True))
+
+    def hooks(self) -> Sequence[Hook]:
+        return ()
+
+    def track(self, msg: TrackMessage) -> None:
+        self._queue.enqueue(msg)
+
+    def identify(self, msg: IdentifyMessage) -> None:
+        raise UnsupportedOperationError("identify", "my-provider")
+
+    def group(self, msg: GroupMessage) -> None:
+        raise UnsupportedOperationError("group", "my-provider")
+
+    def page(self, msg: PageMessage) -> None:
+        raise UnsupportedOperationError("page", "my-provider")
+
+    def alias(self, msg: AliasMessage) -> None:
+        raise UnsupportedOperationError("alias", "my-provider")
+
+    def flush(self) -> None:
+        self._queue.flush()
+
+    def shutdown(self) -> None:
+        self._queue.shutdown()
+
+    def _send(self, batch: list[TrackMessage]) -> None:
+        # Send the batch to your backend; raise to report a failure.
+        pass
+```
+
+The client calls providers from any thread, so keep shared state behind a lock; `EventQueue` already is thread-safe. The queue also sends what is left when the interpreter exits.
+
+To send over HTTP, use the runtime's `Transport`, which retries with exponential backoff and applies proxy settings, and `RateLimiter`. Both take their settings from a `ProviderConfig`:
+
+```python
+from event_spec import ProviderConfig, RateLimiter, RetryConfig, Transport
+
+config = ProviderConfig(retry=RetryConfig(max_retries=5))
+transport = Transport(config)
+rate_limiter = RateLimiter(config.rate_limit)
+
+
+def send(body: bytes) -> None:
+    rate_limiter.wait()
+    status = transport.request(
+        "POST",
+        transport.rewrite_url("https://api.example.com/events"),
+        body,
+        {"Content-Type": "application/json"},
+    )
+    if status != 200:
+        raise RuntimeError(f"my-provider: unexpected status {status}")
+```
+
+`resolve_secret` reads an API key from the configuration, an environment variable or a file.
+
 ## Important: unsupported operations
 
-Return `provider.ErrUnsupportedOperation` (Go), throw `new Error('unsupported')` (TypeScript), or throw `ProviderError.unsupportedOperation(...)` (Swift) for operations your provider doesn't support. Never silently return `nil` / `void` — that would look like a successful delivery.
+Return `provider.ErrUnsupportedOperation` (Go), throw `new Error('unsupported')` (TypeScript), throw `ProviderError.unsupportedOperation(...)` (Swift), or raise `UnsupportedOperationError` (Python) for operations your provider doesn't support. Never silently return `nil` / `void` — that would look like a successful delivery.
 
 ## Using built-in infrastructure
 
-You can use the shared transport, queue, and rate-limiter instead of writing your own:
+You can use the shared transport, queue, and rate-limiter instead of writing your own. In Go:
 
 ```go
 type MyProvider struct {

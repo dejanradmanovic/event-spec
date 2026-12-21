@@ -81,6 +81,18 @@ struct MyHook: Hook {
 ```
 
 </TabItem>
+<TabItem value="python" label="Python">
+
+```python
+from event_spec import BaseHook
+
+
+class MyHook(BaseHook):
+    # override only the stages you need
+    pass
+```
+
+</TabItem>
 </Tabs>
 
 ## Registering hooks
@@ -139,6 +151,23 @@ let client = Client(
 
 // API-level (applies to all clients)
 addGlobalHooks(myCustomHook)
+```
+
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python
+import event_spec
+from event_spec import Client, SamplingHook, ValidationHook
+
+# Client-level hooks
+client = Client(
+    [amplitude],
+    hooks=[ValidationHook(schema_lookup), SamplingHook(sampling_lookup)],
+)
+
+# API-level (applies to all clients)
+event_spec.add_global_hooks(my_custom_hook)
 ```
 
 </TabItem>

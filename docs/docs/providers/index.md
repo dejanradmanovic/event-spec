@@ -15,10 +15,12 @@ application code never depends on a vendor SDK directly.
 | [Amplitude](./amplitude.md)          | TypeScript |   ✅   |    ✅     |   ✅   |  ❌   |   ✅   | Available |
 | [Amplitude](./amplitude.md)          | Kotlin     |   ✅   |    ✅     |   ✅   |  ❌   |   ✅   | Available |
 | [Amplitude](./amplitude.md)          | Swift      |   ✅   |    ✅     |   ✅   |  ❌   |   ✅   | Available |
+| [Amplitude](./amplitude.md)          | Python     |   ✅   |    ✅     |   ✅   |  ❌   |   ✅   | Available |
 | [event-spec server](./event-spec.md) | Go         |   ✅   |    ✅     |   ✅   |  ✅   |   ✅   | Available |
 | [event-spec server](./event-spec.md) | TypeScript |   ✅   |    ✅     |   ✅   |  ✅   |   ✅   | Available |
 | [event-spec server](./event-spec.md) | Kotlin     |   ✅   |    ✅     |   ✅   |  ✅   |   ✅   | Available |
 | [event-spec server](./event-spec.md) | Swift      |   ✅   |    ✅     |   ✅   |  ✅   |   ✅   | Available |
+| [event-spec server](./event-spec.md) | Python     |   ✅   |    ✅     |   ✅   |  ✅   |   ✅   | Available |
 | [Noop](./noop.md)                    | Go         |   ✅   |    ✅     |   ✅   |  ✅   |   ✅   | Available |
 | [Noop](./noop.md)                    | TypeScript |   ✅   |    ✅     |   ✅   |  ✅   |   ✅   | Available |
 | [Noop](./noop.md)                    | Kotlin     |   ✅   |    ✅     |   ✅   |  ✅   |   ✅   | Available |
@@ -32,7 +34,7 @@ application code never depends on a vendor SDK directly.
 
 ## Provider error semantics
 
-Providers that don't support an operation return `ErrUnsupportedOperation` (in Swift, throw `ProviderError.unsupportedOperation`) — they never silently no-op. This prevents
+Providers that don't support an operation return `ErrUnsupportedOperation` (in Swift, throw `ProviderError.unsupportedOperation`; in Python, raise `UnsupportedOperationError`) — they never silently no-op. This prevents
 data from appearing delivered when it was actually discarded.
 
 ## See also

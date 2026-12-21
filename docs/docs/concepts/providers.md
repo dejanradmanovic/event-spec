@@ -88,6 +88,26 @@ public protocol Provider: Sendable {
 ```
 
 </TabItem>
+<TabItem value="python" label="Python">
+
+```python
+class Provider(Protocol):
+    def metadata(self) -> ProviderMetadata: ...
+    def hooks(self) -> Sequence[Hook]: ...
+
+    def track(self, msg: TrackMessage) -> None: ...
+    def identify(self, msg: IdentifyMessage) -> None: ...
+    def group(self, msg: GroupMessage) -> None: ...
+    def page(self, msg: PageMessage) -> None: ...
+    def alias(self, msg: AliasMessage) -> None: ...
+
+    def flush(self) -> None: ...
+    def shutdown(self) -> None: ...
+```
+
+It is a `typing.Protocol`: any class with these methods is a provider, without inheriting from anything. Methods should not wait on the network; buffer with `EventQueue` and send from its background thread.
+
+</TabItem>
 </Tabs>
 
 Providers that don't support a given operation return `ErrUnsupportedOperation` rather than silently no-op — preventing silent data loss.
@@ -161,6 +181,19 @@ public struct ProviderCapabilities {
 ```
 
 </TabItem>
+<TabItem value="python" label="Python">
+
+```python
+@dataclass(frozen=True)
+class ProviderCapabilities:
+    track: bool = False
+    identify: bool = False
+    group: bool = False
+    page: bool = False
+    alias: bool = False
+```
+
+</TabItem>
 </Tabs>
 
 The runtime checks capabilities before dispatch and records `Dropped` outcomes for unsupported operations.
@@ -228,6 +261,19 @@ let result = try await client.trackDetailed(event)
 ```
 
 </TabItem>
+<TabItem value="python" label="Python">
+
+```python
+client = Client([amplitude_provider, event_spec_provider])
+
+# Providers receive the event one after another, in registration order.
+# Per-provider outcomes accessible via track_detailed:
+result = client.track_detailed(event)
+# result.success  — providers that accepted the event
+# result.failed   — providers that failed (permanent)
+```
+
+</TabItem>
 </Tabs>
 
 ## Delivery states
@@ -242,8 +288,8 @@ let result = try await client.trackDetailed(event)
 
 | Provider | Language | Status |
 |----------|----------|--------|
-| [Amplitude](../providers/amplitude.md) | Go, TypeScript, Kotlin, Swift | ✅ Available |
-| [event-spec server](../providers/event-spec.md) | Go, TypeScript, Kotlin, Swift | ✅ Available |
+| [Amplitude](../providers/amplitude.md) | Go, TypeScript, Kotlin, Swift, Python | ✅ Available |
+| [event-spec server](../providers/event-spec.md) | Go, TypeScript, Kotlin, Swift, Python | ✅ Available |
 | [Noop](../providers/noop.md) | Go, TypeScript, Kotlin, Swift, Python | ✅ Available |
 | PostHog | Go | ❌ Planned |
 | Mixpanel | Go | ❌ Planned |

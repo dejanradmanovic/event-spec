@@ -4,7 +4,7 @@ sidebar_position: 2
 
 # Adding Providers
 
-This guide walks through adding a new analytics provider to event-spec. The Go implementation is the reference; TypeScript, Kotlin and Swift follow the same structure.
+This guide walks through adding a new analytics provider to event-spec. The Go implementation is the reference; TypeScript, Kotlin, Swift and Python follow the same structure.
 
 ## File structure
 
@@ -162,5 +162,8 @@ Add a page at `docs/docs/providers/<name>.md` following the [Amplitude provider 
 - [ ] Kotlin provider implemented as a separate Gradle submodule at `sdk/kotlin/provider-<name>/` following `sdk/kotlin/provider-amplitude/`
 - [ ] Kotlin provider added to `sdk/kotlin/settings.gradle.kts` (`include(":provider-<name>")`)
 - [ ] Swift provider implemented as its own target at `sdk/swift/Sources/EventSpec<Name>/`, following `sdk/swift/Sources/EventSpecAmplitude/` (HTTP, retry and rate limiting come from the shared `EventSpecHTTP` target), with a matching library product and test target in the root `Package.swift`
-- [ ] Provider added to every SDK in the repo (currently: Go at `provider/<name>/`, TypeScript at `sdk/typescript/packages/provider-<name>/`, Kotlin at `sdk/kotlin/provider-<name>/`, Swift at `sdk/swift/Sources/EventSpec<Name>/`)
+- [ ] Python provider implemented as its own distribution, `event-spec-<name>` (module `event_spec_<name>`), at `sdk/python/packages/event-spec-<name>/`, following `sdk/python/packages/event-spec-amplitude/` (HTTP, retry, rate limiting and secrets come from `event_spec.Transport`, `RateLimiter` and `resolve_secret`; the core package gains no dependency)
+- [ ] Python provider added to the `dev` dependency group and `[tool.uv.sources]` in `sdk/python/pyproject.toml`, so `uv sync` installs it for the tests
+- [ ] Request bodies checked against the Go provider's for the same inputs (record them from a Go test into `provider/<name>/testdata/`, as `provider/amplitude/wire_golden_test.go` does)
+- [ ] Provider added to every SDK in the repo (currently: Go at `provider/<name>/`, TypeScript at `sdk/typescript/packages/provider-<name>/`, Kotlin at `sdk/kotlin/provider-<name>/`, Swift at `sdk/swift/Sources/EventSpec<Name>/`, Python at `sdk/python/packages/event-spec-<name>/`)
 - [ ] `make test && make lint` passes

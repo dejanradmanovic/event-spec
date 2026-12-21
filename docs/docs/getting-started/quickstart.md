@@ -146,6 +146,20 @@ Sources/MyApp/Analytics/
 Generate into a folder that belongs to your app target (or a local Swift package) so the files compile with your code.
 
 </TabItem>
+<TabItem value="python" label="Python">
+
+```bash
+event-spec generate --lang python --out ./myapp/analytics
+```
+
+This creates a package:
+```
+myapp/analytics/
+├── __init__.py               # EventSpec class, re-exports
+└── product_viewed.py         # Literal enum, TypedDict properties, track function
+```
+
+</TabItem>
 </Tabs>
 
 ## Step 5 — Instrument your app
@@ -249,6 +263,34 @@ try await es.productViewed(ProductViewedProperties(
 ```
 
 Add the event-spec Swift package to your project first, with its `EventSpecAnalytics` and `EventSpecAmplitude` libraries; see [Swift SDK](../sdks/swift.md#installation).
+
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python title="main.py"
+from event_spec import Client, SecretType
+from event_spec_amplitude import AmplitudeConfig, AmplitudeProvider
+
+from myapp.analytics import EventSpec
+
+amp = AmplitudeProvider(
+    AmplitudeConfig(api_key="AMPLITUDE_API_KEY", secret_type=SecretType.ENV_VAR)
+)
+client = Client([amp])
+es = EventSpec(client)
+
+es.product_viewed(
+    {
+        "category": "electronics",
+        "product_id": "SKU-123",
+        # currency omitted — not sent
+    }
+)
+
+client.shutdown()  # sends what is still queued
+```
+
+Install `event-spec` and `event-spec-amplitude` first; see [Python SDK](../sdks/python.md#installation).
 
 </TabItem>
 </Tabs>
