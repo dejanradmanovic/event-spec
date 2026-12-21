@@ -34,7 +34,7 @@ kotlin {
 }
 
 mavenPublishing {
-  publishToMavenCentral()
+  publishToMavenCentral(automaticRelease = true)
   signAllPublications()
 
   coordinates("io.event-spec", "kotlin-provider-event-spec", version.toString())
