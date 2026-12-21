@@ -7,6 +7,7 @@ on:
       - 'sdk/python/**'
       - 'hooks/sampling/testdata/**'
       - 'codegen/testdata/golden/python*/**'
+      - 'provider/amplitude/testdata/**'
       - '.github/workflows/ci-python.yml'
   pull_request:
     branches: [main]
@@ -14,6 +15,7 @@ on:
       - 'sdk/python/**'
       - 'hooks/sampling/testdata/**'
       - 'codegen/testdata/golden/python*/**'
+      - 'provider/amplitude/testdata/**'
       - '.github/workflows/ci-python.yml'
 
 permissions:
@@ -55,7 +57,7 @@ jobs:
         run: uv run --locked ruff check .
 
       - name: Type check
-        run: uv run --locked mypy --strict event_spec tests
+        run: uv run --locked mypy --strict event_spec tests packages
 
       - name: Test
         run: uv run --locked pytest

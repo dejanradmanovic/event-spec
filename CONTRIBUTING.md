@@ -148,8 +148,9 @@ The Kotlin job publishes to GitHub Packages first and Maven Central second. A Gi
 Packages version can be deleted and republished; a Maven Central version can't. If Maven
 Central fails, the job fails, but the release is still installable from GitHub Packages.
 
-The Python job sets the version in every `pyproject.toml` under `sdk/python`, builds the
-wheels, installs them into a clean virtual environment and imports them, and only then
+The Python job sets the version in every `pyproject.toml` under `sdk/python`, pins each
+provider package (the uv workspace members under `sdk/python/packages/`) to the `event-spec`
+of the same version, builds the wheels, installs them into a clean virtual environment and imports them, and only then
 uploads to PyPI. A PyPI version can never be uploaded again, even after it is deleted, so
 nothing is uploaded unless the wheels pass that check. If the upload itself fails, rerun the
 failed job: the version is still free.

@@ -27,6 +27,20 @@ version heading in a separate pull request just before the release is dispatched
   events are marked with `event_spec.deprecated`, which type checkers and editors report
   at the call site, and draft events are not sent unless the client enables draft
   dispatch.
+- **Amplitude provider for Python**, published to PyPI as `event-spec-amplitude`
+  (`pip install event-spec-amplitude`):
+  `AmplitudeProvider(AmplitudeConfig(api_key=...))`. It supports track, identify, group
+  and alias, and sends the same request bodies as the Go provider. Calls are queued and
+  sent in batches from a background thread, in the order they were made, so they never
+  wait on the network. `page` raises `UnsupportedOperationError`, since Amplitude has no
+  page concept. The API key can come from an environment variable or a file
+  (`secret_type`), and it is never included in `repr()` or error messages. It uses only
+  the standard library.
+- **Shared HTTP settings in the Python runtime**: `ProviderConfig`, `RetryConfig`,
+  `RateLimitConfig`, `ProxyMode`, `SecretType`, `Transport`, `RateLimiter` and
+  `resolve_secret`, for providers that send over HTTP: batching, retry with exponential
+  backoff, rate limiting, reverse-proxy and custom URLs, timeouts and TLS settings. The
+  runtime still has no dependencies.
 
 ## [0.6.0] - 2026-12-21
 
