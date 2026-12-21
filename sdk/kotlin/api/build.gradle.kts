@@ -22,7 +22,7 @@ tasks.test { useJUnitPlatform() }
 kotlin { jvmToolchain(17) }
 
 mavenPublishing {
-  publishToMavenCentral()
+  publishToMavenCentral(automaticRelease = true)
   signAllPublications()
 
   coordinates("io.event-spec", "kotlin-api", version.toString())
