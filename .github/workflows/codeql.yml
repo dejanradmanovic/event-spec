@@ -12,6 +12,12 @@ permissions:
   contents: read
   security-events: write
 
+# A newer push to the same pull request makes its running analysis obsolete. Runs on main
+# and the weekly schedule are never cancelled, so every commit there gets a result.
+concurrency:
+  group: codeql-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   changes:
     runs-on: ubuntu-latest
@@ -33,14 +39,19 @@ jobs:
               - 'go.sum'
               - '.github/workflows/codeql.yml'
             typescript:
-              - 'sdk/typescript/**'
+              - 'sdk/typescript/**/*.{ts,tsx,js,mjs,cjs}'
+              - 'sdk/typescript/**/package.json'
+              - 'sdk/typescript/**/tsconfig*.json'
+              - 'sdk/typescript/pnpm-lock.yaml'
               - '.github/workflows/codeql.yml'
             kotlin:
-              - 'sdk/kotlin/**'
+              - 'sdk/kotlin/**/*.{kt,kts,java}'
+              - 'sdk/kotlin/gradle/**'
               - '.github/workflows/codeql.yml'
             swift:
-              - 'sdk/swift/**'
+              - 'sdk/swift/**/*.swift'
               - 'Package.swift'
+              - 'Package.resolved'
               - '.github/workflows/codeql.yml'
             python:
               - '**/*.py'
@@ -127,8 +138,10 @@ jobs:
           languages: java-kotlin
           build-mode: manual
 
+      # Compiling main and test sources is all CodeQL needs; `build` would also assemble
+      # the publishing jars and run the format check.
       - name: Build
-        run: ./gradlew build -x test
+        run: ./gradlew testClasses
 
       - name: Perform CodeQL Analysis
         uses: github/codeql-action/analyze@v4.39.7
@@ -156,10 +169,8 @@ jobs:
         with:
           category: /language:python
 
-  # Swift analysis needs macOS, and the SDK does not exist until #172 lands. The
-  # paths filter already skips this on PRs that touch no Swift, but the schedule
-  # clause above ignores the filter — so every step is also gated on the package
-  # actually being present, or the weekly run would fail until #172 merges.
+  # Swift analysis needs macOS runners, the most expensive ones, so its filter matches
+  # Swift sources and the package manifest only.
   analyze-swift:
     needs: changes
     if: needs.changes.outputs.swift == 'true' || github.event_name == 'schedule'
@@ -168,29 +179,16 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Detect Swift package
-        id: detect
-        run: |
-          if [ -f Package.swift ]; then
-            echo "present=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "present=false" >> "$GITHUB_OUTPUT"
-            echo "Package.swift not found - skipping Swift analysis"
-          fi
-
       - name: Initialize CodeQL
-        if: steps.detect.outputs.present == 'true'
         uses: github/codeql-action/init@v4.39.7
         with:
           languages: swift
           build-mode: manual
 
       - name: Build
-        if: steps.detect.outputs.present == 'true'
         run: swift build
 
       - name: Perform CodeQL Analysis
-        if: steps.detect.outputs.present == 'true'
         uses: github/codeql-action/analyze@v4.39.7
         with:
           category: /language:swift
