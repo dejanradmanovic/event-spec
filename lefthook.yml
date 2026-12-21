@@ -27,6 +27,16 @@ pre-commit:
         else
           echo swift format unavailable - skipping swift-fmt
         fi
+    # Guarded like the Swift hooks: contributors without uv can still commit, and CI
+    # (ci-python.yml) is the enforcement point.
+    python-fmt:
+      glob: "sdk/python/**"
+      run: |
+        if command -v uv >/dev/null 2>&1 && [ -f sdk/python/pyproject.toml ]; then
+          uv run --directory sdk/python --locked ruff format --check . && uv run --directory sdk/python --locked ruff check .
+        else
+          echo uv or sdk/python not found - skipping python-fmt
+        fi
 
 pre-push:
   commands:
@@ -58,4 +68,13 @@ pre-push:
           swift test
         else
           echo swift toolchain not found - skipping swift-tests
+        fi
+    # Same guard and if/then/else shape as swift-tests, for the same reasons.
+    python-tests:
+      glob: "sdk/python/**"
+      run: |
+        if command -v uv >/dev/null 2>&1 && [ -f sdk/python/pyproject.toml ]; then
+          uv run --directory sdk/python --locked mypy --strict event_spec tests && uv run --directory sdk/python --locked pytest
+        else
+          echo uv or sdk/python not found - skipping python-tests
         fi

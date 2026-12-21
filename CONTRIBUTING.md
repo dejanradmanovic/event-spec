@@ -53,10 +53,10 @@ The Swift SDK is built and tested from the repository root (`swift build`, `swif
 
 After running `make hooks`, the following checks run automatically:
 
-- **pre-commit** — `gofmt` (auto-formats staged Go files), `go vet`; when their files are staged, `pnpm format:check && pnpm typecheck && pnpm lint` (TypeScript), `ktfmtCheck` (Kotlin), and `swift format lint --strict` (Swift)
-- **pre-push** — `go test ./...`, `golangci-lint run`; when their files changed, `pnpm test` (TypeScript), Gradle `test` (Kotlin), and `swift test` (Swift)
+- **pre-commit** — `gofmt` (auto-formats staged Go files), `go vet`; when their files are staged, `pnpm format:check && pnpm typecheck && pnpm lint` (TypeScript), `ktfmtCheck` (Kotlin), `swift format lint --strict` (Swift), and `ruff format --check` and `ruff check` (Python)
+- **pre-push** — `go test ./...`, `golangci-lint run`; when their files changed, `pnpm test` (TypeScript), Gradle `test` (Kotlin), `swift test` (Swift), and `mypy --strict` and `pytest` (Python)
 
-The Swift hooks skip with a message when no Swift toolchain is installed, so you can push without one; CI runs them on macOS and Linux.
+The Swift hooks skip with a message when no Swift toolchain is installed, so you can push without one; CI runs them on macOS and Linux. The Python hooks do the same without [uv](https://docs.astral.sh/uv/); CI runs them on the oldest supported Python and the newest release.
 
 ## Adding a new analytics provider
 
@@ -136,16 +136,27 @@ Dispatch **Release** (`release.yml`) from `main` with the version **without** a 
 
 - **preflight** — the version is `MAJOR.MINOR.PATCH`, the tag `v{version}` doesn't exist
   yet, and `CHANGELOG.md` has a section for the version
-- **tests** — Go (with `-race`), TypeScript, Kotlin and Swift, with the same commands as CI
+- **tests** — Go (with `-race`), TypeScript, Kotlin, Swift and Python, with the same commands as CI
 
 Then the `tag` job pushes `v{version}`, which releases the Go module and the Swift package.
-After that, the GitHub Release with binaries and Docker images, the npm packages and the
-Maven artifacts are published in parallel. A failure anywhere in the gate leaves nothing
+After that, the GitHub Release with binaries and Docker images, the npm packages, the
+Maven artifacts and the PyPI packages are published in parallel. A failure anywhere in the gate leaves nothing
 published. A failure after it, in one publish job, doesn't undo the others.
 
 The Kotlin job publishes to GitHub Packages first and Maven Central second. A GitHub
 Packages version can be deleted and republished; a Maven Central version can't. If Maven
 Central fails, the job fails, but the release is still installable from GitHub Packages.
+
+The Python job sets the version in every `pyproject.toml` under `sdk/python`, builds the
+wheels, installs them into a clean virtual environment and imports them, and only then
+uploads to PyPI. A PyPI version can never be uploaded again, even after it is deleted, so
+nothing is uploaded unless the wheels pass that check. If the upload itself fails, rerun the
+failed job: the version is still free.
+
+PyPI uploads use [Trusted Publishing](https://docs.pypi.org/trusted-publishers/), so there
+is no token secret. Each distribution needs a publisher on pypi.org naming this repository,
+the `release.yml` workflow and the `pypi` environment. A new distribution needs one added (as
+a pending publisher, before its first release) or its upload fails.
 
 The release body comes from the version's `CHANGELOG.md` section, so a release needs a
 promoted section. The promotion is an ordinary PR, merged before the release workflow is

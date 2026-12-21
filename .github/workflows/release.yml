@@ -14,11 +14,11 @@ permissions:
 
 jobs:
   # ── Gate: nothing below publishes until every check here has passed ───────
-  # preflight and the four test jobs run in parallel; `gate` waits for all of them, and
+  # preflight and the test jobs run in parallel; `gate` waits for all of them, and
   # every job that tags or publishes needs it. A failing test in any language,
   # a version without a CHANGELOG section, a malformed version or an existing tag therefore
   # stops the release before anything is pushed. The test commands match the per-language
-  # CI workflows (ci.yml, ci-typescript.yml, ci-kotlin.yml, ci-swift.yml).
+  # CI workflows (ci.yml, ci-typescript.yml, ci-kotlin.yml, ci-swift.yml, ci-python.yml).
   preflight:
     name: Preflight — version, tag, changelog
     runs-on: ubuntu-latest
@@ -178,9 +178,41 @@ jobs:
         if: steps.detect.outputs.present == 'true'
         run: swift test
 
+  test-python:
+    name: Test — Python (${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ['3.11', '3.15']
+    defaults:
+      run:
+        working-directory: sdk/python
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: astral-sh/setup-uv@v10
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install dependencies
+        run: uv sync --locked
+
+      - name: Format check
+        run: uv run --locked ruff format --check .
+
+      - name: Lint
+        run: uv run --locked ruff check .
+
+      - name: Type check
+        run: uv run --locked mypy --strict event_spec tests
+
+      - name: Test
+        run: uv run --locked pytest
+
   gate:
     name: Gate — all checks passed
-    needs: [preflight, test-go, test-ts, test-kotlin, test-swift]
+    needs: [preflight, test-go, test-ts, test-kotlin, test-swift, test-python]
     runs-on: ubuntu-latest
     steps:
       - name: All release checks passed
@@ -192,7 +224,7 @@ jobs:
   # Go modules and SwiftPM resolve `v{version}` directly, so pushing the tag is their
   # publication. It runs only after the gate. The publish jobs below wait for it too, so a
   # failed tag push (preflight checked the tag was free, but a race is possible) leaves
-  # nothing published to npm, Maven or ghcr for a version that has no tag.
+  # nothing published to npm, Maven, PyPI or ghcr for a version that has no tag.
   tag:
     name: Tag — push v{version} (Go module, Swift package)
     needs: gate
@@ -401,3 +433,68 @@ jobs:
           ORG_GRADLE_PROJECT_mavenCentralPassword: ${{ secrets.MAVEN_PASSWORD }}
           ORG_GRADLE_PROJECT_signingInMemoryKey: ${{ secrets.GPG_PRIVATE_KEY }}
           ORG_GRADLE_PROJECT_signingInMemoryKeyPassword: ${{ secrets.GPG_PASSPHRASE }}
+
+  # ── Python: every distribution under sdk/python ──────────────────────────
+  # Publishes with PyPI Trusted Publishing (OIDC), so there is no token secret. A PyPI
+  # version can never be uploaded twice, even after deletion, so the wheels are installed
+  # and imported in a clean venv before anything is uploaded.
+  release-python:
+    name: Python — build, smoke-test, publish to PyPI
+    needs: [gate, tag]
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      contents: read
+      id-token: write
+    defaults:
+      run:
+        working-directory: sdk/python
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: astral-sh/setup-uv@v10
+
+      # Every pyproject.toml under sdk/python is a distribution: the core package and the
+      # uv workspace members.
+      - name: Set version
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          find . -name pyproject.toml -not -path '*/.venv/*' -print0 |
+            while IFS= read -r -d '' project; do
+              uv version --frozen --directory "$(dirname "$project")" "$VERSION"
+            done
+
+      - name: Build
+        run: uv build --all-packages --out-dir dist
+
+      # Installs the wheels into a fresh venv, outside the source tree so nothing imports
+      # from the checkout, then checks that each one has the release version, imports, and
+      # ships py.typed.
+      - name: Smoke-test the wheels
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          uv venv --python 3.11 "$RUNNER_TEMP/smoke"
+          uv pip install --python "$RUNNER_TEMP/smoke/bin/python" dist/*.whl
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/smoke/bin/python" - "$GITHUB_WORKSPACE"/sdk/python/dist/*.whl <<'EOF'
+          import importlib, os, sys, zipfile
+          from importlib.metadata import version
+
+          expected = os.environ["VERSION"]
+          for wheel in sys.argv[1:]:
+              names = zipfile.ZipFile(wheel).namelist()
+              dist = next(n.split("/")[0] for n in names if n.endswith(".dist-info/METADATA"))
+              name = dist.removesuffix(".dist-info").rsplit("-", 1)[0]
+              assert version(name) == expected, f"{name} is {version(name)}, not {expected}"
+              packages = {n.split("/")[0] for n in names if n.endswith("/__init__.py")}
+              for package in sorted(packages):
+                  importlib.import_module(package)
+                  assert f"{package}/py.typed" in names, f"{package} has no py.typed"
+              print(f"ok: {name} {expected} ({', '.join(sorted(packages))})")
+          EOF
+
+      - name: Publish to PyPI
+        run: uv publish --trusted-publishing always dist/*
