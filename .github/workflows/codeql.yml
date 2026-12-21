@@ -39,14 +39,10 @@ jobs:
               - 'go.sum'
               - '.github/workflows/codeql.yml'
             typescript:
-              - 'sdk/typescript/**/*.{ts,tsx,js,mjs,cjs}'
-              - 'sdk/typescript/**/package.json'
-              - 'sdk/typescript/**/tsconfig*.json'
-              - 'sdk/typescript/pnpm-lock.yaml'
+              - 'sdk/typescript/**'
               - '.github/workflows/codeql.yml'
             kotlin:
-              - 'sdk/kotlin/**/*.{kt,kts,java}'
-              - 'sdk/kotlin/gradle/**'
+              - 'sdk/kotlin/**'
               - '.github/workflows/codeql.yml'
             swift:
               - 'sdk/swift/**/*.swift'
@@ -138,10 +134,8 @@ jobs:
           languages: java-kotlin
           build-mode: manual
 
-      # Compiling main and test sources is all CodeQL needs; `build` would also assemble
-      # the publishing jars and run the format check.
       - name: Build
-        run: ./gradlew testClasses
+        run: ./gradlew build -x test
 
       - name: Perform CodeQL Analysis
         uses: github/codeql-action/analyze@v4.39.7
