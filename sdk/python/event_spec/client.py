@@ -1,0 +1,523 @@
+"""The Client: merges context, runs hooks and dispatches events to providers.
+
+The API is synchronous, so it can be called from Django, Flask, scripts and Celery tasks
+without an event loop. Providers are expected not to block on the network (they buffer with
+:class:`~event_spec.queue.EventQueue`), so a call costs the hooks plus an enqueue per
+provider. Providers are called one after another in registration order; a provider that
+raises is recorded as failed without affecting the others.
+"""
+
+from __future__ import annotations
+
+import logging
+import threading
+import time
+import uuid
+from collections.abc import Callable, Iterable, Mapping, Sequence
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
+from enum import StrEnum
+
+from .context import AnalyticsContext, TransactionContext, current_transaction, merge
+from .errors import EventDroppedError
+from .hooks import EventEnvelope, Hook, HookContext, HookHints, HookResult, Operation
+from .provider import (
+    AliasMessage,
+    GroupMessage,
+    IdentifyMessage,
+    MessageContext,
+    PageMessage,
+    Provider,
+    TrackMessage,
+)
+
+logger = logging.getLogger("event_spec")
+
+
+class EventStatus(StrEnum):
+    """An event's lifecycle state in the spec."""
+
+    ACTIVE = "active"
+    DRAFT = "draft"
+    DEPRECATED = "deprecated"
+    DELETED = "deleted"
+
+
+@dataclass(frozen=True)
+class Event:
+    """A track event. Generated wrappers build these; hand-written calls can too."""
+
+    name: str
+    properties: Mapping[str, object] = field(default_factory=dict)
+    status: EventStatus = EventStatus.ACTIVE
+    """Generated wrappers set ``EventStatus.DRAFT`` for draft events, which the client then
+    drops unless it was created with ``allow_draft_dispatch=True``."""
+
+
+@dataclass(frozen=True)
+class TrackOptions:
+    """Per-call options for ``track``, ``identify``, ``group``, ``page`` and ``alias``."""
+
+    context: AnalyticsContext | None = None
+    """Level-4 (invocation) context: overrides every other level for this call."""
+    hints: HookHints = field(default_factory=dict)
+    """Passed to every hook stage."""
+    noop: bool = False
+    """Drop the call without dispatching it. Generated wrappers set this for draft events."""
+
+
+class DeliveryState(StrEnum):
+    ACCEPTED = "accepted"
+    DELIVERED = "delivered"
+    FAILED = "failed"
+    DROPPED = "dropped"
+
+
+@dataclass(frozen=True)
+class ProviderResult:
+    provider_name: str
+    state: DeliveryState
+    latency: float
+    """Seconds spent in the provider call."""
+    error: Exception | None = None
+
+
+@dataclass(frozen=True)
+class DispatchResult:
+    """Per-provider outcomes of one call, returned by :meth:`Client.track_detailed`."""
+
+    success: Sequence[ProviderResult] = ()
+    failed: Sequence[ProviderResult] = ()
+    dropped: bool = False
+    """True when the event was dropped on purpose before any provider saw it: a noop or
+    draft call, or a hook that raised :class:`~event_spec.errors.EventDroppedError` (such as
+    sampling)."""
+    drop_reason: str = ""
+
+    @property
+    def partial_success(self) -> bool:
+        """True if at least one provider accepted the event."""
+        return len(self.success) > 0
+
+
+_ProviderCall = Callable[[Provider, str, datetime, EventEnvelope], None]
+
+
+class Client:
+    """Sends events to its providers.
+
+    Thread-safe: one client can be shared by every thread of a service.
+    """
+
+    def __init__(
+        self,
+        providers: Iterable[Provider] = (),
+        *,
+        context: AnalyticsContext | None = None,
+        hooks: Iterable[Hook] = (),
+        allow_draft_dispatch: bool = False,
+    ) -> None:
+        self._lock = threading.Lock()
+        self._providers: list[Provider] = list(providers)
+        self._hooks: list[Hook] = list(hooks)
+        self._context = context or AnalyticsContext()
+        self._allow_draft = allow_draft_dispatch
+        self._transaction: TransactionContext | None = None
+
+    # ── configuration ──────────────────────────────────────────────────────
+
+    def add_provider(self, *providers: Provider) -> None:
+        with self._lock:
+            self._providers.extend(providers)
+
+    def set_providers(self, *providers: Provider) -> None:
+        with self._lock:
+            self._providers = list(providers)
+
+    def add_hooks(self, *hooks: Hook) -> None:
+        with self._lock:
+            self._hooks.extend(hooks)
+
+    def set_context(self, context: AnalyticsContext) -> None:
+        """Replaces the client-level (level 3) context."""
+        with self._lock:
+            self._context = context
+
+    def with_transaction(self, tx: TransactionContext) -> Client:
+        """Returns a copy of this client with ``tx`` bound at level 2.
+
+        An explicit alternative to :func:`event_spec.transaction` for code that passes a
+        client around instead of relying on ambient state. When both are present, this one
+        wins over the ambient transaction.
+        """
+        with self._lock:
+            clone = Client(
+                self._providers,
+                context=self._context,
+                hooks=self._hooks,
+                allow_draft_dispatch=self._allow_draft,
+            )
+        clone._transaction = tx
+        return clone
+
+    # ── operations ─────────────────────────────────────────────────────────
+
+    def track(self, event: Event, options: TrackOptions | None = None) -> None:
+        """Sends a track event to every provider.
+
+        Raises only when the event is rejected before dispatch: a hook raised (for example
+        a validation error, or a deleted event). Per-provider failures are reported by
+        :meth:`track_detailed` instead. A dropped event (noop, draft, sampled out) is not
+        an error.
+        """
+        self.track_detailed(event, options)
+
+    def track_detailed(self, event: Event, options: TrackOptions | None = None) -> DispatchResult:
+        """Like :meth:`track`, and returns every provider's outcome."""
+
+        def call(p: Provider, msg_id: str, ts: datetime, env: EventEnvelope) -> None:
+            p.track(
+                TrackMessage(
+                    message_id=msg_id,
+                    timestamp=ts,
+                    event_name=env.event_name,
+                    properties=env.properties,
+                    user_id=env.context.user_id,
+                    anonymous_id=env.context.anonymous_id,
+                    context=build_message_context(env.context),
+                )
+            )
+
+        return self._dispatch("track", event.name, event.status, event.properties, options, call)
+
+    def identify(
+        self,
+        user_id: str,
+        traits: Mapping[str, object] | None = None,
+        options: TrackOptions | None = None,
+    ) -> None:
+        def call(p: Provider, msg_id: str, ts: datetime, env: EventEnvelope) -> None:
+            p.identify(
+                IdentifyMessage(
+                    message_id=msg_id,
+                    timestamp=ts,
+                    user_id=env.context.user_id or user_id,
+                    anonymous_id=env.context.anonymous_id,
+                    traits=env.properties,
+                    context=build_message_context(env.context),
+                )
+            )
+
+        self._dispatch("identify", "$identify", EventStatus.ACTIVE, traits or {}, options, call)
+
+    def group(
+        self,
+        group_id: str,
+        traits: Mapping[str, object] | None = None,
+        options: TrackOptions | None = None,
+    ) -> None:
+        def call(p: Provider, msg_id: str, ts: datetime, env: EventEnvelope) -> None:
+            gid = env.properties.get("group_id", group_id)
+            p.group(
+                GroupMessage(
+                    message_id=msg_id,
+                    timestamp=ts,
+                    user_id=env.context.user_id,
+                    anonymous_id=env.context.anonymous_id,
+                    group_id=str(gid),
+                    traits=env.properties,
+                    context=build_message_context(env.context),
+                )
+            )
+
+        props = {**(traits or {}), "group_id": group_id}
+        self._dispatch("group", "$group", EventStatus.ACTIVE, props, options, call)
+
+    def page(
+        self,
+        name: str,
+        properties: Mapping[str, object] | None = None,
+        options: TrackOptions | None = None,
+    ) -> None:
+        def call(p: Provider, msg_id: str, ts: datetime, env: EventEnvelope) -> None:
+            page_name = env.properties.get("name", name)
+            p.page(
+                PageMessage(
+                    message_id=msg_id,
+                    timestamp=ts,
+                    user_id=env.context.user_id,
+                    anonymous_id=env.context.anonymous_id,
+                    name=str(page_name),
+                    properties=env.properties,
+                    context=build_message_context(env.context),
+                )
+            )
+
+        props = {**(properties or {}), "name": name}
+        self._dispatch("page", "$page", EventStatus.ACTIVE, props, options, call)
+
+    def alias(self, user_id: str, previous_id: str, options: TrackOptions | None = None) -> None:
+        def call(p: Provider, msg_id: str, ts: datetime, env: EventEnvelope) -> None:
+            p.alias(
+                AliasMessage(
+                    message_id=msg_id,
+                    timestamp=ts,
+                    user_id=user_id,
+                    previous_id=previous_id,
+                    context=build_message_context(env.context),
+                )
+            )
+
+        self._dispatch("alias", "$alias", EventStatus.ACTIVE, {}, options, call)
+
+    def flush(self) -> None:
+        """Flushes every provider. Raises :class:`ExceptionGroup` if any of them failed."""
+        self._each_provider("flush", lambda p: p.flush())
+
+    def shutdown(self) -> None:
+        """Flushes and shuts down every provider. Raises :class:`ExceptionGroup` if any of
+        them failed."""
+        self._each_provider("shutdown", lambda p: p.shutdown())
+
+    # ── pipeline ───────────────────────────────────────────────────────────
+
+    def _snapshot(self) -> tuple[list[Provider], list[Hook], AnalyticsContext, bool]:
+        with self._lock:
+            return list(self._providers), list(self._hooks), self._context, self._allow_draft
+
+    def _merged_context(
+        self, client_ctx: AnalyticsContext, options: TrackOptions | None
+    ) -> AnalyticsContext:
+        result = _global_state.context()  # level 1
+        ambient = current_transaction()
+        if ambient is not None:
+            result = merge(result, ambient)  # level 2, from event_spec.transaction()
+        if self._transaction is not None:
+            result = merge(result, self._transaction)  # level 2, from with_transaction()
+        result = merge(result, client_ctx)  # level 3
+        if options is not None and options.context is not None:
+            result = merge(result, options.context)  # level 4
+        return result
+
+    def _dispatch(
+        self,
+        operation: Operation,
+        event_name: str,
+        status: EventStatus,
+        properties: Mapping[str, object],
+        options: TrackOptions | None,
+        call: _ProviderCall,
+    ) -> DispatchResult:
+        providers, client_hooks, client_ctx, allow_draft = self._snapshot()
+        is_draft = status is EventStatus.DRAFT
+        if is_draft and not allow_draft:
+            return DispatchResult(dropped=True, drop_reason="draft")
+        if options is not None and options.noop and not (is_draft and allow_draft):
+            return DispatchResult(dropped=True, drop_reason="noop")
+
+        hints: HookHints = options.hints if options is not None else {}
+        merged = self._merged_context(client_ctx, options)
+        hooks = [
+            *_global_state.hooks(),
+            *client_hooks,
+            *(h for p in providers for h in p.hooks()),
+        ]
+
+        # The envelope holds a copy, so hooks can't reach the caller's mapping.
+        env = EventEnvelope(event_name=event_name, properties=dict(properties), context=merged)
+        hc = HookContext(operation=operation, event_name=event_name, context=merged, message=env)
+        for hook in hooks:
+            try:
+                replaced = hook.before(hc, hints)
+            except EventDroppedError as err:
+                return DispatchResult(dropped=True, drop_reason=str(err) or type(err).__name__)
+            if replaced is not None:
+                env = replaced
+                hc = HookContext(
+                    operation=operation,
+                    event_name=env.event_name,
+                    context=env.context,
+                    message=env,
+                )
+
+        success: list[ProviderResult] = []
+        failed: list[ProviderResult] = []
+        reverse = hooks[::-1]
+        for p in providers:
+            name = _provider_name(p)
+            start = time.perf_counter()
+            error: Exception | None = None
+            try:
+                call(p, str(uuid.uuid4()), datetime.now(UTC), env)
+            except Exception as err:
+                error = err
+            latency = time.perf_counter() - start
+            per_provider = _with_provider(hc, name)
+            if error is None:
+                success.append(ProviderResult(name, DeliveryState.ACCEPTED, latency))
+                outcome = HookResult(delivered=True)
+                for hook in reverse:
+                    try:
+                        hook.after(per_provider, outcome, hints)
+                    except Exception:
+                        _log_hook_failure("after")
+            else:
+                failed.append(ProviderResult(name, DeliveryState.FAILED, latency, error))
+                outcome = HookResult(delivered=False, error=error)
+                for hook in reverse:
+                    try:
+                        hook.error(per_provider, error, hints)
+                    except Exception:
+                        _log_hook_failure("error")
+            for hook in reverse:
+                try:
+                    hook.finally_(per_provider, outcome, hints)
+                except Exception:
+                    _log_hook_failure("finally_")
+
+        return DispatchResult(success=success, failed=failed)
+
+    def _each_provider(self, what: str, fn: Callable[[Provider], None]) -> None:
+        providers, _, _, _ = self._snapshot()
+        errors: list[Exception] = []
+        for p in providers:
+            try:
+                fn(p)
+            except Exception as err:
+                err.add_note(f"provider: {_provider_name(p)}")
+                errors.append(err)
+        if errors:
+            raise ExceptionGroup(f"{what} failed for {len(errors)} provider(s)", errors)
+
+
+def _with_provider(hc: HookContext, name: str) -> HookContext:
+    return HookContext(
+        operation=hc.operation,
+        event_name=hc.event_name,
+        context=hc.context,
+        message=hc.message,
+        provider=name,
+    )
+
+
+def _provider_name(p: Provider) -> str:
+    try:
+        return p.metadata().name
+    except Exception:
+        return type(p).__name__
+
+
+def _log_hook_failure(stage: str) -> None:
+    # after/error/finally can't change the outcome: a hook that raises is logged, and the
+    # remaining hooks still run. Called from an except block, so the traceback is logged.
+    logger.exception("event-spec: hook %s stage raised; ignoring", stage)
+
+
+_STRING_FIELDS = {
+    "ip_address": "ip_address",
+    "ip": "ip_address",
+    "user_agent": "user_agent",
+    "locale": "locale",
+    "timezone": "timezone",
+}
+_MAP_FIELDS = frozenset({"library", "app", "device", "os", "network", "screen"})
+
+
+def build_message_context(ctx: AnalyticsContext) -> MessageContext:
+    """Promotes known attributes to the typed ``MessageContext`` fields; the rest, and known
+    keys with an unexpected value type, go to ``extra``. Matches the Go runtime."""
+    strings: dict[str, str] = {}
+    maps: dict[str, Mapping[str, object]] = {}
+    extra: dict[str, object] = {}
+    for key, value in ctx.attributes.items():
+        if key in _STRING_FIELDS and isinstance(value, str):
+            strings[_STRING_FIELDS[key]] = value
+        elif key in _MAP_FIELDS and isinstance(value, Mapping):
+            maps[key] = value
+        else:
+            extra[key] = value
+    return MessageContext(
+        library=maps.get("library"),
+        app=maps.get("app"),
+        device=maps.get("device"),
+        os=maps.get("os"),
+        network=maps.get("network"),
+        screen=maps.get("screen"),
+        locale=strings.get("locale", ""),
+        timezone=strings.get("timezone", ""),
+        user_agent=strings.get("user_agent", ""),
+        ip_address=strings.get("ip_address", ""),
+        extra=extra,
+    )
+
+
+# ── global API ─────────────────────────────────────────────────────────────
+
+
+class _GlobalState:
+    """Level-1 context and api-level hooks, shared by every client, plus the default
+    client used by the module-level functions."""
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._context = AnalyticsContext()
+        self._hooks: list[Hook] = []
+        self.client = Client()
+
+    def context(self) -> AnalyticsContext:
+        with self._lock:
+            return self._context
+
+    def set_context(self, ctx: AnalyticsContext) -> None:
+        with self._lock:
+            self._context = ctx
+
+    def hooks(self) -> list[Hook]:
+        with self._lock:
+            return list(self._hooks)
+
+    def add_hooks(self, hooks: Iterable[Hook]) -> None:
+        with self._lock:
+            self._hooks.extend(hooks)
+
+    def reset(self) -> None:
+        with self._lock:
+            self._context = AnalyticsContext()
+            self._hooks = []
+            self.client = Client()
+
+
+_global_state = _GlobalState()
+
+
+def set_global_providers(*providers: Provider) -> None:
+    """Replaces the providers of the default client used by :func:`track`."""
+    _global_state.client.set_providers(*providers)
+
+
+def add_global_provider(provider: Provider) -> None:
+    _global_state.client.add_provider(provider)
+
+
+def set_global_context(context: AnalyticsContext) -> None:
+    """Sets the level-1 context. It applies to every client, not only the default one."""
+    _global_state.set_context(context)
+
+
+def add_global_hooks(*hooks: Hook) -> None:
+    """Adds api-level hooks. They run first, for every client."""
+    _global_state.add_hooks(hooks)
+
+
+def track(event: Event, options: TrackOptions | None = None) -> None:
+    """Tracks ``event`` with the default client."""
+    _global_state.client.track(event, options)
+
+
+def flush() -> None:
+    _global_state.client.flush()
+
+
+def shutdown() -> None:
+    """Flushes and shuts down the default client's providers."""
+    _global_state.client.shutdown()
