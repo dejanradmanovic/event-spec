@@ -1,0 +1,184 @@
+[
+  {
+    "user_id": "",
+    "fnv1a32": 2166136261,
+    "decisions": [
+      {
+        "rate": 0.01,
+        "keep": false
+      },
+      {
+        "rate": 0.25,
+        "keep": false
+      },
+      {
+        "rate": 0.5,
+        "keep": false
+      },
+      {
+        "rate": 0.75,
+        "keep": true
+      },
+      {
+        "rate": 0.99,
+        "keep": true
+      }
+    ]
+  },
+  {
+    "user_id": "user-abc-123",
+    "fnv1a32": 2688968494,
+    "decisions": [
+      {
+        "rate": 0.01,
+        "keep": false
+      },
+      {
+        "rate": 0.25,
+        "keep": false
+      },
+      {
+        "rate": 0.5,
+        "keep": false
+      },
+      {
+        "rate": 0.75,
+        "keep": true
+      },
+      {
+        "rate": 0.99,
+        "keep": true
+      }
+    ]
+  },
+  {
+    "user_id": "user-42",
+    "fnv1a32": 39875499,
+    "decisions": [
+      {
+        "rate": 0.01,
+        "keep": true
+      },
+      {
+        "rate": 0.25,
+        "keep": true
+      },
+      {
+        "rate": 0.5,
+        "keep": true
+      },
+      {
+        "rate": 0.75,
+        "keep": true
+      },
+      {
+        "rate": 0.99,
+        "keep": true
+      }
+    ]
+  },
+  {
+    "user_id": "ü",
+    "fnv1a32": 295556170,
+    "decisions": [
+      {
+        "rate": 0.01,
+        "keep": false
+      },
+      {
+        "rate": 0.25,
+        "keep": true
+      },
+      {
+        "rate": 0.5,
+        "keep": true
+      },
+      {
+        "rate": 0.75,
+        "keep": true
+      },
+      {
+        "rate": 0.99,
+        "keep": true
+      }
+    ]
+  },
+  {
+    "user_id": "😀",
+    "fnv1a32": 866293256,
+    "decisions": [
+      {
+        "rate": 0.01,
+        "keep": false
+      },
+      {
+        "rate": 0.25,
+        "keep": true
+      },
+      {
+        "rate": 0.5,
+        "keep": true
+      },
+      {
+        "rate": 0.75,
+        "keep": true
+      },
+      {
+        "rate": 0.99,
+        "keep": true
+      }
+    ]
+  },
+  {
+    "user_id": "José García",
+    "fnv1a32": 3283047105,
+    "decisions": [
+      {
+        "rate": 0.01,
+        "keep": false
+      },
+      {
+        "rate": 0.25,
+        "keep": false
+      },
+      {
+        "rate": 0.5,
+        "keep": false
+      },
+      {
+        "rate": 0.75,
+        "keep": false
+      },
+      {
+        "rate": 0.99,
+        "keep": true
+      }
+    ]
+  },
+  {
+    "user_id": "a-very-long-user-id-0123456789-abcdefghijklmnopqrstuvwxyz",
+    "fnv1a32": 2305364446,
+    "decisions": [
+      {
+        "rate": 0.01,
+        "keep": false
+      },
+      {
+        "rate": 0.25,
+        "keep": false
+      },
+      {
+        "rate": 0.5,
+        "keep": false
+      },
+      {
+        "rate": 0.75,
+        "keep": true
+      },
+      {
+        "rate": 0.99,
+        "keep": true
+      }
+    ]
+  }
+]
