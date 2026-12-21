@@ -33,7 +33,7 @@ npm install @dejanradmanovic/event-spec-provider-amplitude
 Add to `gradle/libs.versions.toml`:
 ```toml
 [libraries]
-event-spec-provider-amplitude = { module = "io.event-spec:kotlin-provider-amplitude", version = "0.1.0" }
+event-spec-provider-amplitude = { module = "io.event-spec:kotlin-provider-amplitude", version = "0.6.0" }
 ```
 
 ```kotlin title="build.gradle.kts"

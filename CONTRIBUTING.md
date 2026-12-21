@@ -131,6 +131,10 @@ After that, the GitHub Release with binaries and Docker images, the npm packages
 Maven artifacts are published in parallel. A failure anywhere in the gate leaves nothing
 published. A failure after it, in one publish job, doesn't undo the others.
 
+The Kotlin job publishes to GitHub Packages first and Maven Central second. A GitHub
+Packages version can be deleted and republished; a Maven Central version can't. If Maven
+Central fails, the job fails, but the release is still installable from GitHub Packages.
+
 The release body comes from the version's `CHANGELOG.md` section, so a release needs a
 promoted section. The promotion is an ordinary PR, merged before the release workflow is
 dispatched:

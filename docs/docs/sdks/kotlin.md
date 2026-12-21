@@ -10,21 +10,27 @@ The Kotlin SDK provides the analytics runtime for JVM and Android applications.
 
 | Module | Maven coordinates | Purpose |
 |--------|-------------------|---------|
-| `api` | `io.event-spec:api-kotlin` | Core runtime — Client, Provider interface, Hook system, context |
+| `api` | `io.event-spec:kotlin-api` | Core runtime — Client, Provider interface, Hook system, context |
 | `provider-amplitude` | `io.event-spec:kotlin-provider-amplitude` | Amplitude HTTP API adapter |
+| `provider-event-spec` | `io.event-spec:kotlin-provider-event-spec` | Forwards events to an event-spec runtime server |
 
 ## Installation
 
-Add the GitHub Packages repository and declare dependencies in your `libs.versions.toml`:
+The artifacts are published to GitHub Packages. All modules share one version. Declare them in your `libs.versions.toml`:
 
 ```toml title="gradle/libs.versions.toml"
 [versions]
-event-spec = "0.1.0"
+event-spec = "0.6.0"
 
 [libraries]
-event-spec-api = { module = "io.event-spec:api-kotlin", version.ref = "event-spec" }
+event-spec-api = { module = "io.event-spec:kotlin-api", version.ref = "event-spec" }
 event-spec-provider-amplitude = { module = "io.event-spec:kotlin-provider-amplitude", version.ref = "event-spec" }
 ```
+
+Then add the repository. GitHub Packages requires authentication even for public packages:
+
+- **In GitHub Actions**, use `GITHUB_ACTOR` and the workflow's `GITHUB_TOKEN`, as below.
+- **Locally**, use your GitHub username and a personal access token (classic) with the `read:packages` scope, for example in `~/.gradle/gradle.properties` rather than in the build file.
 
 ```kotlin title="build.gradle.kts"
 repositories {
