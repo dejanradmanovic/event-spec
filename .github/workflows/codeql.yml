@@ -20,6 +20,7 @@ jobs:
       typescript: ${{ steps.filter.outputs.typescript }}
       kotlin: ${{ steps.filter.outputs.kotlin }}
       swift: ${{ steps.filter.outputs.swift }}
+      python: ${{ steps.filter.outputs.python }}
     steps:
       - uses: actions/checkout@v7
       - uses: dorny/paths-filter@v4
@@ -40,6 +41,9 @@ jobs:
             swift:
               - 'sdk/swift/**'
               - 'Package.swift'
+              - '.github/workflows/codeql.yml'
+            python:
+              - '**/*.py'
               - '.github/workflows/codeql.yml'
 
   analyze-go:
@@ -130,6 +134,27 @@ jobs:
         uses: github/codeql-action/analyze@v4.39.7
         with:
           category: /language:java-kotlin
+
+  # Python needs no build: CodeQL extracts the source as it is. It analyses every .py file
+  # in the checkout, the SDK under sdk/python and the factory dashboard server among them.
+  analyze-python:
+    needs: changes
+    if: needs.changes.outputs.python == 'true' || github.event_name == 'schedule'
+    name: Analyze (Python)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v4.39.7
+        with:
+          languages: python
+          build-mode: none
+
+      - name: Perform CodeQL Analysis
+        uses: github/codeql-action/analyze@v4.39.7
+        with:
+          category: /language:python
 
   # Swift analysis needs macOS, and the SDK does not exist until #172 lands. The
   # paths filter already skips this on PRs that touch no Swift, but the schedule
