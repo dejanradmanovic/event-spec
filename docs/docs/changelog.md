@@ -18,6 +18,13 @@ version heading in a separate pull request just before the release is dispatched
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-21
+
+Completes the Python SDK. `event-spec generate --lang python` writes typed wrappers, and
+two providers are published to PyPI next to the runtime: `event-spec-amplitude` and
+`event-spec-provider` (the event-spec server provider). Every SDK now ships a built-in
+`NoopProvider`. Nothing in this release is breaking.
+
 ### Added
 
 - **`NoopProvider` in the TypeScript, Kotlin, Swift and Python core packages**, matching
