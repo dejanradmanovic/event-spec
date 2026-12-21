@@ -18,6 +18,13 @@ version heading in a separate pull request just before the release is dispatched
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-21
+
+Adds the Python runtime, published to PyPI as `event-spec`. Changes the server API to use
+the spec's own key names, so upgrade the CLI and any webhook receivers together with the
+server (see **Breaking**). Kotlin artifacts are now also on GitHub Packages, and Maven
+Central releases no longer wait for a manual step.
+
 ### Breaking
 
 - **The server API uses the spec's own key names for event specs, sources and
@@ -39,6 +46,14 @@ version heading in a separate pull request just before the release is dispatched
 
 ### Added
 
+- **Python runtime**, `pip install event-spec` (Python 3.11 or later, no dependencies). It
+  has the same model as the other SDKs: a `Client` that merges global, transaction, client
+  and per-call context, `Provider` and `Hook` protocols, an `EventQueue` for providers to
+  batch with, and the built-in `SamplingHook` and `ValidationHook`. The client is
+  synchronous and thread-safe, and the transaction context set with
+  `event_spec.transaction(...)` is separate per thread and per asyncio task. A sampled-out
+  event is dropped quietly instead of raising. Generated Python wrappers and vendor
+  providers aren't available yet; until then, call `client.track(Event(...))` directly.
 - **`POST /v1/events`, and the source and destination endpoints, accept YAML** with
   `Content-Type: application/yaml`, so a spec file can be published as it is:
   `curl --data-binary @specs/ecommerce/product_viewed/1-0-0.yaml`.
@@ -50,6 +65,9 @@ version heading in a separate pull request just before the release is dispatched
 
 ### Fixed
 
+- **Kotlin releases are published on Maven Central without a manual step.** Earlier
+  releases uploaded the artifacts but never completed the publication, so no version could
+  be installed from Maven Central. Releases now publish there automatically.
 - **The Kotlin event-spec provider keeps value types.** It sent every property, trait and
   `MessageContext.extra` value as a string (`3` as `"3"`, `null` as `""`, a map as
   `"{a=1}"`), so the server rejected any event whose schema expects a number, boolean,
