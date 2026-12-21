@@ -20,7 +20,7 @@ The artifacts are published to GitHub Packages. All modules share one version. D
 
 ```toml title="gradle/libs.versions.toml"
 [versions]
-event-spec = "0.6.0"
+event-spec = "@@VERSION@@"
 
 [libraries]
 event-spec-api = { module = "io.event-spec:kotlin-api", version.ref = "event-spec" }

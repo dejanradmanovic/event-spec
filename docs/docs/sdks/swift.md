@@ -31,7 +31,7 @@ Add `EventSpecAnalytics` and the provider library you use.
 
 ```swift title="Package.swift"
 dependencies: [
-    .package(url: "https://github.com/dejanradmanovic/event-spec", from: "0.5.2"),
+    .package(url: "https://github.com/dejanradmanovic/event-spec", from: "@@VERSION@@"),
 ],
 targets: [
     .target(

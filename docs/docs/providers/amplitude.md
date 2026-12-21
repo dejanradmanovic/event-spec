@@ -33,7 +33,7 @@ npm install @dejanradmanovic/event-spec-provider-amplitude
 Add to `gradle/libs.versions.toml`:
 ```toml
 [libraries]
-event-spec-provider-amplitude = { module = "io.event-spec:kotlin-provider-amplitude", version = "0.6.0" }
+event-spec-provider-amplitude = { module = "io.event-spec:kotlin-provider-amplitude", version = "@@VERSION@@" }
 ```
 
 ```kotlin title="build.gradle.kts"
@@ -49,7 +49,7 @@ Add the event-spec package and the `EventSpecAmplitude` library to your target. 
 
 ```swift title="Package.swift"
 dependencies: [
-    .package(url: "https://github.com/dejanradmanovic/event-spec", from: "0.5.2"),
+    .package(url: "https://github.com/dejanradmanovic/event-spec", from: "@@VERSION@@"),
 ],
 targets: [
     .target(

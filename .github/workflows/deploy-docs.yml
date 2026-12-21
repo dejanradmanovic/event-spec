@@ -5,6 +5,11 @@ on:
     branches: [main]
     paths:
       - 'docs/**'
+  # Install snippets show the latest release (resolved at build time, see
+  # docs/src/remark/latestVersion.ts), so rebuild once a release has been published.
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
   workflow_dispatch:
 
 permissions:
@@ -14,6 +19,7 @@ jobs:
   deploy:
     name: Build and deploy Docusaurus site
     runs-on: ubuntu-latest
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -32,6 +38,9 @@ jobs:
       - name: Build site
         run: npm run build
         working-directory: docs
+        env:
+          # Avoids the unauthenticated rate limit when looking up the latest release.
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Deploy to GitHub Pages
         uses: peaceiris/actions-gh-pages@v4

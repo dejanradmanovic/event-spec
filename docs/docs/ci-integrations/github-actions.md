@@ -203,7 +203,7 @@ Pin to a released version (recommended for production workflows) to avoid unexpe
 
 ```yaml
 # Pin by version tag
-- uses: dejanradmanovic/event-spec/validate@v0.3.1
+- uses: dejanradmanovic/event-spec/validate@v@@VERSION@@
 
 # Pin by commit SHA (most reproducible)
 - uses: dejanradmanovic/event-spec/validate@abc1234
@@ -214,7 +214,7 @@ Or pin the CLI version independently of the action ref:
 ```yaml
 - uses: dejanradmanovic/event-spec/validate@main
   with:
-    version: '0.3.1'
+    version: '@@VERSION@@'
 ```
 
 ### Breaking-change PR comment
