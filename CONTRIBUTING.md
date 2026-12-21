@@ -7,6 +7,7 @@ Thank you for your interest in contributing. This document covers the developmen
 - Go 1.26+
 - [golangci-lint](https://golangci-lint.run/usage/install/)
 - [lefthook](https://github.com/evilmartians/lefthook) (for git hooks)
+- [uv](https://docs.astral.sh/uv/getting-started/installation/), only for the Python SDK; it installs the Python version the SDK pins
 
 Install all dev tools at once:
 
@@ -28,16 +29,16 @@ make hooks   # install pre-commit and pre-push hooks
 | Command | What it does |
 |---|---|
 | `make build` | Compile the CLI binary |
-| `make test` | Run Go, Kotlin and Swift tests |
-| `make test-kotlin` / `make test-swift` | Run one SDK's tests (Swift is skipped without a Swift toolchain) |
+| `make test` | Run Go, Kotlin, Swift and Python tests |
+| `make test-kotlin` / `make test-swift` / `make test-python` | Run one SDK's tests (Swift is skipped without a Swift toolchain, Python without uv) |
 | `make test-cover` | Run Go tests and open HTML coverage report |
-| `make lint` | Run golangci-lint plus the Kotlin and Swift format checks |
-| `make lint-kotlin` / `make lint-swift` | Check one SDK's formatting (Swift is skipped without `swift-format`) |
+| `make lint` | Run golangci-lint plus the Kotlin and Swift format checks and the Python format, lint and type checks |
+| `make lint-kotlin` / `make lint-swift` / `make lint-python` | Check one SDK (Swift is skipped without `swift-format`, Python without uv) |
 | `make fmt` | Format all Go source files |
-| `make fmt-kotlin` / `make fmt-swift` | Format one SDK's sources |
+| `make fmt-kotlin` / `make fmt-swift` / `make fmt-python` | Format one SDK's sources |
 | `make vet` | Run go vet |
 | `make tidy` | Tidy and verify go modules |
-| `make install-tools` | Install golangci-lint, lefthook, pnpm + TypeScript dependencies, and swift-format (macOS with Homebrew) |
+| `make install-tools` | Install golangci-lint, lefthook, pnpm + TypeScript dependencies, swift-format (macOS with Homebrew), and the Python SDK's dependencies (when uv is installed) |
 | `make hooks` | Install the git hooks with lefthook |
 
 The race detector is not part of `make test`; run `go test -race ./...` for it.

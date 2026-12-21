@@ -1,4 +1,4 @@
-.PHONY: build run test lint fmt vet tidy install-tools hooks help factory test-kotlin lint-kotlin fmt-kotlin test-swift lint-swift fmt-swift
+.PHONY: build run test lint fmt vet tidy install-tools hooks help factory test-kotlin lint-kotlin fmt-kotlin test-swift lint-swift fmt-swift test-python lint-python fmt-python
 
 BIN := event-spec
 PORT ?= 8080
@@ -8,6 +8,8 @@ DB_DSN ?= file:./registry.db
 # rather than a shell conditional: launched from PowerShell or cmd, make uses
 # cmd.exe as its shell, where `command -v` is a syntax error. Override with
 # `make factory PY=...` if your interpreter is named something else.
+# The Python SDK targets deliberately don't use PY: they run under the interpreter uv
+# resolves from sdk/python/.python-version, the same one CI tests.
 ifeq ($(OS),Windows_NT)
 PY ?= py
 else
@@ -22,11 +24,12 @@ build:
 run: build
 	./$(BIN) serve --port $(PORT) --db $(DB_DSN)
 
-## test: run all tests (Go + Kotlin + Swift)
+## test: run all tests (Go + Kotlin + Swift + Python)
 test:
 	go test ./...
 	$(MAKE) test-kotlin
 	$(MAKE) test-swift
+	$(MAKE) test-python
 
 ## test-cover: run tests and open coverage report
 test-cover:
@@ -47,11 +50,25 @@ test-swift:
 		swift test; \
 	fi
 
-## lint: run all linters (Go + Kotlin + Swift)
+# The Python targets are guarded like the Swift ones, in a single if/fi recipe line: make
+# runs every recipe line in its own shell, so an `exit 0` on one line can't skip the next.
+
+## test-python: run Python SDK tests (skipped when uv or the Python SDK is not present)
+test-python:
+	@if ! command -v uv >/dev/null 2>&1; then \
+		echo "uv not found - skipping Python tests"; \
+	elif [ ! -f sdk/python/pyproject.toml ]; then \
+		echo "sdk/python/pyproject.toml not found - skipping Python tests"; \
+	else \
+		uv run --directory sdk/python --locked pytest; \
+	fi
+
+## lint: run all linters (Go + Kotlin + Swift + Python)
 lint:
 	golangci-lint run --timeout=5m
 	$(MAKE) lint-kotlin
 	$(MAKE) lint-swift
+	$(MAKE) lint-python
 
 ## lint-kotlin: check Kotlin source formatting
 lint-kotlin:
@@ -67,7 +84,20 @@ lint-swift:
 		swift-format lint --recursive --strict sdk/swift Package.swift; \
 	fi
 
-## fmt: format Go source files (see fmt-kotlin, fmt-swift for the SDKs)
+## lint-python: check Python SDK formatting, lint and types, as CI does (skipped when uv or the Python SDK is not present)
+lint-python:
+	@if ! command -v uv >/dev/null 2>&1; then \
+		echo "uv not found - skipping Python lint"; \
+	elif [ ! -f sdk/python/pyproject.toml ]; then \
+		echo "sdk/python/pyproject.toml not found - skipping Python lint"; \
+	else \
+		cd sdk/python && \
+		uv run --locked ruff format --check . && \
+		uv run --locked ruff check . && \
+		uv run --locked mypy --strict event_spec tests; \
+	fi
+
+## fmt: format Go source files (see fmt-kotlin, fmt-swift, fmt-python for the SDKs)
 fmt:
 	gofmt -w .
 
@@ -85,6 +115,18 @@ fmt-swift:
 		swift-format format --in-place --recursive sdk/swift Package.swift; \
 	fi
 
+## fmt-python: format Python SDK sources and apply safe lint fixes (skipped when uv or the Python SDK is not present)
+fmt-python:
+	@if ! command -v uv >/dev/null 2>&1; then \
+		echo "uv not found - skipping Python format"; \
+	elif [ ! -f sdk/python/pyproject.toml ]; then \
+		echo "sdk/python/pyproject.toml not found - skipping Python format"; \
+	else \
+		cd sdk/python && \
+		uv run --locked ruff check --fix . && \
+		uv run --locked ruff format .; \
+	fi
+
 ## factory: serve the software factory dashboard (board, backlog and merged PRs)
 factory:
 	$(PY) factory/serve.py
@@ -98,7 +140,7 @@ tidy:
 	go mod tidy
 	go mod verify
 
-## install-tools: install dev tools (golangci-lint, lefthook, swift-format) and TypeScript dependencies
+## install-tools: install dev tools (golangci-lint, lefthook, swift-format) and the TypeScript and Python SDK dependencies
 install-tools:
 	go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@latest
 	go install github.com/evilmartians/lefthook@latest
@@ -111,8 +153,15 @@ install-tools:
 	else \
 		echo "swift-format: skipped (needs macOS + Homebrew); see https://github.com/swiftlang/swift-format"; \
 	fi
+	@if ! command -v uv >/dev/null 2>&1; then \
+		echo "uv: not installed - skipping the Python SDK; install it from https://docs.astral.sh/uv/getting-started/installation/"; \
+	elif [ ! -f sdk/python/pyproject.toml ]; then \
+		echo "sdk/python/pyproject.toml not found - skipping Python SDK dependencies"; \
+	else \
+		uv sync --directory sdk/python --locked; \
+	fi
 
-## hooks: install git hooks via lefthook (covers Go and TypeScript)
+## hooks: install git hooks via lefthook (covers Go, TypeScript, Kotlin, Swift and Python)
 hooks:
 	lefthook install
 
