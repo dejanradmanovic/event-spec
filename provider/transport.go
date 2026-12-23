@@ -64,10 +64,17 @@ func NewTransport(cfg ProviderConfig) (*Transport, error) {
 		retryable[c] = true
 	}
 
+	var roundTripper http.RoundTripper = httpTransport
+	if cfg.WrapTransport != nil {
+		if wrapped := cfg.WrapTransport(roundTripper); wrapped != nil {
+			roundTripper = wrapped
+		}
+	}
+
 	return &Transport{
 		client: &http.Client{
 			Timeout:   timeout,
-			Transport: httpTransport,
+			Transport: roundTripper,
 		},
 		cfg:       cfg,
 		retryable: retryable,

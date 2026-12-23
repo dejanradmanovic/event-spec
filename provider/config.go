@@ -2,6 +2,7 @@ package provider
 
 import (
 	"crypto/tls"
+	"net/http"
 	"time"
 )
 
@@ -79,4 +80,11 @@ type ProviderConfig struct {
 	Timeout      time.Duration
 	MaxIdleConns int
 	TLSConfig    *tls.Config
+
+	// WrapTransport, when set, wraps the provider's HTTP transport, for example to add
+	// request headers or client spans: otelhttp.NewTransport, or the OpenTelemetry hook's
+	// trace-context propagation. It is called once, when the provider is created, with a
+	// transport already configured from the settings above. Retries go through it, one
+	// request per attempt.
+	WrapTransport func(http.RoundTripper) http.RoundTripper
 }

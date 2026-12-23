@@ -286,6 +286,32 @@ class EnrichHook(BaseHook):
 </TabItem>
 </Tabs>
 
+## Running the call in your own context (Go)
+
+Two optional interfaces in the `hooks` package let a Go hook do what tracing needs: run the rest of the call inside a context it creates, and know when the call is over. A hook that implements neither works exactly as before.
+
+- **`hooks.ContextHook`** adds `BeforeContext`, which the client calls *instead of* `Before`, and which also returns a context. That context is used for the rest of the call: later hooks, every provider call and the `After`, `Error`, `Finally` and `Complete` stages. Its `ProviderContext` runs once per provider, just before that provider is called, and the context it returns is used for that provider's call and stages.
+- **`hooks.CompleteHook`** adds `Complete`, which runs once per call, after every provider's `Finally`. If a hook's `Before` cancels the call, for example when sampling drops the event, `Complete` runs straight away with that error, for every hook whose `Before` had run.
+
+```go
+type spanHook struct{ hooks.UnimplementedHook }
+
+func (spanHook) BeforeContext(ctx context.Context, hc hooks.HookContext, _ hooks.HookHints) (context.Context, *hooks.EventEnvelope, error) {
+    ctx, _ = tracer.Start(ctx, "analytics "+hc.Operation)
+    return ctx, nil, nil // providers now run inside the span
+}
+
+func (spanHook) ProviderContext(ctx context.Context, _ hooks.HookContext) context.Context {
+    return ctx
+}
+
+func (spanHook) Complete(ctx context.Context, _ hooks.HookContext, err error) {
+    trace.SpanFromContext(ctx).End() // also when a later hook dropped the event
+}
+```
+
+Because `BeforeContext` replaces `Before`, a hook that implements it does its `Before` work there.
+
 ## Hook registration scopes
 
 | Scope | How | Runs for |
