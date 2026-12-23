@@ -11,6 +11,29 @@ version heading in a separate pull request just before the release is dispatched
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-23
+
+Adds the logging hook to every SDK: a structured log line for each analytics call and each
+provider's outcome, with the same field names in Go, TypeScript, Kotlin, Swift and Python.
+In Go it is a package of the module; elsewhere it is a separate package to add only if you
+want it. Kotlin hooks now run for every operation and get the event envelope, and the Swift
+package needs Swift 6.1 (see **Breaking**).
+
+### Breaking
+
+- **The Swift package needs Swift 6.1 (Xcode 16.3) or later**, up from Swift 6.0. Package
+  traits need it, and they keep optional integrations such as the logging hook from adding
+  dependencies to apps that don't use them. Older toolchains can't resolve the package.
+- **Kotlin: `identify`, `group`, `page` and `alias` run the hooks**, as they do in Go and
+  TypeScript. Before, only `track` did, so sampling, validation and custom hooks never saw
+  those calls. Hooks see them as the events `$identify`, `$group`, `$page` and `$alias`
+  (`hc.operation` is the operation), so a `SamplingLookup` or validator that rejects
+  unknown event names now also applies to them: return no policy or schema for those names
+  to keep the old behaviour.
+- **Kotlin: `after`, `error` and `finally` get the final `EventEnvelope` as `hc.message`**,
+  as in Go and TypeScript, instead of the `TrackMessage`. A custom hook that casts
+  `hc.message` to `TrackMessage` there needs to read the `EventEnvelope` instead.
+
 ### Added
 
 - **Logging hook for Go**, `hooks/logging`: `logging.New(logger)` writes a structured
@@ -43,30 +66,6 @@ version heading in a separate pull request just before the release is dispatched
 
 ### Changed
 
-- **The Swift package needs Swift 6.1 (Xcode 16.3) or later**, up from Swift 6.0. Package
-  traits need it, and they keep optional integrations such as the logging hook from adding
-  dependencies to apps that don't use them.
-
-- **Kotlin: `identify`, `group`, `page` and `alias` run the hooks**, as they do in Go and
-  TypeScript. Before, only `track` did, so sampling, validation and custom hooks never saw
-  those calls. Hooks see them as the events `$identify`, `$group`, `$page` and `$alias`
-  (`hc.operation` is the operation), so a `SamplingLookup` or validator that rejects
-  unknown event names now also applies to them.
-- **Kotlin: `after`, `error` and `finally` get the final `EventEnvelope` as `hc.message`**,
-  as in Go and TypeScript, instead of the `TrackMessage`.
-- **Kotlin: a failing provider no longer cancels the others.** `identify`, `group`,
-  `page` and `alias` still throw a provider's error, but only after every provider has
-  finished. Each provider now gets its own message ID, as in Go.
-
-### Changed
-
-- **Kotlin: `identify`, `group`, `page` and `alias` run the hooks**, as they do in Go and
-  TypeScript. Before, only `track` did, so sampling, validation and custom hooks never saw
-  those calls. Hooks see them as the events `$identify`, `$group`, `$page` and `$alias`
-  (`hc.operation` is the operation), so a `SamplingLookup` or validator that rejects
-  unknown event names now also applies to them.
-- **Kotlin: `after`, `error` and `finally` get the final `EventEnvelope` as `hc.message`**,
-  as in Go and TypeScript, instead of the `TrackMessage`.
 - **Kotlin: a failing provider no longer cancels the others.** `identify`, `group`,
   `page` and `alias` still throw a provider's error, but only after every provider has
   finished. Each provider now gets its own message ID, as in Go.
