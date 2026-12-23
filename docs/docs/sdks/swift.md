@@ -15,12 +15,13 @@ The package `event-spec` provides these libraries:
 | `EventSpecAnalytics` | Core runtime — `Client`, `Provider` protocol, hooks, context, [`NoopProvider`](../providers/noop.md) |
 | `EventSpecAmplitude` | [Amplitude](../providers/amplitude.md) HTTP API adapter |
 | `EventSpecServerProvider` | [event-spec server](../providers/event-spec.md) thin client |
+| `EventSpecLogging` | [Logging hook](../hooks/logging.md) through swift-log; needs the `SwiftLog` package trait |
 
 Add `EventSpecAnalytics` and the provider library you use.
 
 ## Requirements
 
-- Swift 6 toolchain (Xcode 16 or later)
+- Swift 6.1 toolchain (Xcode 16.3 or later)
 - iOS / iPadOS 13, macOS 10.15, tvOS 13, watchOS 6, or Linux
 
 ## Installation
@@ -215,6 +216,8 @@ let client = Client(
     hooks: [validationHook, samplingHook]
 )
 ```
+
+The [logging hook](../hooks/logging.md) is a separate library, `EventSpecLogging`, behind the package's `SwiftLog` trait.
 
 See [Validation](../hooks/validation.md), [Sampling](../hooks/sampling.md), and [Custom hooks](../hooks/custom.md).
 

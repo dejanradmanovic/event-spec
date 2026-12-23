@@ -65,7 +65,7 @@ pre-push:
       glob: "{sdk/swift/**,Package.swift}"
       run: |
         if command -v swift >/dev/null 2>&1; then
-          swift test
+          swift test --enable-all-traits
         else
           echo swift toolchain not found - skipping swift-tests
         fi

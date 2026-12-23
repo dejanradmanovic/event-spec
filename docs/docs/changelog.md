@@ -36,8 +36,18 @@ version heading in a separate pull request just before the release is dispatched
   hooks through the SLF4J 2 API, with the fields as key-values. Options: `level`,
   `propertyValues`, and `traceId` to take the ID from the active trace. Its only dependency
   is `slf4j-api`.
+- **Logging hook for Swift**, the `EventSpecLogging` library:
+  `LoggingHook(logger:level:propertyValues:traceId:)` writes the same lines and field names
+  through [swift-log](https://github.com/apple/swift-log), with the fields as logger
+  metadata. It needs swift-log, so it is behind the new `SwiftLog` package trait: enable it
+  with `traits: ["SwiftLog"]` on the event-spec dependency. Apps that leave the trait off
+  never download swift-log.
 
 ### Changed
+
+- **The Swift package needs Swift 6.1 (Xcode 16.3) or later**, up from Swift 6.0. Package
+  traits need it, and they keep optional integrations such as the logging hook from adding
+  dependencies to apps that don't use them.
 
 - **Kotlin: `identify`, `group`, `page` and `alias` run the hooks**, as they do in Go and
   TypeScript. Before, only `track` did, so sampling, validation and custom hooks never saw

@@ -172,11 +172,11 @@ jobs:
 
       - name: Build
         if: steps.detect.outputs.present == 'true'
-        run: swift build -c release
+        run: swift build -c release --enable-all-traits
 
       - name: Test
         if: steps.detect.outputs.present == 'true'
-        run: swift test
+        run: swift test --enable-all-traits
 
   test-python:
     name: Test — Python (${{ matrix.python-version }})

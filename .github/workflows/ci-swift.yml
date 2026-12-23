@@ -36,7 +36,7 @@ jobs:
         run: swift format lint --strict --recursive sdk/swift/Sources sdk/swift/Tests Package.swift
 
       - name: Build
-        run: swift build
+        run: swift build --enable-all-traits
 
       - name: Test
-        run: swift test
+        run: swift test --enable-all-traits
