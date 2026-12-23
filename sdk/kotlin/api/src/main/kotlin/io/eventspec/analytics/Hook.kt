@@ -51,7 +51,7 @@ interface Hook {
 
   // Optional. Runs once per call, in reverse hook order, for every hook whose before ran: after
   // every provider's finally, or as soon as a before throws to cancel the call, with that
-  // error (for example a SampledException or ValidationException). error is null when the
+  // error (for example a SampledError or ValidationError). error is null when the
   // event was dispatched, including to no providers. Must not throw.
   fun complete(hc: HookContext, error: Throwable?) {}
 }
