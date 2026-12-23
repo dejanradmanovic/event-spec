@@ -55,3 +55,35 @@ jobs:
         with:
           version: latest
           args: --timeout=5m
+
+  # hooks/otel is its own Go module, so `./...` at the root does not reach it.
+  test-otel:
+    name: Test — hooks/otel
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: hooks/otel
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: hooks/otel/go.mod
+          cache: true
+          cache-dependency-path: hooks/otel/go.sum
+
+      - name: Verify modules
+        run: go mod verify
+
+      - name: go.mod is tidy
+        run: go mod tidy -diff
+
+      - name: Test (with race detector)
+        run: go test -race ./...
+
+      - name: golangci-lint
+        uses: golangci/golangci-lint-action@v9
+        with:
+          version: latest
+          working-directory: hooks/otel
+          args: --timeout=5m

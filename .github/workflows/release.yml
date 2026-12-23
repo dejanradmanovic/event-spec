@@ -48,14 +48,17 @@ jobs:
           VERSION: ${{ inputs.version }}
         # --exit-code returns 2 when no ref matches; 0 means the tag exists, and anything
         # else is a failed lookup, which must not pass as "tag is free".
+        # hooks/otel is a nested Go module, released under its own tag.
         run: |
-          status=0
-          git ls-remote --exit-code --tags origin "refs/tags/v$VERSION" >/dev/null || status=$?
-          case "$status" in
-            2) ;;
-            0) echo "::error::tag v$VERSION already exists; pick a new version"; exit 1 ;;
-            *) echo "::error::could not list tags on origin (git ls-remote exit $status)"; exit 1 ;;
-          esac
+          for tag in "v$VERSION" "hooks/otel/v$VERSION"; do
+            status=0
+            git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null || status=$?
+            case "$status" in
+              2) ;;
+              0) echo "::error::tag $tag already exists; pick a new version"; exit 1 ;;
+              *) echo "::error::could not list tags on origin (git ls-remote exit $status)"; exit 1 ;;
+            esac
+          done
 
       - name: CHANGELOG.md has a section for this version
         env:
@@ -85,6 +88,13 @@ jobs:
 
       - name: Test (with race detector)
         run: go test -race ./...
+
+      # hooks/otel is its own module, so `./...` above does not reach it.
+      - name: Test hooks/otel (with race detector)
+        working-directory: hooks/otel
+        run: |
+          go mod verify
+          go test -race ./...
 
   test-ts:
     name: Test — TypeScript
@@ -231,7 +241,7 @@ jobs:
   # failed tag push (preflight checked the tag was free, but a race is possible) leaves
   # nothing published to npm, Maven, PyPI or ghcr for a version that has no tag.
   tag:
-    name: Tag — push v{version} (Go module, Swift package)
+    name: Tag — push v{version} (Go modules, Swift package)
     needs: gate
     runs-on: ubuntu-latest
 
@@ -246,6 +256,31 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git tag -a "v$VERSION" -m "Release v$VERSION"
           git push origin "v$VERSION"
+
+      # hooks/otel is a nested module: Go resolves it from tags named hooks/otel/v{version}.
+      # In the repository its go.mod builds against the root module through a replace; the
+      # released go.mod must require the root module's release instead. That go.mod lives
+      # on a release commit that only this tag points to, so main keeps the replace.
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: hooks/otel/go.mod
+
+      - name: Tag hooks/otel
+        env:
+          VERSION: ${{ inputs.version }}
+          # The root module's tag was pushed a moment ago: fetch it from GitHub, not from a
+          # proxy that may not have it yet. Checksums are still checked against sum.golang.org.
+          GOPROXY: direct
+        working-directory: hooks/otel
+        run: |
+          go mod edit -dropreplace=github.com/dejanradmanovic/event-spec \
+            -require="github.com/dejanradmanovic/event-spec@v$VERSION"
+          go mod tidy
+          go build ./...
+          git add go.mod go.sum
+          git commit -m "release: hooks/otel v$VERSION"
+          git tag -a "hooks/otel/v$VERSION" -m "Release hooks/otel v$VERSION"
+          git push origin "hooks/otel/v$VERSION"
 
   # ── Go: CLI binaries, GitHub Release, Docker images ──────────────────────
   release-go:

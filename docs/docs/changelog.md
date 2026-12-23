@@ -30,6 +30,14 @@ version heading in a separate pull request just before the release is dispatched
 - **Go: `ProviderConfig.WrapTransport`**, to wrap a provider's HTTP transport, for example
   with `otelhttp.NewTransport` to add trace-context headers and client spans to provider
   requests. Each retry attempt goes through it.
+- **OpenTelemetry hook for Go**, the module `github.com/dejanradmanovic/event-spec/hooks/otel`:
+  `otel.New()` records a span for every analytics call, as a child of the active span, and
+  a child span per provider with its outcome; a failed provider's span has an error status.
+  An event a hook drops, such as by sampling, is recorded as dropped, not as an error. The
+  user ID is recorded as `user.id` only with `WithUserID`. `otel.Transport`, set as a
+  provider's `WrapTransport`, sends the W3C trace context with the provider's requests. It
+  is its own Go module, tagged `hooks/otel/v{version}` with each release, so its
+  OpenTelemetry dependencies stay out of applications that don't use it.
 
 ## [0.8.0] - 2026-12-23
 
