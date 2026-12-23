@@ -10,6 +10,7 @@ resolution-markers = [
 members = [
     "event-spec",
     "event-spec-amplitude",
+    "event-spec-logging",
     "event-spec-provider",
 ]
 
@@ -94,6 +95,7 @@ source = { editable = "." }
 [package.dev-dependencies]
 dev = [
     { name = "event-spec-amplitude" },
+    { name = "event-spec-logging" },
     { name = "event-spec-provider" },
     { name = "mypy" },
     { name = "pytest" },
@@ -105,6 +107,7 @@ dev = [
 [package.metadata.requires-dev]
 dev = [
     { name = "event-spec-amplitude", editable = "packages/event-spec-amplitude" },
+    { name = "event-spec-logging", editable = "packages/event-spec-logging" },
     { name = "event-spec-provider", editable = "packages/event-spec-provider" },
     { name = "mypy", specifier = ">=1.13" },
     { name = "pytest", specifier = ">=8" },
@@ -115,6 +118,17 @@ dev = [
 name = "event-spec-amplitude"
 version = "0.0.0"
 source = { editable = "packages/event-spec-amplitude" }
+dependencies = [
+    { name = "event-spec" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "event-spec", editable = "." }]
+
+[[package]]
+name = "event-spec-logging"
+version = "0.0.0"
+source = { editable = "packages/event-spec-logging" }
 dependencies = [
     { name = "event-spec" },
 ]

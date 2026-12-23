@@ -13,6 +13,7 @@ The Python SDK provides the analytics runtime for Python services, workers and s
 | `event-spec` | `event_spec` | Core runtime — `Client`, `Provider` and `Hook` protocols, context, event queue, [`NoopProvider`](../providers/noop.md) |
 | `event-spec-amplitude` | `event_spec_amplitude` | [Amplitude](../providers/amplitude.md) batch API adapter |
 | `event-spec-provider` | `event_spec_provider` | [event-spec server](../providers/event-spec.md) thin client |
+| `event-spec-logging` | `event_spec_logging` | [Logging hook](../hooks/logging.md): structured `logging` lines for every call and provider outcome |
 
 Install `event-spec` and the provider package you use.
 
@@ -34,7 +35,7 @@ With pip:
 pip install event-spec event-spec-amplitude
 ```
 
-The provider packages are released together with `event-spec` and require the same version, so installing a provider installs the matching runtime.
+The provider and hook packages are released together with `event-spec` and require the same version, so installing a provider installs the matching runtime.
 
 ## Setup
 
@@ -220,6 +221,8 @@ validation_hook = ValidationHook(lambda event_name: schemas.get(event_name))
 
 client = Client([amplitude], hooks=[validation_hook, sampling_hook])
 ```
+
+The [logging hook](../hooks/logging.md) is a separate package, `event-spec-logging`.
 
 See [Validation](../hooks/validation.md), [Sampling](../hooks/sampling.md), and [Custom hooks](../hooks/custom.md).
 
