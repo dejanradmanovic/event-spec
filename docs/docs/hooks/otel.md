@@ -6,7 +6,7 @@ sidebar_position: 5
 
 The OpenTelemetry hook traces every analytics call: a span for the call, a child span for each provider it is sent to, and the W3C trace context (`traceparent`, `tracestate`) on the providers' HTTP requests. Analytics calls then show up inside the traces of the requests that made them, with each provider's latency and failures.
 
-It is a separate package: add it only if you want it. It is available in Go and TypeScript. Packages for Kotlin, Swift and Python are planned.
+It is a separate package: add it only if you want it. It is available in Go, TypeScript and Kotlin. Packages for Swift and Python are planned.
 
 ## Setup
 
@@ -60,6 +60,31 @@ const client = new Client({
 Spans follow the active OpenTelemetry context, so register a context manager as part of your SDK setup (the Node SDK and `@opentelemetry/sdk-trace-web` do this for you). Without one, every call span is the root of its own trace.
 
 </TabItem>
+<TabItem value="kotlin" label="Kotlin">
+
+```toml title="gradle/libs.versions.toml"
+[libraries]
+event-spec-hooks-otel = { module = "io.event-spec:kotlin-hooks-otel", version.ref = "event-spec" }
+```
+
+```kotlin
+import io.eventspec.analytics.Client
+import io.eventspec.analytics.ClientOptions
+import io.eventspec.analytics.otel.OtelHook
+
+val client = Client(
+    ClientOptions(
+        providers = listOf(amplitudeProvider),
+        hooks = listOf(OtelHook()),
+    ),
+)
+```
+
+The package depends on the OpenTelemetry API (`io.opentelemetry:opentelemetry-api`), never on an SDK: the hook uses your application's OpenTelemetry setup. `OtelHook()` uses the tracer provider of the global `OpenTelemetry`, looked up on each call, so it can be created before your SDK is registered. Pass `OtelHook(tracerProvider)` to use another one.
+
+The call span is a child of the span current when `track` is called. In coroutines, make your span current with `withContext(span.asContextElement())` from `opentelemetry-extension-kotlin`, as with any OpenTelemetry code; the hook carries the context across the coroutines and threads a call runs on.
+
+</TabItem>
 </Tabs>
 
 ## What it traces
@@ -73,7 +98,7 @@ request                                  (your span, if one is active)
     └── analytics track event-spec       outcome: failed, status Error, exception event
 ```
 
-The call span is a child of the active span: in Go, the one in the context passed to `Track` (or `Identify`, …); in TypeScript, the one active in OpenTelemetry's context when `track` is called. With none, it is the root of a new trace. It ends after the last provider. Each provider span covers that provider's call, so its duration is the provider's latency.
+The call span is a child of the active span: in Go, the one in the context passed to `Track` (or `Identify`, …); in TypeScript and Kotlin, the one current in OpenTelemetry's context when `track` is called. With none, it is the root of a new trace. It ends after the last provider. Each provider span covers that provider's call, so its duration is the provider's latency.
 
 | Attribute | Span | Meaning |
 |-----------|------|---------|
@@ -121,6 +146,19 @@ new Client({
 ```
 
 </TabItem>
+<TabItem value="kotlin" label="Kotlin">
+
+```kotlin
+ClientOptions(
+    hooks = listOf(
+        OtelHook(), // traces every call, including the ones sampling drops
+        ValidationHook(schemaValidator),
+        SamplingHook(samplingLookup),
+    ),
+)
+```
+
+</TabItem>
 </Tabs>
 
 ### The user ID is not recorded by default
@@ -139,6 +177,13 @@ analyticsotel.New(analyticsotel.WithUserID())
 
 ```typescript
 new OtelHook({ userId: true });
+```
+
+</TabItem>
+<TabItem value="kotlin" label="Kotlin">
+
+```kotlin
+OtelHook(recordUserId = true)
 ```
 
 </TabItem>
@@ -199,6 +244,28 @@ const serverProvider = new EventSpecProvider({
 ```
 
 `fetch` is a field of every TypeScript provider's config, and each retry attempt goes through it. `traceContextFetch(myFetch)` wraps a fetch of your own instead of the global one.
+
+</TabItem>
+<TabItem value="kotlin" label="Kotlin">
+
+Providers make their requests with their provider span current. If your application runs the OpenTelemetry Java agent, it instruments those requests and adds the headers with no further setup, along with an HTTP client span per request.
+
+Without the agent, give each provider `traceContextHeaders()`, which adds the headers using the global propagator:
+
+```kotlin
+import io.eventspec.analytics.otel.traceContextHeaders
+
+val serverProvider = EventSpecProvider(
+    EventSpecConfig(
+        baseUrl = "https://events.internal",
+        apiKey = apiKey,
+        source = "api",
+        providerConfig = ProviderConfig(requestHeaders = traceContextHeaders()),
+    ),
+)
+```
+
+`requestHeaders` is a field of every Kotlin provider's `ProviderConfig`, and each retry attempt calls it. `traceContextHeaders(propagator)` uses a propagator of your own instead of the global one.
 
 </TabItem>
 </Tabs>
