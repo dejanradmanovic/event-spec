@@ -6,7 +6,7 @@ sidebar_position: 5
 
 The OpenTelemetry hook traces every analytics call: a span for the call, a child span for each provider it is sent to, and the W3C trace context (`traceparent`, `tracestate`) on the providers' HTTP requests. Analytics calls then show up inside the traces of the requests that made them, with each provider's latency and failures.
 
-It is a separate package: add it only if you want it. It is available in Go. Packages for TypeScript, Kotlin, Swift and Python are planned.
+It is a separate package: add it only if you want it. It is available in Go and TypeScript. Packages for Kotlin, Swift and Python are planned.
 
 ## Setup
 
@@ -39,6 +39,27 @@ The package is named `otel`, like OpenTelemetry's own `go.opentelemetry.io/otel`
 Use the same version for the hook module and `github.com/dejanradmanovic/event-spec`: they are released together.
 
 </TabItem>
+<TabItem value="ts" label="TypeScript">
+
+```bash
+npm install @dejanradmanovic/event-spec-hooks-otel @opentelemetry/api
+```
+
+```typescript
+import { Client } from '@dejanradmanovic/event-spec-api';
+import { OtelHook } from '@dejanradmanovic/event-spec-hooks-otel';
+
+const client = new Client({
+    providers: [amplitudeProvider],
+    hooks: [new OtelHook()],
+});
+```
+
+`@opentelemetry/api` is a peer dependency, so the hook uses your application's OpenTelemetry setup; the package never brings in an OpenTelemetry SDK. `new OtelHook()` uses the global tracer provider. Pass `{ tracerProvider }` to use another one.
+
+Spans follow the active OpenTelemetry context, so register a context manager as part of your SDK setup (the Node SDK and `@opentelemetry/sdk-trace-web` do this for you). Without one, every call span is the root of its own trace.
+
+</TabItem>
 </Tabs>
 
 ## What it traces
@@ -52,7 +73,7 @@ request                                  (your span, if one is active)
     └── analytics track event-spec       outcome: failed, status Error, exception event
 ```
 
-The call span is a child of the span active in the context passed to `Track` (or `Identify`, …), or the root of a new trace when there is none. It ends after the last provider. Each provider span covers that provider's call, so its duration is the provider's latency.
+The call span is a child of the active span: in Go, the one in the context passed to `Track` (or `Identify`, …); in TypeScript, the one active in OpenTelemetry's context when `track` is called. With none, it is the root of a new trace. It ends after the last provider. Each provider span covers that provider's call, so its duration is the provider's latency.
 
 | Attribute | Span | Meaning |
 |-----------|------|---------|
@@ -87,6 +108,19 @@ analytics.WithHooks(
 ```
 
 </TabItem>
+<TabItem value="ts" label="TypeScript">
+
+```typescript
+new Client({
+    hooks: [
+        new OtelHook(), // traces every call, including the ones sampling drops
+        new ValidationHook(schemaLookup),
+        new SamplingHook(samplingLookup),
+    ],
+});
+```
+
+</TabItem>
 </Tabs>
 
 ### The user ID is not recorded by default
@@ -98,6 +132,13 @@ A user ID is personal data, and traces are often kept longer and seen by more pe
 
 ```go
 analyticsotel.New(analyticsotel.WithUserID())
+```
+
+</TabItem>
+<TabItem value="ts" label="TypeScript">
+
+```typescript
+new OtelHook({ userId: true });
 ```
 
 </TabItem>
@@ -140,10 +181,30 @@ cfg.WrapTransport = func(next http.RoundTripper) http.RoundTripper {
 `WrapTransport` is a field of every Go provider's `ProviderConfig`, and each retry attempt goes through it.
 
 </TabItem>
+<TabItem value="ts" label="TypeScript">
+
+Providers make their requests with `fetch` inside their provider span, so if your application already instruments `fetch`, with `@opentelemetry/instrumentation-undici` in Node or `@opentelemetry/instrumentation-fetch` in browsers, the headers are added with no further setup, along with an HTTP client span per request.
+
+Without that instrumentation, give each provider `traceContextFetch()`, which adds the headers using the global propagator:
+
+```typescript
+import { traceContextFetch } from '@dejanradmanovic/event-spec-hooks-otel';
+
+const serverProvider = new EventSpecProvider({
+    baseURL: 'https://events.internal',
+    apiKey,
+    source: 'api',
+    fetch: traceContextFetch(),
+});
+```
+
+`fetch` is a field of every TypeScript provider's config, and each retry attempt goes through it. `traceContextFetch(myFetch)` wraps a fetch of your own instead of the global one.
+
+</TabItem>
 </Tabs>
 
 Requests made during a call carry that call's provider span. A provider that batches events sends them later, in a request of its own that is not part of any one call's trace. Amplitude batches `track` calls, while its `identify`, `group` and `alias` calls are sent straight away and carry the trace context.
 
 ## Without an OpenTelemetry SDK
 
-If your application doesn't set up an OpenTelemetry SDK, the global tracer provider is a no-op: the hook creates no spans, sends no headers and changes nothing about delivery. Its cost per call is a few small allocations.
+If your application doesn't set up an OpenTelemetry SDK, the global tracer provider is a no-op: the hook creates no spans, sends no headers and changes nothing about delivery. Its cost is well under a microsecond per call.
