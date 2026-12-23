@@ -162,6 +162,7 @@ export class Client {
         };
         await p.identify(msg);
       },
+      userId,
     );
   }
 
@@ -212,16 +213,25 @@ export class Client {
   }
 
   async alias(userId: string, previousId: string, opts?: TrackOptions): Promise<void> {
-    await this.dispatchAll('alias', '$alias', undefined, {}, opts, async (p, msgId, ts, env) => {
-      const msg: AliasMessage = {
-        messageId: msgId,
-        timestamp: ts,
-        userId,
-        previousId,
-        context: buildMessageContext(env.context),
-      };
-      await p.alias(msg);
-    });
+    await this.dispatchAll(
+      'alias',
+      '$alias',
+      undefined,
+      {},
+      opts,
+      async (p, msgId, ts, env) => {
+        // The message keeps the explicit userId: it is the identity being aliased to.
+        const msg: AliasMessage = {
+          messageId: msgId,
+          timestamp: ts,
+          userId,
+          previousId,
+          context: buildMessageContext(env.context),
+        };
+        await p.alias(msg);
+      },
+      userId,
+    );
   }
 
   async flush(): Promise<void> {
@@ -286,12 +296,16 @@ export class Client {
     properties: Record<string, unknown>,
     opts: TrackOptions | undefined,
     fn: ProviderFn,
+    // The user an identify or alias call names. When the merged context has no user ID it
+    // becomes the context's, so hooks see the identified user; an ambient one is kept.
+    identity?: string,
   ): Promise<DispatchResult> {
     const isDraft = eventStatus === 'draft';
     if ((opts?.noop || isDraft) && !(isDraft && this.allowDraft)) {
       return { success: [], failed: [], partialSuccess: false };
     }
-    const merged = this.mergeContextChain(opts);
+    let merged = this.mergeContextChain(opts);
+    if (identity && !merged.userId) merged = { ...merged, userId: identity };
     const allHooks = this.collectAllHooks();
     const chain = new HookChain(allHooks);
 

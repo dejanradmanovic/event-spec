@@ -15,7 +15,7 @@ import time
 import uuid
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from contextlib import AbstractContextManager, ExitStack
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 from enum import StrEnum
 
@@ -209,7 +209,9 @@ class Client:
                 )
             )
 
-        self._dispatch("identify", "$identify", EventStatus.ACTIVE, traits or {}, options, call)
+        self._dispatch(
+            "identify", "$identify", EventStatus.ACTIVE, traits or {}, options, call, user_id
+        )
 
     def group(
         self,
@@ -259,6 +261,7 @@ class Client:
 
     def alias(self, user_id: str, previous_id: str, options: TrackOptions | None = None) -> None:
         def call(p: Provider, msg_id: str, ts: datetime, env: EventEnvelope) -> None:
+            # The message keeps the explicit user_id: it is the identity being aliased to.
             p.alias(
                 AliasMessage(
                     message_id=msg_id,
@@ -269,7 +272,7 @@ class Client:
                 )
             )
 
-        self._dispatch("alias", "$alias", EventStatus.ACTIVE, {}, options, call)
+        self._dispatch("alias", "$alias", EventStatus.ACTIVE, {}, options, call, user_id)
 
     def flush(self) -> None:
         """Flushes every provider. Raises :class:`ExceptionGroup` if any of them failed."""
@@ -308,7 +311,11 @@ class Client:
         properties: Mapping[str, object],
         options: TrackOptions | None,
         call: _ProviderCall,
+        identity: str = "",
     ) -> DispatchResult:
+        """``identity`` is the user an identify or alias call names. When the merged context
+        has no user ID it becomes the context's, so hooks see the identified user; an ambient
+        one is kept."""
         providers, client_hooks, client_ctx, allow_draft = self._snapshot()
         is_draft = status is EventStatus.DRAFT
         if is_draft and not allow_draft:
@@ -318,6 +325,8 @@ class Client:
 
         hints: HookHints = options.hints if options is not None else {}
         merged = self._merged_context(client_ctx, options)
+        if identity and not merged.user_id:
+            merged = replace(merged, user_id=identity)
         hooks = [
             *_global_state.hooks(),
             *client_hooks,

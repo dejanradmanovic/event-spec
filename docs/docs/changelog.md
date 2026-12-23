@@ -95,6 +95,13 @@ version heading in a separate pull request just before the release is dispatched
 
 ### Fixed
 
+- **Hooks now see the identified user on `identify` and `alias`** in Go, TypeScript, Kotlin
+  and Python, as they already did in Swift. When no global, transaction or client context
+  named a user, `hc.Context.UserID` was empty during these calls, so the logging hook logged
+  an empty `user_id`, the OpenTelemetry hook's `user.id` was missing, and user ID hash
+  sampling put every such call in the same bucket. The user passed to the call now fills in
+  the context's user ID when it is empty; a user ID from the context is kept, and the
+  messages providers receive are unchanged.
 - **TypeScript: the published packages now ship the type declarations they point to.** The
   provider and hook packages had no `dist/index.d.ts`, and no package had the `dist/index.d.cts`
   that `require` resolves to, so TypeScript users got no types (implicit `any`, or error TS7016
