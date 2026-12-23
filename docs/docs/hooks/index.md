@@ -180,7 +180,7 @@ event_spec.add_global_hooks(my_custom_hook)
 | [Sampling](./sampling.md) | `hooks/sampling` | ✅ Available |
 | [Validation](./validation.md) | `hooks/validation` | ✅ Available |
 | [Logging](./logging.md) | `hooks/logging` | ✅ Available |
-| [OpenTelemetry](./otel.md) | `hooks/otel` | ✅ Go, TypeScript, Kotlin; other SDKs planned |
+| [OpenTelemetry](./otel.md) | `hooks/otel` | ✅ Go, TypeScript, Kotlin, Swift; Python planned |
 
 ## Custom hooks
 

@@ -13,6 +13,12 @@ version heading in a separate pull request just before the release is dispatched
 
 ### Added
 
+- **OpenTelemetry hook for Swift**, the `EventSpecTracing` library behind the package's
+  `DistributedTracing` trait: `TracingHook()` records the same spans and attributes as the
+  other SDKs' hooks through swift-distributed-tracing, so it exports to OpenTelemetry through
+  swift-otel or to any other tracer. `TraceContextTransport`, set as a provider's transport,
+  adds the trace context to the provider's requests. Apps that leave the trait off never
+  download swift-distributed-tracing.
 - **Swift: `ContextHook` and an optional `complete` hook stage**, the counterparts of the Go,
   TypeScript and Kotlin stages. A `ContextHook`'s `withCall` runs the rest of a call inside
   the hook's `body`, so it can bind task-local values such as `ServiceContext.current`, and

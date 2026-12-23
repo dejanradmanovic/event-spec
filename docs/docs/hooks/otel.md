@@ -6,7 +6,7 @@ sidebar_position: 5
 
 The OpenTelemetry hook traces every analytics call: a span for the call, a child span for each provider it is sent to, and the W3C trace context (`traceparent`, `tracestate`) on the providers' HTTP requests. Analytics calls then show up inside the traces of the requests that made them, with each provider's latency and failures.
 
-It is a separate package: add it only if you want it. It is available in Go, TypeScript and Kotlin. Packages for Swift and Python are planned.
+It is a separate package: add it only if you want it. It is available in Go, TypeScript, Kotlin and Swift. A package for Python is planned.
 
 ## Setup
 
@@ -85,6 +85,44 @@ The package depends on the OpenTelemetry API (`io.opentelemetry:opentelemetry-ap
 The call span is a child of the span current when `track` is called. In coroutines, make your span current with `withContext(span.asContextElement())` from `opentelemetry-extension-kotlin`, as with any OpenTelemetry code; the hook carries the context across the coroutines and threads a call runs on.
 
 </TabItem>
+<TabItem value="swift" label="Swift">
+
+The Swift hook is built on [swift-distributed-tracing](https://github.com/apple/swift-distributed-tracing), Swift's tracing API, so it depends on no tracing backend. Export the spans to OpenTelemetry by bootstrapping [swift-otel](https://github.com/swift-otel/swift-otel), or any other tracer.
+
+The hook is behind the package's `DistributedTracing` trait: enable the trait and add the `EventSpecTracing` library. Apps that leave the trait off never download swift-distributed-tracing.
+
+```swift title="Package.swift"
+dependencies: [
+    .package(url: "https://github.com/dejanradmanovic/event-spec", from: "@@VERSION@@", traits: ["DistributedTracing"]),
+],
+targets: [
+    .target(
+        name: "MyApp",
+        dependencies: [
+            .product(name: "EventSpecAnalytics", package: "event-spec"),
+            .product(name: "EventSpecTracing", package: "event-spec"),
+        ]
+    ),
+]
+```
+
+To use the logging hook as well, enable both traits: `traits: ["SwiftLog", "DistributedTracing"]`.
+
+```swift
+import EventSpecAnalytics
+import EventSpecTracing
+
+let client = Client(
+    providers: [amplitudeProvider],
+    hooks: [TracingHook()]
+)
+```
+
+`TracingHook()` uses `InstrumentationSystem.tracer`, looked up when the hook is created, so call `InstrumentationSystem.bootstrap` first. Pass `TracingHook(tracer:)` to use another tracer. The call span is a child of the span in `ServiceContext.current`, which `withSpan` and the other swift-distributed-tracing APIs set.
+
+Package traits need Swift 6.1 (Xcode 16.3) or later.
+
+</TabItem>
 </Tabs>
 
 ## What it traces
@@ -98,7 +136,7 @@ request                                  (your span, if one is active)
     └── analytics track event-spec       outcome: failed, status Error, exception event
 ```
 
-The call span is a child of the active span: in Go, the one in the context passed to `Track` (or `Identify`, …); in TypeScript and Kotlin, the one current in OpenTelemetry's context when `track` is called. With none, it is the root of a new trace. It ends after the last provider. Each provider span covers that provider's call, so its duration is the provider's latency.
+The call span is a child of the active span: in Go, the one in the context passed to `Track` (or `Identify`, …); in TypeScript and Kotlin, the one current in OpenTelemetry's context when `track` is called; in Swift, the one in `ServiceContext.current`. With none, it is the root of a new trace. It ends after the last provider. Each provider span covers that provider's call, so its duration is the provider's latency.
 
 | Attribute | Span | Meaning |
 |-----------|------|---------|
@@ -159,6 +197,19 @@ ClientOptions(
 ```
 
 </TabItem>
+<TabItem value="swift" label="Swift">
+
+```swift
+Client(
+    hooks: [
+        TracingHook(), // traces every call, including the ones sampling drops
+        ValidationHook(lookup: schemaLookup),
+        SamplingHook(lookup: samplingLookup),
+    ]
+)
+```
+
+</TabItem>
 </Tabs>
 
 ### The user ID is not recorded by default
@@ -184,6 +235,13 @@ new OtelHook({ userId: true });
 
 ```kotlin
 OtelHook(recordUserId = true)
+```
+
+</TabItem>
+<TabItem value="swift" label="Swift">
+
+```swift
+TracingHook(recordUserId: true)
 ```
 
 </TabItem>
@@ -268,10 +326,27 @@ val serverProvider = EventSpecProvider(
 `requestHeaders` is a field of every Kotlin provider's `ProviderConfig`, and each retry attempt calls it. `traceContextHeaders(propagator)` uses a propagator of your own instead of the global one.
 
 </TabItem>
+<TabItem value="swift" label="Swift">
+
+Providers send their requests with their provider span's context bound in `ServiceContext.current`. Give each provider a `TraceContextTransport`, which adds the headers through the bootstrapped instrument (for swift-otel, the W3C propagator) and then sends the request with the default transport:
+
+```swift
+import EventSpecServerProvider
+import EventSpecTracing
+
+let serverProvider = try EventSpecProvider(
+    config: EventSpecConfig(baseURL: "https://events.internal", apiKey: apiKey, source: "ios"),
+    transport: TraceContextTransport()
+)
+```
+
+`TraceContextTransport(wrapping:)` wraps a transport of your own instead of `URLSessionTransport()`. Each retry attempt goes through it.
+
+</TabItem>
 </Tabs>
 
 Requests made during a call carry that call's provider span. A provider that batches events sends them later, in a request of its own that is not part of any one call's trace. Amplitude batches `track` calls, while its `identify`, `group` and `alias` calls are sent straight away and carry the trace context.
 
 ## Without an OpenTelemetry SDK
 
-If your application doesn't set up an OpenTelemetry SDK, the global tracer provider is a no-op: the hook creates no spans, sends no headers and changes nothing about delivery. Its cost is well under a microsecond per call.
+If your application doesn't set up an OpenTelemetry SDK, the global tracer provider is a no-op: the hook creates no spans, sends no headers and changes nothing about delivery. Its cost is about a microsecond per call or less.
