@@ -11,7 +11,7 @@ This guide walks through the complete flow: write an event spec → validate →
 ## Prerequisites
 
 - [event-spec CLI installed](./installation.md)
-- Go 1.21+, Node.js 18+, JDK 17+, or Swift 6 / Xcode 16+ (depending on your target language)
+- Go 1.21+, Node.js 18+, JDK 17+, or Swift 6.1 / Xcode 16.3+ (depending on your target language)
 
 ## Step 1 — Workspace setup
 

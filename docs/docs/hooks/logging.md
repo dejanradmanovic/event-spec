@@ -6,7 +6,7 @@ sidebar_position: 4
 
 The logging hook writes a structured log line for every analytics call and for each provider's outcome, so you can see what was sent, where it went, how long it took and what failed.
 
-It is a separate package: add it only if you want it. It is available in Go, where it logs through the standard library's `log/slog`, in TypeScript, where it logs to `console` or any logger you pass it, and in Kotlin, where it logs through SLF4J. Packages for Swift and Python are planned.
+It is a separate package: add it only if you want it. It is available in Go, where it logs through the standard library's `log/slog`, in TypeScript, where it logs to `console` or any logger you pass it, in Kotlin, where it logs through SLF4J, and in Swift, where it logs through [swift-log](https://github.com/apple/swift-log). A package for Python is planned.
 
 ## Setup
 
@@ -95,6 +95,41 @@ val client = Client(
 The fields are SLF4J 2 key-values, so a structured backend writes them as fields: Logback with a JSON encoder (for example `logstash-logback-encoder`), or Log4j 2 with `JsonTemplateLayout`. With a plain pattern layout, add `%kvp` to the pattern to see them. The module depends only on `slf4j-api`; your application picks the backend. `LoggingHook()` with no logger uses one named after the class.
 
 </TabItem>
+<TabItem value="swift" label="Swift">
+
+The hook needs swift-log, so it is behind the package's `SwiftLog` trait: enable the trait and add the `EventSpecLogging` library. Apps that leave the trait off never download swift-log.
+
+```swift title="Package.swift"
+dependencies: [
+    .package(url: "https://github.com/dejanradmanovic/event-spec", from: "@@VERSION@@", traits: ["SwiftLog"]),
+],
+targets: [
+    .target(
+        name: "MyApp",
+        dependencies: [
+            .product(name: "EventSpecAnalytics", package: "event-spec"),
+            .product(name: "EventSpecLogging", package: "event-spec"),
+        ]
+    ),
+]
+```
+
+```swift
+import EventSpecAnalytics
+import EventSpecLogging
+import Logging
+
+let client = Client(
+    providers: [amplitudeProvider],
+    hooks: [LoggingHook(logger: Logger(label: "analytics"))]
+)
+```
+
+The fields are logger metadata, so a structured `LogHandler` writes them as fields; swift-log's default handler prints them after the message. `LoggingHook()` with no logger uses one labelled `event-spec.analytics`, which writes wherever `LoggingSystem.bootstrap` sends logs.
+
+Package traits need Swift 6.1 (Xcode 16.3) or later. Traits are set in a package manifest: in an Xcode app project, depend on event-spec from a local Swift package that enables the trait, if your Xcode version does not let you set traits on a package dependency.
+
+</TabItem>
 </Tabs>
 
 ## What it logs
@@ -147,6 +182,13 @@ LoggingHook(logger, propertyValues = true)
 ```
 
 </TabItem>
+<TabItem value="swift" label="Swift">
+
+```swift
+LoggingHook(logger: logger, propertyValues: true)
+```
+
+</TabItem>
 </Tabs>
 
 ## Options
@@ -187,6 +229,18 @@ LoggingHook(
 ```
 
 From Java, the constructor has overloads for the leading parameters: `new LoggingHook(logger)`, `new LoggingHook(logger, Level.DEBUG)`.
+
+</TabItem>
+<TabItem value="swift" label="Swift">
+
+```swift
+LoggingHook(
+    logger: logger,        // default: Logger(label: "event-spec.analytics")
+    level: .debug,         // Logger.Level of the dispatch, delivered and dropped lines (default .info)
+    propertyValues: true,  // log property values, not only names
+    traceId: { _ in currentTraceID() }
+)
+```
 
 </TabItem>
 </Tabs>
@@ -236,9 +290,20 @@ val hook = LoggingHook(logger, traceId = {
 ```
 
 </TabItem>
+<TabItem value="swift" label="Swift">
+
+```swift
+import OpenTelemetryApi
+
+let hook = LoggingHook(logger: logger, traceId: { _ in
+    OpenTelemetry.instance.contextProvider.activeSpan?.context.traceId.hexString // nil: generate one
+})
+```
+
+</TabItem>
 </Tabs>
 
-In Go the function receives the context passed to `Track` (or `Identify`, …); in TypeScript and Kotlin it receives the hook context and reads the active trace itself. When it returns nothing, the hook generates an ID.
+In Go the function receives the context passed to `Track` (or `Identify`, …); in TypeScript, Kotlin and Swift it receives the hook context and reads the active trace itself. When it returns nothing, the hook generates an ID.
 
 ## Order with other hooks
 
@@ -283,6 +348,20 @@ ClientOptions(
         SamplingHook(samplingLookup),
         LoggingHook(logger), // logs what passed validation and sampling
     ),
+)
+```
+
+</TabItem>
+<TabItem value="swift" label="Swift">
+
+```swift
+Client(
+    providers: [amplitudeProvider],
+    hooks: [
+        ValidationHook(lookup: schemaLookup),
+        SamplingHook(lookup: samplingLookup),
+        LoggingHook(logger: logger), // logs what passed validation and sampling
+    ]
 )
 ```
 

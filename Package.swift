@@ -1,4 +1,4 @@
-// swift-tools-version:6.0
+// swift-tools-version:6.1
 
 // The manifest lives at the repository root so Swift Package Manager can resolve the package
 // from this repo's URL and its `v{version}` tags. The sources stay under sdk/swift/.
@@ -17,6 +17,21 @@ let package = Package(
     .library(name: "EventSpecAnalytics", targets: ["EventSpecAnalytics"]),
     .library(name: "EventSpecAmplitude", targets: ["EventSpecAmplitude"]),
     .library(name: "EventSpecServerProvider", targets: ["EventSpecServerProvider"]),
+    .library(name: "EventSpecLogging", targets: ["EventSpecLogging"]),
+  ],
+  // Opt-in integrations. SwiftPM fetches every unconditional dependency of a package, even for
+  // apps that use none of the products needing it, so each third-party dependency is tied to a
+  // trait the app enables only when it wants that integration. Nothing is enabled by default.
+  traits: [
+    .trait(
+      name: "SwiftLog",
+      description: "EventSpecLogging: the logging hook, through apple/swift-log"
+    )
+  ],
+  dependencies: [
+    // 1.6.0 is the lowest release with the API used here; SwiftPM picks the newest one the
+    // consumer's toolchain can read.
+    .package(url: "https://github.com/apple/swift-log.git", from: "1.6.0")
   ],
   targets: [
     .target(name: "EventSpecAnalytics", path: "sdk/swift/Sources/EventSpecAnalytics"),
@@ -38,6 +53,14 @@ let package = Package(
       dependencies: ["EventSpecAnalytics", "EventSpecHTTP"],
       path: "sdk/swift/Sources/EventSpecServerProvider"
     ),
+    .target(
+      name: "EventSpecLogging",
+      dependencies: [
+        "EventSpecAnalytics",
+        .product(name: "Logging", package: "swift-log", condition: .when(traits: ["SwiftLog"])),
+      ],
+      path: "sdk/swift/Sources/EventSpecLogging"
+    ),
     .testTarget(
       name: "EventSpecAnalyticsTests",
       dependencies: ["EventSpecAnalytics"],
@@ -57,6 +80,14 @@ let package = Package(
       name: "EventSpecServerProviderTests",
       dependencies: ["EventSpecServerProvider", "EventSpecAnalytics"],
       path: "sdk/swift/Tests/EventSpecServerProviderTests"
+    ),
+    .testTarget(
+      name: "EventSpecLoggingTests",
+      dependencies: [
+        "EventSpecLogging", "EventSpecAnalytics",
+        .product(name: "Logging", package: "swift-log", condition: .when(traits: ["SwiftLog"])),
+      ],
+      path: "sdk/swift/Tests/EventSpecLoggingTests"
     ),
   ]
 )

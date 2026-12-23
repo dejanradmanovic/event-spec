@@ -47,7 +47,7 @@ test-swift:
 	elif [ ! -f Package.swift ]; then \
 		echo "Package.swift not found - skipping Swift tests"; \
 	else \
-		swift test; \
+		swift test --enable-all-traits; \
 	fi
 
 # The Python targets are guarded like the Swift ones, in a single if/fi recipe line: make
