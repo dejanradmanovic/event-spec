@@ -18,6 +18,19 @@ version heading in a separate pull request just before the release is dispatched
 
 ## [Unreleased]
 
+### Added
+
+- **Go: optional `hooks.ContextHook` and `hooks.CompleteHook` interfaces.** A
+  `ContextHook`'s `BeforeContext` (called instead of `Before`) returns the context for the
+  rest of the call, so providers and later stages run inside it, and its `ProviderContext`
+  sets the context for one provider's call. A `CompleteHook` gets `Complete` once per call,
+  after every provider, or as soon as a hook cancels the call, with that error. They let a
+  hook run the call inside a tracing span and end it even when the event is dropped. Hooks
+  that implement neither are unaffected.
+- **Go: `ProviderConfig.WrapTransport`**, to wrap a provider's HTTP transport, for example
+  with `otelhttp.NewTransport` to add trace-context headers and client spans to provider
+  requests. Each retry attempt goes through it.
+
 ## [0.8.0] - 2026-12-23
 
 Adds the logging hook to every SDK: a structured log line for each analytics call and each

@@ -608,6 +608,11 @@ After/Error/Finally:  reverse order (provider → invocation → client → api)
 `Before` runs once, gating all providers. `After`/`Error`/`Finally` fire once per provider result, enabling per-provider
 observability.
 
+Two optional Go interfaces extend this for tracing. A `hooks.ContextHook` returns, from `BeforeContext` (called instead of
+`Before`), the context used for the rest of the call, and from `ProviderContext` the context for one provider's call and
+stages. A `hooks.CompleteHook` gets `Complete` once per call, after every provider's `Finally`, or immediately when a
+`Before` cancels the call, with that error.
+
 ---
 
 ## Event Processing Pipeline

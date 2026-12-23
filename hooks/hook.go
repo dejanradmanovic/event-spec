@@ -110,3 +110,35 @@ func (c Chain) Finally(ctx context.Context, hc HookContext, result HookResult, h
 		c[i].Finally(ctx, hc, result, hints)
 	}
 }
+
+// ContextHook is an optional extension of Hook, for hooks that need the rest of a call to run
+// inside a context they derive, such as a tracing span. For a hook that implements it, the
+// client calls BeforeContext instead of Before, and ProviderContext once per provider.
+//
+// Do not add these methods to a type that embeds UnimplementedHook only to inherit Before:
+// BeforeContext replaces Before, so it must do that hook's Before work itself.
+type ContextHook interface {
+	Hook
+
+	// BeforeContext is Before that also returns the context for the rest of the call: the later
+	// hooks' Before, every provider call, and the After, Error, Finally and Complete stages.
+	// Return ctx itself (or nil) to keep it.
+	BeforeContext(ctx context.Context, hc HookContext, hints HookHints) (context.Context, *EventEnvelope, error)
+
+	// ProviderContext runs once per provider, in forward hook order, just before that provider
+	// is called; hc.Provider is set. The context it returns is used for that provider's call
+	// and its After, Error and Finally. Return ctx itself (or nil) to keep it.
+	ProviderContext(ctx context.Context, hc HookContext) context.Context
+}
+
+// CompleteHook is an optional extension of Hook, for hooks that need to know when a call is
+// over, such as to end a span started in Before.
+type CompleteHook interface {
+	Hook
+
+	// Complete runs once per call, in reverse hook order, for every hook whose Before (or
+	// BeforeContext) was called: after every provider's Finally, or straight after a Before
+	// cancelled the call. err is the error that cancelled it, such as sampling.ErrSampled or a
+	// validation error, and nil when the event was dispatched, including to no providers.
+	Complete(ctx context.Context, hc HookContext, err error)
+}

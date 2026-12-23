@@ -210,7 +210,11 @@ func (c *Client) notifyNoopProviders() {
 //  2. Run all Before hooks (api → client → provider, governance-first)
 //  3. Dispatch concurrently to each provider via fn
 //  4. Run After/Error/Finally per provider in reverse hook order
-//  5. Aggregate into DispatchResult
+//  5. Run Complete once, in reverse hook order, for the hooks whose Before ran
+//  6. Aggregate into DispatchResult
+//
+// A hooks.ContextHook can replace ctx for the rest of the call (BeforeContext) and for each
+// provider (ProviderContext).
 func (c *Client) dispatchAll(ctx context.Context, operation, eventName, eventStatus string, properties map[string]any, fn providerFn, opts []TrackOption) (DispatchResult, error) {
 	to := resolveOptions(opts)
 	isDraft := eventStatus == EventStatusDraft
@@ -233,9 +237,20 @@ func (c *Client) dispatchAll(ctx context.Context, operation, eventName, eventSta
 		Context:   merged,
 		Message:   env,
 	}
-	for _, h := range allHooks {
-		result, err := h.Before(ctx, hc, to.hints)
+	for i, h := range allHooks {
+		var result *hooks.EventEnvelope
+		var err error
+		if ch, ok := h.(hooks.ContextHook); ok {
+			var next context.Context
+			next, result, err = ch.BeforeContext(ctx, hc, to.hints)
+			if next != nil {
+				ctx = next
+			}
+		} else {
+			result, err = h.Before(ctx, hc, to.hints)
+		}
 		if err != nil {
+			complete(ctx, allHooks[:i+1], hc, err)
 			return DispatchResult{}, err // hook cancelled the event
 		}
 		if result != nil {
@@ -252,6 +267,7 @@ func (c *Client) dispatchAll(ctx context.Context, operation, eventName, eventSta
 	c.mu.RUnlock()
 
 	if len(ps) == 0 {
+		complete(ctx, allHooks, hc, nil)
 		return DispatchResult{}, nil
 	}
 
@@ -264,11 +280,22 @@ func (c *Client) dispatchAll(ctx context.Context, operation, eventName, eventSta
 		go func(i int, p provider.Provider) {
 			defer wg.Done()
 
+			pName := p.Metadata().Name
+			provHC := hc
+			provHC.Provider = pName
+			pctx := ctx
+			for _, h := range allHooks {
+				if ch, ok := h.(hooks.ContextHook); ok {
+					if next := ch.ProviderContext(pctx, provHC); next != nil {
+						pctx = next
+					}
+				}
+			}
+
 			start := time.Now()
-			callErr := fn(ctx, p, generateMessageID(), time.Now(), env)
+			callErr := fn(pctx, p, generateMessageID(), time.Now(), env)
 			latency := time.Since(start)
 
-			pName := p.Metadata().Name
 			state := StateDelivered
 			if callErr != nil {
 				state = StateFailed
@@ -281,25 +308,24 @@ func (c *Client) dispatchAll(ctx context.Context, operation, eventName, eventSta
 			}
 
 			// After/Error/Finally fire per provider in reverse hook order.
-			provHC := hc
-			provHC.Provider = pName
 			hookResult := hooks.HookResult{Delivered: callErr == nil, Error: callErr}
 
 			if callErr != nil {
 				for j := len(allHooks) - 1; j >= 0; j-- {
-					allHooks[j].Error(ctx, provHC, callErr, to.hints)
+					allHooks[j].Error(pctx, provHC, callErr, to.hints)
 				}
 			} else {
 				for j := len(allHooks) - 1; j >= 0; j-- {
-					_ = allHooks[j].After(ctx, provHC, hookResult, to.hints)
+					_ = allHooks[j].After(pctx, provHC, hookResult, to.hints)
 				}
 			}
 			for j := len(allHooks) - 1; j >= 0; j-- {
-				allHooks[j].Finally(ctx, provHC, hookResult, to.hints)
+				allHooks[j].Finally(pctx, provHC, hookResult, to.hints)
 			}
 		}(i, p)
 	}
 	wg.Wait()
+	complete(ctx, allHooks, hc, nil)
 
 	var success, failed []ProviderResult
 	for _, r := range results {
@@ -314,6 +340,15 @@ func (c *Client) dispatchAll(ctx context.Context, operation, eventName, eventSta
 		Failed:         failed,
 		PartialSuccess: len(success) > 0,
 	}, nil
+}
+
+// complete runs Complete, in reverse order, on the hooks in hs that implement hooks.CompleteHook.
+func complete(ctx context.Context, hs []hooks.Hook, hc hooks.HookContext, err error) {
+	for i := len(hs) - 1; i >= 0; i-- {
+		if ch, ok := hs[i].(hooks.CompleteHook); ok {
+			ch.Complete(ctx, hc, err)
+		}
+	}
 }
 
 // mergeContextChain applies the 4-level precedence chain:

@@ -616,3 +616,88 @@ func mustTransport(t *testing.T, cfg ProviderConfig) *Transport {
 	}
 	return tr
 }
+
+// --- WrapTransport ---
+
+type headerRoundTripper struct {
+	next  http.RoundTripper
+	calls *atomic.Int32
+}
+
+func (h headerRoundTripper) RoundTrip(req *http.Request) (*http.Response, error) {
+	h.calls.Add(1)
+	req = req.Clone(req.Context())
+	req.Header.Set("Traceparent", "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01")
+	return h.next.RoundTrip(req)
+}
+
+func TestTransport_WrapTransportSeesEveryAttempt(t *testing.T) {
+	var attempts atomic.Int32
+	var headers []string
+	var mu sync.Mutex
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		headers = append(headers, r.Header.Get("Traceparent"))
+		mu.Unlock()
+		if attempts.Add(1) == 1 {
+			w.WriteHeader(http.StatusServiceUnavailable)
+			return
+		}
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer srv.Close()
+
+	var wrapped atomic.Int32
+	var calls atomic.Int32
+	tr, err := NewTransport(ProviderConfig{
+		RetryConfig: RetryConfig{MaxRetries: 2, InitialBackoff: time.Millisecond},
+		WrapTransport: func(next http.RoundTripper) http.RoundTripper {
+			wrapped.Add(1)
+			if next == nil {
+				t.Error("WrapTransport got a nil transport")
+			}
+			return headerRoundTripper{next: next, calls: &calls}
+		},
+	})
+	if err != nil {
+		t.Fatalf("NewTransport: %v", err)
+	}
+
+	req, _ := http.NewRequestWithContext(context.Background(), http.MethodPost, srv.URL, nil)
+	resp, err := tr.Do(context.Background(), req, []byte(`{}`))
+	if err != nil {
+		t.Fatalf("Do: %v", err)
+	}
+	_ = resp.Body.Close()
+
+	if wrapped.Load() != 1 {
+		t.Errorf("WrapTransport called %d times, want once", wrapped.Load())
+	}
+	if calls.Load() != 2 {
+		t.Errorf("wrapper saw %d requests, want 2 (one per attempt)", calls.Load())
+	}
+	for i, h := range headers {
+		if h == "" {
+			t.Errorf("attempt %d had no traceparent header", i+1)
+		}
+	}
+}
+
+func TestTransport_WrapTransportReturningNilKeepsTheTransport(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer srv.Close()
+	tr, err := NewTransport(ProviderConfig{
+		WrapTransport: func(http.RoundTripper) http.RoundTripper { return nil },
+	})
+	if err != nil {
+		t.Fatalf("NewTransport: %v", err)
+	}
+	req, _ := http.NewRequestWithContext(context.Background(), http.MethodGet, srv.URL, http.NoBody)
+	resp, err := tr.Do(context.Background(), req, nil)
+	if err != nil {
+		t.Fatalf("Do: %v", err)
+	}
+	_ = resp.Body.Close()
+}
