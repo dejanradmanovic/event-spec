@@ -10,6 +10,8 @@
     "format:check": "pnpm -r format:check",
     "test": "pnpm -r test",
     "test:watch": "pnpm -r test:watch",
-    "test:coverage": "pnpm -r test:coverage"
+    "test:coverage": "pnpm -r test:coverage",
+    "check:packages": "pnpm -r check:package",
+    "check:consumer": "node scripts/check-consumer.mjs"
   }
 }

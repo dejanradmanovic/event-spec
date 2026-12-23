@@ -86,6 +86,16 @@ version heading in a separate pull request just before the release is dispatched
   is its own Go module, tagged `hooks/otel/v{version}` with each release, so its
   OpenTelemetry dependencies stay out of applications that don't use it.
 
+### Fixed
+
+- **TypeScript: the published packages now ship the type declarations they point to.** The
+  provider and hook packages had no `dist/index.d.ts`, and no package had the `dist/index.d.cts`
+  that `require` resolves to, so TypeScript users got no types (implicit `any`, or error TS7016
+  under `strict`). Each package now has bundled `index.d.ts` and `index.d.cts` files, and the
+  provider and hook packages import their types from `@dejanradmanovic/event-spec-api`. CI checks
+  every package with publint and Are the Types Wrong, and type-checks a project that installs
+  them, with ESM and CommonJS under `bundler` and `node16` resolution.
+
 ## [0.8.0] - 2026-12-23
 
 Adds the logging hook to every SDK: a structured log line for each analytics call and each
