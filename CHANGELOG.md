@@ -24,6 +24,11 @@ version heading in a separate pull request just before the release is dispatched
   hook, to `console` or any logger with `debug`/`info`/`warn`/`error(message, fields)`
   methods. Options: `level`, `propertyValues`, and `traceId` to take the ID from the active
   trace. It has no dependencies.
+- **Logging hook for Kotlin**, published as `io.event-spec:kotlin-hooks-logging`:
+  `LoggingHook(logger)` writes the same lines and field names as the Go and TypeScript
+  hooks through the SLF4J 2 API, with the fields as key-values. Options: `level`,
+  `propertyValues`, and `traceId` to take the ID from the active trace. Its only dependency
+  is `slf4j-api`.
 
 ### Changed
 
