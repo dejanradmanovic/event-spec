@@ -366,11 +366,11 @@ class Client:
                     message=env,
                 )
             if stack is not None:
-                scope: Callable[[HookContext], AbstractContextManager[object]] | None = getattr(
-                    hook, "call_scope", None
+                scope: Callable[[HookContext], AbstractContextManager[object] | None] | None = (
+                    getattr(hook, "call_scope", None)
                 )
-                if scope is not None:
-                    stack.enter_context(scope(hc))
+                if scope is not None and (manager := scope(hc)) is not None:
+                    stack.enter_context(manager)
         return env, hc
 
     @staticmethod
@@ -390,12 +390,17 @@ class Client:
         for p in providers:
             name = _provider_name(p)
             per_provider = _with_provider(hc, name)
-            if not provider_scoped:
+            managers = [
+                m
+                for h in provider_scoped
+                if (m := h.provider_scope(per_provider)) is not None  # type: ignore[attr-defined]
+            ]
+            if not managers:
                 _deliver(p, name, per_provider, env, hints, call, reverse, success, failed)
                 continue
             with ExitStack() as stack:
-                for hook in provider_scoped:
-                    stack.enter_context(hook.provider_scope(per_provider))  # type: ignore[attr-defined]
+                for manager in managers:
+                    stack.enter_context(manager)
                 _deliver(p, name, per_provider, env, hints, call, reverse, success, failed)
 
         return DispatchResult(success=success, failed=failed)

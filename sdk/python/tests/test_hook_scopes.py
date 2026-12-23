@@ -119,6 +119,22 @@ def test_plain_hooks_are_not_scoped() -> None:
     assert provider.seen == [("a", "a/p")]
 
 
+class Idle(BaseHook):
+    """Has scopes but nothing to enter."""
+
+    def call_scope(self, hc: HookContext) -> None:
+        return None
+
+    def provider_scope(self, hc: HookContext) -> None:
+        return None
+
+
+def test_a_scope_of_none_is_skipped() -> None:
+    provider = ScopeProvider("p")
+    Client(providers=[provider], hooks=[Idle(), Scoped("a", []), Idle()]).track(Event("Clicked"))
+    assert provider.seen == [("a", "a/p")]
+
+
 def test_a_provider_failure_leaves_the_scopes_normally() -> None:
     log: list[str] = []
     client = Client(
