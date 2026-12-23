@@ -96,6 +96,10 @@ class ProviderConfig:
     """Per request attempt."""
     ssl_context: ssl.SSLContext | None = None
     """TLS settings, such as a private CA. ``None`` uses the system defaults."""
+    request_headers: Callable[[], Mapping[str, str]] | None = None
+    """Extra headers for every request attempt, retries included, such as the trace context.
+    Called in the thread that sends the request, so it sees that thread's current context. The
+    provider's own headers take precedence."""
 
 
 class SecretError(EventSpecError):
@@ -242,7 +246,10 @@ class Transport:
                     backoff / 2 + random.uniform(0, backoff / 2) if retry.jitter else backoff
                 )
                 backoff = min(backoff * retry.multiplier, retry.max_backoff)
-            req = urllib.request.Request(url, data=body, headers=dict(headers or {}), method=method)
+            sent = dict(headers or {})
+            if self._config.request_headers is not None:
+                sent = {**self._config.request_headers(), **sent}
+            req = urllib.request.Request(url, data=body, headers=sent, method=method)
             try:
                 with self._opener.open(req, timeout=self._config.timeout) as resp:
                     status = int(resp.status)
