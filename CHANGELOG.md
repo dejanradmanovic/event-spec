@@ -11,6 +11,15 @@ version heading in a separate pull request just before the release is dispatched
 
 ## [Unreleased]
 
+### Added
+
+- **Logging hook for Go**, `hooks/logging`: `logging.New(logger)` writes a structured
+  `log/slog` line for every analytics call and one per provider: delivered or dropped at the
+  configured level (`WithLevel`, default Info), failed at error level with the error. Every
+  line of a call carries the same `trace_id`, taken from the active trace with
+  `WithTraceID` or generated. Only property names are logged unless `WithPropertyValues` is
+  set, since properties often carry personal data. It uses only the standard library.
+
 ## [0.7.0] - 2026-12-21
 
 Completes the Python SDK. `event-spec generate --lang python` writes typed wrappers, and

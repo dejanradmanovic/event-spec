@@ -179,7 +179,7 @@ event_spec.add_global_hooks(my_custom_hook)
 |------|---------|--------|
 | [Sampling](./sampling.md) | `hooks/sampling` | ✅ Available |
 | [Validation](./validation.md) | `hooks/validation` | ✅ Available |
-| Logging | `hooks/logging` | ❌ Planned |
+| [Logging](./logging.md) | `hooks/logging` | ✅ Available in Go; other SDKs planned |
 | OpenTelemetry | `hooks/otel` | ❌ Planned |
 
 ## Custom hooks
