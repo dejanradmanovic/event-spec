@@ -102,7 +102,7 @@ class Client(private var options: ClientOptions = ClientOptions()) {
       traits: Map<String, Any?> = emptyMap(),
       opts: TrackOptions? = null,
   ) {
-    dispatchAll("identify", "\$identify", traits, opts) { p, env ->
+    dispatchAll("identify", "\$identify", traits, opts, identity = userId) { p, env ->
           p.identify(
               IdentifyMessage(
                   messageId = UUID.randomUUID().toString(),
@@ -157,7 +157,8 @@ class Client(private var options: ClientOptions = ClientOptions()) {
   }
 
   suspend fun alias(userId: String, previousId: String, opts: TrackOptions? = null) {
-    dispatchAll("alias", "\$alias", emptyMap(), opts) { p, _ ->
+    // The message keeps the explicit userId: it is the identity being aliased to.
+    dispatchAll("alias", "\$alias", emptyMap(), opts, identity = userId) { p, _ ->
           p.alias(
               AliasMessage(
                   messageId = UUID.randomUUID().toString(),
@@ -177,17 +178,24 @@ class Client(private var options: ClientOptions = ClientOptions()) {
   //     hc.message, and a throw cancels the call
   //  3. send to every provider concurrently, built from the final envelope
   //  4. run after or error, then finally, per provider, with the final envelope as hc.message
+  //
+  // identity is the user an identify or alias call names. When the merged context has no user
+  // ID it becomes the context's, so hooks see the identified user; an ambient one is kept.
   private suspend fun dispatchAll(
       operation: String,
       eventName: String,
       properties: Map<String, Any?>,
       opts: TrackOptions?,
+      identity: String = "",
       send: suspend (Provider, EventEnvelope) -> Unit,
   ): DispatchResult {
     val providers = activeProviders()
     val hooks = allHooks(providers)
     val chain = HookChain(hooks)
-    val merged = mergedContext(opts?.contextOverride)
+    val merged =
+        mergedContext(opts?.contextOverride).let {
+          if (it.userId.isEmpty() && identity.isNotEmpty()) it.copy(userId = identity) else it
+        }
 
     var env = EventEnvelope(eventName, properties.toMap(), merged)
     var hc = HookContext(operation, eventName, merged, env)

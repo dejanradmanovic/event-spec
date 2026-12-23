@@ -61,7 +61,7 @@ func (c *Client) Track(ctx context.Context, event Event, opts ...TrackOption) er
 
 // TrackDetailed dispatches a track event and returns full per-provider outcomes.
 func (c *Client) TrackDetailed(ctx context.Context, event Event, opts ...TrackOption) (DispatchResult, error) {
-	return c.dispatchAll(ctx, "track", event.Name, event.Status, event.Properties,
+	return c.dispatchAll(ctx, "track", event.Name, event.Status, "", event.Properties,
 		func(ctx context.Context, p provider.Provider, msgID string, ts time.Time, env *hooks.EventEnvelope) error {
 			return p.Track(ctx, provider.TrackMessage{
 				MessageID:      msgID,
@@ -77,7 +77,7 @@ func (c *Client) TrackDetailed(ctx context.Context, event Event, opts ...TrackOp
 
 // Identify sends an identify call to all configured providers.
 func (c *Client) Identify(ctx context.Context, userID string, traits map[string]any, opts ...TrackOption) error {
-	_, err := c.dispatchAll(ctx, "identify", "$identify", "", traits,
+	_, err := c.dispatchAll(ctx, "identify", "$identify", "", userID, traits,
 		func(ctx context.Context, p provider.Provider, msgID string, ts time.Time, env *hooks.EventEnvelope) error {
 			uid := userID
 			if env.Context.UserID != "" {
@@ -102,7 +102,7 @@ func (c *Client) Group(ctx context.Context, groupID string, traits map[string]an
 		props[k] = v
 	}
 	props["group_id"] = groupID
-	_, err := c.dispatchAll(ctx, "group", "$group", "", props,
+	_, err := c.dispatchAll(ctx, "group", "$group", "", "", props,
 		func(ctx context.Context, p provider.Provider, msgID string, ts time.Time, env *hooks.EventEnvelope) error {
 			gid := groupID
 			if v, ok := env.Properties["group_id"]; ok {
@@ -128,7 +128,7 @@ func (c *Client) Page(ctx context.Context, name string, props map[string]any, op
 		p[k] = v
 	}
 	p["name"] = name
-	_, err := c.dispatchAll(ctx, "page", "$page", "", p,
+	_, err := c.dispatchAll(ctx, "page", "$page", "", "", p,
 		func(ctx context.Context, prov provider.Provider, msgID string, ts time.Time, env *hooks.EventEnvelope) error {
 			pname := name
 			if v, ok := env.Properties["name"]; ok {
@@ -149,8 +149,9 @@ func (c *Client) Page(ctx context.Context, name string, props map[string]any, op
 
 // Alias sends an alias call to all configured providers.
 func (c *Client) Alias(ctx context.Context, userID, previousID string, opts ...TrackOption) error {
-	_, err := c.dispatchAll(ctx, "alias", "$alias", "", nil,
+	_, err := c.dispatchAll(ctx, "alias", "$alias", "", userID, nil,
 		func(ctx context.Context, p provider.Provider, msgID string, ts time.Time, env *hooks.EventEnvelope) error {
+			// The message keeps the explicit userID: it is the identity being aliased to.
 			return p.Alias(ctx, provider.AliasMessage{
 				MessageID:      msgID,
 				Timestamp:      ts,
@@ -215,7 +216,12 @@ func (c *Client) notifyNoopProviders() {
 //
 // A hooks.ContextHook can replace ctx for the rest of the call (BeforeContext) and for each
 // provider (ProviderContext).
-func (c *Client) dispatchAll(ctx context.Context, operation, eventName, eventStatus string, properties map[string]any, fn providerFn, opts []TrackOption) (DispatchResult, error) {
+//
+// identity is the user an Identify or Alias call names, empty for the other operations. When
+// the merged context has no user ID it becomes the context's, so hooks see the identified
+// user (user-ID hash sampling, the user ID a logging or tracing hook records). An ambient
+// user ID is left as it is.
+func (c *Client) dispatchAll(ctx context.Context, operation, eventName, eventStatus, identity string, properties map[string]any, fn providerFn, opts []TrackOption) (DispatchResult, error) {
 	to := resolveOptions(opts)
 	isDraft := eventStatus == EventStatusDraft
 	if (to.noop || isDraft) && (!isDraft || !c.allowDraft) {
@@ -223,6 +229,9 @@ func (c *Client) dispatchAll(ctx context.Context, operation, eventName, eventSta
 		return DispatchResult{}, nil
 	}
 	merged := c.mergeContextChain(ctx, to.contextOverride)
+	if merged.UserID == "" {
+		merged.UserID = identity
+	}
 	allHooks := c.collectAllHooks()
 
 	// Run Before hooks — runs once, gates ALL providers.

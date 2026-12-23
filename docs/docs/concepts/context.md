@@ -387,4 +387,6 @@ client.identify("", {"plan": "enterprise"})
 </TabItem>
 </Tabs>
 
+Hooks see the identified user too. During `identify` and `alias`, when no context names a user, the hook context's user ID is the one passed to the call. Sampling by user ID hash and the user ID that the logging and OpenTelemetry hooks record then use that user, not an empty ID.
+
 Traits flow through the full hook chain (Before → providers → After/Error/Finally), so validation, sampling, and custom hooks apply exactly as they do for track events.
