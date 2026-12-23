@@ -13,6 +13,12 @@ version heading in a separate pull request just before the release is dispatched
 
 ### Added
 
+- **Swift: optional `withCall`, `withProvider` and `complete` hook stages**, the counterparts
+  of the Go, TypeScript and Kotlin stages. `withCall` runs the rest of a call inside the
+  hook's `body`, so it can bind task-local values such as `ServiceContext.current`;
+  `withProvider` does the same for one provider's call and stages; `complete` runs once per
+  call, also when a `before` cancels it. The defaults do nothing, so existing hooks are
+  unchanged.
 - **OpenTelemetry hook for Kotlin**, published as `io.event-spec:kotlin-hooks-otel`: `OtelHook()`
   records the same spans and attributes as the Go and TypeScript hooks, carrying the
   OpenTelemetry context across the coroutines a call runs on. Providers make their requests
