@@ -97,8 +97,10 @@ public protocol Hook: Sendable {
   /// event was dispatched, including to no providers.
   func complete(_ hc: HookContext, error: (any Error)?)
 
-  /// The hook as a `ContextHook`, or `nil`. Provided for every hook: don't implement it. The
-  /// client uses it instead of a dynamic cast, which would cost every call.
+  /// The hook as a `ContextHook`, or `nil`; the client wraps calls only for a non-`nil` one. It is
+  /// provided for every hook, and the client uses it instead of a dynamic cast, which would cost
+  /// every call. A `ContextHook` can return `nil` when it has nothing to bind, such as a tracing
+  /// hook without a tracer, so the client doesn't wrap calls for it.
   var contextHook: (any ContextHook)? { get }
 }
 
