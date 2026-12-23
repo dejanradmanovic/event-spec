@@ -19,6 +19,18 @@ version heading in a separate pull request just before the release is dispatched
   line of a call carries the same `trace_id`, taken from the active trace with
   `WithTraceID` or generated. Only property names are logged unless `WithPropertyValues` is
   set, since properties often carry personal data. It uses only the standard library.
+- **Logging hook for TypeScript**, published as `@dejanradmanovic/event-spec-hooks-logging`:
+  `new LoggingHook({ logger })` writes the same lines with the same field names as the Go
+  hook, to `console` or any logger with `debug`/`info`/`warn`/`error(message, fields)`
+  methods. Options: `level`, `propertyValues`, and `traceId` to take the ID from the active
+  trace. It has no dependencies.
+
+### Fixed
+
+- **TypeScript: a hook's `before` now sees the envelope returned by the hook before it** as
+  `hc.message`, as in Go. Before, it saw the original envelope, so a hook that returned a
+  modified copy of `hc.message` silently undid the earlier hooks' changes to the event's
+  properties and metadata.
 
 ## [0.7.0] - 2026-12-21
 

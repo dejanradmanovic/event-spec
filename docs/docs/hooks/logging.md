@@ -6,7 +6,7 @@ sidebar_position: 4
 
 The logging hook writes a structured log line for every analytics call and for each provider's outcome, so you can see what was sent, where it went, how long it took and what failed.
 
-It is a separate package: add it only if you want it. It is available in Go, where it logs through the standard library's `log/slog`; packages for TypeScript, Kotlin, Swift and Python are planned.
+It is a separate package: add it only if you want it. It is available in Go, where it logs through the standard library's `log/slog`, and in TypeScript, where it logs to `console` or any logger you pass it. Packages for Kotlin, Swift and Python are planned.
 
 ## Setup
 
@@ -36,6 +36,41 @@ client := analytics.NewClient(
 `logging.New(nil)` logs to `slog.Default()`. The hook only needs the standard library, so it adds no dependency to your module.
 
 </TabItem>
+<TabItem value="ts" label="TypeScript">
+
+```bash
+npm install @dejanradmanovic/event-spec-hooks-logging
+```
+
+```typescript
+import { Client } from '@dejanradmanovic/event-spec-api';
+import { LoggingHook } from '@dejanradmanovic/event-spec-hooks-logging';
+
+const client = new Client({
+    providers: [amplitudeProvider],
+    hooks: [new LoggingHook({ logger: console })],
+});
+```
+
+`logger` is anything with `debug`, `info`, `warn` and `error` methods that take a message and an object of fields, such as `console` (the default) or a winston logger. The package has no dependencies of its own.
+
+[pino](https://getpino.io) takes the fields first, so pass it through a small adapter:
+
+```typescript
+import pino from 'pino';
+
+const log = pino();
+const hook = new LoggingHook({
+    logger: {
+        debug: (msg, fields) => log.debug(fields, msg),
+        info: (msg, fields) => log.info(fields, msg),
+        warn: (msg, fields) => log.warn(fields, msg),
+        error: (msg, fields) => log.error(fields, msg),
+    },
+});
+```
+
+</TabItem>
 </Tabs>
 
 ## What it logs
@@ -53,7 +88,7 @@ One `track` sent to two providers, one of which fails, writes three lines:
 | `event` | all | Event name; `$identify`, `$group`, `$page` or `$alias` for the other operations |
 | `operation` | all | `track`, `identify`, `group`, `page` or `alias` |
 | `user_id`, `anonymous_id` | dispatch | Identity from the merged [context](../concepts/context.md) |
-| `properties` | dispatch | Property (or trait) names, sorted. Values only with `WithPropertyValues` |
+| `properties` | dispatch | Property (or trait) names, sorted. Values only when [enabled](#property-values-are-not-logged-by-default) |
 | `provider` | provider | The provider's name |
 | `outcome` | provider | `delivered`, `dropped` or `failed` |
 | `latency_ms` | provider | Milliseconds from dispatch to this provider's result |
@@ -74,6 +109,13 @@ logging.New(logger, logging.WithPropertyValues())
 ```
 
 </TabItem>
+<TabItem value="ts" label="TypeScript">
+
+```typescript
+new LoggingHook({ logger, propertyValues: true });
+```
+
+</TabItem>
 </Tabs>
 
 ## Options
@@ -90,9 +132,21 @@ logging.New(logger,
 ```
 
 </TabItem>
+<TabItem value="ts" label="TypeScript">
+
+```typescript
+new LoggingHook({
+    logger,                  // default console
+    level: 'debug',          // 'debug' | 'info' | 'warn': dispatch, delivered and dropped lines (default 'info')
+    propertyValues: true,    // log property values, not only names
+    traceId: () => currentTraceId(),
+});
+```
+
+</TabItem>
 </Tabs>
 
-Failures are always logged at error level, whatever `WithLevel` is set to. Setting it to `Debug` keeps successful calls out of production logs while still reporting failures.
+Failures are always logged at error level, whatever the level is set to. Setting it to debug keeps successful calls out of production logs while still reporting failures.
 
 ## Trace IDs
 
@@ -115,9 +169,20 @@ hook := logging.New(logger, logging.WithTraceID(func(ctx context.Context) string
 ```
 
 </TabItem>
+<TabItem value="ts" label="TypeScript">
+
+```typescript
+import { trace } from '@opentelemetry/api';
+
+const hook = new LoggingHook({
+    traceId: () => trace.getActiveSpan()?.spanContext().traceId, // undefined: generate one
+});
+```
+
+</TabItem>
 </Tabs>
 
-The function receives the context passed to `Track` (or `Identify`, …). When it returns `""`, the hook generates an ID.
+In Go the function receives the context passed to `Track` (or `Identify`, …); in TypeScript it receives the hook context and reads the active trace itself. When it returns nothing, the hook generates an ID.
 
 ## Order with other hooks
 
@@ -137,6 +202,19 @@ analytics.WithHooks(
     sampling.New(lookup),
     logging.New(logger), // logs what passed validation and sampling
 )
+```
+
+</TabItem>
+<TabItem value="ts" label="TypeScript">
+
+```typescript
+new Client({
+    hooks: [
+        new ValidationHook(schemaLookup),
+        new SamplingHook(samplingLookup),
+        new LoggingHook({ logger }), // logs what passed validation and sampling
+    ],
+});
 ```
 
 </TabItem>

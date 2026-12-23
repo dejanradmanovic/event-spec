@@ -361,7 +361,7 @@ client = Client(
 |------|---------|--------|
 | [Schema validation](../hooks/validation.md) | `hooks/validation` | ✅ Available |
 | [Sampling](../hooks/sampling.md) | `hooks/sampling` | ✅ Available |
-| [Structured logging](../hooks/logging.md) | `hooks/logging` | ✅ Available in Go; other SDKs planned |
+| [Structured logging](../hooks/logging.md) | `hooks/logging` | ✅ Go, TypeScript; other SDKs planned |
 | OpenTelemetry spans | `hooks/otel` | ❌ Planned |
 
 ## Writing a custom hook
