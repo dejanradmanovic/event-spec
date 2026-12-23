@@ -19,6 +19,7 @@ import type { AmplitudeEvent } from './mapper';
 export class AmplitudeProvider implements Provider {
   private readonly apiKey: string;
   private readonly endpoint: string;
+  private readonly fetchImpl: typeof fetch | undefined;
   private readonly maxRetries: number;
   private readonly initialBackoffMs: number;
   private readonly maxBackoffMs: number;
@@ -34,6 +35,7 @@ export class AmplitudeProvider implements Provider {
 
     this.apiKey = config.apiKey;
     this.endpoint = resolveEndpoint(config);
+    this.fetchImpl = config.fetch;
     this.maxRetries = retry.maxRetries ?? 3;
     this.initialBackoffMs = retry.initialBackoffMs ?? 100;
     this.maxBackoffMs = retry.maxBackoffMs ?? 30_000;
@@ -124,7 +126,7 @@ export class AmplitudeProvider implements Provider {
         backoff = Math.min(backoff * this.multiplier, this.maxBackoffMs);
       }
       try {
-        const resp = await fetch(this.endpoint, {
+        const resp = await (this.fetchImpl ?? fetch)(this.endpoint, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
           body,

@@ -32,4 +32,10 @@ export interface ProviderConfig {
 
   // Rate limiting
   rateLimitConfig?: RateLimitConfig;
+
+  // fetch replaces the global fetch for the provider's HTTP requests, for example with one
+  // that adds trace-context headers (the OpenTelemetry hook's traceContextFetch) or routes
+  // through a custom agent. Each retry attempt is a separate call. Defaults to the global
+  // fetch, looked up when each request is made.
+  fetch?: typeof fetch;
 }

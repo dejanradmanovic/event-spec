@@ -46,6 +46,24 @@ export interface Hook {
 
   // finally is always called after after or error (defer semantics), in reverse hook order.
   finally(hc: HookContext, result: HookResult, hints?: HookHints): void;
+
+  // withCall is optional. When a hook defines it, the client calls it right after this hook's
+  // before, and runs the rest of the call inside `run`: the later hooks' before, every
+  // provider, and the after, error, finally and complete stages. A tracing hook uses it to
+  // make its span the active one, for example with OpenTelemetry's context.with. It must call
+  // `run` exactly once and return its result.
+  withCall?<T>(hc: HookContext, run: () => Promise<T>): Promise<T>;
+
+  // withProvider is optional. It runs one provider's call, and that provider's after, error
+  // and finally, inside `run`; hc.provider is set. Hooks that define it wrap the call in
+  // forward hook order. It must call `run` exactly once and return its result.
+  withProvider?<T>(hc: HookContext, run: () => Promise<T>): Promise<T>;
+
+  // complete is optional. It runs once per call, in reverse hook order, for every hook whose
+  // before ran: after every provider's finally, or as soon as a before throws to cancel the
+  // call, with that error (for example a SampledError or ValidationError). err is undefined
+  // when the event was dispatched, including to no providers. Must not throw.
+  complete?(hc: HookContext, err?: Error): void;
 }
 
 // UnimplementedHook provides no-op implementations of all Hook methods.

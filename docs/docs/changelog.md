@@ -20,6 +20,15 @@ version heading in a separate pull request just before the release is dispatched
 
 ### Added
 
+- **TypeScript: optional `withCall`, `withProvider` and `complete` hook stages**, the
+  counterparts of Go's `ContextHook` and `CompleteHook`. `withCall` runs the rest of a call
+  inside the hook, so providers run in, for example, an active span; `withProvider` does the
+  same for one provider's call and its stages. `complete` runs once per call, after every
+  provider, or as soon as a hook cancels the call, with that error. Hooks that define none of
+  them are unaffected.
+- **TypeScript: `fetch` in `ProviderConfig`**, to replace the global `fetch` for a provider's
+  requests, for example with one that adds trace-context headers. The Amplitude and
+  event-spec providers use it, one call per retry attempt.
 - **Go: optional `hooks.ContextHook` and `hooks.CompleteHook` interfaces.** A
   `ContextHook`'s `BeforeContext` (called instead of `Before`) returns the context for the
   rest of the call, so providers and later stages run inside it, and its `ProviderContext`

@@ -19,6 +19,7 @@ const VERSION = '1.0.0';
 // to an event-spec runtime ingestion server over HTTP.
 export class EventSpecProvider implements Provider {
   private readonly baseURL: string;
+  private readonly fetchImpl: typeof fetch | undefined;
   private readonly apiKey: string;
   private readonly source: string;
   private readonly maxRetries: number;
@@ -35,6 +36,7 @@ export class EventSpecProvider implements Provider {
     const rateLimit = config.rateLimitConfig ?? {};
 
     this.baseURL = resolveBaseURL(config);
+    this.fetchImpl = config.fetch;
     this.apiKey = config.apiKey;
     this.source = config.source;
     this.maxRetries = retry.maxRetries ?? 3;
@@ -144,7 +146,7 @@ export class EventSpecProvider implements Provider {
         backoff = Math.min(backoff * this.multiplier, this.maxBackoffMs);
       }
       try {
-        const resp = await fetch(this.baseURL + path, {
+        const resp = await (this.fetchImpl ?? fetch)(this.baseURL + path, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
