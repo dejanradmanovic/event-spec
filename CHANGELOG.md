@@ -13,6 +13,12 @@ version heading in a separate pull request just before the release is dispatched
 
 ### Added
 
+- **OpenTelemetry hook for Kotlin**, published as `io.event-spec:kotlin-hooks-otel`: `OtelHook()`
+  records the same spans and attributes as the Go and TypeScript hooks, carrying the
+  OpenTelemetry context across the coroutines a call runs on. Providers make their requests
+  with their span current, so the OpenTelemetry Java agent adds the trace context to them;
+  `traceContextHeaders()`, set as a provider's `requestHeaders`, adds it without the agent. It
+  depends on the OpenTelemetry API only, never an SDK.
 - **Kotlin: optional `withCall`, `withProvider` and `complete` hook stages**, the counterparts
   of the Go and TypeScript stages. `withCall` runs the rest of a call inside the hook's block,
   so it can run in the hook's own coroutine context; `withProvider` does the same for one
