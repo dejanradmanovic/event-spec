@@ -362,7 +362,7 @@ client = Client(
 | [Schema validation](../hooks/validation.md) | `hooks/validation` | ✅ Available |
 | [Sampling](../hooks/sampling.md) | `hooks/sampling` | ✅ Available |
 | [Structured logging](../hooks/logging.md) | `hooks/logging` | ✅ Available |
-| [OpenTelemetry spans](../hooks/otel.md) | `hooks/otel` | ✅ Go, TypeScript, Kotlin, Swift; Python planned |
+| [OpenTelemetry spans](../hooks/otel.md) | `hooks/otel` | ✅ Go, TypeScript, Kotlin, Swift, Python |
 
 ## Writing a custom hook
 

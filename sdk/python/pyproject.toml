@@ -26,7 +26,17 @@ Documentation = "https://event-spec.io/docs/sdks/python"
 Repository = "https://github.com/dejanradmanovic/event-spec"
 
 [dependency-groups]
-dev = ["pytest>=8", "ruff>=0.8", "mypy>=1.13", "event-spec-amplitude", "event-spec-provider", "event-spec-logging"]
+dev = [
+    "pytest>=8",
+    "ruff>=0.8",
+    "mypy>=1.13",
+    "event-spec-amplitude",
+    "event-spec-provider",
+    "event-spec-logging",
+    "event-spec-otel",
+    # The OpenTelemetry hook's tests export spans in memory; the hook itself needs the API only.
+    "opentelemetry-sdk>=1.27",
+]
 
 # Vendor providers are separate distributions, each a workspace member under packages/.
 # They are dev dependencies so that `uv sync` installs them for the tests.
@@ -37,6 +47,7 @@ members = ["packages/*"]
 event-spec-amplitude = { workspace = true }
 event-spec-provider = { workspace = true }
 event-spec-logging = { workspace = true }
+event-spec-otel = { workspace = true }
 
 [build-system]
 requires = ["uv_build>=0.9,<0.15"]
