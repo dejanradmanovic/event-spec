@@ -1,0 +1,36 @@
+[project]
+name = "event-spec-otel"
+# Set from the release version by the release workflow (`uv version`).
+version = "0.0.0"
+description = "OpenTelemetry hook for the event-spec Python runtime: a span for every analytics call and provider, and the trace context on provider requests"
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.11"
+authors = [{ name = "Dejan Radmanovic" }]
+keywords = ["analytics", "events", "tracking", "event-spec", "opentelemetry", "tracing"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Typing :: Typed",
+]
+# The OpenTelemetry API only, never the SDK: the application brings its own SDK setup. The
+# release workflow pins the runtime to the version being released.
+dependencies = ["event-spec", "opentelemetry-api>=1.27"]
+
+[project.urls]
+Homepage = "https://event-spec.io"
+Documentation = "https://event-spec.io/docs/hooks/otel"
+Repository = "https://github.com/dejanradmanovic/event-spec"
+
+[tool.uv.sources]
+event-spec = { workspace = true }
+
+[build-system]
+requires = ["uv_build>=0.9,<0.15"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "event_spec_otel"
+module-root = ""

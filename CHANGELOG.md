@@ -13,6 +13,11 @@ version heading in a separate pull request just before the release is dispatched
 
 ### Added
 
+- **OpenTelemetry hook for Python**, published as `event-spec-otel`: `OtelHook()` records the
+  same spans and attributes as the other SDKs' hooks. Providers send their requests with
+  their span current, so `opentelemetry-instrumentation-urllib` adds the trace context to
+  them; `trace_context_headers()`, set as a provider's `request_headers`, adds it without the
+  instrumentation. It depends on `opentelemetry-api` only, never the SDK.
 - **Python: optional `call_scope` and `provider_scope` hook stages** (the `ContextHook`
   protocol), the counterparts of the other SDKs' stages. Each returns a context manager:
   the rest of the call runs inside a hook's `call_scope`, so it can make its span current,

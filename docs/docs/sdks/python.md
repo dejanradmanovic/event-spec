@@ -14,6 +14,7 @@ The Python SDK provides the analytics runtime for Python services, workers and s
 | `event-spec-amplitude` | `event_spec_amplitude` | [Amplitude](../providers/amplitude.md) batch API adapter |
 | `event-spec-provider` | `event_spec_provider` | [event-spec server](../providers/event-spec.md) thin client |
 | `event-spec-logging` | `event_spec_logging` | [Logging hook](../hooks/logging.md): structured `logging` lines for every call and provider outcome |
+| `event-spec-otel` | `event_spec_otel` | [OpenTelemetry hook](../hooks/otel.md): spans for every call and provider, and trace context on provider requests |
 
 Install `event-spec` and the provider package you use.
 
@@ -222,7 +223,7 @@ validation_hook = ValidationHook(lambda event_name: schemas.get(event_name))
 client = Client([amplitude], hooks=[validation_hook, sampling_hook])
 ```
 
-The [logging hook](../hooks/logging.md) is a separate package, `event-spec-logging`.
+The [logging hook](../hooks/logging.md) is a separate package, `event-spec-logging`, and so is the [OpenTelemetry hook](../hooks/otel.md), `event-spec-otel`.
 
 See [Validation](../hooks/validation.md), [Sampling](../hooks/sampling.md), and [Custom hooks](../hooks/custom.md).
 

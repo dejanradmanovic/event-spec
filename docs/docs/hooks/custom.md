@@ -417,6 +417,8 @@ Define either or both of two methods, each returning a context manager (`Context
 - **`call_scope(hc)`** is entered right after the hook's `before`. The rest of the call runs inside it: later hooks, every provider and every later stage.
 - **`provider_scope(hc)`** is entered for one provider's call and its `after`, `error` and `finally_`; `hc.provider` is set.
 
+Either may return `None` when it has nothing to enter for a call.
+
 There is no separate completion stage: the call scope is left once the call is over. If a later `before` drops the event (`EventDroppedError`, which sampling raises) or cancels it (a validation error), the scope is left with that exception, which the context manager sees, before the client returns or raises.
 
 ```python

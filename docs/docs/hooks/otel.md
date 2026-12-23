@@ -6,7 +6,7 @@ sidebar_position: 5
 
 The OpenTelemetry hook traces every analytics call: a span for the call, a child span for each provider it is sent to, and the W3C trace context (`traceparent`, `tracestate`) on the providers' HTTP requests. Analytics calls then show up inside the traces of the requests that made them, with each provider's latency and failures.
 
-It is a separate package: add it only if you want it. It is available in Go, TypeScript, Kotlin and Swift. A package for Python is planned.
+It is a separate package: add it only if you want it.
 
 ## Setup
 
@@ -123,6 +123,22 @@ let client = Client(
 Package traits need Swift 6.1 (Xcode 16.3) or later.
 
 </TabItem>
+<TabItem value="python" label="Python">
+
+```bash
+uv add event-spec-otel   # or: pip install event-spec-otel
+```
+
+```python
+from event_spec import Client
+from event_spec_otel import OtelHook
+
+client = Client([amplitude_provider], hooks=[OtelHook()])
+```
+
+The package depends on `opentelemetry-api` only, never on `opentelemetry-sdk`: the hook uses your application's OpenTelemetry setup. `OtelHook()` uses the global tracer provider, so it can be created before your SDK setup runs. Pass `OtelHook(tracer_provider)` to use another one.
+
+</TabItem>
 </Tabs>
 
 ## What it traces
@@ -136,7 +152,7 @@ request                                  (your span, if one is active)
     └── analytics track event-spec       outcome: failed, status Error, exception event
 ```
 
-The call span is a child of the active span: in Go, the one in the context passed to `Track` (or `Identify`, …); in TypeScript and Kotlin, the one current in OpenTelemetry's context when `track` is called; in Swift, the one in `ServiceContext.current`. With none, it is the root of a new trace. It ends after the last provider. Each provider span covers that provider's call, so its duration is the provider's latency.
+The call span is a child of the active span: in Go, the one in the context passed to `Track` (or `Identify`, …); in TypeScript, Kotlin and Python, the one current in OpenTelemetry's context when `track` is called; in Swift, the one in `ServiceContext.current`. With none, it is the root of a new trace. It ends after the last provider. Each provider span covers that provider's call, so its duration is the provider's latency.
 
 | Attribute | Span | Meaning |
 |-----------|------|---------|
@@ -210,6 +226,20 @@ Client(
 ```
 
 </TabItem>
+<TabItem value="python" label="Python">
+
+```python
+Client(
+    providers,
+    hooks=[
+        OtelHook(),  # traces every call, including the ones sampling drops
+        ValidationHook(schema_lookup),
+        SamplingHook(sampling_lookup),
+    ],
+)
+```
+
+</TabItem>
 </Tabs>
 
 ### The user ID is not recorded by default
@@ -242,6 +272,13 @@ OtelHook(recordUserId = true)
 
 ```swift
 TracingHook(recordUserId: true)
+```
+
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python
+OtelHook(record_user_id=True)
 ```
 
 </TabItem>
@@ -343,10 +380,34 @@ let serverProvider = try EventSpecProvider(
 `TraceContextTransport(wrapping:)` wraps a transport of your own instead of `URLSessionTransport()`. Each retry attempt goes through it.
 
 </TabItem>
+<TabItem value="python" label="Python">
+
+Providers send their requests with their provider span current. If your application runs `opentelemetry-instrumentation-urllib`, it instruments those requests and adds the headers with no further setup, along with an HTTP client span per request.
+
+Without it, give each provider `trace_context_headers()`, which adds the headers using the global propagator:
+
+```python
+from event_spec import ProviderConfig
+from event_spec_otel import trace_context_headers
+from event_spec_provider import EventSpecConfig, EventSpecProvider
+
+server_provider = EventSpecProvider(
+    EventSpecConfig(
+        base_url="https://events.internal",
+        api_key=api_key,
+        source="api",
+        provider_config=ProviderConfig(request_headers=trace_context_headers()),
+    )
+)
+```
+
+`request_headers` is a field of every Python provider's `ProviderConfig`, and each retry attempt calls it. `trace_context_headers(propagator)` uses a propagator of your own instead of the global one.
+
+</TabItem>
 </Tabs>
 
 Requests made during a call carry that call's provider span. A provider that batches events sends them later, in a request of its own that is not part of any one call's trace. Amplitude batches `track` calls, while its `identify`, `group` and `alias` calls are sent straight away and carry the trace context.
 
 ## Without an OpenTelemetry SDK
 
-If your application doesn't set up an OpenTelemetry SDK, the global tracer provider is a no-op: the hook creates no spans, sends no headers and changes nothing about delivery. Its cost is about a microsecond per call or less.
+If your application doesn't set up an OpenTelemetry SDK, the global tracer provider is a no-op: the hook creates no spans, sends no headers and changes nothing about delivery. Its cost is a couple of microseconds per call at most.

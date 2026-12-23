@@ -108,15 +108,17 @@ class ContextHook(Hook, Protocol):
     cost nothing extra.
     """
 
-    def call_scope(self, hc: HookContext) -> AbstractContextManager[object]:
+    def call_scope(self, hc: HookContext) -> AbstractContextManager[object] | None:
         """Entered right after this hook's ``before``; the rest of the call runs inside it: the
         later hooks' ``before``, every provider, and the ``after``, ``error`` and ``finally_``
         stages. A later ``before`` that drops the event
         (:class:`~event_spec.errors.EventDroppedError`) or cancels it leaves the context with
-        that exception, so a hook can record it."""
+        that exception, so a hook can record it. Return ``None`` when there is nothing to enter
+        for this call, such as a tracing hook without a tracer."""
         ...
 
-    def provider_scope(self, hc: HookContext) -> AbstractContextManager[object]:
+    def provider_scope(self, hc: HookContext) -> AbstractContextManager[object] | None:
         """Entered for one provider's call, and its ``after``, ``error`` and ``finally_``;
-        ``hc.provider`` is set. Hooks' scopes nest in hook order, the first outermost."""
+        ``hc.provider`` is set. Hooks' scopes nest in hook order, the first outermost. Return
+        ``None`` when there is nothing to enter."""
         ...
