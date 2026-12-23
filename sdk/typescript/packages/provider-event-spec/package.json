@@ -28,6 +28,7 @@
   },
   "scripts": {
     "build": "vite build",
+    "check:package": "publint --strict && attw --pack .",
     "typecheck": "tsc --noEmit",
     "lint": "eslint src",
     "format": "prettier --write src",
@@ -40,11 +41,14 @@
     "@dejanradmanovic/event-spec-api": "workspace:*"
   },
   "devDependencies": {
+    "@arethetypeswrong/cli": "catalog:",
     "@dejanradmanovic/event-spec-api": "workspace:*",
+    "@microsoft/api-extractor": "catalog:",
     "@vitest/coverage-v8": "catalog:",
     "eslint": "catalog:",
     "eslint-config-prettier": "catalog:",
     "prettier": "catalog:",
+    "publint": "catalog:",
     "typescript": "catalog:",
     "typescript-eslint": "catalog:",
     "vite": "catalog:",

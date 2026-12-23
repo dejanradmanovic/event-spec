@@ -54,3 +54,10 @@ jobs:
 
       - name: Build
         run: pnpm build
+
+      # Every package's tarball holds the files its `types` and `exports` name.
+      - name: Check packages
+        run: pnpm check:packages
+
+      - name: Type-check a consumer project
+        run: pnpm check:consumer

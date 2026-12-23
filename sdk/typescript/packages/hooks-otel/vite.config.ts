@@ -18,7 +18,10 @@ export default defineConfig({
     dts({
       include: ['src/**/*.ts'],
       exclude: ['src/**/*.test.ts'],
-      rollupTypes: true,
+      tsconfigPath: './tsconfig.build.json',
+      bundleTypes: true,
+      // index.d.ts for `import`, index.d.cts for `require`.
+      outDirs: ['dist', { dir: 'dist', moduleFormat: 'cjs' }],
     }),
   ],
 });
