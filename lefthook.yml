@@ -50,6 +50,10 @@ pre-push:
       run: go test ./...
     lint:
       run: golangci-lint run --timeout=5m
+    # hooks/otel is its own Go module, which `./...` at the root does not reach.
+    otel-tests:
+      root: "hooks/otel/"
+      run: go test ./... && golangci-lint run --timeout=5m
     ts-tests:
       glob: "sdk/typescript/**"
       root: "sdk/typescript/"

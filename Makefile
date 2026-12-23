@@ -24,9 +24,10 @@ build:
 run: build
 	./$(BIN) serve --port $(PORT) --db $(DB_DSN)
 
-## test: run all tests (Go + Kotlin + Swift + Python)
+## test: run all tests (Go, including the hooks/otel module, + Kotlin + Swift + Python)
 test:
 	go test ./...
+	cd hooks/otel && go test ./...
 	$(MAKE) test-kotlin
 	$(MAKE) test-swift
 	$(MAKE) test-python
@@ -66,6 +67,7 @@ test-python:
 ## lint: run all linters (Go + Kotlin + Swift + Python)
 lint:
 	golangci-lint run --timeout=5m
+	cd hooks/otel && golangci-lint run --timeout=5m
 	$(MAKE) lint-kotlin
 	$(MAKE) lint-swift
 	$(MAKE) lint-python
@@ -134,11 +136,13 @@ factory:
 ## vet: run go vet
 vet:
 	go vet ./...
+	cd hooks/otel && go vet ./...
 
 ## tidy: tidy and verify go modules
 tidy:
 	go mod tidy
 	go mod verify
+	cd hooks/otel && go mod tidy && go mod verify
 
 ## install-tools: install dev tools (golangci-lint, lefthook, swift-format, uv) and the TypeScript and Python SDK dependencies
 install-tools:

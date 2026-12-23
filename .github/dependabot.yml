@@ -10,6 +10,17 @@ updates:
       - dependencies
       - go
 
+  # The OpenTelemetry hook is its own module, so its dependencies need their own entry.
+  - package-ecosystem: gomod
+    directory: /hooks/otel
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 10
+    labels:
+      - dependencies
+      - go
+
   - package-ecosystem: npm
     directory: /sdk/typescript
     schedule:

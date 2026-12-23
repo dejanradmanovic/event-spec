@@ -34,6 +34,7 @@ const sidebars: SidebarsConfig = {
         'hooks/sampling',
         'hooks/validation',
         'hooks/logging',
+        'hooks/otel',
         'hooks/custom',
       ],
     },
