@@ -27,6 +27,9 @@ jobs:
       - name: Verify modules
         run: go mod verify
 
+      - name: go.mod is tidy
+        run: go mod tidy -diff
+
       - name: Build
         run: go build ./...
 
