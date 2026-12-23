@@ -33,7 +33,16 @@ from .context import (
 )
 from .deprecation import deprecated
 from .errors import EventDroppedError, EventSpecError, UnsupportedOperationError
-from .hooks import BaseHook, EventEnvelope, Hook, HookContext, HookHints, HookResult, Operation
+from .hooks import (
+    BaseHook,
+    ContextHook,
+    EventEnvelope,
+    Hook,
+    HookContext,
+    HookHints,
+    HookResult,
+    Operation,
+)
 from .noop import NoopProvider
 from .provider import (
     AliasMessage,
@@ -75,6 +84,7 @@ __all__ = [
     "AnalyticsContext",
     "BaseHook",
     "Client",
+    "ContextHook",
     "DeletedEventError",
     "DeliveryState",
     "DispatchResult",

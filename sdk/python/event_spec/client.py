@@ -14,6 +14,7 @@ import threading
 import time
 import uuid
 from collections.abc import Callable, Iterable, Mapping, Sequence
+from contextlib import AbstractContextManager, ExitStack
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from enum import StrEnum
@@ -326,54 +327,76 @@ class Client:
         # The envelope holds a copy, so hooks can't reach the caller's mapping.
         env = EventEnvelope(event_name=event_name, properties=dict(properties), context=merged)
         hc = HookContext(operation=operation, event_name=event_name, context=merged, message=env)
-        for hook in hooks:
+        # Hooks with scopes, found once. Without any, the call runs as it always has.
+        call_scoped = [h for h in hooks if getattr(h, "call_scope", None) is not None]
+        provider_scoped = [h for h in hooks if getattr(h, "provider_scope", None) is not None]
+        if not call_scoped:
             try:
-                replaced = hook.before(hc, hints)
+                env, hc = self._run_before(hooks, hc, hints, None)
             except EventDroppedError as err:
                 return DispatchResult(dropped=True, drop_reason=str(err) or type(err).__name__)
+            return self._dispatch_providers(providers, hooks, provider_scoped, hc, env, hints, call)
+        try:
+            with ExitStack() as stack:
+                env, hc = self._run_before(hooks, hc, hints, stack)
+                return self._dispatch_providers(
+                    providers, hooks, provider_scoped, hc, env, hints, call
+                )
+        except EventDroppedError as err:
+            return DispatchResult(dropped=True, drop_reason=str(err) or type(err).__name__)
+
+    @staticmethod
+    def _run_before(
+        hooks: Sequence[Hook],
+        hc: HookContext,
+        hints: HookHints,
+        stack: ExitStack | None,
+    ) -> tuple[EventEnvelope, HookContext]:
+        """Runs every ``before``, entering each hook's ``call_scope`` on ``stack`` right after
+        its ``before``, so the rest of the call runs inside it."""
+        env = hc.message
+        for hook in hooks:
+            replaced = hook.before(hc, hints)
             if replaced is not None:
                 env = replaced
                 hc = HookContext(
-                    operation=operation,
+                    operation=hc.operation,
                     event_name=env.event_name,
                     context=env.context,
                     message=env,
                 )
+            if stack is not None:
+                scope: Callable[[HookContext], AbstractContextManager[object]] | None = getattr(
+                    hook, "call_scope", None
+                )
+                if scope is not None:
+                    stack.enter_context(scope(hc))
+        return env, hc
 
+    @staticmethod
+    def _dispatch_providers(
+        providers: Sequence[Provider],
+        hooks: Sequence[Hook],
+        provider_scoped: Sequence[Hook],
+        hc: HookContext,
+        env: EventEnvelope,
+        hints: HookHints,
+        call: _ProviderCall,
+    ) -> DispatchResult:
         success: list[ProviderResult] = []
         failed: list[ProviderResult] = []
         reverse = hooks[::-1]
+
         for p in providers:
             name = _provider_name(p)
-            start = time.perf_counter()
-            error: Exception | None = None
-            try:
-                call(p, str(uuid.uuid4()), datetime.now(UTC), env)
-            except Exception as err:
-                error = err
-            latency = time.perf_counter() - start
             per_provider = _with_provider(hc, name)
-            if error is None:
-                success.append(ProviderResult(name, DeliveryState.ACCEPTED, latency))
-                outcome = HookResult(delivered=True)
-                for hook in reverse:
-                    try:
-                        hook.after(per_provider, outcome, hints)
-                    except Exception:
-                        _log_hook_failure("after")
-            else:
-                failed.append(ProviderResult(name, DeliveryState.FAILED, latency, error))
-                outcome = HookResult(delivered=False, error=error)
-                for hook in reverse:
-                    try:
-                        hook.error(per_provider, error, hints)
-                    except Exception:
-                        _log_hook_failure("error")
-            for hook in reverse:
-                try:
-                    hook.finally_(per_provider, outcome, hints)
-                except Exception:
-                    _log_hook_failure("finally_")
+            if not provider_scoped:
+                _deliver(p, name, per_provider, env, hints, call, reverse, success, failed)
+                continue
+            with ExitStack() as stack:
+                for hook in provider_scoped:
+                    stack.enter_context(hook.provider_scope(per_provider))  # type: ignore[attr-defined]
+                _deliver(p, name, per_provider, env, hints, call, reverse, success, failed)
 
         return DispatchResult(success=success, failed=failed)
 
@@ -388,6 +411,48 @@ class Client:
                 errors.append(err)
         if errors:
             raise ExceptionGroup(f"{what} failed for {len(errors)} provider(s)", errors)
+
+
+def _deliver(
+    p: Provider,
+    name: str,
+    per_provider: HookContext,
+    env: EventEnvelope,
+    hints: HookHints,
+    call: _ProviderCall,
+    reverse: Sequence[Hook],
+    success: list[ProviderResult],
+    failed: list[ProviderResult],
+) -> None:
+    """Sends to one provider and runs its ``after`` or ``error``, then ``finally_``."""
+    start = time.perf_counter()
+    error: Exception | None = None
+    try:
+        call(p, str(uuid.uuid4()), datetime.now(UTC), env)
+    except Exception as err:
+        error = err
+    latency = time.perf_counter() - start
+    if error is None:
+        success.append(ProviderResult(name, DeliveryState.ACCEPTED, latency))
+        outcome = HookResult(delivered=True)
+        for hook in reverse:
+            try:
+                hook.after(per_provider, outcome, hints)
+            except Exception:
+                _log_hook_failure("after")
+    else:
+        failed.append(ProviderResult(name, DeliveryState.FAILED, latency, error))
+        outcome = HookResult(delivered=False, error=error)
+        for hook in reverse:
+            try:
+                hook.error(per_provider, error, hints)
+            except Exception:
+                _log_hook_failure("error")
+    for hook in reverse:
+        try:
+            hook.finally_(per_provider, outcome, hints)
+        except Exception:
+            _log_hook_failure("finally_")
 
 
 def _with_provider(hc: HookContext, name: str) -> HookContext:

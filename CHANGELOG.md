@@ -13,6 +13,14 @@ version heading in a separate pull request just before the release is dispatched
 
 ### Added
 
+- **Python: optional `call_scope` and `provider_scope` hook stages** (the `ContextHook`
+  protocol), the counterparts of the other SDKs' stages. Each returns a context manager:
+  the rest of the call runs inside a hook's `call_scope`, so it can make its span current,
+  and one provider's call and stages inside its `provider_scope`. A dropped or cancelled
+  call leaves the scope with that exception. The client enters them only for hooks that
+  define them, so other hooks are unchanged.
+- **Python: `ProviderConfig.request_headers`**, extra headers for every request a provider
+  makes, retries included, such as the trace context.
 - **OpenTelemetry hook for Swift**, the `EventSpecTracing` library behind the package's
   `DistributedTracing` trait: `TracingHook()` records the same spans and attributes as the
   other SDKs' hooks through swift-distributed-tracing, so it exports to OpenTelemetry through

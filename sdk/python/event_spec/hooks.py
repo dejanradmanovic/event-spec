@@ -8,6 +8,7 @@ run once **per provider result**, in reverse order.
 from __future__ import annotations
 
 from collections.abc import Mapping
+from contextlib import AbstractContextManager
 from dataclasses import dataclass, field
 from typing import Literal, Protocol, runtime_checkable
 
@@ -97,3 +98,25 @@ class BaseHook:
 
     def finally_(self, hc: HookContext, result: HookResult, hints: HookHints) -> None:
         return None
+
+
+@runtime_checkable
+class ContextHook(Hook, Protocol):
+    """A hook that runs the rest of a call, or one provider's call, inside a context manager of
+    its own: for example one that makes its span current, such as OpenTelemetry's
+    ``trace.use_span``. The client enters these only for hooks that define them, so other hooks
+    cost nothing extra.
+    """
+
+    def call_scope(self, hc: HookContext) -> AbstractContextManager[object]:
+        """Entered right after this hook's ``before``; the rest of the call runs inside it: the
+        later hooks' ``before``, every provider, and the ``after``, ``error`` and ``finally_``
+        stages. A later ``before`` that drops the event
+        (:class:`~event_spec.errors.EventDroppedError`) or cancels it leaves the context with
+        that exception, so a hook can record it."""
+        ...
+
+    def provider_scope(self, hc: HookContext) -> AbstractContextManager[object]:
+        """Entered for one provider's call, and its ``after``, ``error`` and ``finally_``;
+        ``hc.provider`` is set. Hooks' scopes nest in hook order, the first outermost."""
+        ...

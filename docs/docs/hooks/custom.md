@@ -288,7 +288,7 @@ class EnrichHook(BaseHook):
 
 ## Running the call in your own context
 
-Tracing needs two things the basic stages don't give: running the rest of the call inside a context the hook creates, such as an active span, and knowing when the call is over. Go, TypeScript, Kotlin and Swift hooks can opt into both. A hook that doesn't works exactly as before.
+Tracing needs two things the basic stages don't give: running the rest of the call inside a context the hook creates, such as an active span, and knowing when the call is over. Hooks in every SDK can opt into both. A hook that doesn't works exactly as before.
 
 - **The call's context.** The rest of the call runs inside a context the hook creates: later hooks, every provider and every later stage. A per-provider context covers one provider's call and its stages.
 - **Completion.** A `complete` stage runs once per call, after every provider's `finally`. If a hook's `before` cancels the call, for example when sampling drops the event, `complete` runs straight away with that error, for every hook whose `before` had run.
@@ -408,6 +408,35 @@ struct SpanHook: ContextHook {
 ```
 
 A provider's transport runs in the provider's task, so a transport that wraps the default one sees the context your hook bound.
+
+</TabItem>
+<TabItem value="python" label="Python">
+
+Define either or both of two methods, each returning a context manager (`ContextHook` is the protocol they make up):
+
+- **`call_scope(hc)`** is entered right after the hook's `before`. The rest of the call runs inside it: later hooks, every provider and every later stage.
+- **`provider_scope(hc)`** is entered for one provider's call and its `after`, `error` and `finally_`; `hc.provider` is set.
+
+There is no separate completion stage: the call scope is left once the call is over. If a later `before` drops the event (`EventDroppedError`, which sampling raises) or cancels it (a validation error), the scope is left with that exception, which the context manager sees, before the client returns or raises.
+
+```python
+from opentelemetry import trace
+from event_spec import BaseHook, HookContext
+
+tracer = trace.get_tracer(__name__)
+
+
+class SpanHook(BaseHook):
+    def call_scope(self, hc: HookContext):
+        # Providers, and the requests they make, now run inside the span. The span ends
+        # after every provider, also when a later hook dropped the event, which isn't
+        # recorded as an error.
+        return tracer.start_as_current_span(
+            f"analytics {hc.operation}", record_exception=False, set_status_on_exception=False
+        )
+```
+
+`ProviderConfig.request_headers` adds headers to every request a provider makes, retries included. It is called in the thread that sends the request, so it sees the context your hook made current.
 
 </TabItem>
 </Tabs>
