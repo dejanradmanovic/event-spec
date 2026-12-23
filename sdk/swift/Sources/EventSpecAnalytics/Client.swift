@@ -291,7 +291,7 @@ public final class Client: Sendable {
 
     // Copy the properties in, dropping unset optionals, so no hook can reach the caller's dict.
     let present: [String: Any] = properties.compactMapValues { $0 }
-    var envelope = EventEnvelope(
+    let envelope = EventEnvelope(
       eventName: eventName,
       properties: present.mapValues { Optional($0) },
       context: context
