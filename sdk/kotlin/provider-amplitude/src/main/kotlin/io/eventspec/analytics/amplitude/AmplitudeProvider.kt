@@ -133,6 +133,7 @@ class AmplitudeProvider(
         val conn = URL(endpoint).openConnection() as HttpURLConnection
         try {
           conn.requestMethod = "POST"
+          pc.requestHeaders?.invoke()?.forEach { (k, v) -> conn.setRequestProperty(k, v) }
           conn.setRequestProperty("Content-Type", "application/json")
           conn.setRequestProperty("Accept", "application/json")
           conn.doOutput = true

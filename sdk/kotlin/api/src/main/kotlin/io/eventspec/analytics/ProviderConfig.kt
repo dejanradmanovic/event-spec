@@ -39,4 +39,9 @@ data class ProviderConfig(
 
     // Rate limiting
     val rateLimitConfig: RateLimitConfig = RateLimitConfig(),
+
+    // Extra headers for every HTTP request the provider makes, retries included. It is called
+    // for each request, in the coroutine that makes it, so it can read context-dependent values
+    // such as the current trace context. The provider's own headers take precedence.
+    val requestHeaders: (() -> Map<String, String>)? = null,
 )

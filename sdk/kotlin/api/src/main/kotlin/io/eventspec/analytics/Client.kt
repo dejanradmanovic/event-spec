@@ -185,21 +185,64 @@ class Client(private var options: ClientOptions = ClientOptions()) {
       send: suspend (Provider, EventEnvelope) -> Unit,
   ): DispatchResult {
     val providers = activeProviders()
-    val chain = HookChain(allHooks(providers))
+    val hooks = allHooks(providers)
+    val chain = HookChain(hooks)
     val merged = mergedContext(opts?.contextOverride)
 
     var env = EventEnvelope(eventName, properties.toMap(), merged)
-    val replaced = chain.before(HookContext(operation, eventName, merged, env))
-    if (replaced != null) env = replaced
-    val hc = HookContext(operation, env.eventName, env.context, env)
+    var hc = HookContext(operation, eventName, merged, env)
+    // The hooks whose before has run, for complete.
+    val ran = ArrayList<Hook>(hooks.size)
+    fun complete(at: HookContext, error: Throwable?) {
+      for (h in ran.asReversed()) {
+        // complete must not throw; one that does cannot stop the others.
+        runCatching { h.complete(at, error) }
+      }
+    }
 
-    return coroutineScope {
-      val results =
-          providers
-              .map { p ->
-                async {
-                  val name = p.metadata().name
-                  val providerHC = hc.copy(provider = name)
+    // before runs once, gating every provider; a thrown exception cancels the call. A hook's
+    // withCall runs the rest of the call, from the next hook on, inside it.
+    // Every hook has a withCall (the default just runs the block), so the call nests once per
+    // hook.
+    suspend fun runFrom(i: Int): DispatchResult {
+      if (i == hooks.size) {
+        val result = dispatchProviders(providers, hooks, chain, hc, env, send)
+        complete(hc, null)
+        return result
+      }
+      val h = hooks[i]
+      ran += h
+      val replaced =
+          try {
+            h.before(hc)
+          } catch (e: Throwable) {
+            complete(hc, e)
+            throw e
+          }
+      if (replaced != null) {
+        env = replaced
+        hc = hc.copy(eventName = replaced.eventName, context = replaced.context, message = replaced)
+      }
+      return h.withCall(hc) { runFrom(i + 1) }
+    }
+    return runFrom(0)
+  }
+
+  private suspend fun dispatchProviders(
+      providers: List<Provider>,
+      hooks: List<Hook>,
+      chain: HookChain,
+      hc: HookContext,
+      env: EventEnvelope,
+      send: suspend (Provider, EventEnvelope) -> Unit,
+  ): DispatchResult = coroutineScope {
+    val results =
+        providers
+            .map { p ->
+              async {
+                val name = p.metadata().name
+                val providerHC = hc.copy(provider = name)
+                val call: suspend () -> ProviderResult = {
                   val start = System.currentTimeMillis()
                   val err = runCatching { send(p, env) }.exceptionOrNull()
                   val latencyMs = System.currentTimeMillis() - start
@@ -216,10 +259,12 @@ class Client(private var options: ClientOptions = ClientOptions()) {
                   }
                   ProviderResult(name, error = err, latencyMs = latencyMs)
                 }
+                // The first hook's withProvider is the outermost.
+                hooks.foldRight(call) { h, inner -> { h.withProvider(providerHC, inner) } }()
               }
-              .awaitAll()
-      DispatchResult(results.filter { it.error == null }, results.filter { it.error != null })
-    }
+            }
+            .awaitAll()
+    DispatchResult(results.filter { it.error == null }, results.filter { it.error != null })
   }
 
   // identify, group, page and alias report a provider failure by throwing its error, once
