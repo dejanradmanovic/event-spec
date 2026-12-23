@@ -11,46 +11,37 @@ version heading in a separate pull request just before the release is dispatched
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-24
+
+Adds the OpenTelemetry hook to every SDK: a span for each analytics call, a child of the
+current span, and a child span per provider with its outcome, with the same names and
+attributes in Go, TypeScript, Kotlin, Swift and Python. An event that sampling or validation
+drops is recorded as dropped, not as an error, and provider requests can carry the W3C trace
+context. Each hook depends on a tracing API only (the OpenTelemetry API, or
+swift-distributed-tracing in Swift), never an SDK, and is a separate module, package or
+package trait to add only if you want it. Every SDK gains the hook stages it is built on, and
+the TypeScript packages now ship their type declarations.
+
 ### Added
 
-- **OpenTelemetry hook for Python**, published as `event-spec-otel`: `OtelHook()` records the
-  same spans and attributes as the other SDKs' hooks. Providers send their requests with
-  their span current, so `opentelemetry-instrumentation-urllib` adds the trace context to
-  them; `trace_context_headers()`, set as a provider's `request_headers`, adds it without the
-  instrumentation. It depends on `opentelemetry-api` only, never the SDK.
-- **Python: optional `call_scope` and `provider_scope` hook stages** (the `ContextHook`
-  protocol), the counterparts of the other SDKs' stages. Each returns a context manager:
-  the rest of the call runs inside a hook's `call_scope`, so it can make its span current,
-  and one provider's call and stages inside its `provider_scope`. A dropped or cancelled
-  call leaves the scope with that exception. The client enters them only for hooks that
-  define them, so other hooks are unchanged.
-- **Python: `ProviderConfig.request_headers`**, extra headers for every request a provider
-  makes, retries included, such as the trace context.
-- **OpenTelemetry hook for Swift**, the `EventSpecTracing` library behind the package's
-  `DistributedTracing` trait: `TracingHook()` records the same spans and attributes as the
-  other SDKs' hooks through swift-distributed-tracing, so it exports to OpenTelemetry through
-  swift-otel or to any other tracer. `TraceContextTransport`, set as a provider's transport,
-  adds the trace context to the provider's requests. Apps that leave the trait off never
-  download swift-distributed-tracing.
-- **Swift: `ContextHook` and an optional `complete` hook stage**, the counterparts of the Go,
-  TypeScript and Kotlin stages. A `ContextHook`'s `withCall` runs the rest of a call inside
-  the hook's `body`, so it can bind task-local values such as `ServiceContext.current`, and
-  its `withProvider` does the same for one provider's call and stages. `complete`, on every
-  `Hook`, runs once per call, also when a `before` cancels it. Only `ContextHook`s wrap the
-  call, so other hooks cost nothing extra.
-- **OpenTelemetry hook for Kotlin**, published as `io.event-spec:kotlin-hooks-otel`: `OtelHook()`
-  records the same spans and attributes as the Go and TypeScript hooks, carrying the
-  OpenTelemetry context across the coroutines a call runs on. Providers make their requests
-  with their span current, so the OpenTelemetry Java agent adds the trace context to them;
-  `traceContextHeaders()`, set as a provider's `requestHeaders`, adds it without the agent. It
-  depends on the OpenTelemetry API only, never an SDK.
-- **Kotlin: optional `withCall`, `withProvider` and `complete` hook stages**, the counterparts
-  of the Go and TypeScript stages. `withCall` runs the rest of a call inside the hook's block,
-  so it can run in the hook's own coroutine context; `withProvider` does the same for one
-  provider's call and stages; `complete` runs once per call, also when a `before` cancels it.
-  The defaults do nothing, so existing hooks are unchanged.
-- **Kotlin: `ProviderConfig.requestHeaders`**, extra headers for every request a provider
-  makes, retries included, such as the trace context.
+- **OpenTelemetry hook for Go**, the module `github.com/dejanradmanovic/event-spec/hooks/otel`:
+  `otel.New()` records a span for every analytics call, as a child of the active span, and
+  a child span per provider with its outcome; a failed provider's span has an error status.
+  An event a hook drops, such as by sampling, is recorded as dropped, not as an error. The
+  user ID is recorded as `user.id` only with `WithUserID`. `otel.Transport`, set as a
+  provider's `WrapTransport`, sends the W3C trace context with the provider's requests. It
+  is its own Go module, tagged `hooks/otel/v{version}` with each release, so its
+  OpenTelemetry dependencies stay out of applications that don't use it.
+- **Go: optional `hooks.ContextHook` and `hooks.CompleteHook` interfaces.** A
+  `ContextHook`'s `BeforeContext` (called instead of `Before`) returns the context for the
+  rest of the call, so providers and later stages run inside it, and its `ProviderContext`
+  sets the context for one provider's call. A `CompleteHook` gets `Complete` once per call,
+  after every provider, or as soon as a hook cancels the call, with that error. They let a
+  hook run the call inside a tracing span and end it even when the event is dropped. Hooks
+  that implement neither are unaffected.
+- **Go: `ProviderConfig.WrapTransport`**, to wrap a provider's HTTP transport, for example
+  with `otelhttp.NewTransport` to add trace-context headers and client spans to provider
+  requests. Each retry attempt goes through it.
 - **OpenTelemetry hook for TypeScript**, published as `@dejanradmanovic/event-spec-hooks-otel`:
   `new OtelHook()` records the same spans and attributes as the Go hook: a span per call, a
   child of the active span, and a child span per provider with its outcome. Providers, and
@@ -67,24 +58,44 @@ version heading in a separate pull request just before the release is dispatched
 - **TypeScript: `fetch` in `ProviderConfig`**, to replace the global `fetch` for a provider's
   requests, for example with one that adds trace-context headers. The Amplitude and
   event-spec providers use it, one call per retry attempt.
-- **Go: optional `hooks.ContextHook` and `hooks.CompleteHook` interfaces.** A
-  `ContextHook`'s `BeforeContext` (called instead of `Before`) returns the context for the
-  rest of the call, so providers and later stages run inside it, and its `ProviderContext`
-  sets the context for one provider's call. A `CompleteHook` gets `Complete` once per call,
-  after every provider, or as soon as a hook cancels the call, with that error. They let a
-  hook run the call inside a tracing span and end it even when the event is dropped. Hooks
-  that implement neither are unaffected.
-- **Go: `ProviderConfig.WrapTransport`**, to wrap a provider's HTTP transport, for example
-  with `otelhttp.NewTransport` to add trace-context headers and client spans to provider
-  requests. Each retry attempt goes through it.
-- **OpenTelemetry hook for Go**, the module `github.com/dejanradmanovic/event-spec/hooks/otel`:
-  `otel.New()` records a span for every analytics call, as a child of the active span, and
-  a child span per provider with its outcome; a failed provider's span has an error status.
-  An event a hook drops, such as by sampling, is recorded as dropped, not as an error. The
-  user ID is recorded as `user.id` only with `WithUserID`. `otel.Transport`, set as a
-  provider's `WrapTransport`, sends the W3C trace context with the provider's requests. It
-  is its own Go module, tagged `hooks/otel/v{version}` with each release, so its
-  OpenTelemetry dependencies stay out of applications that don't use it.
+- **OpenTelemetry hook for Kotlin**, published as `io.event-spec:kotlin-hooks-otel`: `OtelHook()`
+  records the same spans and attributes as the Go and TypeScript hooks, carrying the
+  OpenTelemetry context across the coroutines a call runs on. Providers make their requests
+  with their span current, so the OpenTelemetry Java agent adds the trace context to them;
+  `traceContextHeaders()`, set as a provider's `requestHeaders`, adds it without the agent. It
+  depends on the OpenTelemetry API only, never an SDK.
+- **Kotlin: optional `withCall`, `withProvider` and `complete` hook stages**, the counterparts
+  of the Go and TypeScript stages. `withCall` runs the rest of a call inside the hook's block,
+  so it can run in the hook's own coroutine context; `withProvider` does the same for one
+  provider's call and stages; `complete` runs once per call, also when a `before` cancels it.
+  The defaults do nothing, so existing hooks are unchanged.
+- **Kotlin: `ProviderConfig.requestHeaders`**, extra headers for every request a provider
+  makes, retries included, such as the trace context.
+- **OpenTelemetry hook for Swift**, the `EventSpecTracing` library behind the package's
+  `DistributedTracing` trait: `TracingHook()` records the same spans and attributes as the
+  other SDKs' hooks through swift-distributed-tracing, so it exports to OpenTelemetry through
+  swift-otel or to any other tracer. `TraceContextTransport`, set as a provider's transport,
+  adds the trace context to the provider's requests. Apps that leave the trait off never
+  download swift-distributed-tracing.
+- **Swift: `ContextHook` and an optional `complete` hook stage**, the counterparts of the Go,
+  TypeScript and Kotlin stages. A `ContextHook`'s `withCall` runs the rest of a call inside
+  the hook's `body`, so it can bind task-local values such as `ServiceContext.current`, and
+  its `withProvider` does the same for one provider's call and stages. `complete`, on every
+  `Hook`, runs once per call, also when a `before` cancels it. Only `ContextHook`s wrap the
+  call, so other hooks cost nothing extra.
+- **OpenTelemetry hook for Python**, published as `event-spec-otel`: `OtelHook()` records the
+  same spans and attributes as the other SDKs' hooks. Providers send their requests with
+  their span current, so `opentelemetry-instrumentation-urllib` adds the trace context to
+  them; `trace_context_headers()`, set as a provider's `request_headers`, adds it without the
+  instrumentation. It depends on `opentelemetry-api` only, never the SDK.
+- **Python: optional `call_scope` and `provider_scope` hook stages** (the `ContextHook`
+  protocol), the counterparts of the other SDKs' stages. Each returns a context manager:
+  the rest of the call runs inside a hook's `call_scope`, so it can make its span current,
+  and one provider's call and stages inside its `provider_scope`. A dropped or cancelled
+  call leaves the scope with that exception. The client enters them only for hooks that
+  define them, so other hooks are unchanged.
+- **Python: `ProviderConfig.request_headers`**, extra headers for every request a provider
+  makes, retries included, such as the trace context.
 
 ### Fixed
 
