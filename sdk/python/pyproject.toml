@@ -34,7 +34,6 @@ dev = [
     "event-spec-provider",
     "event-spec-logging",
     "event-spec-otel",
-    # The OpenTelemetry hook's tests export spans in memory; the hook itself needs the API only.
     "opentelemetry-sdk>=1.27",
 ]
 
