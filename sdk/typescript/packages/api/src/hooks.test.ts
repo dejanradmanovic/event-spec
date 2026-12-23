@@ -91,6 +91,24 @@ describe('HookChain.before', () => {
     expect(seen).toBe('Renamed');
   });
 
+  it('mutation propagates the replaced envelope as message to subsequent hooks', async () => {
+    // A hook that builds on hc.message must see the previous hook's changes, or returning
+    // its copy would undo them.
+    const addProperty = (key: string): Hook => ({
+      async before(hc) {
+        const env = hc.message as EventEnvelope;
+        return { ...env, properties: { ...env.properties, [key]: true } };
+      },
+      async after() {},
+      error() {},
+      finally() {},
+    });
+    const original: EventEnvelope = { eventName: 'Test Event', properties: {}, context: {} };
+    const chain = new HookChain([addProperty('first'), addProperty('second')]);
+    const env = await chain.before({ ...baseHC(), message: original });
+    expect(env?.properties).toEqual({ first: true, second: true });
+  });
+
   it('returns the final EventEnvelope from the last mutating hook', async () => {
     const chain = new HookChain([new RenameHook('First'), new RenameHook('Second')]);
     const env = await chain.before(baseHC());

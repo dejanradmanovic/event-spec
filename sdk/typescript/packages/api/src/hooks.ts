@@ -79,6 +79,7 @@ export class HookChain {
         latest = result;
         mutableHC.eventName = result.eventName;
         mutableHC.context = result.context;
+        mutableHC.message = result;
       }
     }
     return latest;
