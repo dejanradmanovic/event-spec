@@ -91,23 +91,15 @@ public protocol Hook: Sendable {
   /// Always called after `after` or `error`.
   func finally(_ hc: HookContext, result: HookResult, hints: HookHints)
 
-  /// Optional. Called right after this hook's `before`; the client runs the rest of the call
-  /// inside `body`: the later hooks' `before`, every provider, and the `after`, `error`,
-  /// `finally` and `complete` stages. A tracing hook uses it to run the call with its span bound
-  /// to a task-local, such as `ServiceContext.current`. Must call `body` exactly once and return
-  /// its result.
-  func withCall<T>(_ hc: HookContext, _ body: () async throws -> T) async throws -> T
-
-  /// Optional. Runs one provider's call, and that provider's `after`, `error` and `finally`,
-  /// inside `body`; `hc.provider` is set. Hooks wrap the call in forward order. Must call `body`
-  /// exactly once and return its result.
-  func withProvider<T>(_ hc: HookContext, _ body: () async throws -> T) async throws -> T
-
   /// Optional. Runs once per call, in reverse hook order, for every hook whose `before` ran:
   /// after every provider's `finally`, or as soon as a `before` throws to cancel the call, with
   /// that error (for example `SampledError` or `ValidationError`). `error` is `nil` when the
   /// event was dispatched, including to no providers.
   func complete(_ hc: HookContext, error: (any Error)?)
+
+  /// The hook as a `ContextHook`, or `nil`. Provided for every hook: don't implement it. The
+  /// client uses it instead of a dynamic cast, which would cost every call.
+  var contextHook: (any ContextHook)? { get }
 }
 
 extension Hook {
@@ -115,11 +107,31 @@ extension Hook {
   public func after(_ hc: HookContext, result: HookResult, hints: HookHints) async throws {}
   public func error(_ hc: HookContext, error: any Error, hints: HookHints) {}
   public func finally(_ hc: HookContext, result: HookResult, hints: HookHints) {}
+  public func complete(_ hc: HookContext, error: (any Error)?) {}
+  public var contextHook: (any ContextHook)? { nil }
+}
+
+/// A hook that runs the rest of a call, or one provider's call, inside its own scope: for
+/// example with its span bound to a task-local such as `ServiceContext.current`. The client
+/// wraps calls only for hooks that conform, so other hooks cost nothing extra.
+public protocol ContextHook: Hook {
+  /// Called right after this hook's `before`; the client runs the rest of the call inside
+  /// `body`: the later hooks' `before`, every provider, and the `after`, `error`, `finally` and
+  /// `complete` stages. Must call `body` exactly once and return its result.
+  func withCall<T>(_ hc: HookContext, _ body: () async throws -> T) async throws -> T
+
+  /// Runs one provider's call, and that provider's `after`, `error` and `finally`, inside
+  /// `body`; `hc.provider` is set. Hooks wrap the call in forward order. Must call `body` exactly
+  /// once and return its result.
+  func withProvider<T>(_ hc: HookContext, _ body: () async throws -> T) async throws -> T
+}
+
+extension ContextHook {
+  public var contextHook: (any ContextHook)? { self }
   public func withCall<T>(_ hc: HookContext, _ body: () async throws -> T) async throws -> T {
     try await body()
   }
   public func withProvider<T>(_ hc: HookContext, _ body: () async throws -> T) async throws -> T {
     try await body()
   }
-  public func complete(_ hc: HookContext, error: (any Error)?) {}
 }

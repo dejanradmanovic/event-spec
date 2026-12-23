@@ -302,55 +302,59 @@ public final class Client: Sendable {
       context: context,
       message: envelope
     )
+    let scoped = hooks.compactMap(\.contextHook)
     return try await runHooks(
-      from: 0, hooks, hc, envelope, ran: [], providers: snapshot.providers, hints: opts.hints,
-      send: send)
+      from: 0, hooks, scoped, hc, envelope, providers: snapshot.providers,
+      hints: opts.hints, send: send)
   }
 
-  // Runs hooks[index]'s `before`, then the rest of the call inside its `withCall`. `ran` holds the
-  // hooks whose `before` has run, for `complete`.
+  // Runs the `before` of hooks[index...] in order. At a `ContextHook`, the rest of the call runs
+  // inside its `withCall`. `complete` runs for hooks[..<n], the hooks whose `before` has run.
   private func runHooks(
     from index: Int,
     _ hooks: [any Hook],
+    _ scoped: [any ContextHook],
     _ hc: HookContext,
     _ envelope: EventEnvelope,
-    ran: [any Hook],
     providers: [any Provider],
     hints: HookHints,
     send: @escaping Send
   ) async throws -> DispatchResult {
-    if index == hooks.count {
-      let result = await dispatchProviders(providers, hooks, hc, envelope, hints: hints, send: send)
-      for hook in ran.reversed() { hook.complete(hc, error: nil) }
-      return result
-    }
-    let hook = hooks[index]
-    let ran = ran + [hook]
     var hc = hc
     var envelope = envelope
-    do {
-      if let replacement = try await hook.before(hc, hints: hints) {
-        envelope = replacement
-        hc.eventName = replacement.eventName
-        hc.context = replacement.context
-        hc.message = replacement
+    for i in index..<hooks.count {
+      let hook = hooks[i]
+      do {
+        if let replacement = try await hook.before(hc, hints: hints) {
+          envelope = replacement
+          hc.eventName = replacement.eventName
+          hc.context = replacement.context
+          hc.message = replacement
+        }
+      } catch {
+        for hook in hooks[...i].reversed() { hook.complete(hc, error: error) }
+        throw error
       }
-    } catch {
-      for hook in ran.reversed() { hook.complete(hc, error: error) }
-      throw error
+      if let hook = hook.contextHook {
+        let next = hc
+        let nextEnvelope = envelope
+        return try await hook.withCall(next) {
+          try await runHooks(
+            from: i + 1, hooks, scoped, next, nextEnvelope, providers: providers, hints: hints,
+            send: send)
+        }
+      }
     }
-    let next = hc
-    let nextEnvelope = envelope
-    return try await hook.withCall(next) {
-      try await runHooks(
-        from: index + 1, hooks, next, nextEnvelope, ran: ran, providers: providers, hints: hints,
-        send: send)
-    }
+    let result = await dispatchProviders(
+      providers, hooks, scoped, hc, envelope, hints: hints, send: send)
+    for hook in hooks.reversed() { hook.complete(hc, error: nil) }
+    return result
   }
 
   private func dispatchProviders(
     _ providers: [any Provider],
     _ hooks: [any Hook],
+    _ scoped: [any ContextHook],
     _ finalHC: HookContext,
     _ finalEnvelope: EventEnvelope,
     hints: HookHints,
@@ -394,7 +398,7 @@ public final class Client: Sendable {
           }
           // The first hook's withProvider is the outermost. A withProvider that throws instead
           // of returning the call's result counts as that provider failing.
-          let wrapped = hooks.reversed().reduce(call) { inner, hook in
+          let wrapped = scoped.reversed().reduce(call) { inner, hook in
             { try await hook.withProvider(providerHC, inner) }
           }
           do {

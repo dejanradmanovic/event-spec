@@ -10,7 +10,7 @@ enum Scope {
 
 /// Adds its name to the call's scope and to each provider's, and logs every stage with the scopes
 /// it sees.
-struct ScopedHook: Hook {
+struct ScopedHook: ContextHook {
   let name: String
   let log: Box<[String]>
 
@@ -64,9 +64,8 @@ final class ScopeProvider: Provider, @unchecked Sendable {
 
 // The optional withCall, withProvider and complete stages, which tracing hooks use to run a call
 // with their span bound to a task-local.
-@Suite(.serialized)
-struct HookStagesTests {
-  init() { resetGlobalState() }
+// No global hooks or context: ClientTests owns the process-wide state.
+@Suite struct HookStagesTests {
 
   @Test func theCallRunsInsideEachHooksWithCallAndProvidersInsideWithProvider() async throws {
     let log = Box<[String]>([])
@@ -119,6 +118,24 @@ struct HookStagesTests {
     }
     #expect(log.current == ["a before []", "a complete Cancelled"])
     #expect(capture.tracks.current.isEmpty)
+  }
+
+  /// Logs complete only: it is not a ContextHook, so the client doesn't wrap the call for it.
+  struct Completing: Hook {
+    let log: Box<[String]>
+    func complete(_ hc: HookContext, error: (any Error)?) {
+      log.update { $0.append("plain complete \(Scope.names)") }
+    }
+  }
+
+  @Test func onlyContextHooksWrapTheCallAndCompleteRunsForEveryHook() async throws {
+    let log = Box<[String]>([])
+    let provider = ScopeProvider("p")
+    let client = Client(
+      providers: [provider], hooks: [Completing(log: log), ScopedHook(name: "a", log: log)])
+    try await client.track(Event(name: "Clicked"))
+    #expect(provider.seen.current == [["a", "a/p"]])
+    #expect(log.current.suffix(2) == ["a complete nil", "plain complete [\"a\"]"])
   }
 
   @Test func completeRunsWithNoProviders() async throws {

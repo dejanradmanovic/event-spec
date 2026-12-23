@@ -383,11 +383,12 @@ class SpanHook : UnimplementedHook() {
 </TabItem>
 <TabItem value="swift" label="Swift">
 
-Three optional requirements of `Hook`, with default implementations that do nothing:
+Conform to **`ContextHook`**, which refines `Hook`. Both of its requirements have default implementations that just run `body`:
 
 - **`withCall(_:_:)`** is called right after the hook's `before`. The client runs the rest of the call inside `body`, so a hook can bind task-local values, such as `ServiceContext.current`, for all of it.
 - **`withProvider(_:_:)`** wraps one provider's call and its `after`, `error` and `finally`; `hc.provider` is set.
-- **`complete(_:error:)`** runs once per call; `error` is `nil` unless a `before` cancelled the call.
+
+Every `Hook` also has an optional **`complete(_:error:)`**, which runs once per call; `error` is `nil` unless a `before` cancelled the call.
 
 `withCall` and `withProvider` must call `body` once and return its result.
 
@@ -395,7 +396,7 @@ Three optional requirements of `Hook`, with default implementations that do noth
 import EventSpecAnalytics
 import Tracing
 
-struct SpanHook: Hook {
+struct SpanHook: ContextHook {
   func withCall<T>(_ hc: HookContext, _ body: () async throws -> T) async throws -> T {
     let span = startSpan("analytics \(hc.operation.rawValue)")
     // Ends after every provider, also when a later hook dropped the event.
