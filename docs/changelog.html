@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="generator" content="Docusaurus v3.10.2">
 <title data-rh="true">Changelog | event-spec</title><meta data-rh="true" name="viewport" content="width=device-width,initial-scale=1"><meta data-rh="true" name="twitter:card" content="summary_large_image"><meta data-rh="true" property="og:image" content="https://event-spec.io/img/social-card.png"><meta data-rh="true" name="twitter:image" content="https://event-spec.io/img/social-card.png"><meta data-rh="true" property="og:url" content="https://event-spec.io/docs/changelog"><meta data-rh="true" property="og:locale" content="en"><meta data-rh="true" name="docusaurus_locale" content="en"><meta data-rh="true" name="docsearch:language" content="en"><meta data-rh="true" name="docusaurus_version" content="current"><meta data-rh="true" name="docusaurus_tag" content="docs-default-current"><meta data-rh="true" name="docsearch:version" content="current"><meta data-rh="true" name="docsearch:docusaurus_tag" content="docs-default-current"><meta data-rh="true" property="og:title" content="Changelog | event-spec"><meta data-rh="true" name="description" content="All notable changes to event-spec are recorded here."><meta data-rh="true" property="og:description" content="All notable changes to event-spec are recorded here."><link data-rh="true" rel="icon" href="/img/favicon.svg"><link data-rh="true" rel="canonical" href="https://event-spec.io/docs/changelog"><link data-rh="true" rel="alternate" href="https://event-spec.io/docs/changelog" hreflang="en"><link data-rh="true" rel="alternate" href="https://event-spec.io/docs/changelog" hreflang="x-default"><script data-rh="true" type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Changelog","item":"https://event-spec.io/docs/changelog"}]}</script><link rel="stylesheet" href="/assets/css/styles.4bce94fc.css">
-<script src="/assets/js/runtime~main.fb27793a.js" defer="defer"></script>
+<script src="/assets/js/runtime~main.f6525c09.js" defer="defer"></script>
 <script src="/assets/js/main.0e06153e.js" defer="defer"></script>
 </head>
 <body>
@@ -43,6 +43,11 @@ through <a href="https://github.com/apple/swift-log" target="_blank" rel="noopen
 metadata. It needs swift-log, so it is behind the new <code>SwiftLog</code> package trait: enable it
 with <code>traits: [&quot;SwiftLog&quot;]</code> on the event-spec dependency. Apps that leave the trait off
 never download swift-log.</li>
+<li class=""><strong>Logging hook for Python</strong>, the <code>event-spec-logging</code> package (<code>event_spec_logging</code>):
+<code>LoggingHook(logger)</code> writes the same lines and field names through the standard
+library&#x27;s <code>logging</code>, with the fields passed as <code>extra</code>. Options: <code>level</code>,
+<code>property_values</code>, and <code>trace_id</code> to take the ID from the active trace. It depends only
+on <code>event-spec</code>.</li>
 </ul>
 <h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="changed">Changed<a href="#changed" class="hash-link" aria-label="Direct link to Changed" title="Direct link to Changed" translate="no">​</a></h3>
 <ul>
