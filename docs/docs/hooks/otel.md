@@ -6,7 +6,7 @@ sidebar_position: 5
 
 The OpenTelemetry hook traces every analytics call: a span for the call, a child span for each provider it is sent to, and the W3C trace context (`traceparent`, `tracestate`) on the providers' HTTP requests. Analytics calls then show up inside the traces of the requests that made them, with each provider's latency and failures.
 
-It is a separate package: add it only if you want it. It is available in Go, TypeScript, Kotlin, Swift and Python.
+It is a separate package: add it only if you want it.
 
 ## Setup
 
