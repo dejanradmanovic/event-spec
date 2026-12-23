@@ -83,108 +83,37 @@ class Client(private var options: ClientOptions = ClientOptions()) {
     trackDetailed(event, opts)
   }
 
-  suspend fun trackDetailed(event: Event, opts: TrackOptions? = null): DispatchResult {
-    val providers = activeProviders()
-    val chain = HookChain(allHooks(providers))
-    val mergedCtx = mergedContext(opts?.contextOverride)
-
-    val hc = HookContext(operation = "track", eventName = event.name, context = mergedCtx)
-    val envelope = chain.before(hc)
-
-    val resolvedName = envelope?.eventName ?: event.name
-    val resolvedProps = envelope?.properties ?: event.properties
-
-    val msg =
-        TrackMessage(
-            messageId = UUID.randomUUID().toString(),
-            timestamp = Instant.now(),
-            eventName = resolvedName,
-            properties = resolvedProps,
-            userId = mergedCtx.userId,
-            anonymousId = mergedCtx.anonymousId,
+  suspend fun trackDetailed(event: Event, opts: TrackOptions? = null): DispatchResult =
+      dispatchAll("track", event.name, event.properties, opts) { p, env ->
+        p.track(
+            TrackMessage(
+                messageId = UUID.randomUUID().toString(),
+                timestamp = Instant.now(),
+                eventName = env.eventName,
+                properties = env.properties,
+                userId = env.context.userId,
+                anonymousId = env.context.anonymousId,
+            ),
         )
-
-    return dispatchTrack(providers, chain, hc, msg)
-  }
-
-  private suspend fun dispatchTrack(
-      providers: List<Provider>,
-      chain: HookChain,
-      hc: HookContext,
-      msg: TrackMessage,
-  ): DispatchResult = coroutineScope {
-    val results =
-        providers
-            .map { p ->
-              async {
-                val start = System.currentTimeMillis()
-                runCatching { p.track(msg) }
-                    .fold(
-                        onSuccess = {
-                          val r =
-                              ProviderResult(
-                                  p.metadata().name,
-                                  latencyMs = System.currentTimeMillis() - start,
-                              )
-                          val pr =
-                              HookContext(
-                                  hc.operation,
-                                  hc.eventName,
-                                  hc.context,
-                                  msg,
-                                  p.metadata().name,
-                              )
-                          chain.after(pr, HookResult(delivered = true, dropped = false))
-                          chain.finally(pr, HookResult(delivered = true, dropped = false))
-                          r
-                        },
-                        onFailure = { err ->
-                          val r =
-                              ProviderResult(
-                                  p.metadata().name,
-                                  error = err,
-                                  latencyMs = System.currentTimeMillis() - start,
-                              )
-                          val pr =
-                              HookContext(
-                                  hc.operation,
-                                  hc.eventName,
-                                  hc.context,
-                                  msg,
-                                  p.metadata().name,
-                              )
-                          chain.error(pr, err)
-                          chain.finally(
-                              pr,
-                              HookResult(delivered = false, dropped = false, error = err),
-                          )
-                          r
-                        },
-                    )
-              }
-            }
-            .awaitAll()
-
-    val success = results.filter { it.error == null }
-    val failed = results.filter { it.error != null }
-    DispatchResult(success, failed)
-  }
+      }
 
   suspend fun identify(
       userId: String,
       traits: Map<String, Any?> = emptyMap(),
       opts: TrackOptions? = null,
   ) {
-    val mergedCtx = mergedContext(opts?.contextOverride)
-    val msg =
-        IdentifyMessage(
-            messageId = UUID.randomUUID().toString(),
-            timestamp = Instant.now(),
-            userId = userId,
-            anonymousId = mergedCtx.anonymousId,
-            traits = traits,
-        )
-    coroutineScope { activeProviders().map { p -> async { p.identify(msg) } }.awaitAll() }
+    dispatchAll("identify", "\$identify", traits, opts) { p, env ->
+          p.identify(
+              IdentifyMessage(
+                  messageId = UUID.randomUUID().toString(),
+                  timestamp = Instant.now(),
+                  userId = userId,
+                  anonymousId = env.context.anonymousId,
+                  traits = env.properties,
+              ),
+          )
+        }
+        .throwFirstFailure()
   }
 
   suspend fun group(
@@ -192,17 +121,19 @@ class Client(private var options: ClientOptions = ClientOptions()) {
       traits: Map<String, Any?> = emptyMap(),
       opts: TrackOptions? = null,
   ) {
-    val mergedCtx = mergedContext(opts?.contextOverride)
-    val msg =
-        GroupMessage(
-            messageId = UUID.randomUUID().toString(),
-            timestamp = Instant.now(),
-            userId = mergedCtx.userId,
-            anonymousId = mergedCtx.anonymousId,
-            groupId = groupId,
-            traits = traits,
-        )
-    coroutineScope { activeProviders().map { p -> async { p.group(msg) } }.awaitAll() }
+    dispatchAll("group", "\$group", traits, opts) { p, env ->
+          p.group(
+              GroupMessage(
+                  messageId = UUID.randomUUID().toString(),
+                  timestamp = Instant.now(),
+                  userId = env.context.userId,
+                  anonymousId = env.context.anonymousId,
+                  groupId = groupId,
+                  traits = env.properties,
+              ),
+          )
+        }
+        .throwFirstFailure()
   }
 
   suspend fun page(
@@ -210,29 +141,91 @@ class Client(private var options: ClientOptions = ClientOptions()) {
       properties: Map<String, Any?> = emptyMap(),
       opts: TrackOptions? = null,
   ) {
-    val mergedCtx = mergedContext(opts?.contextOverride)
-    val msg =
-        PageMessage(
-            messageId = UUID.randomUUID().toString(),
-            timestamp = Instant.now(),
-            userId = mergedCtx.userId,
-            anonymousId = mergedCtx.anonymousId,
-            name = name,
-            properties = properties,
-        )
-    coroutineScope { activeProviders().map { p -> async { p.page(msg) } }.awaitAll() }
+    dispatchAll("page", "\$page", properties, opts) { p, env ->
+          p.page(
+              PageMessage(
+                  messageId = UUID.randomUUID().toString(),
+                  timestamp = Instant.now(),
+                  userId = env.context.userId,
+                  anonymousId = env.context.anonymousId,
+                  name = name,
+                  properties = env.properties,
+              ),
+          )
+        }
+        .throwFirstFailure()
   }
 
   suspend fun alias(userId: String, previousId: String, opts: TrackOptions? = null) {
-    val mergedCtx = mergedContext(opts?.contextOverride)
-    val msg =
-        AliasMessage(
-            messageId = UUID.randomUUID().toString(),
-            timestamp = Instant.now(),
-            userId = userId,
-            previousId = previousId,
-        )
-    coroutineScope { activeProviders().map { p -> async { p.alias(msg) } }.awaitAll() }
+    dispatchAll("alias", "\$alias", emptyMap(), opts) { p, _ ->
+          p.alias(
+              AliasMessage(
+                  messageId = UUID.randomUUID().toString(),
+                  timestamp = Instant.now(),
+                  userId = userId,
+                  previousId = previousId,
+              ),
+          )
+        }
+        .throwFirstFailure()
+  }
+
+  // dispatchAll is the pipeline shared by every operation, as in the Go and TypeScript SDKs:
+  //  1. merge the context chain and build the event envelope (properties copied, so a hook
+  //     cannot change the caller's map)
+  //  2. run the before hooks once; each sees the envelope the previous one returned as
+  //     hc.message, and a throw cancels the call
+  //  3. send to every provider concurrently, built from the final envelope
+  //  4. run after or error, then finally, per provider, with the final envelope as hc.message
+  private suspend fun dispatchAll(
+      operation: String,
+      eventName: String,
+      properties: Map<String, Any?>,
+      opts: TrackOptions?,
+      send: suspend (Provider, EventEnvelope) -> Unit,
+  ): DispatchResult {
+    val providers = activeProviders()
+    val chain = HookChain(allHooks(providers))
+    val merged = mergedContext(opts?.contextOverride)
+
+    var env = EventEnvelope(eventName, properties.toMap(), merged)
+    val replaced = chain.before(HookContext(operation, eventName, merged, env))
+    if (replaced != null) env = replaced
+    val hc = HookContext(operation, env.eventName, env.context, env)
+
+    return coroutineScope {
+      val results =
+          providers
+              .map { p ->
+                async {
+                  val name = p.metadata().name
+                  val providerHC = hc.copy(provider = name)
+                  val start = System.currentTimeMillis()
+                  val err = runCatching { send(p, env) }.exceptionOrNull()
+                  val latencyMs = System.currentTimeMillis() - start
+                  if (err == null) {
+                    val result = HookResult(delivered = true, dropped = false)
+                    chain.after(providerHC, result)
+                    chain.finally(providerHC, result)
+                  } else {
+                    chain.error(providerHC, err)
+                    chain.finally(
+                        providerHC,
+                        HookResult(delivered = false, dropped = false, error = err),
+                    )
+                  }
+                  ProviderResult(name, error = err, latencyMs = latencyMs)
+                }
+              }
+              .awaitAll()
+      DispatchResult(results.filter { it.error == null }, results.filter { it.error != null })
+    }
+  }
+
+  // identify, group, page and alias report a provider failure by throwing its error, once
+  // every provider has finished.
+  private fun DispatchResult.throwFirstFailure() {
+    failed.firstOrNull()?.error?.let { throw it }
   }
 
   suspend fun flush() {

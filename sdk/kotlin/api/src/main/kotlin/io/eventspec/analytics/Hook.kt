@@ -53,7 +53,8 @@ class HookChain(private val hooks: List<Hook>) {
       val result = h.before(current, hints)
       if (result != null) {
         latest = result
-        current = current.copy(eventName = result.eventName, context = result.context)
+        current =
+            current.copy(eventName = result.eventName, context = result.context, message = result)
       }
     }
     return latest
