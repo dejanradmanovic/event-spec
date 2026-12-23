@@ -16,9 +16,8 @@ version heading in a separate pull request just before the release is dispatched
 Adds the logging hook to every SDK: a structured log line for each analytics call and each
 provider's outcome, with the same field names in Go, TypeScript, Kotlin, Swift and Python.
 In Go it is a package of the module; elsewhere it is a separate package to add only if you
-want it. Kotlin hooks now run for
-every operation and get the event envelope, and the Swift package needs Swift 6.1 (see
-**Breaking**).
+want it. Kotlin hooks now run for every operation and get the event envelope, and the Swift
+package needs Swift 6.1 (see **Breaking**).
 
 ### Breaking
 
