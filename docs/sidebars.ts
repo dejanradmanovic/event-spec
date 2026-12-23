@@ -33,6 +33,7 @@ const sidebars: SidebarsConfig = {
         'hooks/index',
         'hooks/sampling',
         'hooks/validation',
+        'hooks/logging',
         'hooks/custom',
       ],
     },

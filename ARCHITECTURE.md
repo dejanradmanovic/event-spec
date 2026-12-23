@@ -1544,10 +1544,10 @@ OverflowPolicy: provider.OverflowDropNewest,
 
 **Structured logging hook**:
 ```go
-import "event-spec/hooks/logging"
+import "github.com/dejanradmanovic/event-spec/hooks/logging"
 
 client := analytics.NewClient(
-analytics.WithHooks(logging.NewHook(logger)),
+analytics.WithHooks(logging.New(logger)),
 )
 ```
 Logs every event with trace ID, timestamp, provider outcomes.
@@ -2116,10 +2116,10 @@ OverflowPolicy: provider.OverflowDropNewest,
 
 **Structured logging hook**:
 ```go
-import "event-spec/hooks/logging"
+import "github.com/dejanradmanovic/event-spec/hooks/logging"
 
 client := analytics.NewClient(
-analytics.WithHooks(logging.NewHook(logger)),
+analytics.WithHooks(logging.New(logger)),
 )
 ```
 Logs every event with trace ID, timestamp, provider outcomes.

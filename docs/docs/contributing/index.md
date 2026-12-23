@@ -100,7 +100,7 @@ for the full recipe.
 
 - **New providers** — See [Adding Providers](./adding-providers.md)
 - **New SDK languages** — See [Adding SDKs](./adding-sdks.md)
-- **Hook implementations** — `hooks/logging` and `hooks/otel` are planned but not implemented
+- **Hook implementations** — the logging hook for TypeScript, Kotlin, Swift and Python, and the OpenTelemetry hook (`hooks/otel`) in every SDK
 - **Documentation** — improvements to this site are always welcome
 
 ## License
