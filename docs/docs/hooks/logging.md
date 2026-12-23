@@ -6,7 +6,7 @@ sidebar_position: 4
 
 The logging hook writes a structured log line for every analytics call and for each provider's outcome, so you can see what was sent, where it went, how long it took and what failed.
 
-It is a separate package: add it only if you want it. It is available in Go, where it logs through the standard library's `log/slog`, and in TypeScript, where it logs to `console` or any logger you pass it. Packages for Kotlin, Swift and Python are planned.
+It is a separate package: add it only if you want it. It is available in Go, where it logs through the standard library's `log/slog`, in TypeScript, where it logs to `console` or any logger you pass it, and in Kotlin, where it logs through SLF4J. Packages for Swift and Python are planned.
 
 ## Setup
 
@@ -71,6 +71,30 @@ const hook = new LoggingHook({
 ```
 
 </TabItem>
+<TabItem value="kotlin" label="Kotlin">
+
+```toml title="gradle/libs.versions.toml"
+[libraries]
+event-spec-hooks-logging = { module = "io.event-spec:kotlin-hooks-logging", version.ref = "event-spec" }
+```
+
+```kotlin
+import io.eventspec.analytics.Client
+import io.eventspec.analytics.ClientOptions
+import io.eventspec.analytics.logging.LoggingHook
+import org.slf4j.LoggerFactory
+
+val client = Client(
+    ClientOptions(
+        providers = listOf(amplitudeProvider),
+        hooks = listOf(LoggingHook(LoggerFactory.getLogger("analytics"))),
+    )
+)
+```
+
+The fields are SLF4J 2 key-values, so a structured backend writes them as fields: Logback with a JSON encoder (for example `logstash-logback-encoder`), or Log4j 2 with `JsonTemplateLayout`. With a plain pattern layout, add `%kvp` to the pattern to see them. The module depends only on `slf4j-api`; your application picks the backend. `LoggingHook()` with no logger uses one named after the class.
+
+</TabItem>
 </Tabs>
 
 ## What it logs
@@ -116,6 +140,13 @@ new LoggingHook({ logger, propertyValues: true });
 ```
 
 </TabItem>
+<TabItem value="kotlin" label="Kotlin">
+
+```kotlin
+LoggingHook(logger, propertyValues = true)
+```
+
+</TabItem>
 </Tabs>
 
 ## Options
@@ -142,6 +173,20 @@ new LoggingHook({
     traceId: () => currentTraceId(),
 });
 ```
+
+</TabItem>
+<TabItem value="kotlin" label="Kotlin">
+
+```kotlin
+LoggingHook(
+    logger,                       // default: a logger named after the class
+    level = Level.DEBUG,          // org.slf4j.event.Level of the dispatch, delivered and dropped lines (default INFO)
+    propertyValues = true,        // log property values, not only names
+    traceId = { currentTraceId() },
+)
+```
+
+From Java, the constructor has overloads for the leading parameters: `new LoggingHook(logger)`, `new LoggingHook(logger, Level.DEBUG)`.
 
 </TabItem>
 </Tabs>
@@ -180,9 +225,20 @@ const hook = new LoggingHook({
 ```
 
 </TabItem>
+<TabItem value="kotlin" label="Kotlin">
+
+```kotlin
+import io.opentelemetry.api.trace.Span
+
+val hook = LoggingHook(logger, traceId = {
+    Span.current().spanContext.takeIf { it.isValid }?.traceId // null: generate one
+})
+```
+
+</TabItem>
 </Tabs>
 
-In Go the function receives the context passed to `Track` (or `Identify`, …); in TypeScript it receives the hook context and reads the active trace itself. When it returns nothing, the hook generates an ID.
+In Go the function receives the context passed to `Track` (or `Identify`, …); in TypeScript and Kotlin it receives the hook context and reads the active trace itself. When it returns nothing, the hook generates an ID.
 
 ## Order with other hooks
 
@@ -215,6 +271,19 @@ new Client({
         new LoggingHook({ logger }), // logs what passed validation and sampling
     ],
 });
+```
+
+</TabItem>
+<TabItem value="kotlin" label="Kotlin">
+
+```kotlin
+ClientOptions(
+    hooks = listOf(
+        ValidationHook(validator),
+        SamplingHook(samplingLookup),
+        LoggingHook(logger), // logs what passed validation and sampling
+    ),
+)
 ```
 
 </TabItem>
