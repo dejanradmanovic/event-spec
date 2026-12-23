@@ -215,4 +215,24 @@ describe('AmplitudeProvider', () => {
     expect(meta.capabilities.page).toBe(false);
     provider.shutdown().catch(() => {});
   });
+
+  it('sends requests through config.fetch, one call per attempt, instead of the global fetch', async () => {
+    const globalFetch = vi.fn().mockResolvedValue({ ok: true } as Response);
+    vi.stubGlobal('fetch', globalFetch);
+    const custom = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce({ ok: false, status: 503 } as Response)
+      .mockResolvedValueOnce({ ok: true } as Response);
+
+    const provider = new AmplitudeProvider({
+      apiKey: 'k',
+      flushIntervalMs: 0,
+      retryConfig: { maxRetries: 1, initialBackoffMs: 1 },
+      fetch: custom,
+    });
+    await provider.identify(baseIdentify);
+    expect(custom).toHaveBeenCalledTimes(2);
+    expect(globalFetch).not.toHaveBeenCalled();
+    await provider.shutdown();
+  });
 });

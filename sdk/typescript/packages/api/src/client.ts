@@ -308,51 +308,107 @@ export class Client {
       message: env,
     };
 
-    // Before runs once, gating ALL providers. A thrown error cancels dispatch.
-    const mutated = await chain.before(hc, opts?.hints);
-    if (mutated !== null) {
-      env = mutated;
-      hc = { ...hc, eventName: mutated.eventName, context: mutated.context, message: env };
-    }
+    const hints = opts?.hints;
+    // The hooks whose before has run, for complete.
+    const ran: Hook[] = [];
+    const complete = (at: HookContext, err?: Error): void => {
+      for (let i = ran.length - 1; i >= 0; i--) {
+        try {
+          ran[i].complete?.(at, err);
+        } catch {
+          // complete must not throw; one that does cannot stop the others.
+        }
+      }
+    };
 
+    // Before runs once, gating ALL providers. A thrown error cancels dispatch. A hook with
+    // withCall runs the rest of the call, from the next hook on, inside it, so the call is
+    // built as nested continuations.
+    const runFrom = async (index: number): Promise<DispatchResult> => {
+      for (let i = index; i < allHooks.length; i++) {
+        const h = allHooks[i];
+        ran.push(h);
+        let mutated: EventEnvelope | null;
+        try {
+          mutated = await h.before(hc, hints);
+        } catch (err) {
+          complete(hc, err instanceof Error ? err : new Error(String(err)));
+          throw err;
+        }
+        if (mutated !== null) {
+          env = mutated;
+          hc = { ...hc, eventName: mutated.eventName, context: mutated.context, message: env };
+        }
+        if (h.withCall) {
+          const next = i + 1;
+          return h.withCall({ ...hc }, () => runFrom(next));
+        }
+      }
+      const result = await this.dispatchProviders(allHooks, chain, hc, env, hints, fn);
+      complete(hc);
+      return result;
+    };
+    return runFrom(0);
+  }
+
+  // dispatchProviders sends the event to every provider concurrently and runs the
+  // per-provider stages. A hook's withProvider wraps one provider's call and its stages.
+  private async dispatchProviders(
+    allHooks: Hook[],
+    chain: HookChain,
+    hc: HookContext,
+    env: EventEnvelope,
+    hints: HookHints | undefined,
+    fn: ProviderFn,
+  ): Promise<DispatchResult> {
     const providers = [...this.providers];
     if (providers.length === 0) {
       return { success: [], failed: [], partialSuccess: false };
     }
+    const wrappers = allHooks.filter((h) => h.withProvider !== undefined);
 
     // Concurrent per-provider dispatch — mirrors Go's goroutine fan-out.
     const settled = await Promise.allSettled(
       providers.map(async (p): Promise<ProviderResult> => {
-        const start = Date.now();
-        const msgId = generateMessageId();
-        const ts = new Date();
         const pName = p.metadata().name;
         const provHC: HookContext = { ...hc, provider: pName };
 
-        try {
-          await fn(p, msgId, ts, env);
-          const result: ProviderResult = {
-            providerName: pName,
-            state: 'delivered',
-            latencyMs: Date.now() - start,
-          };
-          const hookResult = { delivered: true, dropped: false };
-          await chain.after(provHC, hookResult, opts?.hints).catch(() => {});
-          chain.finally(provHC, hookResult, opts?.hints);
-          return result;
-        } catch (err) {
-          const callErr = err instanceof Error ? err : new Error(String(err));
-          const result: ProviderResult = {
-            providerName: pName,
-            state: 'failed',
-            error: callErr,
-            latencyMs: Date.now() - start,
-          };
-          const hookResult = { delivered: false, dropped: false, error: callErr };
-          chain.error(provHC, callErr, opts?.hints);
-          chain.finally(provHC, hookResult, opts?.hints);
-          return result;
+        const call = async (): Promise<ProviderResult> => {
+          const start = Date.now();
+          try {
+            await fn(p, generateMessageId(), new Date(), env);
+            const result: ProviderResult = {
+              providerName: pName,
+              state: 'delivered',
+              latencyMs: Date.now() - start,
+            };
+            const hookResult = { delivered: true, dropped: false };
+            await chain.after(provHC, hookResult, hints).catch(() => {});
+            chain.finally(provHC, hookResult, hints);
+            return result;
+          } catch (err) {
+            const callErr = err instanceof Error ? err : new Error(String(err));
+            const result: ProviderResult = {
+              providerName: pName,
+              state: 'failed',
+              error: callErr,
+              latencyMs: Date.now() - start,
+            };
+            const hookResult = { delivered: false, dropped: false, error: callErr };
+            chain.error(provHC, callErr, hints);
+            chain.finally(provHC, hookResult, hints);
+            return result;
+          }
+        };
+
+        // The first hook's withProvider is the outermost.
+        let run = call;
+        for (let i = wrappers.length - 1; i >= 0; i--) {
+          const h = wrappers[i];
+          const inner = run;
+          run = () => h.withProvider!({ ...provHC }, inner);
         }
+        return run();
       }),
     );
 

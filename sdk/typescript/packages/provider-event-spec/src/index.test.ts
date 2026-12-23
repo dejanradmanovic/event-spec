@@ -279,4 +279,21 @@ describe('EventSpecProvider', () => {
     const p = makeProvider();
     await expect(p.track(baseTrack)).rejects.toThrow('400');
   });
+
+  it('sends requests through config.fetch instead of the global fetch', async () => {
+    const globalFetch = vi.fn().mockResolvedValue({ ok: true } as Response);
+    vi.stubGlobal('fetch', globalFetch);
+    const custom = vi.fn<typeof fetch>().mockResolvedValue({ ok: true } as Response);
+    const p = new EventSpecProvider({
+      baseURL: 'https://events.example.com',
+      apiKey: 'secret',
+      source: 'test-app',
+      retryConfig: { maxRetries: 0 },
+      fetch: custom,
+    });
+    await p.identify(baseIdentify);
+    expect(custom).toHaveBeenCalledTimes(1);
+    expect(custom.mock.calls[0][0]).toBe('https://events.example.com/v1/identify');
+    expect(globalFetch).not.toHaveBeenCalled();
+  });
 });

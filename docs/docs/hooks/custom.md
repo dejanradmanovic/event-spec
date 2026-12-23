@@ -286,12 +286,20 @@ class EnrichHook(BaseHook):
 </TabItem>
 </Tabs>
 
-## Running the call in your own context (Go)
+## Running the call in your own context
 
-Two optional interfaces in the `hooks` package let a Go hook do what tracing needs: run the rest of the call inside a context it creates, and know when the call is over. A hook that implements neither works exactly as before.
+Tracing needs two things the basic stages don't give: running the rest of the call inside a context the hook creates, such as an active span, and knowing when the call is over. Go and TypeScript hooks can opt into both. A hook that doesn't works exactly as before.
 
-- **`hooks.ContextHook`** adds `BeforeContext`, which the client calls *instead of* `Before`, and which also returns a context. That context is used for the rest of the call: later hooks, every provider call and the `After`, `Error`, `Finally` and `Complete` stages. Its `ProviderContext` runs once per provider, just before that provider is called, and the context it returns is used for that provider's call and stages.
-- **`hooks.CompleteHook`** adds `Complete`, which runs once per call, after every provider's `Finally`. If a hook's `Before` cancels the call, for example when sampling drops the event, `Complete` runs straight away with that error, for every hook whose `Before` had run.
+- **The call's context.** The rest of the call runs inside a context the hook creates: later hooks, every provider and every later stage. A per-provider context covers one provider's call and its stages.
+- **Completion.** A `complete` stage runs once per call, after every provider's `finally`. If a hook's `before` cancels the call, for example when sampling drops the event, `complete` runs straight away with that error, for every hook whose `before` had run.
+
+<Tabs>
+<TabItem value="go" label="Go">
+
+Two optional interfaces in the `hooks` package:
+
+- **`hooks.ContextHook`** adds `BeforeContext`, which the client calls *instead of* `Before`, and which also returns the context for the rest of the call. Its `ProviderContext` runs once per provider, just before that provider is called, and returns the context for that provider's call and stages.
+- **`hooks.CompleteHook`** adds `Complete`.
 
 ```go
 type spanHook struct{ hooks.UnimplementedHook }
@@ -311,6 +319,37 @@ func (spanHook) Complete(ctx context.Context, _ hooks.HookContext, err error) {
 ```
 
 Because `BeforeContext` replaces `Before`, a hook that implements it does its `Before` work there.
+
+</TabItem>
+<TabItem value="ts" label="TypeScript">
+
+Three optional methods of `Hook`:
+
+- **`withCall(hc, run)`** is called right after the hook's `before`. The client runs the rest of the call inside `run`.
+- **`withProvider(hc, run)`** wraps one provider's call and its `after`, `error` and `finally`; `hc.provider` is set.
+- **`complete(hc, err?)`** runs once per call.
+
+`withCall` and `withProvider` must call `run` once and return its result.
+
+```typescript
+import { context, trace } from '@opentelemetry/api';
+import { UnimplementedHook, type HookContext } from '@dejanradmanovic/event-spec-api';
+
+class SpanHook extends UnimplementedHook {
+    withCall<T>(hc: HookContext, run: () => Promise<T>): Promise<T> {
+        const span = tracer.startSpan(`analytics ${hc.operation}`);
+        // Providers, and the fetch calls they make, now run inside the span.
+        return context.with(trace.setSpan(context.active(), span), run);
+    }
+
+    complete(_hc: HookContext, _err?: Error): void {
+        trace.getActiveSpan()?.end(); // also when a later hook dropped the event
+    }
+}
+```
+
+</TabItem>
+</Tabs>
 
 ## Hook registration scopes
 
