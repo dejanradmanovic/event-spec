@@ -37,6 +37,23 @@ interface Hook {
 
   // Always called after after or error (defer semantics), in reverse hook order.
   fun finally(hc: HookContext, result: HookResult, hints: HookHints = emptyMap()) {}
+
+  // Optional. Called right after this hook's before; the client runs the rest of the call
+  // inside block: the later hooks' before, every provider, and the after, error, finally and
+  // complete stages. A tracing hook uses it to run the call in a coroutine context that makes
+  // its span current. Must call block exactly once and return its result.
+  suspend fun <T> withCall(hc: HookContext, block: suspend () -> T): T = block()
+
+  // Optional. Runs one provider's call, and that provider's after, error and finally, inside
+  // block; hc.provider is set. Hooks wrap the call in forward order. Must call block exactly
+  // once and return its result.
+  suspend fun <T> withProvider(hc: HookContext, block: suspend () -> T): T = block()
+
+  // Optional. Runs once per call, in reverse hook order, for every hook whose before ran: after
+  // every provider's finally, or as soon as a before throws to cancel the call, with that
+  // error (for example a SampledException or ValidationException). error is null when the
+  // event was dispatched, including to no providers. Must not throw.
+  fun complete(hc: HookContext, error: Throwable?) {}
 }
 
 // UnimplementedHook provides no-op implementations. Extend it and override only the stages you

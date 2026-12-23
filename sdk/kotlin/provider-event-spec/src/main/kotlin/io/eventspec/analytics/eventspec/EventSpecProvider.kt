@@ -199,6 +199,7 @@ class EventSpecProvider(private val config: EventSpecConfig) : Provider {
         val conn = URL(url).openConnection() as HttpURLConnection
         try {
           conn.requestMethod = "POST"
+          pc.requestHeaders?.invoke()?.forEach { (k, v) -> conn.setRequestProperty(k, v) }
           conn.setRequestProperty("Content-Type", "application/json")
           conn.setRequestProperty("Accept", "application/json")
           conn.setRequestProperty("Authorization", "Bearer ${config.apiKey}")

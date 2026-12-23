@@ -288,7 +288,7 @@ class EnrichHook(BaseHook):
 
 ## Running the call in your own context
 
-Tracing needs two things the basic stages don't give: running the rest of the call inside a context the hook creates, such as an active span, and knowing when the call is over. Go and TypeScript hooks can opt into both. A hook that doesn't works exactly as before.
+Tracing needs two things the basic stages don't give: running the rest of the call inside a context the hook creates, such as an active span, and knowing when the call is over. Go, TypeScript and Kotlin hooks can opt into both. A hook that doesn't works exactly as before.
 
 - **The call's context.** The rest of the call runs inside a context the hook creates: later hooks, every provider and every later stage. A per-provider context covers one provider's call and its stages.
 - **Completion.** A `complete` stage runs once per call, after every provider's `finally`. If a hook's `before` cancels the call, for example when sampling drops the event, `complete` runs straight away with that error, for every hook whose `before` had run.
@@ -347,6 +347,38 @@ class SpanHook extends UnimplementedHook {
     }
 }
 ```
+
+</TabItem>
+<TabItem value="kotlin" label="Kotlin">
+
+Three optional members of `Hook`, with defaults that do nothing:
+
+- **`withCall(hc, block)`** is called right after the hook's `before`. The client runs the rest of the call inside `block`, so a hook can run it in its own coroutine context.
+- **`withProvider(hc, block)`** wraps one provider's call and its `after`, `error` and `finally`; `hc.provider` is set.
+- **`complete(hc, error)`** runs once per call; `error` is `null` unless a `before` cancelled the call.
+
+`withCall` and `withProvider` must call `block` once and return its result.
+
+```kotlin
+import io.opentelemetry.api.trace.Span
+import io.opentelemetry.context.Context
+import io.opentelemetry.extension.kotlin.asContextElement
+import kotlinx.coroutines.withContext
+
+class SpanHook : UnimplementedHook() {
+    override suspend fun <T> withCall(hc: HookContext, block: suspend () -> T): T {
+        val span = tracer.spanBuilder("analytics ${hc.operation}").startSpan()
+        // Providers, and the requests they make, now run inside the span.
+        return withContext(Context.current().with(span).asContextElement()) { block() }
+    }
+
+    override fun complete(hc: HookContext, error: Throwable?) {
+        Span.current().end() // also when a later hook dropped the event
+    }
+}
+```
+
+`ProviderConfig.requestHeaders` adds headers to every request a provider makes, retries included. It is called in the coroutine that makes the request, so it sees the context your hook set up.
 
 </TabItem>
 </Tabs>

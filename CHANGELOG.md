@@ -13,6 +13,13 @@ version heading in a separate pull request just before the release is dispatched
 
 ### Added
 
+- **Kotlin: optional `withCall`, `withProvider` and `complete` hook stages**, the counterparts
+  of the Go and TypeScript stages. `withCall` runs the rest of a call inside the hook's block,
+  so it can run in the hook's own coroutine context; `withProvider` does the same for one
+  provider's call and stages; `complete` runs once per call, also when a `before` cancels it.
+  The defaults do nothing, so existing hooks are unchanged.
+- **Kotlin: `ProviderConfig.requestHeaders`**, extra headers for every request a provider
+  makes, retries included, such as the trace context.
 - **OpenTelemetry hook for TypeScript**, published as `@dejanradmanovic/event-spec-hooks-otel`:
   `new OtelHook()` records the same spans and attributes as the Go hook: a span per call, a
   child of the active span, and a child span per provider with its outcome. Providers, and
