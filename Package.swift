@@ -18,6 +18,7 @@ let package = Package(
     .library(name: "EventSpecAmplitude", targets: ["EventSpecAmplitude"]),
     .library(name: "EventSpecServerProvider", targets: ["EventSpecServerProvider"]),
     .library(name: "EventSpecLogging", targets: ["EventSpecLogging"]),
+    .library(name: "EventSpecTracing", targets: ["EventSpecTracing"]),
   ],
   // Opt-in integrations. SwiftPM fetches every unconditional dependency of a package, even for
   // apps that use none of the products needing it, so each third-party dependency is tied to a
@@ -26,12 +27,19 @@ let package = Package(
     .trait(
       name: "SwiftLog",
       description: "EventSpecLogging: the logging hook, through apple/swift-log"
-    )
+    ),
+    .trait(
+      name: "DistributedTracing",
+      description:
+        "EventSpecTracing: the tracing hook, through apple/swift-distributed-tracing (OpenTelemetry through swift-otel)"
+    ),
   ],
   dependencies: [
     // 1.6.0 is the lowest release with the API used here; SwiftPM picks the newest one the
     // consumer's toolchain can read.
-    .package(url: "https://github.com/apple/swift-log.git", from: "1.6.0")
+    .package(url: "https://github.com/apple/swift-log.git", from: "1.6.0"),
+    // 1.1.0 is the lowest release with the API used here.
+    .package(url: "https://github.com/apple/swift-distributed-tracing.git", from: "1.1.0"),
   ],
   targets: [
     .target(name: "EventSpecAnalytics", path: "sdk/swift/Sources/EventSpecAnalytics"),
@@ -61,6 +69,16 @@ let package = Package(
       ],
       path: "sdk/swift/Sources/EventSpecLogging"
     ),
+    .target(
+      name: "EventSpecTracing",
+      dependencies: [
+        "EventSpecAnalytics", "EventSpecHTTP",
+        .product(
+          name: "Tracing", package: "swift-distributed-tracing",
+          condition: .when(traits: ["DistributedTracing"])),
+      ],
+      path: "sdk/swift/Sources/EventSpecTracing"
+    ),
     .testTarget(
       name: "EventSpecAnalyticsTests",
       dependencies: ["EventSpecAnalytics"],
@@ -88,6 +106,19 @@ let package = Package(
         .product(name: "Logging", package: "swift-log", condition: .when(traits: ["SwiftLog"])),
       ],
       path: "sdk/swift/Tests/EventSpecLoggingTests"
+    ),
+    .testTarget(
+      name: "EventSpecTracingTests",
+      dependencies: [
+        "EventSpecTracing", "EventSpecAnalytics", "EventSpecServerProvider",
+        .product(
+          name: "Tracing", package: "swift-distributed-tracing",
+          condition: .when(traits: ["DistributedTracing"])),
+        .product(
+          name: "InMemoryTracing", package: "swift-distributed-tracing",
+          condition: .when(traits: ["DistributedTracing"])),
+      ],
+      path: "sdk/swift/Tests/EventSpecTracingTests"
     ),
   ]
 )

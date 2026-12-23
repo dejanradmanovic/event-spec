@@ -16,6 +16,7 @@ The package `event-spec` provides these libraries:
 | `EventSpecAmplitude` | [Amplitude](../providers/amplitude.md) HTTP API adapter |
 | `EventSpecServerProvider` | [event-spec server](../providers/event-spec.md) thin client |
 | `EventSpecLogging` | [Logging hook](../hooks/logging.md) through swift-log; needs the `SwiftLog` package trait |
+| `EventSpecTracing` | [OpenTelemetry hook](../hooks/otel.md) through swift-distributed-tracing; needs the `DistributedTracing` package trait |
 
 Add `EventSpecAnalytics` and the provider library you use.
 
@@ -217,7 +218,7 @@ let client = Client(
 )
 ```
 
-The [logging hook](../hooks/logging.md) is a separate library, `EventSpecLogging`, behind the package's `SwiftLog` trait.
+The [logging hook](../hooks/logging.md) is a separate library, `EventSpecLogging`, behind the package's `SwiftLog` trait, and the [OpenTelemetry hook](../hooks/otel.md) is `EventSpecTracing`, behind the `DistributedTracing` trait.
 
 See [Validation](../hooks/validation.md), [Sampling](../hooks/sampling.md), and [Custom hooks](../hooks/custom.md).
 
