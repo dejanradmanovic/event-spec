@@ -53,9 +53,9 @@ jobs:
               - '**/*.py'
               - '.github/workflows/codeql.yml'
 
-  # The repository holds more than one Go module (the root, and hooks/otel with its own
-  # go.mod). Autobuild builds only the root one, so every module is built by hand, in one
-  # database: a module added later is found without changing this job.
+  # The repository can hold more than one Go module, each with its own go.mod. Autobuild
+  # builds only the root one, so the job builds every module git tracks, into one database:
+  # a module added later is analysed without changing this job.
   analyze-go:
     needs: changes
     if: needs.changes.outputs.go == 'true' || github.event_name == 'schedule'
