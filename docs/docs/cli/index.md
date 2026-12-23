@@ -21,7 +21,7 @@ The CLI looks for `event-spec.yaml` in the current directory and walks up to the
 | [`new`](./new.md) | Scaffold a new event spec YAML file |
 | [`validate`](./validate.md) | Validate event specs, sources, destinations, and workspace config |
 | [`diff`](./diff.md) | Compare two event spec versions and detect breaking changes |
-| [`generate`](./generate.md) | Generate typed wrappers for Go and TypeScript |
+| [`generate`](./generate.md) | Generate typed event wrappers for every supported SDK language |
 | [`pull`](./pull.md) | Pull event specs from a remote git registry |
 | [`audit`](./audit.md) | Scan a codebase for event usage against the spec registry |
 | [`docs`](./docs.md) | Generate an HTML or Markdown event catalog |
