@@ -50,6 +50,19 @@ version heading in a separate pull request just before the release is dispatched
   `page` and `alias` still throw a provider's error, but only after every provider has
   finished. Each provider now gets its own message ID, as in Go.
 
+### Changed
+
+- **Kotlin: `identify`, `group`, `page` and `alias` run the hooks**, as they do in Go and
+  TypeScript. Before, only `track` did, so sampling, validation and custom hooks never saw
+  those calls. Hooks see them as the events `$identify`, `$group`, `$page` and `$alias`
+  (`hc.operation` is the operation), so a `SamplingLookup` or validator that rejects
+  unknown event names now also applies to them.
+- **Kotlin: `after`, `error` and `finally` get the final `EventEnvelope` as `hc.message`**,
+  as in Go and TypeScript, instead of the `TrackMessage`.
+- **Kotlin: a failing provider no longer cancels the others.** `identify`, `group`,
+  `page` and `alias` still throw a provider's error, but only after every provider has
+  finished. Each provider now gets its own message ID, as in Go.
+
 ### Fixed
 
 - **TypeScript: a hook's `before` now sees the envelope returned by the hook before it** as
