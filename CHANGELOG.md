@@ -13,6 +13,13 @@ version heading in a separate pull request just before the release is dispatched
 
 ### Added
 
+- **OpenTelemetry hook for TypeScript**, published as `@dejanradmanovic/event-spec-hooks-otel`:
+  `new OtelHook()` records the same spans and attributes as the Go hook: a span per call, a
+  child of the active span, and a child span per provider with its outcome. Providers, and
+  the `fetch` calls they make, run inside their span, so fetch instrumentation adds the trace
+  context to provider requests; `traceContextFetch()`, set as a provider's `fetch`, adds it
+  without instrumentation. `@opentelemetry/api` is a peer dependency and the package brings
+  in no OpenTelemetry SDK.
 - **TypeScript: optional `withCall`, `withProvider` and `complete` hook stages**, the
   counterparts of Go's `ContextHook` and `CompleteHook`. `withCall` runs the rest of a call
   inside the hook, so providers run in, for example, an active span; `withProvider` does the

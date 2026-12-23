@@ -5,6 +5,10 @@ allowBuilds:
   esbuild: true
 
 catalog:
+  '@opentelemetry/api': '^1.10.0'
+  '@opentelemetry/context-async-hooks': '^3.2.0'
+  '@opentelemetry/core': '^3.2.0'
+  '@opentelemetry/sdk-trace': '^3.2.0'
   '@vitest/coverage-v8': '^5.1.2'
   ajv: '^8.20.0'
   eslint: '^10.17.0'
