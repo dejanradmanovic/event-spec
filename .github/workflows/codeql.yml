@@ -35,8 +35,8 @@ jobs:
           filters: |
             go:
               - '**/*.go'
-              - 'go.mod'
-              - 'go.sum'
+              - '**/go.mod'
+              - '**/go.sum'
               - '.github/workflows/codeql.yml'
             typescript:
               - 'sdk/typescript/**'
@@ -53,6 +53,9 @@ jobs:
               - '**/*.py'
               - '.github/workflows/codeql.yml'
 
+  # The repository can hold more than one Go module, each with its own go.mod. Autobuild
+  # builds only the root one, so the job builds every module git tracks, into one database:
+  # a module added later is analysed without changing this job.
   analyze-go:
     needs: changes
     if: needs.changes.outputs.go == 'true' || github.event_name == 'schedule'
@@ -65,12 +68,22 @@ jobs:
         with:
           go-version-file: go.mod
           cache: true
+          cache-dependency-path: '**/go.sum'
 
       - name: Initialize CodeQL
         uses: github/codeql-action/init@v4.39.7
         with:
           languages: go
-          build-mode: autobuild
+          build-mode: manual
+
+      - name: Build every Go module
+        run: |
+          for mod in $(git ls-files -- '*go.mod' ':!:**/testdata/**'); do
+            dir=$(dirname "$mod")
+            echo "::group::go build $dir"
+            (cd "$dir" && go build ./...)
+            echo "::endgroup::"
+          done
 
       - name: Perform CodeQL Analysis
         uses: github/codeql-action/analyze@v4.39.7
