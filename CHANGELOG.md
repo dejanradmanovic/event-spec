@@ -35,6 +35,11 @@ version heading in a separate pull request just before the release is dispatched
   metadata. It needs swift-log, so it is behind the new `SwiftLog` package trait: enable it
   with `traits: ["SwiftLog"]` on the event-spec dependency. Apps that leave the trait off
   never download swift-log.
+- **Logging hook for Python**, the `event-spec-logging` package (`event_spec_logging`):
+  `LoggingHook(logger)` writes the same lines and field names through the standard
+  library's `logging`, with the fields passed as `extra`. Options: `level`,
+  `property_values`, and `trace_id` to take the ID from the active trace. It depends only
+  on `event-spec`.
 
 ### Changed
 

@@ -6,7 +6,7 @@ sidebar_position: 4
 
 The logging hook writes a structured log line for every analytics call and for each provider's outcome, so you can see what was sent, where it went, how long it took and what failed.
 
-It is a separate package: add it only if you want it. It is available in Go, where it logs through the standard library's `log/slog`, in TypeScript, where it logs to `console` or any logger you pass it, in Kotlin, where it logs through SLF4J, and in Swift, where it logs through [swift-log](https://github.com/apple/swift-log). A package for Python is planned.
+It is a separate package: add it only if you want it. It is available in Go, where it logs through the standard library's `log/slog`, in TypeScript, where it logs to `console` or any logger you pass it, in Kotlin, where it logs through SLF4J, in Swift, where it logs through [swift-log](https://github.com/apple/swift-log), and in Python, where it logs through the standard library's `logging`.
 
 ## Setup
 
@@ -130,6 +130,24 @@ The fields are logger metadata, so a structured `LogHandler` writes them as fiel
 Package traits need Swift 6.1 (Xcode 16.3) or later. Traits are set in a package manifest: in an Xcode app project, depend on event-spec from a local Swift package that enables the trait, if your Xcode version does not let you set traits on a package dependency.
 
 </TabItem>
+<TabItem value="python" label="Python">
+
+```bash
+uv add event-spec-logging   # or: pip install event-spec-logging
+```
+
+```python
+import logging
+
+from event_spec import Client
+from event_spec_logging import LoggingHook
+
+client = Client([amplitude_provider], hooks=[LoggingHook(logging.getLogger("analytics"))])
+```
+
+The fields are passed as `extra`, so they are attributes of each log record and a structured formatter writes them as fields, for example [python-json-logger](https://github.com/nhairs/python-json-logger) or structlog's `ProcessorFormatter`. A plain `logging.Formatter` shows only the message. `LoggingHook()` with no logger uses the `event_spec.analytics` logger. As with any Python logger, `INFO` lines appear only once logging is configured for them, for example with `logging.basicConfig(level=logging.INFO)`. The package depends only on `event-spec`.
+
+</TabItem>
 </Tabs>
 
 ## What it logs
@@ -189,6 +207,13 @@ LoggingHook(logger: logger, propertyValues: true)
 ```
 
 </TabItem>
+<TabItem value="python" label="Python">
+
+```python
+LoggingHook(logger, property_values=True)
+```
+
+</TabItem>
 </Tabs>
 
 ## Options
@@ -239,6 +264,18 @@ LoggingHook(
     level: .debug,         // Logger.Level of the dispatch, delivered and dropped lines (default .info)
     propertyValues: true,  // log property values, not only names
     traceId: { _ in currentTraceID() }
+)
+```
+
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python
+LoggingHook(
+    logger,                       # default: the event_spec.analytics logger
+    level=logging.DEBUG,          # level of the dispatch, delivered and dropped lines (default INFO)
+    property_values=True,         # log property values, not only names
+    trace_id=lambda hc: current_trace_id(),
 )
 ```
 
@@ -301,9 +338,24 @@ let hook = LoggingHook(logger: logger, traceId: { _ in
 ```
 
 </TabItem>
+<TabItem value="python" label="Python">
+
+```python
+from opentelemetry import trace
+
+
+def active_trace_id(hc):
+    ctx = trace.get_current_span().get_span_context()
+    return trace.format_trace_id(ctx.trace_id) if ctx.is_valid else None  # None: generate one
+
+
+hook = LoggingHook(logger, trace_id=active_trace_id)
+```
+
+</TabItem>
 </Tabs>
 
-In Go the function receives the context passed to `Track` (or `Identify`, …); in TypeScript, Kotlin and Swift it receives the hook context and reads the active trace itself. When it returns nothing, the hook generates an ID.
+In Go the function receives the context passed to `Track` (or `Identify`, …); in TypeScript, Kotlin, Swift and Python it receives the hook context and reads the active trace itself. When it returns nothing, the hook generates an ID.
 
 ## Order with other hooks
 
@@ -362,6 +414,20 @@ Client(
         SamplingHook(lookup: samplingLookup),
         LoggingHook(logger: logger), // logs what passed validation and sampling
     ]
+)
+```
+
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python
+Client(
+    [amplitude_provider],
+    hooks=[
+        ValidationHook(schema_lookup),
+        SamplingHook(sampling_lookup),
+        LoggingHook(logger),  # logs what passed validation and sampling
+    ],
 )
 ```
 

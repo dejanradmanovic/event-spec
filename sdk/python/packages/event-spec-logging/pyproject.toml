@@ -1,0 +1,36 @@
+[project]
+name = "event-spec-logging"
+# Set from the release version by the release workflow (`uv version`).
+version = "0.0.0"
+description = "Logging hook for the event-spec Python runtime: a structured log line for every analytics call and provider outcome"
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.11"
+authors = [{ name = "Dejan Radmanovic" }]
+keywords = ["analytics", "events", "tracking", "event-spec", "logging"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Typing :: Typed",
+]
+# Only the runtime: the hook logs through the standard library's logging module. The release
+# workflow pins it to the version being released.
+dependencies = ["event-spec"]
+
+[project.urls]
+Homepage = "https://event-spec.io"
+Documentation = "https://event-spec.io/docs/hooks/logging"
+Repository = "https://github.com/dejanradmanovic/event-spec"
+
+[tool.uv.sources]
+event-spec = { workspace = true }
+
+[build-system]
+requires = ["uv_build>=0.9,<0.15"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "event_spec_logging"
+module-root = ""
