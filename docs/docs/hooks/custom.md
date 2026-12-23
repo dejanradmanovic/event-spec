@@ -288,7 +288,7 @@ class EnrichHook(BaseHook):
 
 ## Running the call in your own context
 
-Tracing needs two things the basic stages don't give: running the rest of the call inside a context the hook creates, such as an active span, and knowing when the call is over. Go, TypeScript and Kotlin hooks can opt into both. A hook that doesn't works exactly as before.
+Tracing needs two things the basic stages don't give: running the rest of the call inside a context the hook creates, such as an active span, and knowing when the call is over. Go, TypeScript, Kotlin and Swift hooks can opt into both. A hook that doesn't works exactly as before.
 
 - **The call's context.** The rest of the call runs inside a context the hook creates: later hooks, every provider and every later stage. A per-provider context covers one provider's call and its stages.
 - **Completion.** A `complete` stage runs once per call, after every provider's `finally`. If a hook's `before` cancels the call, for example when sampling drops the event, `complete` runs straight away with that error, for every hook whose `before` had run.
@@ -379,6 +379,34 @@ class SpanHook : UnimplementedHook() {
 ```
 
 `ProviderConfig.requestHeaders` adds headers to every request a provider makes, retries included. It is called in the coroutine that makes the request, so it sees the context your hook set up.
+
+</TabItem>
+<TabItem value="swift" label="Swift">
+
+Three optional requirements of `Hook`, with default implementations that do nothing:
+
+- **`withCall(_:_:)`** is called right after the hook's `before`. The client runs the rest of the call inside `body`, so a hook can bind task-local values, such as `ServiceContext.current`, for all of it.
+- **`withProvider(_:_:)`** wraps one provider's call and its `after`, `error` and `finally`; `hc.provider` is set.
+- **`complete(_:error:)`** runs once per call; `error` is `nil` unless a `before` cancelled the call.
+
+`withCall` and `withProvider` must call `body` once and return its result.
+
+```swift
+import EventSpecAnalytics
+import Tracing
+
+struct SpanHook: Hook {
+  func withCall<T>(_ hc: HookContext, _ body: () async throws -> T) async throws -> T {
+    let span = startSpan("analytics \(hc.operation.rawValue)")
+    // Ends after every provider, also when a later hook dropped the event.
+    defer { span.end() }
+    // Providers, and the requests they make, now run with the span's context.
+    return try await ServiceContext.withValue(span.context) { try await body() }
+  }
+}
+```
+
+A provider's transport runs in the provider's task, so a transport that wraps the default one sees the context your hook bound.
 
 </TabItem>
 </Tabs>

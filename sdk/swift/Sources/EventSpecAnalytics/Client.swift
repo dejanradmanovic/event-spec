@@ -296,63 +296,115 @@ public final class Client: Sendable {
       properties: present.mapValues { Optional($0) },
       context: context
     )
-    var hc = HookContext(
+    let hc = HookContext(
       operation: operation,
       eventName: eventName,
       context: context,
       message: envelope
     )
-    for hook in hooks {
-      if let replacement = try await hook.before(hc, hints: opts.hints) {
+    return try await runHooks(
+      from: 0, hooks, hc, envelope, ran: [], providers: snapshot.providers, hints: opts.hints,
+      send: send)
+  }
+
+  // Runs hooks[index]'s `before`, then the rest of the call inside its `withCall`. `ran` holds the
+  // hooks whose `before` has run, for `complete`.
+  private func runHooks(
+    from index: Int,
+    _ hooks: [any Hook],
+    _ hc: HookContext,
+    _ envelope: EventEnvelope,
+    ran: [any Hook],
+    providers: [any Provider],
+    hints: HookHints,
+    send: @escaping Send
+  ) async throws -> DispatchResult {
+    if index == hooks.count {
+      let result = await dispatchProviders(providers, hooks, hc, envelope, hints: hints, send: send)
+      for hook in ran.reversed() { hook.complete(hc, error: nil) }
+      return result
+    }
+    let hook = hooks[index]
+    let ran = ran + [hook]
+    var hc = hc
+    var envelope = envelope
+    do {
+      if let replacement = try await hook.before(hc, hints: hints) {
         envelope = replacement
         hc.eventName = replacement.eventName
         hc.context = replacement.context
         hc.message = replacement
       }
+    } catch {
+      for hook in ran.reversed() { hook.complete(hc, error: error) }
+      throw error
     }
+    let next = hc
+    let nextEnvelope = envelope
+    return try await hook.withCall(next) {
+      try await runHooks(
+        from: index + 1, hooks, next, nextEnvelope, ran: ran, providers: providers, hints: hints,
+        send: send)
+    }
+  }
 
-    let providers = snapshot.providers
+  private func dispatchProviders(
+    _ providers: [any Provider],
+    _ hooks: [any Hook],
+    _ finalHC: HookContext,
+    _ finalEnvelope: EventEnvelope,
+    hints: HookHints,
+    send: @escaping Send
+  ) async -> DispatchResult {
     if providers.isEmpty { return .empty }
-
-    let finalEnvelope = envelope
-    let finalHC = hc
-    let hints = opts.hints
     let results = await withTaskGroup(of: (Int, ProviderResult).self) { group in
       for (index, provider) in providers.enumerated() {
         group.addTask {
           let name = provider.metadata.name
-          let base = MessageBase(messageId: UUID().uuidString.lowercased(), timestamp: Date())
-          let start = Date()
-          var callError: (any Error)?
-          do {
-            try await send(provider, base, finalEnvelope)
-          } catch {
-            callError = error
-          }
-          let latency = Date().timeIntervalSince(start)
-
           var providerHC = finalHC
           providerHC.provider = name
-          let result = HookResult(delivered: callError == nil, error: callError)
-          for hook in hooks.reversed() {
-            if let callError {
-              hook.error(providerHC, error: callError, hints: hints)
-            } else {
-              try? await hook.after(providerHC, result: result, hints: hints)
+          let call: () async throws -> ProviderResult = {
+            let base = MessageBase(messageId: UUID().uuidString.lowercased(), timestamp: Date())
+            let start = Date()
+            var callError: (any Error)?
+            do {
+              try await send(provider, base, finalEnvelope)
+            } catch {
+              callError = error
             }
-          }
-          for hook in hooks.reversed() {
-            hook.finally(providerHC, result: result, hints: hints)
-          }
-          return (
-            index,
-            ProviderResult(
+            let latency = Date().timeIntervalSince(start)
+
+            let result = HookResult(delivered: callError == nil, error: callError)
+            for hook in hooks.reversed() {
+              if let callError {
+                hook.error(providerHC, error: callError, hints: hints)
+              } else {
+                try? await hook.after(providerHC, result: result, hints: hints)
+              }
+            }
+            for hook in hooks.reversed() {
+              hook.finally(providerHC, result: result, hints: hints)
+            }
+            return ProviderResult(
               providerName: name,
               state: callError == nil ? .delivered : .failed,
               error: callError,
               latency: latency
             )
-          )
+          }
+          // The first hook's withProvider is the outermost. A withProvider that throws instead
+          // of returning the call's result counts as that provider failing.
+          let wrapped = hooks.reversed().reduce(call) { inner, hook in
+            { try await hook.withProvider(providerHC, inner) }
+          }
+          do {
+            return (index, try await wrapped())
+          } catch {
+            return (
+              index,
+              ProviderResult(providerName: name, state: .failed, error: error, latency: 0)
+            )
+          }
         }
       }
       var collected: [(Int, ProviderResult)] = []
