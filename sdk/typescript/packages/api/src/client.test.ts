@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { Client, setGlobalContext, setGlobalProvider, addGlobalHooks } from './client';
 import type { DispatchResult, Event, TrackOptions } from './client';
 import { UnimplementedHook } from './hooks';
@@ -476,5 +476,29 @@ describe('propertyPriority', () => {
       label: 'x',
     });
     expect(properties.device).toEqual({ model: 'event-model', screen: { w: 9 } });
+  });
+});
+
+describe('unregistered destinations', () => {
+  it('warn once per name, also across transactions', async () => {
+    const warnings: [string, Record<string, unknown> | undefined][] = [];
+    const logger = { warn: (m: string, c?: Record<string, unknown>) => void warnings.push([m, c]) };
+    const p = new CaptureProvider('amplitude');
+    const client = new Client({ providers: [p], logger });
+    await client.track({ name: 'A' }, { destinations: ['amplitude', 'amp'] });
+    await client.track({ name: 'A' }, { destinations: ['amp'] });
+    await client.withTransaction({}).track({ name: 'B' }, { destinations: ['amp'] });
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0][0]).toContain('"amp"');
+    expect(warnings[0][1]).toEqual({ event: 'A', destination: 'amp' });
+    expect(p.tracked).toHaveLength(1);
+  });
+
+  it('no warning when every name matches or there is no list', async () => {
+    const warn = vi.fn();
+    const client = new Client({ providers: [new CaptureProvider('amplitude')], logger: { warn } });
+    await client.track({ name: 'A' }, { destinations: ['amplitude'] });
+    await client.track({ name: 'A' });
+    expect(warn).not.toHaveBeenCalled();
   });
 });

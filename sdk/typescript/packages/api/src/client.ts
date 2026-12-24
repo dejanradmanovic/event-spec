@@ -1,4 +1,5 @@
 import { type AnalyticsContext, merge } from './context';
+import type { Logger } from './validate';
 import {
   HookChain,
   type Hook,
@@ -105,6 +106,11 @@ export interface ClientOptions {
   context?: AnalyticsContext;
   hooks?: Hook[];
   allowDraft?: boolean;
+  /**
+   * Where the client warns, for example about an event's destination that no provider is
+   * registered under. Defaults to `console`.
+   */
+  logger?: Logger;
 }
 
 type ProviderFn = (p: Provider, msgId: string, ts: Date, env: EventEnvelope) => Promise<void>;
@@ -120,6 +126,9 @@ export class Client {
   private clientCtx: AnalyticsContext;
   private readonly clientHooks: Hook[];
   private readonly allowDraft: boolean;
+  private readonly logger: Logger;
+  // The destination names this client has warned about; shared with its transactions.
+  private warned = new Set<string>();
   private txCtx: TransactionContext | undefined;
 
   constructor(opts: ClientOptions = {}) {
@@ -130,6 +139,7 @@ export class Client {
     this.clientCtx = opts.context ?? {};
     this.clientHooks = opts.hooks ? [...opts.hooks] : [];
     this.allowDraft = opts.allowDraft ?? false;
+    this.logger = opts.logger ?? console;
   }
 
   setProviders(...providers: Provider[]): void {
@@ -158,8 +168,10 @@ export class Client {
       context: this.clientCtx,
       hooks: this.clientHooks,
       allowDraft: this.allowDraft,
+      logger: this.logger,
     });
     clone.providers = this.providers;
+    clone.warned = this.warned;
     clone.txCtx = tx;
     return clone;
   }
@@ -441,6 +453,20 @@ export class Client {
     return runFrom(0);
   }
 
+  // warnUnregistered warns, once per name for the client, about each destination that no
+  // provider is registered under: the event isn't sent there.
+  private warnUnregistered(eventName: string, wanted: Set<string>): void {
+    const registered = new Set(this.providers.map((r) => r.name ?? r.provider.metadata().name));
+    for (const name of [...wanted].sort()) {
+      if (registered.has(name) || this.warned.has(name)) continue;
+      this.warned.add(name);
+      this.logger.warn(
+        `event-spec: no provider is registered under destination "${name}"; events sent there are dropped`,
+        { event: eventName, destination: name },
+      );
+    }
+  }
+
   // dispatchProviders sends the event to every provider concurrently and runs the
   // per-provider stages. A hook's withProvider wraps one provider's call and its stages.
   private async dispatchProviders(
@@ -456,6 +482,7 @@ export class Client {
     const providers = this.providers
       .filter((r) => !wanted || wanted.has(r.name ?? r.provider.metadata().name))
       .map((r) => r.provider);
+    if (wanted) this.warnUnregistered(hc.eventName, wanted);
     if (providers.length === 0) {
       return { success: [], failed: [], partialSuccess: false };
     }

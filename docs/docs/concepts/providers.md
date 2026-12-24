@@ -431,7 +431,17 @@ es = EventSpec(client)
 
 The names are declared too, as `events.DestinationAmplitude` in Go, `Destination.Amplitude` in TypeScript, `Destination.AMPLITUDE` in Kotlin and Python, and `Destination.amplitude` in Swift. Each field is named after its destination in the language's style: `amplitude-eu` becomes `AmplitudeEu` in Go, `amplitudeEu` in TypeScript, Kotlin and Swift, and `amplitude_eu` in Python. Code generated without a source, or for a source with no destinations, declares neither.
 
-A name in the list that no provider is registered under is skipped, and an event none of whose destinations is registered isn't sent to any provider. The before hooks, such as validation and sampling, run first and see every event; the list then picks the providers.
+A name in the list that no provider is registered under is skipped, and an event none of whose destinations is registered isn't sent to any provider. The first time a client meets such a name, it logs one warning naming the event and the destination; later calls with the same name don't warn again. Where the warning goes:
+
+| SDK | Default | To change it |
+|-----|---------|--------------|
+| Go | `slog.Default()` | `analytics.WithLogger(logger)` |
+| TypeScript | `console` | `logger` in `ClientOptions` |
+| Kotlin | `java.util.logging`, logger `io.eventspec.analytics` | `onWarning` in `ClientOptions` |
+| Swift | standard error | `onWarning:` in `Client(...)` |
+| Python | the `event_spec` logger | the standard `logging` configuration |
+
+The relay doesn't log this warning: there, an event that lists a destination its source doesn't have is not sent there by design. The before hooks, such as validation and sampling, run first and see every event; the list then picks the providers.
 
 The registry server's relay registers each of a source's destinations under its destination name. A track event that lists `destinations` goes only to those of the source's destinations, as in the generated code, whether or not the server's hooks are enabled. Identify, group, page and alias calls sent to the relay name no event spec, so they go to all of the source's destinations.
 

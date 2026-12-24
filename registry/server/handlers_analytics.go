@@ -71,6 +71,9 @@ func (s *Server) clientForSource(ctx context.Context, sourceName string) (*analy
 	}
 
 	c = analytics.NewClient(append(opts,
+		// An event that lists a destination this source doesn't have isn't sent there, by
+		// design, and a missing source destination is logged above: no per-event warning.
+		analytics.WithLogger(slog.New(slog.DiscardHandler)),
 		analytics.WithHooks(
 			validation.New(s.eventLookup, nil),
 			sampling.New(s.eventLookup),

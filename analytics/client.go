@@ -4,6 +4,9 @@ import (
 	"context"
 	"crypto/rand"
 	"fmt"
+	"log/slog"
+	"sort"
+	"strconv"
 	"sync"
 	"time"
 
@@ -21,6 +24,29 @@ type Client struct {
 	clientCtx  AnalyticsContext    // level-3 context
 	txCtx      *TransactionContext // level-2 context (set by WithTransaction)
 	allowDraft bool                // when true, draft events reach real providers
+	logger     *slog.Logger        // nil means slog.Default()
+	warned     *destinationWarnings
+}
+
+// destinationWarnings records the destination names a client has warned about, so each is
+// reported once. A client and its transactions share it.
+type destinationWarnings struct {
+	mu   sync.Mutex
+	seen map[string]bool
+}
+
+// first reports whether name hasn't been warned about yet, and records it.
+func (w *destinationWarnings) first(name string) bool {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	if w.seen[name] {
+		return false
+	}
+	if w.seen == nil {
+		w.seen = map[string]bool{}
+	}
+	w.seen[name] = true
+	return true
 }
 
 // AddProvider appends providers to this client's provider list. Each is matched against
@@ -77,6 +103,8 @@ func (c *Client) WithTransaction(txCtx TransactionContext) *Client {
 		hooks:      c.hooks,
 		clientCtx:  c.clientCtx,
 		allowDraft: c.allowDraft,
+		logger:     c.logger,
+		warned:     c.warned,
 		txCtx:      &txCtx,
 	}
 	c.mu.RUnlock()
@@ -316,12 +344,16 @@ func (c *Client) dispatchAll(ctx context.Context, operation, eventName, eventSta
 
 	c.mu.RLock()
 	ps := make([]provider.Provider, 0, len(c.providers))
+	registered := map[string]bool{}
 	for i, p := range c.providers {
-		if to.destinations == nil || to.destinations[c.destinationName(i)] {
+		name := c.destinationName(i)
+		registered[name] = true
+		if to.destinations == nil || to.destinations[name] {
 			ps = append(ps, p)
 		}
 	}
 	c.mu.RUnlock()
+	c.warnUnregistered(ctx, eventName, to.destinations, registered)
 
 	if len(ps) == 0 {
 		complete(ctx, allHooks, hc, nil)
@@ -627,4 +659,29 @@ func cloneProperties(src map[string]any) map[string]any {
 		dst[k] = v
 	}
 	return dst
+}
+
+// warnUnregistered logs a warning, once per name for the client, for each of a call's
+// destinations that no provider is registered under: the event isn't sent there.
+func (c *Client) warnUnregistered(ctx context.Context, eventName string, destinations, registered map[string]bool) {
+	if len(destinations) == 0 || c.warned == nil {
+		return
+	}
+	names := make([]string, 0, len(destinations))
+	for name := range destinations {
+		if !registered[name] {
+			names = append(names, name)
+		}
+	}
+	sort.Strings(names)
+	logger := c.logger
+	if logger == nil {
+		logger = slog.Default()
+	}
+	for _, name := range names {
+		if c.warned.first(name) {
+			logger.WarnContext(ctx, "event-spec: no provider is registered under destination "+strconv.Quote(name)+
+				"; events sent there are dropped", "event", eventName, "destination", name)
+		}
+	}
 }

@@ -14,7 +14,7 @@ var (
 	globalCtxValue  AnalyticsContext
 	globalHooksList []hooks.Hook
 	// globalClient is the default client used by package-level functions.
-	globalClient = &Client{}
+	globalClient = &Client{warned: &destinationWarnings{}}
 )
 
 // getGlobalContext returns the current global AnalyticsContext (level 1).
@@ -71,7 +71,7 @@ func AddGlobalHooks(h ...hooks.Hook) {
 
 // NewClient creates a new independent analytics Client.
 func NewClient(opts ...ClientOption) *Client {
-	c := &Client{}
+	c := &Client{warned: &destinationWarnings{}}
 	for _, opt := range opts {
 		opt(c)
 	}
