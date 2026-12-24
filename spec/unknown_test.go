@@ -138,3 +138,12 @@ func TestResolveSecret_UnsetTypeExpandsReference(t *testing.T) {
 		t.Error("want an error for an unset variable")
 	}
 }
+
+// client_validation was removed from sources: a source that still sets it is told so.
+func TestUnknownFields_SourceClientValidationRemoved(t *testing.T) {
+	got := unknownFields([]byte("name: s\nlanguage: go\nclient_validation: true\n"), reflect.TypeOf(SourceDef{}))
+	want := []UnknownField{{Path: "client_validation", Line: 3}}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("unknownFields = %+v, want %+v", got, want)
+	}
+}
