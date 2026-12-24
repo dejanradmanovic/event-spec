@@ -36,9 +36,11 @@ import { LoggingHook } from '@dejanradmanovic/event-spec-hooks-logging';
 import { OtelHook } from '@dejanradmanovic/event-spec-hooks-otel';
 import { EventSpecProvider } from '@dejanradmanovic/event-spec-provider';
 import { AmplitudeProvider } from '@dejanradmanovic/event-spec-provider-amplitude';
+import { EU_HOST, PostHogProvider } from '@dejanradmanovic/event-spec-provider-posthog';
 
 const providers: Provider[] = [
   new AmplitudeProvider({ apiKey: 'key' }),
+  new PostHogProvider({ apiKey: 'phc_key', host: EU_HOST }),
   new EventSpecProvider({ baseURL: 'https://events.example.com', apiKey: 'key', source: 'web' }),
 ];
 const hooks: Hook[] = [new LoggingHook({ level: 'info' }), new OtelHook({ userId: false })];

@@ -21,6 +21,15 @@ go get github.com/dejanradmanovic/event-spec@latest
 The PostHog provider is included in the module at `provider/posthog`. It uses only the standard library.
 
 </TabItem>
+<TabItem value="ts" label="TypeScript">
+
+```bash
+npm install @dejanradmanovic/event-spec-provider-posthog
+```
+
+It needs `@dejanradmanovic/event-spec-api` and sends with `fetch`, in Node and in browsers.
+
+</TabItem>
 </Tabs>
 
 ## Basic setup
@@ -46,6 +55,20 @@ ph, err := posthog.New(posthog.Config{
 ```
 
 `New` returns an error if the API key can't be read or the configuration is invalid.
+
+</TabItem>
+<TabItem value="ts" label="TypeScript">
+
+```typescript
+import { EU_HOST, PostHogProvider } from '@dejanradmanovic/event-spec-provider-posthog';
+
+const posthog = new PostHogProvider({
+  apiKey: 'phc_YOUR_PROJECT_API_KEY',
+  host: EU_HOST, // for a project in PostHog's EU cloud
+});
+```
+
+The constructor throws if the configuration is invalid.
 
 </TabItem>
 </Tabs>
@@ -109,6 +132,44 @@ ph, err := posthog.New(posthog.Config{
 ```
 
 </TabItem>
+<TabItem value="ts" label="TypeScript">
+
+```typescript
+import { PostHogProvider, US_HOST } from '@dejanradmanovic/event-spec-provider-posthog';
+
+const posthog = new PostHogProvider({
+  apiKey: 'phc_YOUR_PROJECT_API_KEY',
+
+  // PostHog ingestion host: US_HOST, EU_HOST or your own PostHog's URL
+  host: US_HOST,
+
+  // 'capture_v1', or 'batch' for an older self-hosted PostHog
+  api: 'capture_v1',
+
+  // The group type that group calls identify
+  groupType: 'company',
+
+  // Proxy through your domain to bypass ad-blockers (default: direct)
+  proxyUrl: 'https://analytics.yourcompany.com/ingest',
+  proxyMode: 'reverse_proxy',
+
+  // Batching
+  batchSize: 100,
+  flushIntervalMs: 10_000,
+  maxQueueSize: 10_000,
+  overflowPolicy: 'drop_oldest',
+
+  // Retry
+  retryConfig: { maxRetries: 3, initialBackoffMs: 100, maxBackoffMs: 30_000 },
+
+  // Rate limiting
+  rateLimitConfig: { requestsPerSecond: 30 },
+
+  timeoutMs: 30_000,
+});
+```
+
+</TabItem>
 </Tabs>
 
 ## Hosts and APIs
@@ -164,7 +225,7 @@ Each SDK names these settings in its own style; the code examples above show the
 
 | Setting | Default | Meaning |
 |---------|---------|---------|
-| API key | required | The project API key, read as the secret type says: inline, from an environment variable or from a file |
+| API key | required | The project API key. Where the SDK supports it, read as the secret type says: inline, from an environment variable or from a file |
 | Host | `https://us.i.posthog.com` | See [Hosts and APIs](#hosts-and-apis) |
 | API | capture v1 | Capture v1 or batch; see [Hosts and APIs](#hosts-and-apis) |
 | Group type | `company` | The PostHog group type that `group` calls identify. A group call carries only the group's ID, so its type is set here |
