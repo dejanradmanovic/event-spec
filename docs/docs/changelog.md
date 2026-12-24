@@ -78,6 +78,9 @@ version heading in a separate pull request just before the release is dispatched
 
 ### Fixed
 
+- **The event reference listed `display_name` as required.** It is optional: the catalog,
+  the registry UI and generated code use `name` when it is unset, and `validate` has never
+  required it.
 - **A source's `audit` settings were ignored.** `event-spec audit <source>` read only the
   workspace file's `audit` block, and `validate` rejected a source's as an unknown key.
   A source's `audit.path`, `audit.coverage_min` and `audit.report` now apply: a CLI flag
