@@ -115,3 +115,22 @@ jobs:
 
       - name: The default fail-on fails on the version error
         run: '[ "${{ steps.gate.outcome }}" = failure ]'
+
+  generate:
+    name: generate action
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./generate
+        id: generate
+        with:
+          event-spec-yaml: .github/testdata/actions/event-spec.yaml
+
+      - name: Generated, not committed
+        env:
+          CHANGED: ${{ steps.generate.outputs.changed }}
+        run: |
+          [ "$CHANGED" = true ]
+          [ "$(git rev-parse HEAD)" = "$GITHUB_SHA" ]
+          ls .github/testdata/actions/generated

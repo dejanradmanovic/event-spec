@@ -1,8 +1,9 @@
 name: 'event-spec · generate'
 description: >
   Generate typed SDK wrappers from event specs for all workspace sources (or a
-  specified subset). Generated files are either committed to the current branch
-  or proposed via a new pull request.
+  specified subset). Fails when a source does not generate. With commit, the
+  generated files are also committed to the current branch or proposed in a new
+  pull request.
 author: dejanradmanovic
 
 branding:
@@ -33,12 +34,24 @@ inputs:
       defined in the workspace.
     required: false
     default: ''
+  commit:
+    description: >
+      Commit the generated files (needs contents: write, and pull-requests: write
+      with open-pr). When false, the files are only generated in the workspace,
+      for later steps or as a check that every source still generates.
+    required: false
+    default: 'false'
   open-pr:
     description: >
-      Open a pull request for the generated files instead of committing directly
-      to the current branch.
+      With commit, open a pull request for the generated files instead of
+      committing directly to the current branch.
     required: false
     default: 'true'
+
+outputs:
+  changed:
+    description: Whether generating changed any file in the repository ("true" or "false").
+    value: ${{ steps.generate.outputs.changed }}
 
 runs:
   using: composite
@@ -52,11 +65,13 @@ runs:
       run: bash "$GITHUB_ACTION_PATH/../setup/install.sh" "$INPUT_VERSION"
 
     - name: Generate typed wrappers
+      id: generate
       shell: bash
       env:
         INPUT_SOURCES_DIR: ${{ inputs.sources-dir }}
         INPUT_SOURCES: ${{ inputs.sources }}
         INPUT_EVENT_SPEC_YAML: ${{ inputs.event-spec-yaml }}
+        INPUT_COMMIT: ${{ inputs.commit }}
         INPUT_OPEN_PR: ${{ inputs.open-pr }}
         GH_TOKEN: ${{ github.token }}
       run: |
@@ -109,15 +124,22 @@ runs:
           event-spec generate "$src"
         done
 
-        # Commit or open PR.
-        git config user.name  "github-actions[bot]"
-        git config user.email "github-actions[bot]@users.noreply.github.com"
-
         if [ -z "$(git status --short)" ]; then
+          echo "changed=false" >> "$GITHUB_OUTPUT"
           echo "No changes to generated files."
           exit 0
         fi
+        echo "changed=true" >> "$GITHUB_OUTPUT"
 
+        if [ "$INPUT_COMMIT" != "true" ]; then
+          echo "Generated files changed (not committed; set commit: true to commit them):"
+          git status --short
+          exit 0
+        fi
+
+        # Commit or open PR.
+        git config user.name  "github-actions[bot]"
+        git config user.email "github-actions[bot]@users.noreply.github.com"
         git add -A
 
         if [ "$INPUT_OPEN_PR" = "true" ]; then
