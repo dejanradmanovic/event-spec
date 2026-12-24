@@ -10,6 +10,11 @@ def session_started(
     client: Client,
     options: TrackOptions | None = None,
 ) -> None:
+    if options is None or options.destinations is None:
+        options = replace(
+            options or TrackOptions(),
+            destinations=["relay", "amplitude"],
+        )
     if options is None or options.context_properties is None:
         options = replace(
             options or TrackOptions(),

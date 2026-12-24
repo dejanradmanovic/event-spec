@@ -39,7 +39,7 @@ public extension EventSpec {
                     "currency": props.currency,
                 ]
             ),
-            options: scopedOptions(options, destinations: ["amplitude", "warehouse"], propertyPriority: .merge)
+            options: scopedOptions(options, destinations: ["amplitude"], propertyPriority: .merge)
         )
     }
 }

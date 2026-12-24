@@ -161,3 +161,37 @@ func buildDestinations(names []string, namer Namer) ([]DestinationTemplateData, 
 	}
 	return out, nil
 }
+
+// scopeToSource narrows each event's destinations to those the source lists, as the relay
+// does: an event that lists destinations keeps those the source also lists, and one that
+// lists none gets the source's. A source with no destinations changes nothing. An event
+// none of whose destinations the source lists is an error, since it could reach no
+// provider: validate reports it too.
+func scopeToSource(events []EventTemplateData, sourceDests []string) error {
+	if len(sourceDests) == 0 {
+		return nil
+	}
+	listed := make(map[string]bool, len(sourceDests))
+	for _, d := range sourceDests {
+		listed[d] = true
+	}
+	for i := range events {
+		ev := &events[i]
+		if len(ev.Destinations) == 0 {
+			ev.Destinations = append([]string(nil), sourceDests...)
+			continue
+		}
+		var kept []string
+		for _, d := range ev.Destinations {
+			if listed[d] {
+				kept = append(kept, d)
+			}
+		}
+		if len(kept) == 0 {
+			return fmt.Errorf("event %s: none of its destinations (%s) is a destination of the source (%s)",
+				ev.NameRaw, strings.Join(ev.Destinations, ", "), strings.Join(sourceDests, ", "))
+		}
+		ev.Destinations = kept
+	}
+	return nil
+}

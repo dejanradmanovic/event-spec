@@ -10,6 +10,8 @@ import (
 )
 
 func (es *EventSpec) SessionStarted(ctx context.Context, opts ...core.TrackOption) error {
+	// Sent only to these destinations.
+	opts = append([]core.TrackOption{core.WithDestinations("relay", "amplitude")}, opts...)
 	// Carries only these context attributes.
 	opts = append([]core.TrackOption{core.WithContextProperties("user_id", "session_id")}, opts...)
 	return es.client.Track(ctx, core.Event{

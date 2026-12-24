@@ -21,13 +21,13 @@ func New(client *core.Client) *EventSpec {
 // The destinations of source test-source, by name: the names its events' destinations use.
 const (
 	DestinationAmplitude = "amplitude"
-	DestinationWarehouse = "warehouse"
+	DestinationRelay     = "relay"
 )
 
 // Destinations has a provider for each destination of source test-source.
 type Destinations struct {
 	Amplitude provider.Provider // destination "amplitude"
-	Warehouse provider.Provider // destination "warehouse"
+	Relay     provider.Provider // destination "relay"
 }
 
 // ClientOptions registers each provider under its destination's name, which is what an
@@ -37,14 +37,14 @@ func (d Destinations) ClientOptions() ([]core.ClientOption, error) {
 	if d.Amplitude == nil {
 		missing = append(missing, DestinationAmplitude)
 	}
-	if d.Warehouse == nil {
-		missing = append(missing, DestinationWarehouse)
+	if d.Relay == nil {
+		missing = append(missing, DestinationRelay)
 	}
 	if len(missing) > 0 {
 		return nil, errors.New("no provider for destination " + strings.Join(missing, ", "))
 	}
 	return []core.ClientOption{
 		core.WithNamedProvider(DestinationAmplitude, d.Amplitude),
-		core.WithNamedProvider(DestinationWarehouse, d.Warehouse),
+		core.WithNamedProvider(DestinationRelay, d.Relay),
 	}, nil
 }

@@ -47,6 +47,12 @@ version heading in a separate pull request just before the release is dispatched
 
 ### Changed
 
+- **Generated calls send an event only to destinations its source lists**, as the relay
+  does. For a source that lists `destinations`, each generated call goes to the event's
+  destinations that the source also lists, and an event with no `destinations` goes to the
+  source's. Before, the source's list had no effect in an app, so the same spec could reach
+  different providers through the relay. Generation fails on an event none of whose
+  destinations the source lists. A source with no `destinations` changes nothing.
 - **Every change to a spec is a new version, wherever it's published.** The admin UI
   already required this; the REST API, `event-spec publish` and the `validate` action now
   do too.

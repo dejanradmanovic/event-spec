@@ -58,7 +58,7 @@ class Destination:
     use."""
 
     AMPLITUDE: Final = "amplitude"
-    WAREHOUSE: Final = "warehouse"
+    RELAY: Final = "relay"
 
 
 @dataclass(frozen=True)
@@ -67,13 +67,13 @@ class Destinations:
 
     amplitude: Provider
     """Destination "amplitude"."""
-    warehouse: Provider
-    """Destination "warehouse"."""
+    relay: Provider
+    """Destination "relay"."""
 
     def named_providers(self) -> dict[str, Provider]:
         """The providers as ``Client(named_providers=...)``, each under its destination's
         name, which is what an event's destinations refer to."""
         return {
             Destination.AMPLITUDE: self.amplitude,
-            Destination.WAREHOUSE: self.warehouse,
+            Destination.RELAY: self.relay,
         }

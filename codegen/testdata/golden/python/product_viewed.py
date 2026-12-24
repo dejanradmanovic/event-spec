@@ -33,7 +33,7 @@ def product_viewed(
     if options is None or options.destinations is None:
         options = replace(
             options or TrackOptions(),
-            destinations=["amplitude", "warehouse"],
+            destinations=["amplitude"],
         )
     if options is None or options.property_priority is None:
         options = replace(
