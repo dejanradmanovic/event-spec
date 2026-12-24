@@ -69,8 +69,15 @@ function track(name: string): TrackMessage {
 const base = { messageId: 'm-1', timestamp: new Date() };
 const identify = { ...base, userId: 'u1', anonymousId: '', traits: {}, context: {} };
 
+// payload returns a request's JSON: the body, or for the track API the form's data field.
+function payload(r: RecordedRequest): string {
+  return r.headers['content-type'] === 'application/x-www-form-urlencoded'
+    ? new URLSearchParams(r.body).get('data')!
+    : r.body;
+}
+
 function events(r: RecordedRequest): Record<string, unknown>[] {
-  return JSON.parse(r.body) as Record<string, unknown>[];
+  return JSON.parse(payload(r)) as Record<string, unknown>[];
 }
 
 describe('configuration', () => {
@@ -84,6 +91,11 @@ describe('configuration', () => {
     [
       { serviceAccount: { username: 'u', secret: 's', projectId: '' } },
       'the project ID is required',
+    ],
+    [{ api: 'batch' as 'track' }, 'api: want track or import, got "batch"'],
+    [
+      { api: 'track', serviceAccount: { username: 'u', secret: 's', projectId: '1' } },
+      'service account: it authenticates /import; set api to import',
     ],
   ] as [Partial<MixpanelConfig>, string][])('rejects %j', (edit, want) => {
     let err: Error | undefined;
@@ -143,7 +155,7 @@ describe('sending', () => {
     const p = provider({ host: EU_HOST, proxyUrl: `${s.url}/mp`, proxyMode: 'reverse_proxy' });
     await p.track(track('A'));
     await p.flush();
-    expect(s.requests.map((r) => `${r.path}?${r.query}`)).toEqual(['/mp/import?strict=1']);
+    expect(s.requests.map((r) => `${r.path}?${r.query}`)).toEqual(['/mp/track?ip=1&verbose=1']);
   });
 
   it('sends every request to a custom proxy', async () => {
@@ -215,7 +227,7 @@ describe('sending', () => {
         status: 'Bad Request',
       }),
     });
-    const p = provider({ host: s.url });
+    const p = provider({ host: s.url, api: 'import' });
     for (const n of ['A', 'B', 'C']) await p.track(track(n));
     await expect(p.flush()).rejects.toThrow(
       "mixpanel: Mixpanel rejected 2 of 3 events: properties.time: 'properties.time' is invalid",
@@ -270,5 +282,49 @@ describe('sending', () => {
     await p.track(track('B'));
     await p.shutdown();
     expect(s.requests).toHaveLength(2);
+  });
+});
+
+describe('the track API', () => {
+  it('sends what a browser can send without a preflight', async () => {
+    const s = await mixpanel();
+    const p = provider({ host: s.url });
+    await p.track(track('A'));
+    await p.identify(identify);
+    await p.flush();
+    expect(s.requests.map((r) => `${r.path}?${r.query}`)).toEqual([
+      '/track?ip=1&verbose=1',
+      '/engage?ip=1&verbose=1',
+    ]);
+    for (const r of s.requests) {
+      expect(r.headers.authorization).toBeUndefined();
+      expect(r.headers['content-type']).toBe('application/x-www-form-urlencoded');
+    }
+    const props = events(s.requests[0])[0].properties as Record<string, unknown>;
+    expect(props.token).toBe(TOKEN);
+    // /track places the event at the request's address.
+    expect(props).not.toHaveProperty('ip');
+  });
+
+  it('reports the events Mixpanel rejected', async () => {
+    const s = await mixpanel({ body: '{"status":0,"error":"event name is required"}' });
+    const p = provider({ host: s.url });
+    await p.track(track('A'));
+    await expect(p.flush()).rejects.toThrow(
+      `events to ${s.url}: Mixpanel rejected the events: event name is required`,
+    );
+  });
+
+  it('gives way to the import API when a service account is set', async () => {
+    const s = await mixpanel();
+    const p = provider({
+      host: s.url,
+      serviceAccount: { username: 'sa', secret: 'sa-secret-1', projectId: '7' },
+    });
+    await p.track(track('A'));
+    await p.flush();
+    expect(s.requests.map((r) => `${r.path}?${r.query}`)).toEqual([
+      '/import?strict=1&project_id=7',
+    ]);
   });
 });

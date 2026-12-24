@@ -30,13 +30,17 @@ const (
 // user to an identified one through the $device_id and $user_id that every event
 // carries. Every call is queued and sent in batches of up to BatchSize, at most 2000,
 // one request per Mixpanel API.
+//
+// With APITrack every request is a form post with the token in its body, as Mixpanel's
+// client SDKs send; with APIImport every request is JSON, and events are authenticated.
 type Provider struct {
 	token       string
 	host        string // for error messages
-	importURL   string
+	api         API
+	eventsURL   string
 	engageURL   string
 	groupsURL   string
-	importAuth  string
+	eventsAuth  string
 	groupKey    string
 	batchSize   int
 	transport   *provider.Transport
@@ -79,8 +83,33 @@ func build(cfg Config) (*Provider, error) {
 	}
 	host = strings.TrimRight(u.Scheme+"://"+u.Host+u.EscapedPath(), "/")
 
-	importURL := host + "/import?strict=1"
-	importAuth := basicAuth(token, "")
+	api := cfg.API
+	switch api {
+	case "":
+		api = APITrack
+		if cfg.ServiceAccount != nil {
+			api = APIImport
+		}
+	case APITrack:
+		if cfg.ServiceAccount != nil {
+			// A browser would carry the secret, and /track doesn't take it.
+			return nil, errors.New("service account: it authenticates /import; set API to import")
+		}
+	case APIImport:
+	default:
+		return nil, fmt.Errorf("api: want %s or %s, got %q", APITrack, APIImport, cfg.API)
+	}
+
+	// /track and the profile APIs take ip=1 to place the update at the request's address:
+	// in a browser, the user's.
+	query := "?ip=1&verbose=1"
+	eventsURL := host + "/track" + query
+	eventsAuth := ""
+	if api == APIImport {
+		query = "?verbose=1"
+		eventsURL = host + "/import?strict=1"
+		eventsAuth = basicAuth(token, "")
+	}
 	if sa := cfg.ServiceAccount; sa != nil {
 		secret, err := provider.ResolveSecret(sa.Secret, cfg.SecretType)
 		if err != nil {
@@ -94,8 +123,8 @@ func build(cfg Config) (*Provider, error) {
 		case sa.ProjectID == "":
 			return nil, errors.New("service account: the project ID is required")
 		}
-		importURL += "&project_id=" + url.QueryEscape(sa.ProjectID)
-		importAuth = basicAuth(sa.Username, secret)
+		eventsURL += "&project_id=" + url.QueryEscape(sa.ProjectID)
+		eventsAuth = basicAuth(sa.Username, secret)
 	}
 
 	groupKey := strings.TrimSpace(cfg.GroupKey)
@@ -110,10 +139,11 @@ func build(cfg Config) (*Provider, error) {
 	p := &Provider{
 		token:       token,
 		host:        host,
-		importURL:   importURL,
-		engageURL:   host + "/engage?verbose=1",
-		groupsURL:   host + "/groups?verbose=1",
-		importAuth:  importAuth,
+		api:         api,
+		eventsURL:   eventsURL,
+		engageURL:   host + "/engage" + query,
+		groupsURL:   host + "/groups" + query,
+		eventsAuth:  eventsAuth,
 		groupKey:    groupKey,
 		batchSize:   min(batchSize, maxBatchSize),
 		rateLimiter: provider.NewRateLimiter(cfg.RateLimitConfig),
@@ -187,7 +217,7 @@ func (p *Provider) Shutdown(ctx context.Context) error { return p.queue.Shutdown
 // Ping implements provider.HealthChecker: any HTTP response from the host means Mixpanel
 // is reachable; only a network error is returned.
 func (p *Provider) Ping(ctx context.Context) error {
-	target, err := p.transport.RewriteURL(p.host + "/import")
+	target, err := p.transport.RewriteURL(p.host + "/" + string(p.api))
 	if err != nil {
 		return fmt.Errorf("mixpanel: ping: %w", err)
 	}
@@ -203,25 +233,26 @@ func (p *Provider) Ping(ctx context.Context) error {
 	return nil
 }
 
-// flushBatch sends the queued calls: events to /import, user profile updates to
-// /engage and group profile updates to /groups, each in requests of up to BatchSize and
-// in call order. Every request is attempted; the errors are joined.
+// flushBatch sends the queued calls: events to /track or /import, user profile updates
+// to /engage and group profile updates to /groups, each in requests of up to BatchSize
+// and in call order. Every request is attempted; the errors are joined.
 func (p *Provider) flushBatch(ctx context.Context, batch []provider.QueuedMessage) error {
-	m := mapBatch(batch, p.token, p.groupKey)
+	m := mapBatch(batch, p.token, p.groupKey, p.api)
 	var errs []error
 	for start := 0; start < len(m.events); start += p.batchSize {
-		errs = append(errs, p.sendEvents(ctx, m.events[start:min(start+p.batchSize, len(m.events))]))
+		chunk := m.events[start:min(start+p.batchSize, len(m.events))]
+		if p.api == APITrack {
+			errs = append(errs, sendVerbose(ctx, p, "events", p.eventsURL, chunk))
+		} else {
+			errs = append(errs, p.sendEvents(ctx, chunk))
+		}
 	}
 	for start := 0; start < len(m.profiles); start += p.batchSize {
-		errs = append(errs, p.sendProfiles(ctx, "user profiles", p.engageURL, m.profiles[start:min(start+p.batchSize, len(m.profiles))]))
+		errs = append(errs, sendVerbose(ctx, p, "user profiles", p.engageURL, m.profiles[start:min(start+p.batchSize, len(m.profiles))]))
 	}
 	for start := 0; start < len(m.groups); start += p.batchSize {
 		chunk := m.groups[start:min(start+p.batchSize, len(m.groups))]
-		updates := make([]any, len(chunk))
-		for i := range chunk {
-			updates[i] = chunk[i]
-		}
-		errs = append(errs, p.sendProfiles(ctx, "group profiles", p.groupsURL, updates))
+		errs = append(errs, sendVerbose(ctx, p, "group profiles", p.groupsURL, chunk))
 	}
 	return errors.Join(errs...)
 }
@@ -230,12 +261,12 @@ func (p *Provider) flushBatch(ctx context.Context, batch []provider.QueuedMessag
 // events of a batch and reports the others, which are not sent again: they would fail
 // the same way.
 func (p *Provider) sendEvents(ctx context.Context, events []importEvent) error {
-	body, err := encode(events)
+	body, err := p.body(events)
 	if err != nil {
-		return fmt.Errorf("mixpanel: encode: %w", err)
+		return err
 	}
 	label := "import to " + p.host
-	status, respBody, err := p.post(ctx, label, p.importURL, p.importAuth, body)
+	status, respBody, err := p.post(ctx, label, p.eventsURL, p.eventsAuth, body)
 	if err != nil {
 		return err
 	}
@@ -265,12 +296,12 @@ func (p *Provider) sendEvents(ctx context.Context, events []importEvent) error {
 	return p.statusError(label, status)
 }
 
-// sendProfiles sends user or group profile updates. Mixpanel answers 200 either way, and
-// says in the body whether it took them.
-func (p *Provider) sendProfiles(ctx context.Context, what, endpoint string, updates []any) error {
-	body, err := encode(updates)
+// sendVerbose sends /track events, or user or group profile updates. Mixpanel answers
+// 200 either way, and says in the body whether it took them.
+func sendVerbose[T any](ctx context.Context, p *Provider, what, endpoint string, updates []T) error {
+	body, err := p.body(updates)
 	if err != nil {
-		return fmt.Errorf("mixpanel: encode: %w", err)
+		return err
 	}
 	label := what + " to " + p.host
 	status, respBody, err := p.post(ctx, label, endpoint, "", body)
@@ -288,7 +319,11 @@ func (p *Provider) sendProfiles(ctx context.Context, what, endpoint string, upda
 		return fmt.Errorf("mixpanel: %s: unexpected response; check that Host is a Mixpanel API host", label)
 	}
 	if resp.Status != 1 {
-		return fmt.Errorf("mixpanel: %s: Mixpanel rejected the updates: %s", label, resp.Error)
+		noun := "updates"
+		if what == "events" {
+			noun = "events"
+		}
+		return fmt.Errorf("mixpanel: %s: Mixpanel rejected the %s: %s", label, noun, resp.Error)
 	}
 	return nil
 }
@@ -306,7 +341,11 @@ func (p *Provider) post(ctx context.Context, label, endpoint, auth string, body 
 	if err != nil {
 		return 0, nil, fmt.Errorf("mixpanel: build request: %w", err)
 	}
-	req.Header.Set("Content-Type", "application/json")
+	contentType := "application/json"
+	if p.api == APITrack {
+		contentType = "application/x-www-form-urlencoded"
+	}
+	req.Header.Set("Content-Type", contentType)
 	if auth != "" {
 		req.Header.Set("Authorization", auth)
 	}
@@ -335,6 +374,19 @@ func (p *Provider) statusError(label string, status int) error {
 		reason = ": redirects are not followed"
 	}
 	return fmt.Errorf("mixpanel: %s: HTTP %d%s", label, status, reason)
+}
+
+// body encodes a request's items: as JSON for /import, or for /track as a form with the
+// JSON in its data field, which a browser sends without a CORS preflight.
+func (p *Provider) body(items any) ([]byte, error) {
+	b, err := encode(items)
+	if err != nil {
+		return nil, fmt.Errorf("mixpanel: encode: %w", err)
+	}
+	if p.api == APITrack {
+		b = []byte(url.Values{"data": {string(b)}}.Encode())
+	}
+	return b, nil
 }
 
 func sortedKeys(m map[string]bool) string {

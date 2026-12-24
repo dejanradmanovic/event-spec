@@ -13,7 +13,7 @@ import (
 	"github.com/dejanradmanovic/event-spec/provider"
 )
 
-// importEvent is one event for /import.
+// importEvent is one event for /track or /import.
 type importEvent struct {
 	Event      string         `json:"event"`
 	Properties map[string]any `json:"properties"`
@@ -63,8 +63,9 @@ func checkMessage(msg provider.QueuedMessage) error {
 	return nil
 }
 
-// mapBatch converts queued calls to Mixpanel requests.
-func mapBatch(batch []provider.QueuedMessage, token, groupKey string) mapped {
+// mapBatch converts queued calls to Mixpanel requests. For /track, each event carries
+// the project token.
+func mapBatch(batch []provider.QueuedMessage, token, groupKey string, api API) mapped {
 	var out mapped
 	for _, msg := range batch {
 		switch msg.Op {
@@ -79,15 +80,19 @@ func mapBatch(batch []provider.QueuedMessage, token, groupKey string) mapped {
 				out.profiles = append(out.profiles, profileUnion{token, m.UserID, map[string]any{groupKey: []any{m.GroupID}}})
 			}
 		case "track":
-			out.events = append(out.events, trackEvent(msg.Track))
+			ev := trackEvent(msg.Track, api)
+			if api == APITrack {
+				ev.Properties["token"] = token
+			}
+			out.events = append(out.events, ev)
 		}
 	}
 	return out
 }
 
-// trackEvent converts a track call to an /import event.
-func trackEvent(m *provider.TrackMessage) importEvent {
-	props := contextProperties(m.Properties, m.MessageContext)
+// trackEvent converts a track call to a Mixpanel event.
+func trackEvent(m *provider.TrackMessage, api API) importEvent {
+	props := contextProperties(m.Properties, m.MessageContext, api)
 	t := m.Timestamp
 	if t.IsZero() {
 		t = time.Now()
@@ -112,14 +117,15 @@ func trackEvent(m *provider.TrackMessage) importEvent {
 // contextProperties copies props and adds the call's context as Mixpanel's default
 // properties, and its extra attributes as they are. A property the call sets keeps its
 // value: the client has already resolved it by the event's property_priority.
-func contextProperties(props map[string]any, mc provider.MessageContext) map[string]any {
+func contextProperties(props map[string]any, mc provider.MessageContext, api API) map[string]any {
 	out := make(map[string]any, len(props)+8)
 	for k, v := range props {
 		out[k] = v
 	}
 	ip := any(mc.IPAddress)
-	if mc.IPAddress == "" {
-		// Without one, Mixpanel would place the event at the sender's address: a server's.
+	if mc.IPAddress == "" && api == APIImport {
+		// Without one, /import would place the event at the sender's address: a server's.
+		// /track places it at the request's address, which in a browser is the user's.
 		ip = "0"
 	}
 	for _, f := range []struct {

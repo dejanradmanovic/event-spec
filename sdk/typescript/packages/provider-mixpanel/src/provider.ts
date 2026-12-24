@@ -10,7 +10,7 @@ import type {
   TrackMessage,
 } from '@dejanradmanovic/event-spec-api';
 import { DEFAULT_GROUP_KEY, US_HOST } from './config';
-import type { MixpanelConfig } from './config';
+import type { MixpanelApi, MixpanelConfig } from './config';
 import { HttpError, isRedirect, RateLimiter, Transport } from './http';
 import { checkMessage, encode, mapBatch } from './mapper';
 import type { ImportEvent, QueuedMessage } from './mapper';
@@ -25,13 +25,18 @@ const RETRYABLE = new Set([429, 500, 502, 503, 504]);
 // Mixpanel has no page concept, and links an anonymous user to an identified one through
 // the $device_id and $user_id that every event carries. Every call is queued and sent in
 // batches of up to batchSize, at most 2000, one request per Mixpanel API.
+//
+// With the track API every request is a form post with the token in its body, as Mixpanel's
+// client SDKs send, which a browser sends without a CORS preflight; with the import API
+// every request is JSON, and events are authenticated.
 export class MixpanelProvider implements Provider {
   readonly #token: string;
   readonly #host: string;
-  readonly #importUrl: string;
+  readonly #api: MixpanelApi;
+  readonly #eventsUrl: string;
   readonly #engageUrl: string;
   readonly #groupsUrl: string;
-  readonly #importAuth: string;
+  readonly #eventsAuth: string | undefined;
   readonly #groupKey: string;
   readonly #batchSize: number;
   readonly #transport: Transport;
@@ -65,18 +70,34 @@ export class MixpanelProvider implements Provider {
     if (url.search) fail('host: want a URL without a query');
     this.#host = `${url.protocol}//${url.host}${url.pathname}`.replace(/\/+$/, '');
 
-    this.#importUrl = `${this.#host}/import?strict=1`;
-    this.#importAuth = basicAuth(this.#token, '');
     const sa = config.serviceAccount;
+    const api = config.api ?? (sa ? 'import' : 'track');
+    if (api !== 'track' && api !== 'import') {
+      fail(`api: want track or import, got "${config.api}"`);
+    }
+    // A browser would carry the secret, and /track doesn't take it.
+    if (api === 'track' && sa) fail('service account: it authenticates /import; set api to import');
+    this.#api = api;
+
+    // /track and the profile APIs take ip=1 to place the update at the request's address:
+    // in a browser, the user's.
+    let query = '?ip=1&verbose=1';
+    this.#eventsUrl = `${this.#host}/track${query}`;
+    this.#eventsAuth = undefined;
+    if (api === 'import') {
+      query = '?verbose=1';
+      this.#eventsUrl = `${this.#host}/import?strict=1`;
+      this.#eventsAuth = basicAuth(this.#token, '');
+    }
     if (sa) {
       if (!sa.username) fail('service account: the username is required');
       if (!sa.secret) fail('service account: the secret is required');
       if (!sa.projectId) fail('service account: the project ID is required');
-      this.#importUrl += `&project_id=${encodeURIComponent(sa.projectId)}`;
-      this.#importAuth = basicAuth(sa.username, sa.secret);
+      this.#eventsUrl += `&project_id=${encodeURIComponent(sa.projectId)}`;
+      this.#eventsAuth = basicAuth(sa.username, sa.secret);
     }
-    this.#engageUrl = `${this.#host}/engage?verbose=1`;
-    this.#groupsUrl = `${this.#host}/groups?verbose=1`;
+    this.#engageUrl = `${this.#host}/engage${query}`;
+    this.#groupsUrl = `${this.#host}/groups${query}`;
 
     this.#groupKey = (config.groupKey ?? '').trim() || DEFAULT_GROUP_KEY;
     const batchSize = config.batchSize && config.batchSize > 0 ? config.batchSize : 100;
@@ -163,12 +184,12 @@ export class MixpanelProvider implements Provider {
     this.#queue.enqueue(q);
   }
 
-  // flushBatch sends the queued calls: events to /import, user profile updates to /engage
-  // and group profile updates to /groups, each in requests of up to batchSize and in call
-  // order. Every request is attempted; a failure is thrown, and several are thrown as one
+  // flushBatch sends the queued calls: events to /track or /import, user profile updates
+  // to /engage and group profile updates to /groups, each in requests of up to batchSize
+  // and in call order. Every request is attempted; a failure is thrown, and several are thrown as one
   // error naming each.
   async #flushBatch(items: QueuedMessage[]): Promise<void> {
-    const m = mapBatch(items, this.#token, this.#groupKey);
+    const m = mapBatch(items, this.#token, this.#groupKey, this.#api);
     const errors: unknown[] = [];
     const each = async <T>(list: T[], send: (chunk: T[]) => Promise<void>) => {
       for (let start = 0; start < list.length; start += this.#batchSize) {
@@ -179,9 +200,13 @@ export class MixpanelProvider implements Provider {
         }
       }
     };
-    await each(m.events, (chunk) => this.#sendEvents(chunk));
-    await each(m.profiles, (chunk) => this.#sendProfiles('user profiles', this.#engageUrl, chunk));
-    await each(m.groups, (chunk) => this.#sendProfiles('group profiles', this.#groupsUrl, chunk));
+    await each(m.events, (chunk) =>
+      this.#api === 'track'
+        ? this.#sendVerbose('events', this.#eventsUrl, chunk)
+        : this.#sendEvents(chunk),
+    );
+    await each(m.profiles, (chunk) => this.#sendVerbose('user profiles', this.#engageUrl, chunk));
+    await each(m.groups, (chunk) => this.#sendVerbose('group profiles', this.#groupsUrl, chunk));
     if (errors.length === 1) throw errors[0];
     if (errors.length > 1) {
       const reasons = errors.map((e) => (e instanceof Error ? e.message : String(e)));
@@ -194,7 +219,7 @@ export class MixpanelProvider implements Provider {
   // same way.
   async #sendEvents(events: ImportEvent[]): Promise<void> {
     const label = `import to ${this.#host}`;
-    const resp = await this.#post(label, this.#importUrl, this.#importAuth, encode(events));
+    const resp = await this.#post(label, this.#eventsUrl, this.#eventsAuth, this.#body(events));
     if (resp.status >= 200 && resp.status <= 299 && resp.type !== 'opaqueredirect') {
       await resp.body?.cancel();
       return;
@@ -218,15 +243,11 @@ export class MixpanelProvider implements Provider {
     throw this.#statusError(label, resp);
   }
 
-  // #sendProfiles sends user or group profile updates. Mixpanel answers 200 either way, and
-  // says in the body whether it took them.
-  async #sendProfiles(
-    what: string,
-    endpoint: string,
-    updates: Record<string, unknown>[],
-  ): Promise<void> {
+  // #sendVerbose sends /track events, or user or group profile updates. Mixpanel answers 200
+  // either way, and says in the body whether it took them.
+  async #sendVerbose(what: string, endpoint: string, updates: unknown[]): Promise<void> {
     const label = `${what} to ${this.#host}`;
-    const resp = await this.#post(label, endpoint, undefined, encode(updates));
+    const resp = await this.#post(label, endpoint, undefined, this.#body(updates));
     if (resp.status < 200 || resp.status > 299 || resp.type === 'opaqueredirect') {
       await resp.body?.cancel();
       throw this.#statusError(label, resp);
@@ -238,7 +259,8 @@ export class MixpanelProvider implements Provider {
       );
     }
     if (body.status !== 1) {
-      throw new Error(`mixpanel: ${label}: Mixpanel rejected the updates: ${String(body.error)}`);
+      const noun = what === 'events' ? 'events' : 'updates';
+      throw new Error(`mixpanel: ${label}: Mixpanel rejected the ${noun}: ${String(body.error)}`);
     }
   }
 
@@ -250,7 +272,10 @@ export class MixpanelProvider implements Provider {
     body: string,
   ): Promise<Response> {
     await this.#rateLimiter.wait();
-    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    const headers: Record<string, string> = {
+      'Content-Type':
+        this.#api === 'track' ? 'application/x-www-form-urlencoded' : 'application/json',
+    };
     if (auth) headers.Authorization = auth;
     return this.#transport.send(
       this.#transport.rewrite(endpoint),
@@ -258,6 +283,13 @@ export class MixpanelProvider implements Provider {
       `mixpanel: ${label}`,
       RETRYABLE,
     );
+  }
+
+  // #body encodes a request's items: as JSON for /import, or for /track as a form with the
+  // JSON in its data field, which a browser sends without a CORS preflight.
+  #body(items: unknown[]): string {
+    const json = encode(items);
+    return this.#api === 'track' ? new URLSearchParams({ data: json }).toString() : json;
   }
 
   #statusError(label: string, resp: Response): HttpError {
@@ -298,6 +330,7 @@ function basicAuth(user: string, password: string): string {
 function describe(c: MixpanelConfig): string {
   const parts: string[] = [];
   if (c.host) parts.push(`host: ${c.host.includes('@') ? '[redacted]' : c.host}`);
+  if (c.api) parts.push(`api: ${c.api}`);
   if (c.groupKey) parts.push(`groupKey: ${c.groupKey}`);
   if (c.apiKey) parts.push('apiKey: [redacted]');
   if (c.serviceAccount) {

@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/dejanradmanovic/event-spec/provider"
+	"github.com/dejanradmanovic/event-spec/provider/mixpanel"
 	"github.com/dejanradmanovic/event-spec/spec"
 	"gopkg.in/yaml.v3"
 )
@@ -25,6 +26,7 @@ func TestMixpanelConfig_DocumentedKeys(t *testing.T) {
 	cfg, err := mixpanelConfig(mixpanelDest(t, `
   api_key: "${EVENT_SPEC_TEST_MIXPANEL_TOKEN}"
   host: https://api-eu.mixpanel.com
+  api: import
   group_key: team
   service_account:
     username: importer.mp-service-account
@@ -44,6 +46,7 @@ func TestMixpanelConfig_DocumentedKeys(t *testing.T) {
 	checks := map[string]bool{
 		"api_key":         cfg.APIKey == "token-env",
 		"host":            cfg.Host == "https://api-eu.mixpanel.com",
+		"api":             cfg.API == mixpanel.APIImport,
 		"group_key":       cfg.GroupKey == "team",
 		"service_account": sa != nil && sa.Username == "importer.mp-service-account" && sa.Secret == "secret-env" && sa.ProjectID == "12345",
 		"batching":        cfg.BatchSize == 20 && cfg.MaxQueueSize == 500 && cfg.FlushInterval.String() == "2s",
@@ -72,6 +75,7 @@ func TestMixpanelConfig_Invalid(t *testing.T) {
 		{"  api_key: t\n  service_account:\n    user: u\n", "config.service_account.user: unknown key"},
 		{"  api_key: t\n  service_account: yes\n", "config.service_account"},
 		{"  api_key: t\n  batch_size: lots\n", "config.batch_size"},
+		{"  api_key: t\n  api: batch\n", "api: want track or import"},
 		{"  api_key: \"${EVENT_SPEC_TEST_UNSET_KEY}\"\n", "config.api_key"},
 		{"  api_key: t\n  proxy_url: not-a-url\n", "config.proxy_url"},
 	} {

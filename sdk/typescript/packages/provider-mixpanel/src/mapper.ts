@@ -4,6 +4,7 @@ import type {
   MessageContext,
   TrackMessage,
 } from '@dejanradmanovic/event-spec-api';
+import type { MixpanelApi } from './config';
 import { insertId } from './uuid';
 
 // QueuedMessage is one call waiting in the queue.
@@ -12,7 +13,7 @@ export type QueuedMessage =
   | { op: 'identify'; msg: IdentifyMessage }
   | { op: 'group'; msg: GroupMessage };
 
-// ImportEvent is one event for /import.
+// ImportEvent is one event for /track or /import.
 export interface ImportEvent {
   event: string;
   properties: Record<string, unknown>;
@@ -39,8 +40,14 @@ export function checkMessage(q: QueuedMessage): string | undefined {
   }
 }
 
-// mapBatch converts queued calls to Mixpanel requests.
-export function mapBatch(items: QueuedMessage[], token: string, groupKey: string): Mapped {
+// mapBatch converts queued calls to Mixpanel requests. For /track, each event carries the
+// project token.
+export function mapBatch(
+  items: QueuedMessage[],
+  token: string,
+  groupKey: string,
+  api: MixpanelApi,
+): Mapped {
   const out: Mapped = { events: [], profiles: [], groups: [] };
   for (const q of items) {
     switch (q.op) {
@@ -67,16 +74,19 @@ export function mapBatch(items: QueuedMessage[], token: string, groupKey: string
           });
         }
         break;
-      default:
-        out.events.push(trackEvent(q.msg));
+      default: {
+        const ev = trackEvent(q.msg, api);
+        if (api === 'track') ev.properties.token = token;
+        out.events.push(ev);
+      }
     }
   }
   return out;
 }
 
-// trackEvent converts a track call to an /import event.
-export function trackEvent(m: TrackMessage): ImportEvent {
-  const props = contextProperties(m.properties, m.context);
+// trackEvent converts a track call to a Mixpanel event.
+export function trackEvent(m: TrackMessage, api: MixpanelApi): ImportEvent {
+  const props = contextProperties(m.properties, m.context, api);
   const t = m.timestamp && !Number.isNaN(m.timestamp.getTime()) ? m.timestamp : new Date();
   props.time = t.getTime();
   props.distinct_id = m.userId || m.anonymousId || '';
@@ -93,6 +103,7 @@ export function trackEvent(m: TrackMessage): ImportEvent {
 export function contextProperties(
   props: Record<string, unknown> | undefined,
   mc: MessageContext | undefined,
+  api: MixpanelApi,
 ): Record<string, unknown> {
   const out: Record<string, unknown> = { ...(props ?? {}) };
   const c = mc ?? {};
@@ -111,8 +122,9 @@ export function contextProperties(
     ['$wifi', c.network?.wifi],
     ['$carrier', c.network?.carrier],
     ['$mp_user_agent', c.userAgent],
-    // Without one, Mixpanel would place the event at the sender's address: a server's.
-    ['ip', c.ipAddress || '0'],
+    // Without one, /import would place the event at the sender's address: a server's.
+    // /track places it at the request's address, which in a browser is the user's.
+    ['ip', c.ipAddress || (api === 'import' ? '0' : undefined)],
   ];
   for (const [k, v] of standard) {
     if (v !== undefined && v !== null && v !== '') setDefault(out, k, v);

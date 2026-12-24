@@ -2,13 +2,114 @@
   "batch_size": [
     {
       "method": "POST",
-      "url": "/import?strict=1",
+      "url": "/track?ip=1&verbose=1",
       "headers": {
-        "Authorization": "Basic dG9rZW4td2lyZTo=",
-        "Content-Type": "application/json"
+        "Content-Type": "application/x-www-form-urlencoded"
       },
-      "body": "[{\"event\":\"First\",\"properties\":{\"$insert_id\":\"batch-First\",\"$user_id\":\"user-1\",\"distinct_id\":\"user-1\",\"index\":0,\"ip\":\"0\",\"time\":1767268800123}},{\"event\":\"Second\",\"properties\":{\"$insert_id\":\"batch-Second\",\"$user_id\":\"user-1\",\"distinct_id\":\"user-1\",\"index\":1,\"ip\":\"0\",\"time\":1767268800124}}]"
+      "body": "data=%5B%7B%22event%22%3A%22First%22%2C%22properties%22%3A%7B%22%24insert_id%22%3A%22batch-First%22%2C%22%24user_id%22%3A%22user-1%22%2C%22distinct_id%22%3A%22user-1%22%2C%22index%22%3A0%2C%22time%22%3A1767268800123%2C%22token%22%3A%22token-wire%22%7D%7D%2C%7B%22event%22%3A%22Second%22%2C%22properties%22%3A%7B%22%24insert_id%22%3A%22batch-Second%22%2C%22%24user_id%22%3A%22user-1%22%2C%22distinct_id%22%3A%22user-1%22%2C%22index%22%3A1%2C%22time%22%3A1767268800124%2C%22token%22%3A%22token-wire%22%7D%7D%5D"
     },
+    {
+      "method": "POST",
+      "url": "/track?ip=1&verbose=1",
+      "headers": {
+        "Content-Type": "application/x-www-form-urlencoded"
+      },
+      "body": "data=%5B%7B%22event%22%3A%22Third%22%2C%22properties%22%3A%7B%22%24insert_id%22%3A%22batch-Third%22%2C%22%24user_id%22%3A%22user-1%22%2C%22distinct_id%22%3A%22user-1%22%2C%22index%22%3A2%2C%22time%22%3A1767268800125%2C%22token%22%3A%22token-wire%22%7D%7D%5D"
+    }
+  ],
+  "calls_in_order": [
+    {
+      "method": "POST",
+      "url": "/track?ip=1&verbose=1",
+      "headers": {
+        "Content-Type": "application/x-www-form-urlencoded"
+      },
+      "body": "data=%5B%7B%22event%22%3A%22Session+Started%22%2C%22properties%22%3A%7B%22%24device_id%22%3A%22anon-1%22%2C%22%24insert_id%22%3A%22msg-2%22%2C%22distinct_id%22%3A%22anon-1%22%2C%22time%22%3A1767268800123%2C%22token%22%3A%22token-wire%22%7D%7D%5D"
+    },
+    {
+      "method": "POST",
+      "url": "/engage?ip=1&verbose=1",
+      "headers": {
+        "Content-Type": "application/x-www-form-urlencoded"
+      },
+      "body": "data=%5B%7B%22%24token%22%3A%22token-wire%22%2C%22%24distinct_id%22%3A%22u1%22%2C%22%24set%22%3A%7B%22plan%22%3A%22pro%22%7D%7D%2C%7B%22%24token%22%3A%22token-wire%22%2C%22%24distinct_id%22%3A%22u1%22%2C%22%24union%22%3A%7B%22company%22%3A%5B%22acme%22%5D%7D%7D%2C%7B%22%24token%22%3A%22token-wire%22%2C%22%24distinct_id%22%3A%22u2%22%2C%22%24set%22%3A%7B%7D%7D%5D"
+    },
+    {
+      "method": "POST",
+      "url": "/groups?ip=1&verbose=1",
+      "headers": {
+        "Content-Type": "application/x-www-form-urlencoded"
+      },
+      "body": "data=%5B%7B%22%24token%22%3A%22token-wire%22%2C%22%24group_key%22%3A%22company%22%2C%22%24group_id%22%3A%22acme%22%2C%22%24set%22%3A%7B%7D%7D%5D"
+    }
+  ],
+  "group": [
+    {
+      "method": "POST",
+      "url": "/engage?ip=1&verbose=1",
+      "headers": {
+        "Content-Type": "application/x-www-form-urlencoded"
+      },
+      "body": "data=%5B%7B%22%24token%22%3A%22token-wire%22%2C%22%24distinct_id%22%3A%22user-42%22%2C%22%24union%22%3A%7B%22company%22%3A%5B%22acme-corp%22%5D%7D%7D%5D"
+    },
+    {
+      "method": "POST",
+      "url": "/groups?ip=1&verbose=1",
+      "headers": {
+        "Content-Type": "application/x-www-form-urlencoded"
+      },
+      "body": "data=%5B%7B%22%24token%22%3A%22token-wire%22%2C%22%24group_key%22%3A%22company%22%2C%22%24group_id%22%3A%22acme-corp%22%2C%22%24set%22%3A%7B%22employees%22%3A250%2C%22industry%22%3A%22retail%22%7D%7D%5D"
+    }
+  ],
+  "group_without_user": [
+    {
+      "method": "POST",
+      "url": "/groups?ip=1&verbose=1",
+      "headers": {
+        "Content-Type": "application/x-www-form-urlencoded"
+      },
+      "body": "data=%5B%7B%22%24token%22%3A%22token-wire%22%2C%22%24group_key%22%3A%22team%22%2C%22%24group_id%22%3A%22blue%22%2C%22%24set%22%3A%7B%7D%7D%5D"
+    }
+  ],
+  "host_with_path": [
+    {
+      "method": "POST",
+      "url": "/mixpanel/track?ip=1&verbose=1",
+      "headers": {
+        "Content-Type": "application/x-www-form-urlencoded"
+      },
+      "body": "data=%5B%7B%22event%22%3A%22Session+Started%22%2C%22properties%22%3A%7B%22%24device_id%22%3A%22anon-1%22%2C%22%24insert_id%22%3A%22msg-2%22%2C%22distinct_id%22%3A%22anon-1%22%2C%22time%22%3A1767268800123%2C%22token%22%3A%22token-wire%22%7D%7D%5D"
+    },
+    {
+      "method": "POST",
+      "url": "/mixpanel/engage?ip=1&verbose=1",
+      "headers": {
+        "Content-Type": "application/x-www-form-urlencoded"
+      },
+      "body": "data=%5B%7B%22%24token%22%3A%22token-wire%22%2C%22%24distinct_id%22%3A%22u1%22%2C%22%24set%22%3A%7B%7D%7D%5D"
+    }
+  ],
+  "identify": [
+    {
+      "method": "POST",
+      "url": "/engage?ip=1&verbose=1",
+      "headers": {
+        "Content-Type": "application/x-www-form-urlencoded"
+      },
+      "body": "data=%5B%7B%22%24token%22%3A%22token-wire%22%2C%22%24distinct_id%22%3A%22user-42%22%2C%22%24set%22%3A%7B%22address%22%3A%7B%22city%22%3A%22Belgrade%22%7D%2C%22plan%22%3A%22pro%22%2C%22seats%22%3A5%7D%7D%5D"
+    }
+  ],
+  "identify_no_traits": [
+    {
+      "method": "POST",
+      "url": "/engage?ip=1&verbose=1",
+      "headers": {
+        "Content-Type": "application/x-www-form-urlencoded"
+      },
+      "body": "data=%5B%7B%22%24token%22%3A%22token-wire%22%2C%22%24distinct_id%22%3A%22user-42%22%2C%22%24set%22%3A%7B%7D%7D%5D"
+    }
+  ],
+  "import_all_types": [
     {
       "method": "POST",
       "url": "/import?strict=1",
@@ -16,10 +117,10 @@
         "Authorization": "Basic dG9rZW4td2lyZTo=",
         "Content-Type": "application/json"
       },
-      "body": "[{\"event\":\"Third\",\"properties\":{\"$insert_id\":\"batch-Third\",\"$user_id\":\"user-1\",\"distinct_id\":\"user-1\",\"index\":2,\"ip\":\"0\",\"time\":1767268800125}}]"
+      "body": "[{\"event\":\"Product Viewed\",\"properties\":{\"$app_build_number\":\"42\",\"$app_version_string\":\"2.1.0\",\"$carrier\":\"Carrier\",\"$device\":\"pixel\",\"$device_id\":\"anon-99\",\"$insert_id\":\"msg-1\",\"$lib_version\":\"1.0.0\",\"$manufacturer\":\"Google\",\"$model\":\"Pixel 9\",\"$mp_user_agent\":\"UA/1.0\",\"$os\":\"Android\",\"$os_version\":\"15\",\"$screen_height\":2400,\"$screen_width\":1080,\"$user_id\":\"user-42\",\"$wifi\":true,\"big\":9007199254740993,\"controls\":\"tab\\tnl\\ncr\\r\\u0001\\u001f\\u2028\\u2029\",\"distinct_id\":\"user-42\",\"empty\":{},\"false\":false,\"flags\":{\"dark\":true},\"fraction\":9.5,\"html\":\"<a href=\\\"x\\\">&</a>\",\"huge\":1e+21,\"int\":3,\"ip\":\"9.9.9.9\",\"list\":[\"x\",1,2.5,false,null],\"mp_lib\":\"event-spec\",\"negzero\":-0,\"nested\":{\"a\":[],\"z\":{\"deep\":\"b\"}},\"none\":null,\"session_id\":\"sess-abc\",\"string\":\"signup\",\"tenth\":0.1,\"time\":1767268800123,\"tiny\":1e-7,\"true\":true,\"unicode\":\"é😀\",\"whole\":3}}]"
     }
   ],
-  "calls_in_order": [
+  "import_calls_in_order": [
     {
       "method": "POST",
       "url": "/import?strict=1",
@@ -35,7 +136,7 @@
       "headers": {
         "Content-Type": "application/json"
       },
-      "body": "[{\"$token\":\"token-wire\",\"$distinct_id\":\"u1\",\"$set\":{\"plan\":\"pro\"}},{\"$token\":\"token-wire\",\"$distinct_id\":\"u1\",\"$union\":{\"company\":[\"acme\"]}},{\"$token\":\"token-wire\",\"$distinct_id\":\"u2\",\"$set\":{}}]"
+      "body": "[{\"$token\":\"token-wire\",\"$distinct_id\":\"u1\",\"$set\":{\"plan\":\"pro\"}},{\"$token\":\"token-wire\",\"$distinct_id\":\"u1\",\"$union\":{\"company\":[\"acme\"]}}]"
     },
     {
       "method": "POST",
@@ -46,71 +147,15 @@
       "body": "[{\"$token\":\"token-wire\",\"$group_key\":\"company\",\"$group_id\":\"acme\",\"$set\":{}}]"
     }
   ],
-  "group": [
+  "import_minimal": [
     {
       "method": "POST",
-      "url": "/engage?verbose=1",
-      "headers": {
-        "Content-Type": "application/json"
-      },
-      "body": "[{\"$token\":\"token-wire\",\"$distinct_id\":\"user-42\",\"$union\":{\"company\":[\"acme-corp\"]}}]"
-    },
-    {
-      "method": "POST",
-      "url": "/groups?verbose=1",
-      "headers": {
-        "Content-Type": "application/json"
-      },
-      "body": "[{\"$token\":\"token-wire\",\"$group_key\":\"company\",\"$group_id\":\"acme-corp\",\"$set\":{\"employees\":250,\"industry\":\"retail\"}}]"
-    }
-  ],
-  "group_without_user": [
-    {
-      "method": "POST",
-      "url": "/groups?verbose=1",
-      "headers": {
-        "Content-Type": "application/json"
-      },
-      "body": "[{\"$token\":\"token-wire\",\"$group_key\":\"team\",\"$group_id\":\"blue\",\"$set\":{}}]"
-    }
-  ],
-  "host_with_path": [
-    {
-      "method": "POST",
-      "url": "/mixpanel/import?strict=1",
+      "url": "/import?strict=1",
       "headers": {
         "Authorization": "Basic dG9rZW4td2lyZTo=",
         "Content-Type": "application/json"
       },
       "body": "[{\"event\":\"Session Started\",\"properties\":{\"$device_id\":\"anon-1\",\"$insert_id\":\"msg-2\",\"distinct_id\":\"anon-1\",\"ip\":\"0\",\"time\":1767268800123}}]"
-    },
-    {
-      "method": "POST",
-      "url": "/mixpanel/engage?verbose=1",
-      "headers": {
-        "Content-Type": "application/json"
-      },
-      "body": "[{\"$token\":\"token-wire\",\"$distinct_id\":\"u1\",\"$set\":{}}]"
-    }
-  ],
-  "identify": [
-    {
-      "method": "POST",
-      "url": "/engage?verbose=1",
-      "headers": {
-        "Content-Type": "application/json"
-      },
-      "body": "[{\"$token\":\"token-wire\",\"$distinct_id\":\"user-42\",\"$set\":{\"address\":{\"city\":\"Belgrade\"},\"plan\":\"pro\",\"seats\":5}}]"
-    }
-  ],
-  "identify_no_traits": [
-    {
-      "method": "POST",
-      "url": "/engage?verbose=1",
-      "headers": {
-        "Content-Type": "application/json"
-      },
-      "body": "[{\"$token\":\"token-wire\",\"$distinct_id\":\"user-42\",\"$set\":{}}]"
     }
   ],
   "service_account": [
@@ -135,78 +180,71 @@
   "track_all_types": [
     {
       "method": "POST",
-      "url": "/import?strict=1",
+      "url": "/track?ip=1&verbose=1",
       "headers": {
-        "Authorization": "Basic dG9rZW4td2lyZTo=",
-        "Content-Type": "application/json"
+        "Content-Type": "application/x-www-form-urlencoded"
       },
-      "body": "[{\"event\":\"Product Viewed\",\"properties\":{\"$app_build_number\":\"42\",\"$app_version_string\":\"2.1.0\",\"$carrier\":\"Carrier\",\"$device\":\"pixel\",\"$device_id\":\"anon-99\",\"$insert_id\":\"msg-1\",\"$lib_version\":\"1.0.0\",\"$manufacturer\":\"Google\",\"$model\":\"Pixel 9\",\"$mp_user_agent\":\"UA/1.0\",\"$os\":\"Android\",\"$os_version\":\"15\",\"$screen_height\":2400,\"$screen_width\":1080,\"$user_id\":\"user-42\",\"$wifi\":true,\"big\":9007199254740993,\"controls\":\"tab\\tnl\\ncr\\r\\u0001\\u001f\\u2028\\u2029\",\"distinct_id\":\"user-42\",\"empty\":{},\"false\":false,\"flags\":{\"dark\":true},\"fraction\":9.5,\"html\":\"<a href=\\\"x\\\">&</a>\",\"huge\":1e+21,\"int\":3,\"ip\":\"9.9.9.9\",\"list\":[\"x\",1,2.5,false,null],\"mp_lib\":\"event-spec\",\"negzero\":-0,\"nested\":{\"a\":[],\"z\":{\"deep\":\"b\"}},\"none\":null,\"session_id\":\"sess-abc\",\"string\":\"signup\",\"tenth\":0.1,\"time\":1767268800123,\"tiny\":1e-7,\"true\":true,\"unicode\":\"é😀\",\"whole\":3}}]"
+      "body": "data=%5B%7B%22event%22%3A%22Product+Viewed%22%2C%22properties%22%3A%7B%22%24app_build_number%22%3A%2242%22%2C%22%24app_version_string%22%3A%222.1.0%22%2C%22%24carrier%22%3A%22Carrier%22%2C%22%24device%22%3A%22pixel%22%2C%22%24device_id%22%3A%22anon-99%22%2C%22%24insert_id%22%3A%22msg-1%22%2C%22%24lib_version%22%3A%221.0.0%22%2C%22%24manufacturer%22%3A%22Google%22%2C%22%24model%22%3A%22Pixel+9%22%2C%22%24mp_user_agent%22%3A%22UA%2F1.0%22%2C%22%24os%22%3A%22Android%22%2C%22%24os_version%22%3A%2215%22%2C%22%24screen_height%22%3A2400%2C%22%24screen_width%22%3A1080%2C%22%24user_id%22%3A%22user-42%22%2C%22%24wifi%22%3Atrue%2C%22big%22%3A9007199254740993%2C%22controls%22%3A%22tab%5Ctnl%5Cncr%5Cr%5Cu0001%5Cu001f%7F%5Cu2028%5Cu2029%22%2C%22distinct_id%22%3A%22user-42%22%2C%22empty%22%3A%7B%7D%2C%22false%22%3Afalse%2C%22flags%22%3A%7B%22dark%22%3Atrue%7D%2C%22fraction%22%3A9.5%2C%22html%22%3A%22%3Ca+href%3D%5C%22x%5C%22%3E%26%3C%2Fa%3E%22%2C%22huge%22%3A1e%2B21%2C%22int%22%3A3%2C%22ip%22%3A%229.9.9.9%22%2C%22list%22%3A%5B%22x%22%2C1%2C2.5%2Cfalse%2Cnull%5D%2C%22mp_lib%22%3A%22event-spec%22%2C%22negzero%22%3A-0%2C%22nested%22%3A%7B%22a%22%3A%5B%5D%2C%22z%22%3A%7B%22deep%22%3A%22b%22%7D%7D%2C%22none%22%3Anull%2C%22session_id%22%3A%22sess-abc%22%2C%22string%22%3A%22signup%22%2C%22tenth%22%3A0.1%2C%22time%22%3A1767268800123%2C%22tiny%22%3A1e-7%2C%22token%22%3A%22token-wire%22%2C%22true%22%3Atrue%2C%22unicode%22%3A%22%C3%A9%F0%9F%98%80%22%2C%22whole%22%3A3%7D%7D%5D"
     }
   ],
   "track_batch": [
     {
       "method": "POST",
-      "url": "/import?strict=1",
+      "url": "/track?ip=1&verbose=1",
       "headers": {
-        "Authorization": "Basic dG9rZW4td2lyZTo=",
-        "Content-Type": "application/json"
+        "Content-Type": "application/x-www-form-urlencoded"
       },
-      "body": "[{\"event\":\"First\",\"properties\":{\"$insert_id\":\"batch-First\",\"$user_id\":\"user-1\",\"distinct_id\":\"user-1\",\"index\":0,\"ip\":\"0\",\"time\":1767268800123}},{\"event\":\"Second\",\"properties\":{\"$insert_id\":\"batch-Second\",\"$user_id\":\"user-1\",\"distinct_id\":\"user-1\",\"index\":1,\"ip\":\"0\",\"time\":1767268800124}},{\"event\":\"Third\",\"properties\":{\"$insert_id\":\"batch-Third\",\"$user_id\":\"user-1\",\"distinct_id\":\"user-1\",\"index\":2,\"ip\":\"0\",\"time\":1767268800125}}]"
+      "body": "data=%5B%7B%22event%22%3A%22First%22%2C%22properties%22%3A%7B%22%24insert_id%22%3A%22batch-First%22%2C%22%24user_id%22%3A%22user-1%22%2C%22distinct_id%22%3A%22user-1%22%2C%22index%22%3A0%2C%22time%22%3A1767268800123%2C%22token%22%3A%22token-wire%22%7D%7D%2C%7B%22event%22%3A%22Second%22%2C%22properties%22%3A%7B%22%24insert_id%22%3A%22batch-Second%22%2C%22%24user_id%22%3A%22user-1%22%2C%22distinct_id%22%3A%22user-1%22%2C%22index%22%3A1%2C%22time%22%3A1767268800124%2C%22token%22%3A%22token-wire%22%7D%7D%2C%7B%22event%22%3A%22Third%22%2C%22properties%22%3A%7B%22%24insert_id%22%3A%22batch-Third%22%2C%22%24user_id%22%3A%22user-1%22%2C%22distinct_id%22%3A%22user-1%22%2C%22index%22%3A2%2C%22time%22%3A1767268800125%2C%22token%22%3A%22token-wire%22%7D%7D%5D"
     }
   ],
   "track_derived_insert_id": [
     {
       "method": "POST",
-      "url": "/import?strict=1",
+      "url": "/track?ip=1&verbose=1",
       "headers": {
-        "Authorization": "Basic dG9rZW4td2lyZTo=",
-        "Content-Type": "application/json"
+        "Content-Type": "application/x-www-form-urlencoded"
       },
-      "body": "[{\"event\":\"Signed Up\",\"properties\":{\"$insert_id\":\"4d75b2a5-7c22-538b-a34f-0fb839015e8c\",\"$user_id\":\"user-1\",\"distinct_id\":\"user-1\",\"ip\":\"0\",\"time\":1767268800123}}]"
+      "body": "data=%5B%7B%22event%22%3A%22Signed+Up%22%2C%22properties%22%3A%7B%22%24insert_id%22%3A%224d75b2a5-7c22-538b-a34f-0fb839015e8c%22%2C%22%24user_id%22%3A%22user-1%22%2C%22distinct_id%22%3A%22user-1%22%2C%22time%22%3A1767268800123%2C%22token%22%3A%22token-wire%22%7D%7D%5D"
     }
   ],
   "track_insert_ids": [
     {
       "method": "POST",
-      "url": "/import?strict=1",
+      "url": "/track?ip=1&verbose=1",
       "headers": {
-        "Authorization": "Basic dG9rZW4td2lyZTo=",
-        "Content-Type": "application/json"
+        "Content-Type": "application/x-www-form-urlencoded"
       },
-      "body": "[{\"event\":\"Signed Up\",\"properties\":{\"$insert_id\":\"abcdefghijklmnopqrstuvwxyz0123456789\",\"$user_id\":\"user-1\",\"distinct_id\":\"user-1\",\"ip\":\"0\",\"time\":1767268800123}},{\"event\":\"Signed Up\",\"properties\":{\"$insert_id\":\"ec1ce2f8-ceaf-5251-8aad-9706fa8c2c52\",\"$user_id\":\"user-1\",\"distinct_id\":\"user-1\",\"ip\":\"0\",\"time\":1767268800123}},{\"event\":\"Signed Up\",\"properties\":{\"$insert_id\":\"5368a8ca-2bd9-55b0-a71b-3693264273e7\",\"$user_id\":\"user-1\",\"distinct_id\":\"user-1\",\"ip\":\"0\",\"time\":1767268800123}},{\"event\":\"Signed Up\",\"properties\":{\"$insert_id\":\"70e727d4-686e-5327-8ce4-5c54f719a156\",\"$user_id\":\"user-1\",\"distinct_id\":\"user-1\",\"ip\":\"0\",\"time\":1767268800123}}]"
+      "body": "data=%5B%7B%22event%22%3A%22Signed+Up%22%2C%22properties%22%3A%7B%22%24insert_id%22%3A%22abcdefghijklmnopqrstuvwxyz0123456789%22%2C%22%24user_id%22%3A%22user-1%22%2C%22distinct_id%22%3A%22user-1%22%2C%22time%22%3A1767268800123%2C%22token%22%3A%22token-wire%22%7D%7D%2C%7B%22event%22%3A%22Signed+Up%22%2C%22properties%22%3A%7B%22%24insert_id%22%3A%22ec1ce2f8-ceaf-5251-8aad-9706fa8c2c52%22%2C%22%24user_id%22%3A%22user-1%22%2C%22distinct_id%22%3A%22user-1%22%2C%22time%22%3A1767268800123%2C%22token%22%3A%22token-wire%22%7D%7D%2C%7B%22event%22%3A%22Signed+Up%22%2C%22properties%22%3A%7B%22%24insert_id%22%3A%225368a8ca-2bd9-55b0-a71b-3693264273e7%22%2C%22%24user_id%22%3A%22user-1%22%2C%22distinct_id%22%3A%22user-1%22%2C%22time%22%3A1767268800123%2C%22token%22%3A%22token-wire%22%7D%7D%2C%7B%22event%22%3A%22Signed+Up%22%2C%22properties%22%3A%7B%22%24insert_id%22%3A%2270e727d4-686e-5327-8ce4-5c54f719a156%22%2C%22%24user_id%22%3A%22user-1%22%2C%22distinct_id%22%3A%22user-1%22%2C%22time%22%3A1767268800123%2C%22token%22%3A%22token-wire%22%7D%7D%5D"
     }
   ],
   "track_minimal": [
     {
       "method": "POST",
-      "url": "/import?strict=1",
+      "url": "/track?ip=1&verbose=1",
       "headers": {
-        "Authorization": "Basic dG9rZW4td2lyZTo=",
-        "Content-Type": "application/json"
+        "Content-Type": "application/x-www-form-urlencoded"
       },
-      "body": "[{\"event\":\"Session Started\",\"properties\":{\"$device_id\":\"anon-1\",\"$insert_id\":\"msg-2\",\"distinct_id\":\"anon-1\",\"ip\":\"0\",\"time\":1767268800123}}]"
+      "body": "data=%5B%7B%22event%22%3A%22Session+Started%22%2C%22properties%22%3A%7B%22%24device_id%22%3A%22anon-1%22%2C%22%24insert_id%22%3A%22msg-2%22%2C%22distinct_id%22%3A%22anon-1%22%2C%22time%22%3A1767268800123%2C%22token%22%3A%22token-wire%22%7D%7D%5D"
     }
   ],
   "track_user_only": [
     {
       "method": "POST",
-      "url": "/import?strict=1",
+      "url": "/track?ip=1&verbose=1",
       "headers": {
-        "Authorization": "Basic dG9rZW4td2lyZTo=",
-        "Content-Type": "application/json"
+        "Content-Type": "application/x-www-form-urlencoded"
       },
-      "body": "[{\"event\":\"Signed Up\",\"properties\":{\"$insert_id\":\"msg-3\",\"$user_id\":\"user-1\",\"distinct_id\":\"user-1\",\"ip\":\"0\",\"time\":1767268800123}}]"
+      "body": "data=%5B%7B%22event%22%3A%22Signed+Up%22%2C%22properties%22%3A%7B%22%24insert_id%22%3A%22msg-3%22%2C%22%24user_id%22%3A%22user-1%22%2C%22distinct_id%22%3A%22user-1%22%2C%22time%22%3A1767268800123%2C%22token%22%3A%22token-wire%22%7D%7D%5D"
     }
   ],
   "track_uuid_message_id": [
     {
       "method": "POST",
-      "url": "/import?strict=1",
+      "url": "/track?ip=1&verbose=1",
       "headers": {
-        "Authorization": "Basic dG9rZW4td2lyZTo=",
-        "Content-Type": "application/json"
+        "Content-Type": "application/x-www-form-urlencoded"
       },
-      "body": "[{\"event\":\"Signed Up\",\"properties\":{\"$insert_id\":\"0190F2A4-5B6C-4D7E-8F90-A1B2C3D4E5F6\",\"$user_id\":\"user-1\",\"distinct_id\":\"user-1\",\"ip\":\"0\",\"time\":1767268800123}}]"
+      "body": "data=%5B%7B%22event%22%3A%22Signed+Up%22%2C%22properties%22%3A%7B%22%24insert_id%22%3A%220190F2A4-5B6C-4D7E-8F90-A1B2C3D4E5F6%22%2C%22%24user_id%22%3A%22user-1%22%2C%22distinct_id%22%3A%22user-1%22%2C%22time%22%3A1767268800123%2C%22token%22%3A%22token-wire%22%7D%7D%5D"
     }
   ]
 }
