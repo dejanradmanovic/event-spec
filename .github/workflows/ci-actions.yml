@@ -116,6 +116,30 @@ jobs:
       - name: The default fail-on fails on the version error
         run: '[ "${{ steps.gate.outcome }}" = failure ]'
 
+      # Every change is a new version: a change in place that breaks nothing is an error too.
+      - name: Deprecate a published version in place
+        working-directory: .github/testdata/actions
+        run: |
+          git reset -q --hard "$GITHUB_SHA"
+          sed -i 's/^status: active$/status: deprecated/' specs/shop/item_viewed/1-0-0.yaml
+          git commit -q -am "a status change in place"
+
+      - uses: ./validate
+        id: in-place
+        with:
+          event-spec-yaml: .github/testdata/actions/event-spec.yaml
+          base: ${{ github.sha }}
+          fail-on: never
+          comment: 'false'
+
+      - name: The change in place is an error, though not breaking
+        env:
+          BREAKING: ${{ steps.in-place.outputs.breaking }}
+          ERRORS: ${{ steps.in-place.outputs.errors }}
+        run: |
+          echo "breaking=$BREAKING errors=$ERRORS"
+          [ "$BREAKING" = 0 ] && [ "$ERRORS" = 1 ]
+
   generate:
     name: generate action
     runs-on: ubuntu-latest

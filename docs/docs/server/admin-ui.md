@@ -36,6 +36,8 @@ A raw YAML editor is also available for direct editing with live syntax validati
 
 ![New event YAML editor](/img/ui/event-new-yaml.png)
 
+To change an event, use **Publish New Version** on its detail page. The form starts from the latest version. Every change, including a status change such as deprecating or deleting the event, is published as a new version: the version must be newer than the latest, by a bump that covers the changes. A published version can't be changed. When the version is wrong, the form says so and suggests one.
+
 ### Diffing versions
 
 Click **Diff** next to any version in the version history to compare it against another version. Breaking changes are highlighted in red; additions in green.

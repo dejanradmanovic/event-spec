@@ -78,8 +78,8 @@ Every action auto-discovers `event-spec.yaml` from the repository root and reads
 Besides validating every spec, `validate` compares each spec version file a pull request (or push) adds, edits or removes with the base, using `event-spec diff`:
 
 - **A new version** is compared with the latest earlier version of the same event. It's an error when the declared [SchemaVer](../cli/diff.md) bump is too small for the changes, such as a minor bump for a removed property.
-- **An edited version** is compared with its copy in the base. A published version may change its status, descriptions or other wording, but a breaking edit in place is an error: add a new version instead.
-- **A removed version** is breaking, since sources can pin it. Set its status to `deleted` instead.
+- **An edited version** is compared with its copy in the base. Every change is a new version, as in the registry, so any change to a published version is an error, including its status or a description: add a new version file with the change instead. An edit that only changes formatting or comments is allowed.
+- **A removed version** is breaking, since sources can pin it. Keep it, and add a new version with status `deleted` instead.
 
 With the default `fail-on: errors`, the check fails on errors, and breaking changes behind a correct major bump only appear in the comment. With `fail-on: breaking`, they fail too, unless the pull request has the `breaking-change` label, so someone confirms that consumers are ready:
 

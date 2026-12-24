@@ -18,6 +18,26 @@ version heading in a separate pull request just before the release is dispatched
 
 ## [Unreleased]
 
+### Changed
+
+- **Every change to a spec is a new version, wherever it's published.** The admin UI
+  already required this; the REST API, `event-spec publish` and the `validate` action now
+  do too.
+  - `POST /v1/events` refuses with `409` a change to a version that is already published,
+    and a new version that isn't newer than the latest or whose bump doesn't cover its
+    changes. The error suggests a version. Sending a published version again unchanged
+    returns `200`, writes nothing and fires no webhook, so publishing every spec again is
+    safe. Before, any version could be overwritten.
+  - `event-spec publish` publishes oldest version first, whatever order the files are
+    given in. `--dry-run` checks each spec the way the server will, marks the ones it would
+    refuse `rejected:`, and exits with an error when there are any.
+  - The `validate` action reports any change to a published version as an error, including
+    a status change or a description. Before, only breaking changes in place were errors.
+    An edit that only changes formatting or comments is still allowed.
+
+  To deprecate or delete a version, publish a new version with that status: a minor bump
+  for `deprecated`, a major one for `deleted`.
+
 ### Fixed
 
 - **`admin audit` showed no entity type, entity ID or user**, and `admin keys list` and

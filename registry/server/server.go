@@ -188,10 +188,25 @@ func (s *Server) GetDestination(ctx context.Context, name string) (*spec.Destina
 	return s.st.GetDestination(ctx, name)
 }
 
-// PublishEvent implements registry.Registry.
+// PublishEvent implements registry.Registry, with the same versioning rule as the REST API
+// (see registry.CheckPublish): a version already published exactly as given is left as it
+// is, and any other change must be a new version.
 // The userID is extracted from ctx (populated by the auth middleware for HTTP requests).
 // The store invalidates the event cache, so hook lookups pick up the new definition immediately.
 func (s *Server) PublishEvent(ctx context.Context, event spec.EventDef) error {
+	if event.Status == "" {
+		event.Status = spec.StatusDraft
+	}
+	pc, err := registry.CheckPublish(ctx, s.st, &event)
+	if err != nil {
+		return err
+	}
+	if pc.Err != nil {
+		return pc.Err
+	}
+	if pc.Unchanged {
+		return nil
+	}
 	userID, _ := ctx.Value(ctxUserID).(string)
 	return s.st.PublishEvent(ctx, event, userID)
 }

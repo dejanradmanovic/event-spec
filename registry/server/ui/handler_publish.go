@@ -1,7 +1,6 @@
 package ui
 
 import (
-	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
@@ -9,6 +8,7 @@ import (
 
 	"gopkg.in/yaml.v3"
 
+	"github.com/dejanradmanovic/event-spec/registry"
 	"github.com/dejanradmanovic/event-spec/spec"
 )
 
@@ -64,8 +64,8 @@ func (h *Handler) handlePublishEventEdit(w http.ResponseWriter, r *http.Request)
 	h.submitEventForm(w, r, r.PathValue("ns"), r.PathValue("name"), true)
 }
 
-// submitEventForm parses the YAML form body, validates with spec.ValidateEventDef and
-// spec.ValidateVersionBump (for edits), then publishes on success.
+// submitEventForm parses the YAML form body, validates it with spec.ValidateEventDef and
+// registry.CheckPublish, then publishes on success.
 func (h *Handler) submitEventForm(w http.ResponseWriter, r *http.Request, nsHint, nameHint string, isEdit bool) {
 	if err := r.ParseForm(); err != nil {
 		h.renderErrorPage(w, r, http.StatusBadRequest, "Publish Event", "Invalid form submission.")
@@ -111,28 +111,28 @@ func (h *Handler) submitEventForm(w http.ResponseWriter, r *http.Request, nsHint
 		ev.Name = nameHint
 	}
 
-	// For edits, enforce that the version bump is consistent with the detected changes.
-	if isEdit && nsHint != "" && nameHint != "" {
-		prev, err := h.getEventLatest(r.Context(), nsHint, nameHint)
-		if err == nil {
-			changes := spec.Diff(prev, &ev)
-			if bumpErr := spec.ValidateVersionBump(prev, &ev, changes); bumpErr != nil {
-				prevVer, _ := spec.ParseSchemaVer(prev.Version)
-				suggested := spec.SuggestVersion(prevVer, changes)
-				renderFormErr(fmt.Sprintf("%s (suggested: %s)", bumpErr.Error(), suggested.Raw))
-				return
-			}
-		}
-	}
-
 	if ev.Status == "" {
 		ev.Status = spec.StatusDraft
 	}
 
-	userID, _ := r.Context().Value(ctxUserID).(string)
-	if err := h.st.PublishEvent(r.Context(), ev, userID); err != nil {
+	// Every change is a new version, with a bump that covers its changes: the same rule
+	// as the REST API.
+	pc, err := registry.CheckPublish(r.Context(), h.st, &ev)
+	if err != nil {
 		renderFormErr("Publish failed: " + err.Error())
 		return
+	}
+	if pc.Err != nil {
+		renderFormErr(pc.Err.Error())
+		return
+	}
+
+	if !pc.Unchanged {
+		userID, _ := r.Context().Value(ctxUserID).(string)
+		if err := h.st.PublishEvent(r.Context(), ev, userID); err != nil {
+			renderFormErr("Publish failed: " + err.Error())
+			return
+		}
 	}
 
 	http.Redirect(w, r, "/ui/events/"+ev.Namespace+"/"+ev.Name, http.StatusFound)
