@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="generator" content="Docusaurus v3.10.2">
 <title data-rh="true">Changelog | event-spec</title><meta data-rh="true" name="viewport" content="width=device-width,initial-scale=1"><meta data-rh="true" name="twitter:card" content="summary_large_image"><meta data-rh="true" property="og:image" content="https://event-spec.io/img/social-card.png"><meta data-rh="true" name="twitter:image" content="https://event-spec.io/img/social-card.png"><meta data-rh="true" property="og:url" content="https://event-spec.io/docs/changelog"><meta data-rh="true" property="og:locale" content="en"><meta data-rh="true" name="docusaurus_locale" content="en"><meta data-rh="true" name="docsearch:language" content="en"><meta data-rh="true" name="docusaurus_version" content="current"><meta data-rh="true" name="docusaurus_tag" content="docs-default-current"><meta data-rh="true" name="docsearch:version" content="current"><meta data-rh="true" name="docsearch:docusaurus_tag" content="docs-default-current"><meta data-rh="true" property="og:title" content="Changelog | event-spec"><meta data-rh="true" name="description" content="All notable changes to event-spec are recorded here."><meta data-rh="true" property="og:description" content="All notable changes to event-spec are recorded here."><link data-rh="true" rel="icon" href="/img/favicon.svg"><link data-rh="true" rel="canonical" href="https://event-spec.io/docs/changelog"><link data-rh="true" rel="alternate" href="https://event-spec.io/docs/changelog" hreflang="en"><link data-rh="true" rel="alternate" href="https://event-spec.io/docs/changelog" hreflang="x-default"><script data-rh="true" type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Changelog","item":"https://event-spec.io/docs/changelog"}]}</script><link rel="stylesheet" href="/assets/css/styles.4bce94fc.css">
-<script src="/assets/js/runtime~main.1d80cb71.js" defer="defer"></script>
+<script src="/assets/js/runtime~main.e6a3c14f.js" defer="defer"></script>
 <script src="/assets/js/main.a09297f9.js" defer="defer"></script>
 </head>
 <body>
@@ -79,6 +79,13 @@ draft events of these types set it.</p>
 </ul>
 <h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="fixed">Fixed<a href="#fixed" class="hash-link" aria-label="Direct link to Fixed" title="Direct link to Fixed" translate="no">​</a></h3>
 <ul>
+<li class=""><strong>The registry server ignored a destination&#x27;s batching and proxy settings.</strong> Its relay
+read only <code>api_key</code> from an Amplitude destination&#x27;s <code>config</code>, so <code>batch_size</code>,
+<code>flush_interval</code>, <code>max_queue_size</code> and <code>proxy_url</code> had no effect. They are now applied as
+the destination reference documents, <code>${VAR}</code> values included, and <code>proxy_url</code> sends
+requests through that reverse proxy. A value of the wrong type is logged with the
+destination and key, and that destination is skipped; before, a destination that failed
+to load was skipped without a word.</li>
 <li class=""><strong><code>generate</code>, <code>audit</code> and <code>docs</code> dropped draft and deprecated events.</strong> They used only an
 event&#x27;s highest active version, so an event that was all drafts, or had just been
 deprecated, got no generated wrapper, no audit coverage and no catalog page. Now an event
