@@ -122,9 +122,20 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # The action runs the CLI from this checkout, not a release, since the action
+      # relies on what the CLI in the same commit does. The install script finds the
+      # binary in the tool cache under the version passed below and skips the download.
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Build the CLI into the tool cache
+        run: go build -o "$RUNNER_TOOL_CACHE/event-spec/0.0.0-dev/amd64/event-spec" ./cmd/event-spec
+
       - uses: ./generate
         id: generate
         with:
+          version: 0.0.0-dev
           event-spec-yaml: .github/testdata/actions/event-spec.yaml
 
       - name: Generated, not committed
