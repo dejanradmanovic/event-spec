@@ -11,6 +11,21 @@ version heading in a separate pull request just before the release is dispatched
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-24
+
+Adds the generic HTTP provider, in every SDK and on the registry server: analytics calls as
+JSON to endpoints you configure, with batching, retries and OAuth 2.0 access tokens it
+refreshes itself, so no one has to write a provider just to send a request. Every SDK sends
+the same requests as the Go provider. Destinations become names that mean something
+end to end: providers can be registered under a destination's name, generated code
+registers a source's destinations by name and sends each event only to the destinations its
+source lists, `validate` checks every destination name, and a client warns once about a
+destination with no provider. Every change to a spec is now a new version, through the REST
+API, `event-spec publish` and the `validate` action as in the admin UI. The source keys
+`mode`, `runtime_endpoint` and `client_validation`, which never had an effect, are removed.
+This release also fixes `property_priority`, `context_properties` and `destinations` in event
+specs, which providers didn't honor, and Kotlin providers, which got no call context.
+
 ### Added
 
 - **Generic HTTP provider (Python).** `event-spec-generic-http` sends the same requests as
