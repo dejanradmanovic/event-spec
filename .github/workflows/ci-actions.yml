@@ -8,6 +8,7 @@ on:
       - 'validate/**'
       - 'generate/**'
       - 'audit/**'
+      - 'diff/**'
       - '.github/workflows/ci-actions.yml'
       - '.github/testdata/actions/**'
   pull_request:
@@ -17,6 +18,7 @@ on:
       - 'validate/**'
       - 'generate/**'
       - 'audit/**'
+      - 'diff/**'
       - '.github/workflows/ci-actions.yml'
       - '.github/testdata/actions/**'
 
@@ -69,3 +71,49 @@ jobs:
       - uses: ./validate
         with:
           event-spec-yaml: .github/testdata/actions/event-spec.yaml
+
+  diff:
+    name: diff action
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # Commit a breaking edit to a published version and a correct major bump on top of the
+      # checkout, then diff against the checkout.
+      - name: Make breaking changes
+        working-directory: .github/testdata/actions
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          spec=specs/shop/item_viewed
+          sed 's/^version: .*/version: 2-0-0/; s/    type: string/    type: integer/' "$spec/1-0-0.yaml" > "$spec/2-0-0.yaml"
+          git add -A && git commit -q -m "a correct major bump"
+          sed -i 's/    type: string/    type: boolean/' "$spec/1-0-0.yaml"
+          git commit -q -am "a breaking edit in place"
+
+      - uses: ./diff
+        id: report
+        with:
+          event-spec-yaml: .github/testdata/actions/event-spec.yaml
+          base: ${{ github.sha }}
+          fail-on: never
+          comment: 'false'
+
+      - name: Both changes are found
+        env:
+          BREAKING: ${{ steps.report.outputs.breaking }}
+          ERRORS: ${{ steps.report.outputs.errors }}
+        run: |
+          echo "breaking=$BREAKING errors=$ERRORS"
+          [ "$BREAKING" = 2 ] && [ "$ERRORS" = 1 ]
+
+      - uses: ./diff
+        id: gate
+        continue-on-error: true
+        with:
+          event-spec-yaml: .github/testdata/actions/event-spec.yaml
+          base: ${{ github.sha }}
+          comment: 'false'
+
+      - name: The default fail-on fails
+        run: '[ "${{ steps.gate.outcome }}" = failure ]'

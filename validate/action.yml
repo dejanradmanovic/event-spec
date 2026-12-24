@@ -1,8 +1,8 @@
 name: 'event-spec · validate'
 description: >
-  Validate event specs against JSON Schema. When run on a pull request, runs
-  event-spec diff --breaking and posts a PR comment if any breaking changes are
-  detected.
+  Validate event specs against JSON Schema. On a pull request, also compares the changed
+  spec version files with the base branch and comments when a change is breaking or needs a
+  different version, without failing; use the diff action to fail on them.
 author: dejanradmanovic
 
 branding:
@@ -67,37 +67,21 @@ runs:
           event-spec validate "${ARGS[@]}"
         fi
 
+    # The diff action's check, reporting only: it comments on the pull request when a change
+    # is breaking or needs a different version, and never fails validation. Use the diff
+    # action to fail on them.
     - name: Check for breaking changes
       if: ${{ github.event_name == 'pull_request' }}
       shell: bash
       env:
         GH_TOKEN: ${{ github.token }}
-        INPUT_SPECS_DIR: ${{ inputs.specs-dir }}
+        REPO: ${{ github.repository }}
+        PR: ${{ github.event.pull_request.number }}
+        BASE_REF: ${{ github.base_ref }}
+        SPECS_DIR: ${{ inputs.specs-dir }}
+        FAIL_ON: never
+        COMMENT: 'true'
         INPUT_EVENT_SPEC_YAML: ${{ inputs.event-spec-yaml }}
       run: |
-        set -euo pipefail
-
-        if [ -n "$INPUT_EVENT_SPEC_YAML" ]; then
-          cd "$(dirname "$INPUT_EVENT_SPEC_YAML")"
-        fi
-
-        DIFF_ARGS=(--breaking --format text)
-
-        # Run the diff; a non-zero exit from the CLI means version inconsistency,
-        # not a script error — capture output and decide below.
-        OUTPUT=$(event-spec diff "${DIFF_ARGS[@]}" 2>&1 || true)
-
-        if echo "$OUTPUT" | grep -q "^BREAKING"; then
-          BODY=$(printf '%s\n' \
-            "## ⚠️ Breaking spec changes detected" \
-            "" \
-            "The following breaking changes were found in this pull request. Consumers of these event specs may need to update their implementations before this is merged." \
-            "" \
-            '```' \
-            "${OUTPUT}" \
-            '```' \
-            "" \
-            "---" \
-            "*Posted automatically by [event-spec/validate](https://github.com/dejanradmanovic/event-spec/tree/main/validate)*")
-          gh pr comment "${{ github.event.pull_request.number }}" --body "$BODY"
-        fi
+        if [ -n "$INPUT_EVENT_SPEC_YAML" ]; then cd "$(dirname "$INPUT_EVENT_SPEC_YAML")"; fi
+        bash "$GITHUB_ACTION_PATH/../diff/diff.sh"
