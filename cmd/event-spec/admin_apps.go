@@ -42,9 +42,9 @@ func newAdminAppsListCmd() *cobra.Command {
 				_, _ = fmt.Fprintln(cmd.OutOrStdout(), "no apps")
 				return nil
 			}
-			_, _ = fmt.Fprintf(cmd.OutOrStdout(), "%-20s  %-10s  %-12s  %s\n", "NAME", "PLATFORM", "LANGUAGE", "MODE")
+			_, _ = fmt.Fprintf(cmd.OutOrStdout(), "%-20s  %-10s  %s\n", "NAME", "PLATFORM", "LANGUAGE")
 			for _, a := range apps {
-				_, _ = fmt.Fprintf(cmd.OutOrStdout(), "%-20s  %-10s  %-12s  %s\n", a.Name, a.Platform, a.Language, a.Mode)
+				_, _ = fmt.Fprintf(cmd.OutOrStdout(), "%-20s  %-10s  %s\n", a.Name, a.Platform, a.Language)
 			}
 			return nil
 		},

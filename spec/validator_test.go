@@ -376,32 +376,6 @@ func TestValidateSourceDef_unknownLanguage(t *testing.T) {
 	}
 }
 
-func TestValidateSourceDef_invalidMode(t *testing.T) {
-	def := validSourceDef()
-	def.Mode = "direct"
-	if !containsField(ValidateSourceDef(def), "mode") {
-		t.Error("expected error for invalid mode")
-	}
-}
-
-func TestValidateSourceDef_serverProxiedRequiresEndpoint(t *testing.T) {
-	def := validSourceDef()
-	def.Mode = "server_proxied"
-	// RuntimeEndpoint not set
-	if !containsField(ValidateSourceDef(def), "runtime_endpoint") {
-		t.Error("expected error for server_proxied without runtime_endpoint")
-	}
-}
-
-func TestValidateSourceDef_serverProxiedWithEndpoint(t *testing.T) {
-	def := validSourceDef()
-	def.Mode = "server_proxied"
-	def.RuntimeEndpoint = "https://analytics.example.com/v1/track"
-	if errs := ValidateSourceDef(def); len(errs) != 0 {
-		t.Errorf("expected no errors, got: %v", errs)
-	}
-}
-
 // --- ValidateDestinationDef ---
 
 func validDestinationDef() *DestinationDef {

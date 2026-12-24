@@ -40,6 +40,11 @@ version heading in a separate pull request just before the release is dispatched
 
 ### Removed
 
+- **The source `mode` and `runtime_endpoint` keys.** They never had an effect: every app
+  embeds the same runtime. To send an app's events through the registry server, register
+  the event-spec provider pointed at the relay. `event-spec validate` now reports both keys
+  as unknown, so delete them from any source that sets them. The admin UI no longer shows
+  them, and `event-spec admin apps` drops its `MODE` column.
 - **The source `client_validation` key.** It never had an effect. To validate events in the
   app before they're sent, add the validation hook to the client, with the generated event
   catalog's schema lookup (in Go, a lookup that reads specs from the registry).

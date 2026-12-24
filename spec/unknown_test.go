@@ -139,10 +139,12 @@ func TestResolveSecret_UnsetTypeExpandsReference(t *testing.T) {
 	}
 }
 
-// client_validation was removed from sources: a source that still sets it is told so.
-func TestUnknownFields_SourceClientValidationRemoved(t *testing.T) {
-	got := unknownFields([]byte("name: s\nlanguage: go\nclient_validation: true\n"), reflect.TypeOf(SourceDef{}))
-	want := []UnknownField{{Path: "client_validation", Line: 3}}
+// client_validation, mode and runtime_endpoint were removed from sources: a source that
+// still sets them is told so.
+func TestUnknownFields_RemovedSourceKeys(t *testing.T) {
+	data := []byte("name: s\nlanguage: go\nclient_validation: true\nmode: server_proxied\nruntime_endpoint: https://x\n")
+	got := unknownFields(data, reflect.TypeOf(SourceDef{}))
+	want := []UnknownField{{Path: "client_validation", Line: 3}, {Path: "mode", Line: 4}, {Path: "runtime_endpoint", Line: 5}}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("unknownFields = %+v, want %+v", got, want)
 	}

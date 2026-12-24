@@ -35,7 +35,7 @@ DB_DSN=file:./registry.db event-spec serve
 ## Server features
 
 - **Event registry API** — CRUD for event specs, sources, and destinations
-- **Analytics relay** — `/track`, `/identify`, `/group`, `/page`, `/alias` endpoints for server-proxied ingestion
+- **Analytics relay** — `/track`, `/identify`, `/group`, `/page`, `/alias` endpoints that apps send events to through the [event-spec provider](../providers/event-spec.md)
 - **API key authentication** — all API endpoints require a valid API key
 - **Web admin UI** — event catalog browser, audit log, key management
 - **Admin CLI subcommands** — manage apps, destinations, keys, and webhooks without the UI

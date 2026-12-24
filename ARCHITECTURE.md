@@ -13,7 +13,7 @@ refactors. This system addresses that with four architectural layers:
    semantics, batching, and partial-failure behavior.
 3. **Codegen Layer** — reads the event registry and generates language-native typed wrappers (analogous to Ampli/Avo)
 4. **Governance / Operations Layer** — registry server, audit tooling, docs generation, and an optional runtime
-   ingestion gateway for server-proxied deployments (analogous to Segment/RudderStack rather than OpenFeature)
+   ingestion gateway for apps that send events through the server (analogous to Segment/RudderStack rather than OpenFeature)
 
 Scope: design consultation — this document is a blueprint for implementation.
 
@@ -1611,374 +1611,38 @@ properties:
 
 ---
 
-## Client Architecture Modes
+## Sending Events Directly or Through the Server
 
-The architecture supports two deployment modes to accommodate different client scenarios, similar to how OpenFeature can function as both an embedded SDK and a client to remote feature flag servers.
+Every app embeds the same runtime: generated wrappers, hooks, context merge, queueing and providers. There is no separate thin client and no per-source mode. Where events go is decided by which providers the app registers.
 
-### Embedded Mode (default)
-
-**Client embeds the full runtime**: providers, hooks, batching, retry, rate limiting.
-
-**Architecture**:
 ```
 ┌─────────────────────────────────────────────┐
 │   Mobile App / Web App / Backend Service    │
 │  ┌────────────────────────────────────────┐ │
 │  │  Generated Type-Safe Wrapper           │ │
-│  │  ampli.productViewed(...)              │ │
 │  └──────────────┬─────────────────────────┘ │
-│                 │                            │
 │  ┌──────────────▼─────────────────────────┐ │
-│  │  event-spec Runtime (embedded)         │ │
-│  │  - Hook chain execution                │ │
-│  │  - Context merge (4-level)             │ │
-│  │  - Validation                           │ │
-│  │  - Event queue & batching              │ │
-│  └──────────────┬─────────────────────────┘ │
-│                 │                            │
-│  ┌──────────────▼─────────────────────────┐ │
-│  │  Provider Implementations              │ │
-│  │  - Amplitude, PostHog, GA4, etc.       │ │
-│  │  - Direct HTTP to provider APIs        │ │
-│  │  - Retry, rate limiting, circuit break │ │
-│  └────────────────────────────────────────┘ │
-└─────────────────┼───────────────────────────┘
-                  │
-                  ▼
-        ┌─────────────────────┐
-        │  Analytics Providers │
-        │  (Amplitude, etc.)   │
-        └─────────────────────┘
+│  │  event-spec Runtime                    │ │
+│  │  hooks · context merge · queue · retry │ │
+│  └───────┬─────────────────────┬──────────┘ │
+│  ┌───────▼────────┐   ┌────────▼─────────┐  │
+│  │ Amplitude, ... │   │ event-spec       │  │
+│  │ (direct)       │   │ provider         │  │
+│  └───────┬────────┘   └────────┬─────────┘  │
+└──────────┼─────────────────────┼────────────┘
+           ▼                     ▼ HTTPS, API key
+   Analytics providers   event-spec server relay
+                         (/v1/track, /v1/identify, ...)
+                                 │ destinations
+                                 ▼
+                         Analytics providers
 ```
 
-**Use when**:
-- Backend services with full control over infrastructure
-- Native mobile apps requiring offline event buffering
-- Web apps with direct provider communication (via proxy)
-- Maximum performance (no extra network hop)
-- Offline-first scenarios
+**Direct:** the app registers provider SDKs (Amplitude, PostHog, ...). Lowest latency, works offline through the runtime's queue; provider credentials ship with the app.
 
-**Trade-offs**:
-- ✅ Lower latency (no intermediary server)
-- ✅ Offline support (events queued locally)
-- ✅ Works without network to event-spec server
-- ❌ Larger client bundle size (full runtime + providers)
-- ❌ Provider credentials distributed to clients
-- ❌ Configuration changes require client updates
+**Through the server:** the app registers the event-spec provider, pointed at the registry server's relay with an API key. The relay forwards each call to the destinations configured on the server, so provider credentials stay on the server and destinations change without an app release. The runtime's queue, batching and retry still apply on the app side.
 
-**Source Configuration** (`sources/mobile-app.yaml`):
-```yaml
-name: mobile-app
-platform: ios
-language: swift
-mode: embedded  # Full runtime embedded in client
-events:
-  - ecommerce/**
-destinations:
-  - amplitude
-  - posthog
-output:
-  path: ./ios/Analytics/Generated
-```
-
-**Codegen**:
-```bash
-event-spec generate mobile-app --client-mode embedded
-# Generates:
-# - Full Swift runtime with Client, Provider interface, Hooks
-# - Provider implementations (Amplitude, PostHog)
-# - Event queue, batching, retry logic
-# - Type-safe event wrappers
-```
-
----
-
-### Server-Proxied Mode
-
-**Client is a thin wrapper** that sends events to an event-spec server via HTTP; the server runs the full runtime and dispatches to providers.
-
-**Architecture**:
-```
-┌────────────────────────────────────────────┐
-│   Mobile App / Web App                     │
-│  ┌───────────────────────────────────────┐ │
-│  │  Generated Type-Safe Wrapper          │ │
-│  │  ampli.productViewed(...)             │ │
-│  └──────────────┬────────────────────────┘ │
-│                 │                           │
-│  ┌──────────────▼────────────────────────┐ │
-│  │  event-spec Thin Client (HTTP)        │ │
-│  │  - Schema validation (optional)       │ │
-│  │  - Context merge (client-side only)   │ │
-│  │  - POST to server endpoint            │ │
-│  │  - Minimal retry (network failures)   │ │
-│  └───────────────────────────────────────┘ │
-└─────────────────┼──────────────────────────┘
-                  │ HTTPS
-                  ▼
-┌─────────────────────────────────────────────┐
-│   event-spec Server (your infrastructure)   │
-│  ┌────────────────────────────────────────┐ │
-│  │  Runtime (full)                        │ │
-│  │  - Hook chain execution                │ │
-│  │  - Server-side validation              │ │
-│  │  - Event queue & batching              │ │
-│  │  - Multi-provider dispatch             │ │
-│  └──────────────┬─────────────────────────┘ │
-│                 │                            │
-│  ┌──────────────▼─────────────────────────┐ │
-│  │  Provider Implementations              │ │
-│  │  - Amplitude, PostHog, GA4, etc.       │ │
-│  │  - Retry, rate limiting, circuit break │ │
-│  └────────────────────────────────────────┘ │
-└─────────────────┼───────────────────────────┘
-                  │
-                  ▼
-        ┌─────────────────────┐
-        │  Analytics Providers │
-        │  (Amplitude, etc.)   │
-        └─────────────────────┘
-```
-
-**Use when**:
-- Minimizing client bundle size (web apps, embedded devices)
-- Centralizing provider configuration and credentials
-- Enforcing server-side validation and governance
-- Dynamic provider routing without client updates
-- Compliance requirements (PII filtering server-side)
-- Clients don't have stable internet (server buffers)
-
-**Trade-offs**:
-- ✅ Minimal client SDK size (~10-20KB vs. 100-500KB embedded)
-- ✅ Provider credentials stay server-side (security)
-- ✅ Configuration changes without client updates
-- ✅ Centralized logging, monitoring, compliance
-- ❌ Extra network hop (latency ~50-200ms)
-- ❌ Requires event-spec server availability
-- ❌ No offline event buffering (unless client implements queue)
-
-**Source Configuration** (`sources/web-app.yaml`):
-```yaml
-name: web-app
-platform: web
-language: typescript
-mode: server_proxied  # Thin client, delegates to server
-runtime_endpoint: https://analytics.yourcompany.com/v1/track
-events:
-  - ecommerce/**
-output:
-  path: ./src/analytics/generated
-  package: "@my-company/analytics"
-```
-
-**Codegen**:
-```bash
-event-spec generate web-app --client-mode server_proxied
-# Generates:
-# - TypeScript type-safe wrappers
-# - HTTP client that POSTs to runtime_endpoint
-# NOT generated:
-# - Provider implementations
-# - Hook chain executor (server-side only)
-# - Queue/batching logic (server-side only)
-```
-
-**Generated TypeScript Example** (server-proxied mode):
-```typescript
-// Code generated by event-spec v0.1.0. DO NOT EDIT.
-
-import {ServerProxiedClient, TrackOptions} from '@event-spec/analytics-client';
-
-export class EventSpec {
-    constructor(private readonly client: ServerProxiedClient) {}
-
-    async productViewed(props: ProductViewedProperties, opts?: TrackOptions): Promise<void> {
-        // POST to server endpoint
-        return this.client.track({
-            name: "Product Viewed",
-            properties: {
-                product_id: props.productId,
-                product_name: props.productName,
-                category: props.category,
-                price: props.price,
-                currency: props.currency,
-                coupon_code: props.couponCode,
-            }
-        }, opts);
-    }
-}
-```
-
-**Server Endpoints** (event-spec server REST API):
-
-```
-POST /v1/track             # Accept track events from thin clients
-POST /v1/identify          # Accept identify calls
-POST /v1/group             # Accept group calls
-POST /v1/page              # Accept page calls
-POST /v1/alias             # Accept alias calls
-POST /v1/batch             # Accept batch of multiple events
-POST /v1/flush             # Force flush queued events (debugging)
-```
-
-**Request Format** (POST /v1/track):
-```json
-{
-  "source": "web-app",
-  "event_name": "Product Viewed",
-  "properties": {
-    "product_id": "SKU-123",
-    "product_name": "Blue Widget",
-    "category": "electronics",
-    "price": 49.99
-  },
-  "context": {
-    "user_id": "user-456",
-    "anonymous_id": "anon-789",
-    "attributes": {
-      "session_id": "session-abc",
-      "platform": "web"
-    }
-  },
-  "timestamp": "2026-05-19T10:30:00Z"
-}
-```
-
-**Server Implementation** (Go):
-```go
-// cmd/event-spec/serve.go
-
-func handleTrackEvent(w http.ResponseWriter, r *http.Request) {
-    var req TrackRequest
-    if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-        http.Error(w, err.Error(), http.StatusBadRequest)
-        return
-    }
-
-    // Server-side validation against event spec
-    if err := validateEvent(req.Source, req.EventName, req.Properties); err != nil {
-        http.Error(w, err.Error(), http.StatusBadRequest)
-        return
-    }
-
-    // Dispatch through full runtime (hooks, providers, batching)
-    client := getClientForSource(req.Source) // cached per source
-    err := client.Track(r.Context(), analytics.Event{
-        Name:       req.EventName,
-        Properties: req.Properties,
-    }, analytics.WithContextOverride(analytics.AnalyticsContext{
-        UserID:      req.Context.UserID,
-        AnonymousID: req.Context.AnonymousID,
-        Attributes:  req.Context.Attributes,
-    }))
-
-    if err != nil {
-        http.Error(w, err.Error(), http.StatusInternalServerError)
-        return
-    }
-
-    w.WriteHeader(http.StatusAccepted) // 202 Accepted (async processing)
-}
-```
-
-**Authentication** (server-proxied mode):
-```yaml
-# Server config (event-spec.yaml)
-server:
-  port: 8080
-  auth:
-    mode: api_key  # api_key | jwt | oauth
-    header: "X-Analytics-Key"
-  rate_limit:
-    requests_per_second: 1000
-    burst: 2000
-```
-
-Client includes auth header:
-```typescript
-const client = new ServerProxiedClient({
-    endpoint: "https://analytics.yourcompany.com/v1",
-    apiKey: "web-app-key-abc123",  // scoped to source
-});
-const es = new EventSpec(client);
-```
-
----
-
-### Hybrid Mode (Advanced)
-
-**Combination of embedded + server-proxied** for different scenarios:
-
-**Use case**: Mobile app that normally sends to server, but buffers events locally when offline and syncs later.
-
-```yaml
-# sources/mobile-app.yaml
-name: mobile-app
-platform: ios
-language: swift
-mode: hybrid
-runtime_endpoint: https://analytics.yourcompany.com/v1/track
-fallback_mode: embedded  # Use embedded providers if server unreachable
-offline_buffer: true
-destinations:
-  - amplitude  # Fallback only
-```
-
-**Generated SDK behavior**:
-1. **Online**: POST to server endpoint (server-proxied)
-2. **Offline detected**: Queue events locally (embedded queue)
-3. **Back online**: Batch sync to server
-4. **Server down > 5 minutes**: Fallback to embedded Amplitude provider (direct send)
-
-**Configuration** (in generated SDK):
-```swift
-let client = AnalyticsClient(config: AnalyticsConfig(
-    mode: .hybrid,
-    serverEndpoint: "https://analytics.yourcompany.com/v1/track",
-    fallbackProviders: [AmplitudeProvider(apiKey: "...")],
-    offlineBufferSize: 10000,
-    syncInterval: 30.seconds
-))
-```
-
----
-
-### Mode Comparison Table
-
-| Feature                     | Embedded            | Server-Proxied      | Hybrid              |
-|-----------------------------|---------------------|---------------------|---------------------|
-| Client bundle size          | Large (100-500KB)   | Small (10-20KB)     | Medium (50-200KB)   |
-| Offline support             | ✅ Full             | ❌ None             | ✅ Buffered         |
-| Provider credentials        | Client-side         | Server-side         | Both                |
-| Configuration updates       | Requires client update | Server-side only | Server-side + fallback |
-| Latency                     | Low (~10ms)         | Medium (~100ms)     | Low (online) / High (offline sync) |
-| Server dependency           | None                | Required            | Optional            |
-| PII filtering               | Client-side only    | Server-side         | Both                |
-| Use case                    | Backend, native apps | Web apps, embedded devices | Mobile apps, PWAs |
-
----
-
-### Implementation Phases
-
-**Phase 1** (MVP):
-- Embedded mode only (full runtime in all SDKs)
-- Establishes core Provider interface, hooks, codegen
-
-**Phase 2**:
-- Server-proxied mode for TypeScript/JavaScript
-- Add REST endpoints to registry server: `/v1/track`, `/v1/identify`, etc.
-- Codegen flag: `--client-mode server_proxied`
-- Thin client SDK: `@event-spec/analytics-client`
-
-**Phase 3**:
-- Server-proxied mode for Swift, Kotlin, Python
-- Hybrid mode support (offline buffering + server sync)
-- Server-side SDK for running event-spec as a service (`event-spec serve --mode runtime`)
-
-**Phase 4**:
-- Edge runtime support (Cloudflare Workers, Vercel Edge Functions)
-- WebAssembly thin client for maximum portability
-- Server-side batching optimizations (multi-tenant event buffering)
+The two combine: an app can register the event-spec provider alongside direct providers.
 
 ---
 

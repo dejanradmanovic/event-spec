@@ -265,17 +265,6 @@ func ValidateSourceDef(def *SourceDef) []ValidationError {
 			))
 		}
 	}
-	if def.Mode != "" {
-		switch def.Mode {
-		case "embedded", "server_proxied", "hybrid":
-		default:
-			add("mode", fmt.Sprintf("invalid value %q; must be one of: embedded, server_proxied, hybrid", def.Mode))
-		}
-	}
-	if def.Mode == "server_proxied" && def.RuntimeEndpoint == "" {
-		add("runtime_endpoint", `required when mode is "server_proxied"`)
-	}
-
 	return errs
 }
 
