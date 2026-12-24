@@ -1,0 +1,212 @@
+{
+  "batch_size": [
+    {
+      "method": "POST",
+      "url": "/import?strict=1",
+      "headers": {
+        "Authorization": "Basic dG9rZW4td2lyZTo=",
+        "Content-Type": "application/json"
+      },
+      "body": "[{\"event\":\"First\",\"properties\":{\"$insert_id\":\"batch-First\",\"$user_id\":\"user-1\",\"distinct_id\":\"user-1\",\"index\":0,\"ip\":\"0\",\"time\":1767268800123}},{\"event\":\"Second\",\"properties\":{\"$insert_id\":\"batch-Second\",\"$user_id\":\"user-1\",\"distinct_id\":\"user-1\",\"index\":1,\"ip\":\"0\",\"time\":1767268800124}}]"
+    },
+    {
+      "method": "POST",
+      "url": "/import?strict=1",
+      "headers": {
+        "Authorization": "Basic dG9rZW4td2lyZTo=",
+        "Content-Type": "application/json"
+      },
+      "body": "[{\"event\":\"Third\",\"properties\":{\"$insert_id\":\"batch-Third\",\"$user_id\":\"user-1\",\"distinct_id\":\"user-1\",\"index\":2,\"ip\":\"0\",\"time\":1767268800125}}]"
+    }
+  ],
+  "calls_in_order": [
+    {
+      "method": "POST",
+      "url": "/import?strict=1",
+      "headers": {
+        "Authorization": "Basic dG9rZW4td2lyZTo=",
+        "Content-Type": "application/json"
+      },
+      "body": "[{\"event\":\"Session Started\",\"properties\":{\"$device_id\":\"anon-1\",\"$insert_id\":\"msg-2\",\"distinct_id\":\"anon-1\",\"ip\":\"0\",\"time\":1767268800123}}]"
+    },
+    {
+      "method": "POST",
+      "url": "/engage?verbose=1",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": "[{\"$token\":\"token-wire\",\"$distinct_id\":\"u1\",\"$set\":{\"plan\":\"pro\"}},{\"$token\":\"token-wire\",\"$distinct_id\":\"u1\",\"$union\":{\"company\":[\"acme\"]}},{\"$token\":\"token-wire\",\"$distinct_id\":\"u2\",\"$set\":{}}]"
+    },
+    {
+      "method": "POST",
+      "url": "/groups?verbose=1",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": "[{\"$token\":\"token-wire\",\"$group_key\":\"company\",\"$group_id\":\"acme\",\"$set\":{}}]"
+    }
+  ],
+  "group": [
+    {
+      "method": "POST",
+      "url": "/engage?verbose=1",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": "[{\"$token\":\"token-wire\",\"$distinct_id\":\"user-42\",\"$union\":{\"company\":[\"acme-corp\"]}}]"
+    },
+    {
+      "method": "POST",
+      "url": "/groups?verbose=1",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": "[{\"$token\":\"token-wire\",\"$group_key\":\"company\",\"$group_id\":\"acme-corp\",\"$set\":{\"employees\":250,\"industry\":\"retail\"}}]"
+    }
+  ],
+  "group_without_user": [
+    {
+      "method": "POST",
+      "url": "/groups?verbose=1",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": "[{\"$token\":\"token-wire\",\"$group_key\":\"team\",\"$group_id\":\"blue\",\"$set\":{}}]"
+    }
+  ],
+  "host_with_path": [
+    {
+      "method": "POST",
+      "url": "/mixpanel/import?strict=1",
+      "headers": {
+        "Authorization": "Basic dG9rZW4td2lyZTo=",
+        "Content-Type": "application/json"
+      },
+      "body": "[{\"event\":\"Session Started\",\"properties\":{\"$device_id\":\"anon-1\",\"$insert_id\":\"msg-2\",\"distinct_id\":\"anon-1\",\"ip\":\"0\",\"time\":1767268800123}}]"
+    },
+    {
+      "method": "POST",
+      "url": "/mixpanel/engage?verbose=1",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": "[{\"$token\":\"token-wire\",\"$distinct_id\":\"u1\",\"$set\":{}}]"
+    }
+  ],
+  "identify": [
+    {
+      "method": "POST",
+      "url": "/engage?verbose=1",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": "[{\"$token\":\"token-wire\",\"$distinct_id\":\"user-42\",\"$set\":{\"address\":{\"city\":\"Belgrade\"},\"plan\":\"pro\",\"seats\":5}}]"
+    }
+  ],
+  "identify_no_traits": [
+    {
+      "method": "POST",
+      "url": "/engage?verbose=1",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": "[{\"$token\":\"token-wire\",\"$distinct_id\":\"user-42\",\"$set\":{}}]"
+    }
+  ],
+  "service_account": [
+    {
+      "method": "POST",
+      "url": "/import?strict=1&project_id=12345",
+      "headers": {
+        "Authorization": "Basic c2EtdXNlci5tcC1zZXJ2aWNlLWFjY291bnQ6c2Etc2VjcmV0",
+        "Content-Type": "application/json"
+      },
+      "body": "[{\"event\":\"Session Started\",\"properties\":{\"$device_id\":\"anon-1\",\"$insert_id\":\"msg-2\",\"distinct_id\":\"anon-1\",\"ip\":\"0\",\"time\":1767268800123}}]"
+    },
+    {
+      "method": "POST",
+      "url": "/engage?verbose=1",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": "[{\"$token\":\"token-wire\",\"$distinct_id\":\"u1\",\"$set\":{}}]"
+    }
+  ],
+  "track_all_types": [
+    {
+      "method": "POST",
+      "url": "/import?strict=1",
+      "headers": {
+        "Authorization": "Basic dG9rZW4td2lyZTo=",
+        "Content-Type": "application/json"
+      },
+      "body": "[{\"event\":\"Product Viewed\",\"properties\":{\"$app_build_number\":\"42\",\"$app_version_string\":\"2.1.0\",\"$carrier\":\"Carrier\",\"$device\":\"pixel\",\"$device_id\":\"anon-99\",\"$insert_id\":\"msg-1\",\"$lib_version\":\"1.0.0\",\"$manufacturer\":\"Google\",\"$model\":\"Pixel 9\",\"$mp_user_agent\":\"UA/1.0\",\"$os\":\"Android\",\"$os_version\":\"15\",\"$screen_height\":2400,\"$screen_width\":1080,\"$user_id\":\"user-42\",\"$wifi\":true,\"big\":9007199254740993,\"controls\":\"tab\\tnl\\ncr\\r\\u0001\\u001f\\u2028\\u2029\",\"distinct_id\":\"user-42\",\"empty\":{},\"false\":false,\"flags\":{\"dark\":true},\"fraction\":9.5,\"html\":\"<a href=\\\"x\\\">&</a>\",\"huge\":1e+21,\"int\":3,\"ip\":\"9.9.9.9\",\"list\":[\"x\",1,2.5,false,null],\"mp_lib\":\"event-spec\",\"negzero\":-0,\"nested\":{\"a\":[],\"z\":{\"deep\":\"b\"}},\"none\":null,\"session_id\":\"sess-abc\",\"string\":\"signup\",\"tenth\":0.1,\"time\":1767268800123,\"tiny\":1e-7,\"true\":true,\"unicode\":\"é😀\",\"whole\":3}}]"
+    }
+  ],
+  "track_batch": [
+    {
+      "method": "POST",
+      "url": "/import?strict=1",
+      "headers": {
+        "Authorization": "Basic dG9rZW4td2lyZTo=",
+        "Content-Type": "application/json"
+      },
+      "body": "[{\"event\":\"First\",\"properties\":{\"$insert_id\":\"batch-First\",\"$user_id\":\"user-1\",\"distinct_id\":\"user-1\",\"index\":0,\"ip\":\"0\",\"time\":1767268800123}},{\"event\":\"Second\",\"properties\":{\"$insert_id\":\"batch-Second\",\"$user_id\":\"user-1\",\"distinct_id\":\"user-1\",\"index\":1,\"ip\":\"0\",\"time\":1767268800124}},{\"event\":\"Third\",\"properties\":{\"$insert_id\":\"batch-Third\",\"$user_id\":\"user-1\",\"distinct_id\":\"user-1\",\"index\":2,\"ip\":\"0\",\"time\":1767268800125}}]"
+    }
+  ],
+  "track_derived_insert_id": [
+    {
+      "method": "POST",
+      "url": "/import?strict=1",
+      "headers": {
+        "Authorization": "Basic dG9rZW4td2lyZTo=",
+        "Content-Type": "application/json"
+      },
+      "body": "[{\"event\":\"Signed Up\",\"properties\":{\"$insert_id\":\"4d75b2a5-7c22-538b-a34f-0fb839015e8c\",\"$user_id\":\"user-1\",\"distinct_id\":\"user-1\",\"ip\":\"0\",\"time\":1767268800123}}]"
+    }
+  ],
+  "track_insert_ids": [
+    {
+      "method": "POST",
+      "url": "/import?strict=1",
+      "headers": {
+        "Authorization": "Basic dG9rZW4td2lyZTo=",
+        "Content-Type": "application/json"
+      },
+      "body": "[{\"event\":\"Signed Up\",\"properties\":{\"$insert_id\":\"abcdefghijklmnopqrstuvwxyz0123456789\",\"$user_id\":\"user-1\",\"distinct_id\":\"user-1\",\"ip\":\"0\",\"time\":1767268800123}},{\"event\":\"Signed Up\",\"properties\":{\"$insert_id\":\"ec1ce2f8-ceaf-5251-8aad-9706fa8c2c52\",\"$user_id\":\"user-1\",\"distinct_id\":\"user-1\",\"ip\":\"0\",\"time\":1767268800123}},{\"event\":\"Signed Up\",\"properties\":{\"$insert_id\":\"5368a8ca-2bd9-55b0-a71b-3693264273e7\",\"$user_id\":\"user-1\",\"distinct_id\":\"user-1\",\"ip\":\"0\",\"time\":1767268800123}},{\"event\":\"Signed Up\",\"properties\":{\"$insert_id\":\"70e727d4-686e-5327-8ce4-5c54f719a156\",\"$user_id\":\"user-1\",\"distinct_id\":\"user-1\",\"ip\":\"0\",\"time\":1767268800123}}]"
+    }
+  ],
+  "track_minimal": [
+    {
+      "method": "POST",
+      "url": "/import?strict=1",
+      "headers": {
+        "Authorization": "Basic dG9rZW4td2lyZTo=",
+        "Content-Type": "application/json"
+      },
+      "body": "[{\"event\":\"Session Started\",\"properties\":{\"$device_id\":\"anon-1\",\"$insert_id\":\"msg-2\",\"distinct_id\":\"anon-1\",\"ip\":\"0\",\"time\":1767268800123}}]"
+    }
+  ],
+  "track_user_only": [
+    {
+      "method": "POST",
+      "url": "/import?strict=1",
+      "headers": {
+        "Authorization": "Basic dG9rZW4td2lyZTo=",
+        "Content-Type": "application/json"
+      },
+      "body": "[{\"event\":\"Signed Up\",\"properties\":{\"$insert_id\":\"msg-3\",\"$user_id\":\"user-1\",\"distinct_id\":\"user-1\",\"ip\":\"0\",\"time\":1767268800123}}]"
+    }
+  ],
+  "track_uuid_message_id": [
+    {
+      "method": "POST",
+      "url": "/import?strict=1",
+      "headers": {
+        "Authorization": "Basic dG9rZW4td2lyZTo=",
+        "Content-Type": "application/json"
+      },
+      "body": "[{\"event\":\"Signed Up\",\"properties\":{\"$insert_id\":\"0190F2A4-5B6C-4D7E-8F90-A1B2C3D4E5F6\",\"$user_id\":\"user-1\",\"distinct_id\":\"user-1\",\"ip\":\"0\",\"time\":1767268800123}}]"
+    }
+  ]
+}

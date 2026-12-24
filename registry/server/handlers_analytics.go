@@ -20,6 +20,7 @@ import (
 	"github.com/dejanradmanovic/event-spec/provider"
 	"github.com/dejanradmanovic/event-spec/provider/amplitude"
 	generichttp "github.com/dejanradmanovic/event-spec/provider/generic-http"
+	"github.com/dejanradmanovic/event-spec/provider/mixpanel"
 	"github.com/dejanradmanovic/event-spec/provider/noop"
 	"github.com/dejanradmanovic/event-spec/provider/posthog"
 	"github.com/dejanradmanovic/event-spec/registry"
@@ -230,6 +231,12 @@ func buildProvider(dest *spec.DestinationDef) (provider.Provider, error) {
 			return nil, err
 		}
 		return posthog.New(cfg)
+	case "mixpanel":
+		cfg, err := mixpanelConfig(dest)
+		if err != nil {
+			return nil, err
+		}
+		return mixpanel.New(cfg)
 	case "noop":
 		return noop.New(), nil
 	default:

@@ -137,7 +137,7 @@ const PROVIDERS = [
   { name: 'Amplitude', available: true },
   { name: 'PostHog', available: true },
   { name: 'Generic HTTP', available: true },
-  { name: 'Mixpanel', available: false },
+  { name: 'Mixpanel', available: true },
   { name: 'Segment', available: false },
   { name: 'GA4', available: false },
   { name: 'RudderStack', available: false },
