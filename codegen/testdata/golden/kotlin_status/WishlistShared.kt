@@ -4,12 +4,14 @@
 package analytics
 
 import io.eventspec.analytics.Event
+import io.eventspec.analytics.EventStatus
 import io.eventspec.analytics.TrackOptions
 
 data class WishlistSharedProperties(
     val wishlistId: String,
 )
 
+// Draft: dropped unless the client has allowDraftDispatch = true.
 suspend fun EventSpec.wishlistShared(props: WishlistSharedProperties, opts: TrackOptions? = null) {
     client.track(
         Event(
@@ -17,6 +19,7 @@ suspend fun EventSpec.wishlistShared(props: WishlistSharedProperties, opts: Trac
             properties = mapOf(
                 "wishlist_id" to props.wishlistId,
             ),
+            status = EventStatus.DRAFT,
         ),
         opts,
     )

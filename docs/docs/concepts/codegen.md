@@ -220,6 +220,8 @@ es.productViewed(ProductViewedProperties(
 ))
 ```
 
+Draft events are generated with `status = EventStatus.DRAFT`, so the client drops them unless it was created with `allowDraftDispatch = true`.
+
 ### Swift
 
 ```

@@ -78,6 +78,16 @@ client.track(Event(
 ))
 ```
 
+### Draft events
+
+An event with `status = EventStatus.DRAFT` is dropped before any hook or provider runs, so a draft spec can ship in code before it goes live. Generated wrappers for draft events set it, and pass it to `identify`, `group`, `page` and `alias` through `TrackOptions(status = EventStatus.DRAFT)`. To send drafts, for example in a staging build, create the client with `allowDraftDispatch = true`:
+
+```kotlin
+val client = Client(ClientOptions(providers = listOf(amp), allowDraftDispatch = true))
+```
+
+`TrackOptions(noop = true)` drops any call, draft or not, even with `allowDraftDispatch`.
+
 ### Per-provider outcomes
 
 `track` throws on pre-dispatch failures. Use `trackDetailed` for per-provider results:
