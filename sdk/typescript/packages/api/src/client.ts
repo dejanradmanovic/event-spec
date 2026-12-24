@@ -65,6 +65,12 @@ export interface TrackOptions {
    * it; `track` takes the status from `Event.status`.
    */
   status?: string;
+  /**
+   * Hooks for this call only. They run after the client's hooks and before provider hooks,
+   * and in reverse order for `after`, `error` and `complete`. Generated wrappers use them to
+   * validate events when a source sets `client_validation`.
+   */
+  hooks?: Hook[];
 }
 
 export interface TransactionContext {
@@ -289,11 +295,13 @@ export class Client {
     return result;
   }
 
-  private collectAllHooks(): Hook[] {
+  // collectAllHooks returns one call's hooks in before order: global api-hooks, the client's
+  // hooks, the call's invocation hooks, then provider hooks.
+  private collectAllHooks(invocation: Hook[] = []): Hook[] {
     const apiHooks = getGlobalHooks();
     const clientHooks = [...this.clientHooks];
     const provHooks = this.providers.flatMap((p) => p.hooks());
-    return [...apiHooks, ...clientHooks, ...provHooks];
+    return [...apiHooks, ...clientHooks, ...invocation, ...provHooks];
   }
 
   private async dispatchAll(
@@ -313,7 +321,7 @@ export class Client {
     }
     let merged = this.mergeContextChain(opts);
     if (identity && !merged.userId) merged = { ...merged, userId: identity };
-    const allHooks = this.collectAllHooks();
+    const allHooks = this.collectAllHooks(opts?.hooks);
     const chain = new HookChain(allHooks);
 
     let env: EventEnvelope = {

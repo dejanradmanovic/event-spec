@@ -34,6 +34,12 @@ data class TrackOptions(
      * takes the status from [Event.status].
      */
     val status: EventStatus? = null,
+    /**
+     * Hooks for this call only. They run after the client's hooks and before provider hooks, and in
+     * reverse order for `after`, `error` and `complete`. Generated wrappers use them to validate
+     * events when a source sets `client_validation`.
+     */
+    val hooks: List<Hook> = emptyList(),
 )
 
 data class ProviderResult(
@@ -96,9 +102,10 @@ class Client(private var options: ClientOptions = ClientOptions()) {
     return ctx
   }
 
-  private fun allHooks(providers: List<Provider>): List<Hook> {
+  /** One call's hooks in before order: global, the client's, the call's, then providers'. */
+  private fun allHooks(providers: List<Provider>, invocation: List<Hook>): List<Hook> {
     val providerHooks = providers.flatMap { it.hooks() }
-    return globalHooks + options.hooks + providerHooks
+    return globalHooks + options.hooks + invocation + providerHooks
   }
 
   private fun activeProviders(): List<Provider> =
@@ -234,7 +241,7 @@ class Client(private var options: ClientOptions = ClientOptions()) {
       return DispatchResult(success = emptyList(), failed = emptyList())
     }
     val providers = activeProviders()
-    val hooks = allHooks(providers)
+    val hooks = allHooks(providers, opts?.hooks.orEmpty())
     val chain = HookChain(hooks)
     val merged =
         mergedContext(opts?.contextOverride).let {

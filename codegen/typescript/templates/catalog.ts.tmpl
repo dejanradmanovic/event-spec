@@ -4,8 +4,10 @@ import type {
     EventSchema,
     SamplingLookup,
     SamplingPolicy,
-    SchemaLookup,
-} from '@dejanradmanovic/event-spec-api';
+    SchemaLookup,{{if .ClientValidation}}
+    TrackOptions,{{end}}
+} from '@dejanradmanovic/event-spec-api';{{if .ClientValidation}}
+import { ValidationHook } from '@dejanradmanovic/event-spec-api';{{end}}
 
 /**
  * Each track event's schema, keyed by event name, from its spec: properties, status and
@@ -39,4 +41,16 @@ export const samplingPolicies: ReadonlyMap<string, SamplingPolicy> = new Map<str
 
 export const schemaLookup: SchemaLookup = (eventName) => eventSchemas.get(eventName);
 
-export const samplingLookup: SamplingLookup = (eventName) => samplingPolicies.get(eventName);
+export const samplingLookup: SamplingLookup = (eventName) => samplingPolicies.get(eventName);{{if .ClientValidation}}
+
+/**
+ * Validates the generated track calls against `eventSchemas`, because the source sets
+ * `client_validation`. A violation of a strict event rejects the call with `ValidationError`;
+ * a warn event's violations go to `console` and the event is sent.
+ */
+export const clientValidation = new ValidationHook(schemaLookup, console);
+
+/** `opts` with `clientValidation` as the first of the call's hooks. */
+export function withClientValidation(opts?: TrackOptions): TrackOptions {
+    return { ...opts, hooks: [clientValidation, ...(opts?.hooks ?? [])] };
+}{{end}}

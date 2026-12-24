@@ -2,6 +2,8 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { Client, setGlobalContext, setGlobalProvider, addGlobalHooks } from './client';
 import type { DispatchResult, Event, TrackOptions } from './client';
 import { UnimplementedHook } from './hooks';
+import { ValidationHook, ValidationError } from './validate';
+import type { EventSchema } from './validate';
 import type { Hook, HookContext, HookHints, EventEnvelope } from './hooks';
 import type {
   Provider,
@@ -268,6 +270,47 @@ describe('Hook chain integration', () => {
     await client.track({ name: 'Ev' });
     expect(log).toEqual(['client:before', 'prov:before']);
   });
+
+  it('invocation hooks run between client and provider hooks, for that call only', async () => {
+    const log: string[] = [];
+
+    class LogHook extends UnimplementedHook {
+      constructor(private readonly id: string) {
+        super();
+      }
+      override async before(): Promise<EventEnvelope | null> {
+        log.push(`${this.id}:before`);
+        return null;
+      }
+      override async after(): Promise<void> {
+        log.push(`${this.id}:after`);
+      }
+    }
+
+    class ProviderWithHook extends CaptureProvider {
+      override hooks(): Hook[] {
+        return [new LogHook('prov')];
+      }
+    }
+
+    const client = new Client({
+      providers: [new ProviderWithHook('p1')],
+      hooks: [new LogHook('client')],
+    });
+    await client.track({ name: 'Ev' }, { hooks: [new LogHook('call')] });
+    expect(log).toEqual([
+      'client:before',
+      'call:before',
+      'prov:before',
+      'prov:after',
+      'call:after',
+      'client:after',
+    ]);
+
+    log.length = 0;
+    await client.track({ name: 'Ev' });
+    expect(log).toEqual(['client:before', 'prov:before', 'prov:after', 'client:after']);
+  });
 });
 
 describe('identify / group / page / alias', () => {
@@ -365,5 +408,31 @@ describe('status option on non-track calls', () => {
       cap.paged.length,
       cap.aliased.length,
     ]).toEqual([1, 1, 1, 1]);
+  });
+});
+
+describe('client validation from generated code', () => {
+  it('a validation hook passed for the call drops a strict violation and sends a warn one', async () => {
+    const schemas: Record<string, EventSchema> = {
+      Strict: { eventName: 'Strict', properties: { qty: { type: 'integer', required: true } } },
+      Warn: {
+        eventName: 'Warn',
+        mode: 'warn',
+        properties: { qty: { type: 'integer', required: true } },
+      },
+    };
+    const warnings: string[] = [];
+    const hook = new ValidationHook((name) => schemas[name], { warn: (m) => warnings.push(m) });
+    const p = new CaptureProvider();
+    const client = new Client({ providers: [p] });
+
+    await expect(
+      client.track({ name: 'Strict', properties: { qty: 'two' } }, { hooks: [hook] }),
+    ).rejects.toBeInstanceOf(ValidationError);
+    await client.track({ name: 'Warn', properties: { qty: 'two' } }, { hooks: [hook] });
+    await client.track({ name: 'Strict', properties: { qty: 2 } }, { hooks: [hook] });
+
+    expect(p.tracked.map((m) => m.eventName)).toEqual(['Warn', 'Strict']);
+    expect(warnings).toHaveLength(1);
   });
 });

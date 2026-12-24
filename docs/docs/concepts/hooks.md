@@ -8,19 +8,19 @@ sidebar_position: 4
 
 ## Lifecycle
 
-`Before` runs **once** and gates all providers. `After`, `Error`, and `Finally` fire **once per provider result**. The registration order is `api → client → provider` for `Before` and reversed for `After`/`Error`/`Finally`.
+`Before` runs **once** and gates all providers. `After`, `Error`, and `Finally` fire **once per provider result**. The registration order is `api → client → call → provider` for `Before` and reversed for `After`/`Error`/`Finally`.
 
 ```mermaid
 flowchart TD
     A["Track('Product Viewed', ...)"]
-    subgraph Before ["Before hooks — api → client → provider order"]
+    subgraph Before ["Before hooks — api → client → call → provider order"]
         B["validation → sampling → custom"]
     end
     Dropped["Event Dropped"]
     Dispatch["Dispatch providers concurrently"]
     P1["Amplitude.Track()"]
     P2["PostHog.Track()"]
-    R["After / Error / Finally\n(provider → client → api order)"]
+    R["After / Error / Finally\n(provider → call → client → api order)"]
 
     A --> Before
     Before -->|"any hook returns error"| Dropped
@@ -270,7 +270,7 @@ Raising from `before` cancels dispatch for every provider, and the call (`track`
 
 ## Registering hooks
 
-Hooks can be registered at three scopes:
+Hooks can be registered at four scopes. Call-level hooks apply to one call only: they run after the client's hooks and before provider hooks. Generated code uses them to validate events when a source sets [`client_validation`](../spec-reference/source.md).
 
 <Tabs>
 <TabItem value="go" label="Go">
@@ -283,6 +283,9 @@ analytics.AddGlobalHook(myHook)
 client := analytics.NewClient(
     analytics.WithHooks(validation.New(lookup), sampling.New(samplingHook)),
 )
+
+// Call-level (this call only)
+client.Track(ctx, event, analytics.WithInvocationHooks(myHook))
 
 // Provider-level (from Provider.Hooks())
 ```
@@ -299,6 +302,9 @@ const client = new Client({
   hooks: [new ValidationHook(lookup), new SamplingHook(samplingHook)],
 });
 
+// Call-level (this call only)
+await client.track(event, { hooks: [myHook] });
+
 // Provider-level (from provider.hooks())
 ```
 
@@ -313,6 +319,9 @@ addGlobalHooks(myHook)
 val client = Client(ClientOptions(
     hooks = listOf(ValidationHook(validator), SamplingHook(lookup)),
 ))
+
+// Call-level (this call only)
+client.track(event, TrackOptions(hooks = listOf(myHook)))
 
 // Provider-level (from provider.hooks())
 ```
@@ -329,6 +338,9 @@ let client = Client(
     providers: [amplitude],
     hooks: [ValidationHook(lookup: schemaLookup), SamplingHook(lookup: samplingLookup)]
 )
+
+// Call-level (this call only)
+try await client.track(event, options: TrackOptions(hooks: [MyHook()]))
 
 // Provider-level (from the provider's `hooks` property)
 ```
@@ -348,6 +360,9 @@ client = Client(
     [amplitude],
     hooks=[ValidationHook(schema_lookup), SamplingHook(sampling_lookup)],
 )
+
+# Call-level (this call only)
+client.track(event, TrackOptions(hooks=(MyHook(),)))
 
 # Provider-level (from the provider's `hooks()` method)
 ```

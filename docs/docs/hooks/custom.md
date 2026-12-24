@@ -449,6 +449,7 @@ class SpanHook(BaseHook):
 |-------|-----|---------|
 | Global | `analytics.AddGlobalHook(h)` | All clients |
 | Client | `analytics.WithHooks(h)` | This client only |
+| Call | `analytics.WithInvocationHooks(h)` as a track option | That call only |
 | Provider | `Provider.Hooks()` return value | This provider's events only |
 
-Execution order within a scope follows registration order. Between scopes: API → Client → Provider in `Before`; reversed in `After`/`Error`/`Finally`.
+Execution order within a scope follows registration order. Between scopes: API → Client → Call → Provider in `Before`; reversed in `After`/`Error`/`Finally`.

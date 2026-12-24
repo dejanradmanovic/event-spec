@@ -18,6 +18,19 @@ version heading in a separate pull request just before the release is dispatched
 
 ## [Unreleased]
 
+### Added
+
+- **A source's `client_validation: true` makes generated track calls validate.** Each
+  generated track call validates its event against the generated catalog before sending,
+  following the event's `hooks.validation.mode`, with no hook to set up. A strict violation
+  fails the call and the event isn't sent; a warn event is sent and its violations are
+  logged. Before, the flag had no effect. Go output gains a `catalog.go` when the flag is
+  set.
+- **Hooks for a single call.** Every SDK's track options take hooks that apply to that call
+  only, running after the client's hooks and before provider hooks: `WithInvocationHooks`
+  in Go, and `hooks` in TypeScript, Kotlin, Swift and Python `TrackOptions`. Client
+  validation uses them, so it leaves the client unchanged.
+
 ### Changed
 
 - **Every change to a spec is a new version, wherever it's published.** The admin UI

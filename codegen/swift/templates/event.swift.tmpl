@@ -100,7 +100,7 @@ public struct {{.ParamsTypeName}} {
 {{end}}{{range .OptionalProps}}                    "{{.NameRaw}}": props.{{.NameField}}{{if .IsEnum}}?.rawValue{{end}},
 {{end}}                ]{{end}}
             ),
-            options: options
+            options: {{if .ClientValidation}}EventCatalog.withClientValidation(options){{else}}options{{end}}
         )
     }
 }

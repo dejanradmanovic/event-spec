@@ -61,7 +61,7 @@ data class {{.ParamsTypeName}}(
 {{end}}            ),
 {{end}}{{if .IsDraft}}            status = EventStatus.DRAFT,
 {{end}}        ),
-        opts,
+        {{if .ClientValidation}}EventCatalog.withClientValidation(opts){{else}}opts{{end}},
     )
 }
 {{end}}

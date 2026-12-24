@@ -11,6 +11,7 @@ type trackOptions struct {
 	hints           hooks.HookHints
 	noop            bool
 	status          string
+	hooks           []hooks.Hook
 }
 
 // ClientOption configures a Client at construction time.
@@ -45,6 +46,15 @@ func WithHooks(h ...hooks.Hook) ClientOption {
 func WithContextOverride(ac AnalyticsContext) TrackOption {
 	return func(o *trackOptions) {
 		o.contextOverride = &ac
+	}
+}
+
+// WithInvocationHooks adds hooks for a single call. They run after the client's hooks and
+// before provider hooks, and in reverse order for After, Error and Complete. Generated code
+// uses it to validate events when a source sets client_validation.
+func WithInvocationHooks(h ...hooks.Hook) TrackOption {
+	return func(o *trackOptions) {
+		o.hooks = append(o.hooks, h...)
 	}
 }
 

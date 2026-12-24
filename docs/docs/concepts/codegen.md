@@ -420,7 +420,27 @@ TypeScript, Kotlin, Swift and Python output also includes a catalog of the sourc
 | Swift | `EventCatalog.schemaLookup` | `EventCatalog.samplingLookup` |
 | Python | `schema_lookup` | `sampling_lookup` |
 
-Pass them to the [validation](../hooks/validation.md) and [sampling](../hooks/sampling.md) hooks, and they apply the spec's settings with no further setup. Go needs no catalog: its hooks read each event's spec from the registry.
+Pass them to the [validation](../hooks/validation.md) and [sampling](../hooks/sampling.md) hooks, and they apply the spec's settings with no further setup. Go needs no catalog for that, since its hooks read each event's spec from the registry, so Go output has one only with client validation, below.
+
+### Client validation
+
+When the source sets [`client_validation: true`](../spec-reference/source.md), every generated track call validates its event against the catalog before sending, with no hook to set up. The generated code passes the validation hook for that call only, so the client itself is unchanged and calls made directly on it aren't validated.
+
+Validation follows the event's `hooks.validation.mode`:
+- **`strict` (the default):** a violation fails the call with the SDK's validation error, and no provider receives the event. A `deleted` event is refused the same way.
+- **`warn`:** the event is sent, and its violations are reported.
+
+| Language | Catalog | A warn event's violations go to |
+|----------|---------|---------------------------------|
+| Go | `catalog.go`, with `SchemaLookup` | `slog`'s default logger |
+| TypeScript | `catalog.ts` | `console` |
+| Kotlin | `EventCatalog.kt` | the `io.eventspec.analytics.validation` `java.util.logging` logger |
+| Swift | `EventCatalog.swift` | standard error |
+| Python | `catalog.py` | the `event_spec.validation` logger |
+
+To report them somewhere else, leave `client_validation` off and add the validation hook to the client yourself, with the logger you want.
+
+Identify, group, page and alias calls aren't validated: the catalog lists track events only.
 
 ## Event types
 

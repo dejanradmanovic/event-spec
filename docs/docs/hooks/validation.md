@@ -6,6 +6,8 @@ sidebar_position: 3
 
 The validation hook enforces event schema contracts at runtime. When an event is dispatched, the hook fetches its spec from the registry and validates all properties against the JSON Schema — before any provider receives the event.
 
+To have generated code validate its track calls with no setup, set [`client_validation: true`](../spec-reference/source.md) on the source instead. See [Client validation](../concepts/codegen.md#client-validation).
+
 ## Setup
 
 import Tabs from '@theme/Tabs';

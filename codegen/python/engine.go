@@ -152,6 +152,9 @@ func eventImports(ev codegen.EventTemplateData) string {
 		runtime = append(runtime, "deprecated")
 	}
 	lines = append(lines, "from event_spec import "+strings.Join(runtime, ", "))
+	if ev.ClientValidation && ev.Type == "track" {
+		lines = append(lines, "", "from .catalog import with_client_validation")
+	}
 	return strings.Join(lines, "\n")
 }
 
@@ -237,6 +240,11 @@ func catalogImports(td codegen.TemplateData) string {
 	if codegen.AnySampling(events) {
 		names = append(names, "SamplingStrategy")
 	}
+	stdlib := ""
+	if td.ClientValidation {
+		names = append(names, "TrackOptions", "ValidationHook")
+		stdlib = "from dataclasses import replace\n\n"
+	}
 	sort.Strings(names)
-	return "from event_spec import (\n    " + strings.Join(names, ",\n    ") + ",\n)"
+	return stdlib + "from event_spec import (\n    " + strings.Join(names, ",\n    ") + ",\n)"
 }

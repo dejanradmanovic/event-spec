@@ -72,7 +72,7 @@ class {{.ParamsTypeName}}(TypedDict):
             },
 {{- end}}
         ),
-        options={{if .IsDraft}}replace(options or TrackOptions(), noop=True){{else}}options{{end}},
+        options={{if .ClientValidation}}with_client_validation({{end}}{{if .IsDraft}}replace(options or TrackOptions(), noop=True){{else}}options{{end}}{{if .ClientValidation}}){{end}},
     )
 {{- else}}
 {{- if eq .Type "identify"}}

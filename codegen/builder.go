@@ -9,23 +9,26 @@ import (
 
 // buildTemplateData converts a slice of EventDef into template-ready data.
 // Events are sorted by name for deterministic output.
-func buildTemplateData(events []*spec.EventDef, lc LangConfig, workspace, source, pkg string) TemplateData {
+func buildTemplateData(events []*spec.EventDef, lc LangConfig, workspace, source, pkg string, o options) TemplateData {
 	sorted := make([]*spec.EventDef, len(events))
 	copy(sorted, events)
 	sort.Slice(sorted, func(i, j int) bool { return sorted[i].Name < sorted[j].Name })
 
 	td := TemplateData{
-		Workspace:   workspace,
-		Source:      source,
-		Package:     pkg,
-		GeneratedAt: time.Now().UTC(),
-		Lang:        lc,
+		Workspace:        workspace,
+		Source:           source,
+		Package:          pkg,
+		GeneratedAt:      time.Now().UTC(),
+		Lang:             lc,
+		ClientValidation: o.clientValidation,
 	}
 	for _, def := range sorted {
 		if def.Status == spec.StatusDeleted {
 			continue
 		}
-		td.Events = append(td.Events, buildEventData(def, lc))
+		ev := buildEventData(def, lc)
+		ev.ClientValidation = o.clientValidation
+		td.Events = append(td.Events, ev)
 	}
 	return td
 }

@@ -522,3 +522,16 @@ func TestGenerate_EventTypes(t *testing.T) {
 }
 
 func ptrFloat(f float64) *float64 { return &f }
+
+// With client_validation, generated track calls validate against the generated catalog.
+func TestGenerate_ClientValidation(t *testing.T) {
+	for _, lang := range []string{"go", "typescript", "kotlin", "swift", "python"} {
+		t.Run(lang, func(t *testing.T) {
+			outDir := t.TempDir()
+			if err := codegen.Run(append(testEvents(), testStatusEvents()...), lang, outDir, "test-workspace", "test-source", "", codegen.WithClientValidation(true)); err != nil {
+				t.Fatalf("Run: %v", err)
+			}
+			compareOrUpdate(t, outDir, filepath.Join("testdata", "golden", lang+"_validation"))
+		})
+	}
+}

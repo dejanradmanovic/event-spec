@@ -29,7 +29,7 @@ sources/<source_name>.yaml
 | `audit.report` | string | No | Audit report format: `text` \| `json` \| `html`. Default: the workspace file's `audit.report`, or `text`. |
 | `mode` | string | No | How the app sends events: `embedded` \| `server_proxied` \| `hybrid`. |
 | `runtime_endpoint` | string | Conditional | The registry server's relay URL. Required when `mode` is `server_proxied`. |
-| `client_validation` | bool | No | Validate events in the client before sending. |
+| `client_validation` | bool | No | Generated track calls validate each event against its spec before sending, with no hook to set up. A strict event's violation fails the call and the event isn't sent; a warn event is sent and its violations are reported. See [Client validation](../concepts/codegen.md#client-validation). Default: `false`. |
 
 Any other key is an error in `event-spec validate`.
 

@@ -4,10 +4,13 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/dejanradmanovic/event-spec/analytics"
 	"github.com/dejanradmanovic/event-spec/hooks"
+	"github.com/dejanradmanovic/event-spec/hooks/validation"
+	"github.com/dejanradmanovic/event-spec/spec"
 	"github.com/dejanradmanovic/event-spec/testutil"
 )
 
@@ -714,5 +717,91 @@ func TestWithStatus_draftGatesEveryCall(t *testing.T) {
 	if len(cap.Identifies) != 1 || len(cap.Groups) != 1 || len(cap.Pages) != 1 || len(cap.Aliases) != 1 {
 		t.Errorf("with WithDraftDispatch(true) want one of each call, got identify=%d group=%d page=%d alias=%d",
 			len(cap.Identifies), len(cap.Groups), len(cap.Pages), len(cap.Aliases))
+	}
+}
+
+// hookedProvider is a capture provider with its own hooks.
+type hookedProvider struct {
+	*testutil.CaptureProvider
+	hooks []hooks.Hook
+}
+
+func (p *hookedProvider) Hooks() []hooks.Hook { return p.hooks }
+
+// Invocation hooks run between the client's hooks and provider hooks, in reverse for After.
+func TestHookChain_invocationHooksOrder(t *testing.T) {
+	resetGlobal(t)
+
+	var events []string
+	prov := &hookedProvider{
+		CaptureProvider: testutil.NewCaptureProvider("cap"),
+		hooks:           []hooks.Hook{&orderHook{name: "provider", events: &events}},
+	}
+	client := analytics.NewClient(
+		analytics.WithHooks(&orderHook{name: "client", events: &events}),
+		analytics.WithProviders(prov),
+	)
+
+	err := client.Track(context.Background(), analytics.Event{Name: "E"},
+		analytics.WithInvocationHooks(&orderHook{name: "invocation", events: &events}))
+	if err != nil {
+		t.Fatalf("Track: %v", err)
+	}
+	want := []string{
+		"client:before", "invocation:before", "provider:before",
+		"provider:after", "invocation:after", "client:after",
+		"provider:finally", "invocation:finally", "client:finally",
+	}
+	if strings.Join(events, ",") != strings.Join(want, ",") {
+		t.Errorf("hook order:\n got %v\nwant %v", events, want)
+	}
+
+	// The hooks apply to that call only.
+	events = nil
+	if err := client.Track(context.Background(), analytics.Event{Name: "E"}); err != nil {
+		t.Fatalf("Track: %v", err)
+	}
+	for _, e := range events {
+		if strings.HasPrefix(e, "invocation:") {
+			t.Fatalf("an invocation hook ran on a later call: %v", events)
+		}
+	}
+}
+
+// Client validation from generated code: the validation hook, passed for one call, drops a
+// strict event's violation and sends a warn event's.
+func TestInvocationHooks_validationDropsStrictViolation(t *testing.T) {
+	resetGlobal(t)
+
+	schemas := map[string]*spec.EventDef{
+		"Strict": {Name: "strict", Status: spec.StatusActive, EventName: "Strict",
+			Properties: map[string]spec.PropertyDef{"qty": {Type: spec.PropertyTypeInteger, Required: true}}},
+		"Warn": {Name: "warn", Status: spec.StatusActive, EventName: "Warn",
+			Properties: map[string]spec.PropertyDef{"qty": {Type: spec.PropertyTypeInteger, Required: true}},
+			Hooks:      &spec.HookConfig{Validation: &spec.ValidationConfig{Mode: spec.ValidationWarn}}},
+	}
+	lookup := func(name string) (*spec.EventDef, bool) { d, ok := schemas[name]; return d, ok }
+	validate := analytics.WithInvocationHooks(validation.New(lookup, nil))
+
+	cap := testutil.NewCaptureProvider("cap")
+	client := analytics.NewClient(analytics.WithProviders(cap))
+	ctx := context.Background()
+
+	var verr *validation.ValidationError
+	if err := client.Track(ctx, analytics.Event{Name: "Strict", Properties: map[string]any{"qty": "two"}}, validate); !errors.As(err, &verr) {
+		t.Fatalf("strict violation: err = %v, want a *validation.ValidationError", err)
+	}
+	if err := client.Track(ctx, analytics.Event{Name: "Warn", Properties: map[string]any{"qty": "two"}}, validate); err != nil {
+		t.Fatalf("warn violation: %v", err)
+	}
+	if err := client.Track(ctx, analytics.Event{Name: "Strict", Properties: map[string]any{"qty": 2}}, validate); err != nil {
+		t.Fatalf("valid event: %v", err)
+	}
+	var names []string
+	for _, m := range cap.Tracks {
+		names = append(names, m.EventName)
+	}
+	if strings.Join(names, ",") != "Warn,Strict" {
+		t.Errorf("delivered %v, want the warn event and the valid strict one", names)
 	}
 }

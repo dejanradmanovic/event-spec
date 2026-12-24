@@ -208,7 +208,7 @@ func (c *Client) notifyNoopProviders() {
 //
 // Processing order:
 //  1. Merge 4-level AnalyticsContext chain
-//  2. Run all Before hooks (api → client → provider, governance-first)
+//  2. Run all Before hooks (api → client → invocation → provider, governance-first)
 //  3. Dispatch concurrently to each provider via fn
 //  4. Run After/Error/Finally per provider in reverse hook order
 //  5. Run Complete once, in reverse hook order, for the hooks whose Before ran
@@ -235,7 +235,7 @@ func (c *Client) dispatchAll(ctx context.Context, operation, eventName, eventSta
 	if merged.UserID == "" {
 		merged.UserID = identity
 	}
-	allHooks := c.collectAllHooks()
+	allHooks := c.collectAllHooks(to.hooks)
 
 	// Run Before hooks — runs once, gates ALL providers.
 	env := &hooks.EventEnvelope{
@@ -400,7 +400,9 @@ func (c *Client) mergeContextChain(ctx context.Context, invocationOverride *Anal
 }
 
 // collectAllHooks returns api-hooks + client-hooks + provider-hooks in governance-first order.
-func (c *Client) collectAllHooks() []hooks.Hook {
+// collectAllHooks returns the hooks for one call, in Before order: global api-hooks, the
+// client's hooks, the call's invocation hooks, then provider hooks.
+func (c *Client) collectAllHooks(invocation []hooks.Hook) []hooks.Hook {
 	apiHooks := getGlobalHooks()
 
 	c.mu.RLock()
@@ -414,9 +416,10 @@ func (c *Client) collectAllHooks() []hooks.Hook {
 		provHooks = append(provHooks, p.Hooks()...)
 	}
 
-	all := make([]hooks.Hook, 0, len(apiHooks)+len(clientHooks)+len(provHooks))
+	all := make([]hooks.Hook, 0, len(apiHooks)+len(clientHooks)+len(invocation)+len(provHooks))
 	all = append(all, apiHooks...)
 	all = append(all, clientHooks...)
+	all = append(all, invocation...)
 	all = append(all, provHooks...)
 	return all
 }

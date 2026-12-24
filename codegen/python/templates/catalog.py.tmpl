@@ -62,3 +62,17 @@ def schema_lookup(event_name: str) -> EventSchema | None:
 
 def sampling_lookup(event_name: str) -> SamplingPolicy | None:
     return SAMPLING_POLICIES.get(event_name)
+{{- if .ClientValidation}}
+
+
+CLIENT_VALIDATION = ValidationHook(schema_lookup)
+"""Validates the generated track calls against ``EVENT_SCHEMAS``, because the source sets
+``client_validation``. A strict event's violation raises ``ValidationError``; a warn event's
+violations are logged to the ``event_spec.validation`` logger and the event is sent."""
+
+
+def with_client_validation(options: TrackOptions | None) -> TrackOptions:
+    """``options`` with ``CLIENT_VALIDATION`` as the first of the call's hooks."""
+    base = options or TrackOptions()
+    return replace(base, hooks=(CLIENT_VALIDATION, *base.hooks))
+{{- end}}

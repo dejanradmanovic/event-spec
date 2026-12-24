@@ -3,9 +3,15 @@
 package analytics
 
 import io.eventspec.analytics.EventSchema
+{{- if .ClientValidation}}
+import io.eventspec.analytics.Hook{{end}}
 import io.eventspec.analytics.SamplingLookup
 import io.eventspec.analytics.SamplingPolicy
 import io.eventspec.analytics.SchemaLookup
+{{- if .ClientValidation}}
+import io.eventspec.analytics.SchemaValidationHook
+import io.eventspec.analytics.TrackOptions
+import java.util.logging.Logger{{end}}
 
 /**
  * Each track event's schema and sampling policy, from its spec. Pass [EventCatalog.schemaLookup]
@@ -53,4 +59,30 @@ object EventCatalog {
     val schemaLookup: SchemaLookup = { schemas[it] }
 
     val samplingLookup: SamplingLookup = { samplingPolicies[it] }
+{{- if .ClientValidation}}
+
+    private val clientValidationLog: Logger = Logger.getLogger("io.eventspec.analytics.validation")
+
+    /**
+     * Validates the generated track calls against [schemas], because the source sets
+     * client_validation. A strict event's violation throws `ValidationError`; a warn event's
+     * violations are logged to the `io.eventspec.analytics.validation` logger and the event is sent.
+     */
+    val clientValidation: Hook =
+        SchemaValidationHook(
+            schemaLookup,
+            onWarn = { eventName, violations ->
+                clientValidationLog.warning(
+                    "$eventName failed schema validation; sending it anyway (validation mode warn): " +
+                        violations.joinToString("; ") { if (it.field.isEmpty()) it.message else "${it.field}: ${it.message}" },
+                )
+            },
+        )
+
+    /** [opts] with [clientValidation] as the first of the call's hooks. */
+    fun withClientValidation(opts: TrackOptions?): TrackOptions {
+        val o = opts ?: TrackOptions()
+        return o.copy(hooks = listOf(clientValidation) + o.hooks)
+    }
+{{- end}}
 }

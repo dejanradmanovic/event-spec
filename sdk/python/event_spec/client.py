@@ -71,6 +71,10 @@ class TrackOptions:
     was created with ``allow_draft_dispatch=True``, as a draft ``track`` is. Generated wrappers
     for draft identify, group, page and alias events set it; ``track`` takes the status from
     :attr:`Event.status`."""
+    hooks: Sequence[Hook] = ()
+    """Hooks for this call only. They run after the client's hooks and before provider hooks,
+    and in reverse order for ``after``, ``error`` and ``complete``. Generated wrappers use them
+    to validate events when a source sets ``client_validation``."""
 
 
 class DeliveryState(StrEnum):
@@ -336,6 +340,7 @@ class Client:
         hooks = [
             *_global_state.hooks(),
             *client_hooks,
+            *(options.hooks if options is not None else ()),
             *(h for p in providers for h in p.hooks()),
         ]
 

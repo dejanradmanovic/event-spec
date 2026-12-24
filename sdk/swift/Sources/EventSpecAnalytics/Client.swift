@@ -33,17 +33,23 @@ public struct TrackOptions: Sendable {
   /// draft `track` is. Generated wrappers for draft identify, group, page and alias events set it;
   /// `track` takes the status from `Event.status`.
   public var status: EventStatus?
+  /// Hooks for this call only. They run after the client's hooks and before provider hooks, and
+  /// in reverse order for `after`, `error` and `complete`. Generated wrappers use them to validate
+  /// events when a source sets `client_validation`.
+  public var hooks: [any Hook]
 
   public init(
     contextOverride: AnalyticsContext? = nil,
     hints: HookHints = [:],
     noop: Bool = false,
-    status: EventStatus? = nil
+    status: EventStatus? = nil,
+    hooks: [any Hook] = []
   ) {
     self.contextOverride = contextOverride
     self.hints = hints
     self.noop = noop
     self.status = status
+    self.hooks = hooks
   }
 }
 
@@ -286,7 +292,8 @@ public final class Client: Sendable {
 
     let (globalContext, globalHooks) = globalSnapshot()
     let snapshot = state.withLock { $0 }
-    let hooks = globalHooks + snapshot.hooks + snapshot.providers.flatMap { $0.hooks }
+    // Before order: global hooks, the client's, the call's, then providers'.
+    let hooks = globalHooks + snapshot.hooks + opts.hooks + snapshot.providers.flatMap { $0.hooks }
 
     // Aliased keys are normalized within each level before merging, so a higher level wins
     // whichever spelling either level used.

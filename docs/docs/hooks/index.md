@@ -11,7 +11,7 @@ Hooks are the middleware layer for event-spec's event pipeline. They execute at 
 ```mermaid
 flowchart TD
     A["Track('Product Viewed', {...})"]
-    subgraph Before ["Before — api → client → provider order"]
+    subgraph Before ["Before — api → client → call → provider order"]
         B1["1. ValidationHook.Before"]
         B2["2. SamplingHook.Before"]
         B3["3. CustomHook.Before — may mutate envelope"]
@@ -21,7 +21,7 @@ flowchart TD
     Dispatch["Dispatch providers concurrently"]
     P1["Amplitude.Track()"]
     P2["PostHog.Track()"]
-    subgraph After ["Per-provider — provider → client → api order"]
+    subgraph After ["Per-provider — provider → call → client → api order"]
         R["After(result)  OR  Error(err)\nFinally(result) — always runs"]
     end
 
@@ -36,6 +36,8 @@ flowchart TD
 `Before` runs **once** for all providers. A non-nil error return from any `Before` hook cancels the entire dispatch and marks the event as `Dropped`.
 
 `After`, `Error`, and `Finally` run **once per provider result** in reverse registration order.
+
+Besides the API and client levels below, hooks can be passed for a single call, in its track options. They run after the client's hooks and before provider hooks. See [Registering hooks](../concepts/hooks.md#registering-hooks).
 
 ## Base type
 

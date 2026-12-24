@@ -10,6 +10,9 @@ type TemplateData struct {
 	GeneratedAt time.Time
 	Events      []EventTemplateData
 	Lang        LangConfig
+	// ClientValidation is the source's client_validation: generated track calls validate
+	// each event against its spec before sending.
+	ClientValidation bool
 }
 
 // EventTemplateData is the per-event data passed to per-event templates.
@@ -35,6 +38,8 @@ type EventTemplateData struct {
 	SamplingStrategy string  // "user_id_hash" | "random" | "none"
 	SamplingRate     float64 // 0.0-1.0
 	ValidationMode   string  // "strict" | "warn"; strict when unset
+
+	ClientValidation bool // the source's client_validation, for per-event templates
 }
 
 // AllProps returns the required properties, then the optional ones.

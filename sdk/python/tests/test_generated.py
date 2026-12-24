@@ -173,3 +173,36 @@ def test_catalog_strict_event_is_dropped(capture: CaptureProvider) -> None:
     with pytest.raises(ValidationError):
         es.checkout_abandoned({"cart_id": "c1", "cart_value": -5})  # type: ignore[deprecated, unused-ignore]
     assert capture.tracks == []
+
+
+def test_client_validation_drops_a_strict_violation_with_no_hook_set_up(
+    capture: CaptureProvider,
+) -> None:
+    # The source sets client_validation: the generated calls validate on a plain client.
+    plan = load("python_validation")
+    es = plan.EventSpec(Client([capture]))
+    with pytest.raises(ValidationError):
+        es.checkout_abandoned({"cart_id": "c1", "cart_value": -5})  # type: ignore[deprecated, unused-ignore]
+    assert capture.tracks == []
+
+    es.checkout_abandoned({"cart_id": "c1", "cart_value": 5})  # type: ignore[deprecated, unused-ignore]
+    assert len(capture.tracks) == 1
+
+
+def test_client_validation_sends_a_warn_violation_and_logs_it(
+    capture: CaptureProvider, caplog: pytest.LogCaptureFixture
+) -> None:
+    plan = load("python_validation")
+    es = plan.EventSpec(Client([capture]))
+    with caplog.at_level(logging.WARNING, logger="event_spec.validation"):
+        es.product_viewed({"category": "other", "product_id": "not-a-sku"})
+    assert len(capture.tracks) == 1
+    assert "product_id: must match pattern" in caplog.text
+
+
+def test_without_client_validation_generated_calls_do_not_validate(
+    capture: CaptureProvider,
+) -> None:
+    plan = load("python_status")
+    plan.EventSpec(Client([capture])).checkout_abandoned({"cart_id": "c1", "cart_value": -5})  # type: ignore[deprecated, unused-ignore]
+    assert len(capture.tracks) == 1
