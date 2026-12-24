@@ -30,12 +30,20 @@ type EventTemplateData struct {
 	RequiredProps  []PropTemplateData
 	OptionalProps  []PropTemplateData
 	Destinations   []string // the spec's destinations; empty means every provider
+	// ContextProperties is the spec's context_properties: the context attributes the event
+	// carries, each required. Empty means every attribute, none required.
+	ContextProperties []string
 
 	// Hook settings from the spec's hooks block, for the generated event catalog.
 	HasSampling      bool    // hooks.sampling is set
 	SamplingStrategy string  // "user_id_hash" | "random" | "none"
 	SamplingRate     float64 // 0.0-1.0
 	ValidationMode   string  // "strict" | "warn"; strict when unset
+}
+
+// Scoped reports whether the spec narrows the call: it lists destinations or context properties.
+func (e EventTemplateData) Scoped() bool {
+	return len(e.Destinations) > 0 || len(e.ContextProperties) > 0
 }
 
 // AllProps returns the required properties, then the optional ones.

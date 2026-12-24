@@ -39,6 +39,9 @@ object EventCatalog {
 {{- end}}
             ),
             mode = io.eventspec.analytics.ValidationMode.{{upper .ValidationMode}},
+{{- if .ContextProperties}}
+            contextProperties = listOf({{kotlinStringList .ContextProperties}}),
+{{- end}}
         ),
 {{- end}}
     )

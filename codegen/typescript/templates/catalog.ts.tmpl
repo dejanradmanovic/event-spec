@@ -17,6 +17,9 @@ export const eventSchemas: ReadonlyMap<string, EventSchema> = new Map<string, Ev
         eventName: {{js .EventName}},
         status: {{js .Status}},
         mode: {{js .ValidationMode}},
+{{- if .ContextProperties}}
+        contextProperties: [{{range $i, $v := .ContextProperties}}{{if $i}}, {{end}}{{js $v}}{{end}}],
+{{- end}}
         properties: {
 {{- range .AllProps}}
             {{js .NameRaw}}: { type: {{js .SchemaType}}, required: {{.Required}}

@@ -12,6 +12,7 @@ type trackOptions struct {
 	noop            bool
 	status          string
 	destinations    map[string]bool // nil: every provider
+	contextProps    map[string]bool // nil: every context attribute
 }
 
 // ClientOption configures a Client at construction time.
@@ -90,6 +91,23 @@ func WithDestinations(names ...string) TrackOption {
 		o.destinations = make(map[string]bool, len(names))
 		for _, n := range names {
 			o.destinations[n] = true
+		}
+	}
+}
+
+// WithContextProperties attaches only the named context attributes to the call: the
+// merged context's other attributes are dropped before hooks and providers see it. The
+// context's user_id and anonymous_id are always kept. With no names, every attribute is
+// attached. Generated wrappers pass the event spec's context_properties.
+func WithContextProperties(names ...string) TrackOption {
+	return func(o *trackOptions) {
+		if len(names) == 0 {
+			o.contextProps = nil
+			return
+		}
+		o.contextProps = make(map[string]bool, len(names))
+		for _, n := range names {
+			o.contextProps[n] = true
 		}
 	}
 }

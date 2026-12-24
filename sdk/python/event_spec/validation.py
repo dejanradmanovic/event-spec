@@ -21,6 +21,7 @@ from enum import StrEnum
 from functools import cache
 
 from .client import EventStatus
+from .context import AnalyticsContext
 from .errors import EventSpecError
 from .hooks import BaseHook, EventEnvelope, HookContext, HookHints
 
@@ -63,6 +64,10 @@ class EventSchema:
     properties: Mapping[str, PropertySchema] = field(default_factory=dict)
     status: EventStatus = EventStatus.ACTIVE
     mode: ValidationMode = ValidationMode.STRICT
+    context_properties: Sequence[str] = ()
+    """The spec's ``context_properties``: context properties the call's context must carry.
+    A missing one is a violation. ``user_id`` and ``anonymous_id`` are the context's identity
+    fields; any other name is a key of its ``attributes``."""
 
 
 SchemaLookup = Callable[[str], EventSchema | None]
@@ -121,6 +126,7 @@ class ValidationHook(BaseHook):
         if schema.status is EventStatus.DRAFT:
             return None
         violations = validate_properties(schema, hc.message.properties)
+        violations += missing_context(schema.context_properties, hc.context)
         if violations and schema.mode is ValidationMode.WARN:
             self._logger.warning(
                 "event %r failed schema validation; sending it anyway (validation mode warn): %s",
@@ -131,6 +137,25 @@ class ValidationHook(BaseHook):
         if violations:
             raise ValidationError(hc.event_name, violations)
         return None
+
+
+def missing_context(
+    context_properties: Sequence[str], context: AnalyticsContext
+) -> list[Violation]:
+    """A violation for each name in ``context_properties``, an event spec's
+    ``context_properties``, that ``context`` doesn't carry. ``user_id`` and ``anonymous_id``
+    are the context's identity fields; any other name is a key of its attributes."""
+    missing: list[Violation] = []
+    for name in context_properties:
+        if name == "user_id":
+            present = bool(context.user_id)
+        elif name == "anonymous_id":
+            present = bool(context.anonymous_id)
+        else:
+            present = context.attributes.get(name) is not None
+        if not present:
+            missing.append(Violation(f"context.{name}", "required context property is missing"))
+    return missing
 
 
 def validate_properties(schema: EventSchema, properties: Mapping[str, object]) -> list[Violation]:

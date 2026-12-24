@@ -189,3 +189,39 @@ describe('ValidationHook warn mode', () => {
     );
   });
 });
+
+describe('ValidationHook context properties', () => {
+  const session: EventSchema = {
+    eventName: 'Session Started',
+    properties: {},
+    contextProperties: ['user_id', 'session_id'],
+  };
+  const hc = (context: HookContext['context']): HookContext => ({
+    ...makeHC('Session Started'),
+    context,
+  });
+
+  it('a listed context property the context lacks is a violation', async () => {
+    const hook = new ValidationHook(() => session);
+    const err = await hook.before(hc({ attributes: { locale: 'en' } })).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(ValidationError);
+    expect((err as ValidationError).violations.map((v) => v.field)).toEqual([
+      'context.user_id',
+      'context.session_id',
+    ]);
+  });
+
+  it('passes when every listed property is present', async () => {
+    const hook = new ValidationHook(() => session);
+    await expect(
+      hook.before(hc({ userId: 'u1', attributes: { session_id: 's1' } })),
+    ).resolves.toBeNull();
+  });
+
+  it('warn mode logs the violation and lets the event through', async () => {
+    const logger = { warn: vi.fn() };
+    const hook = new ValidationHook(() => ({ ...session, mode: 'warn' }), logger);
+    await expect(hook.before(hc({ userId: 'u1' }))).resolves.toBeNull();
+    expect(logger.warn).toHaveBeenCalledOnce();
+  });
+});

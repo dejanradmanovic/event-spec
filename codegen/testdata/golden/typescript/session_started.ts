@@ -4,5 +4,5 @@
 import { Client, TrackOptions } from '@dejanradmanovic/event-spec-api';
 
 export function sessionStarted(client: Client, opts?: TrackOptions): Promise<void> {
-    return client.track({ name: 'Session Started' }, opts);
+    return client.track({ name: 'Session Started' }, { contextProperties: ["user_id", "session_id"], ...opts });
 }

@@ -56,6 +56,12 @@ data class EventSchema(
     val status: EventStatus = EventStatus.ACTIVE,
     val properties: Map<String, PropertySchema> = emptyMap(),
     val mode: ValidationMode = ValidationMode.STRICT,
+    /**
+     * The spec's `context_properties`: context properties the call's context must carry. A missing
+     * one is a violation. `user_id` and `anonymous_id` are the context's `userId` and
+     * `anonymousId`; any other name is a key of its `attributes`.
+     */
+    val contextProperties: List<String> = emptyList(),
 )
 
 data class ValidationViolation(val field: String, val message: String)
@@ -91,7 +97,9 @@ class SchemaValidationHook(
       EventStatus.ACTIVE -> {}
     }
     val properties = (hc.message as? EventEnvelope)?.properties ?: emptyMap()
-    val violations = validateProperties(schema, properties)
+    val violations =
+        validateProperties(schema, properties) +
+            missingContext(schema.contextProperties, hc.context)
     if (violations.isEmpty()) return null
     if (schema.mode == ValidationMode.WARN) {
       onWarn?.invoke(hc.eventName, violations)
@@ -101,6 +109,25 @@ class SchemaValidationHook(
     throw ValidationError("event \"${hc.eventName}\" failed schema validation: $detail")
   }
 }
+
+/**
+ * A violation for each name in [contextProperties], an event spec's `context_properties`, that
+ * [ctx] doesn't carry. `user_id` and `anonymous_id` are the context's identity fields; any other
+ * name is a key of its attributes.
+ */
+fun missingContext(
+    contextProperties: List<String>,
+    ctx: AnalyticsContext,
+): List<ValidationViolation> =
+    contextProperties
+        .filter { name ->
+          when (name) {
+            "user_id" -> ctx.userId.isEmpty()
+            "anonymous_id" -> ctx.anonymousId.isEmpty()
+            else -> ctx.attributes[name] == null
+          }
+        }
+        .map { ValidationViolation("context.$it", "required context property is missing") }
 
 /** Checks properties against schema, in property-name order. */
 fun validateProperties(

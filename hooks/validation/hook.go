@@ -72,8 +72,10 @@ func New(lookup LookupFunc, logger *slog.Logger) *Hook {
 // Returns a *ValidationError (cancelling dispatch) on schema violations, unless
 // the spec sets hooks.validation.mode to warn: then the violations are logged
 // (if logger is set) and the event proceeds.
-// Returns (nil, nil) when the event has no registered spec or when the
-// message carries no extractable properties.
+// A name in the spec's context_properties that the call's context doesn't carry is a
+// violation too, handled the same way.
+// Returns (nil, nil) when the event has no registered spec. Properties are checked only
+// when the message carries extractable ones.
 func (h *Hook) Before(_ context.Context, hc hooks.HookContext, _ hooks.HookHints) (*hooks.EventEnvelope, error) {
 	def, ok := h.lookup(hc.EventName)
 	if !ok {
@@ -88,12 +90,11 @@ func (h *Hook) Before(_ context.Context, hc hooks.HookContext, _ hooks.HookHints
 		h.logger.Warn("event is deprecated — update call sites", "event", hc.EventName)
 	}
 
-	props := extractProperties(hc.Message)
-	if props == nil {
-		return nil, nil
+	var errs []spec.ValidationError
+	if props := extractProperties(hc.Message); props != nil {
+		errs = spec.ValidateEventPayload(def, props)
 	}
-
-	errs := spec.ValidateEventPayload(def, props)
+	errs = append(errs, MissingContext(def.ContextProperties, hc.Context)...)
 	if len(errs) == 0 {
 		return nil, nil
 	}
@@ -107,6 +108,29 @@ func (h *Hook) Before(_ context.Context, hc hooks.HookContext, _ hooks.HookHints
 		return nil, nil
 	}
 	return nil, verr
+}
+
+// MissingContext returns a violation for each name in contextProperties, an event spec's
+// context_properties, that ctx doesn't carry. user_id and anonymous_id are the context's
+// identity fields; any other name is a key of its attributes.
+func MissingContext(contextProperties []string, ctx hooks.AnalyticsContext) []spec.ValidationError {
+	var errs []spec.ValidationError
+	for _, name := range contextProperties {
+		var present bool
+		switch name {
+		case "user_id":
+			present = ctx.UserID != ""
+		case "anonymous_id":
+			present = ctx.AnonymousID != ""
+		default:
+			v, ok := ctx.Attributes[name]
+			present = ok && v != nil
+		}
+		if !present {
+			errs = append(errs, spec.ValidationError{Field: "context." + name, Message: "required context property is missing"})
+		}
+	}
+	return errs
 }
 
 // extractProperties retrieves the properties map from the hook message.

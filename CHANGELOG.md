@@ -56,6 +56,13 @@ version heading in a separate pull request just before the release is dispatched
 
 ### Fixed
 
+- **An event spec's `context_properties` now decide which context attributes it carries,
+  and require them.** Generated calls attach only the listed attributes (the user and
+  anonymous IDs are always kept), and the validation hook reports a listed property the
+  context doesn't carry, following `hooks.validation.mode`. The registry server's relay
+  does both for track events. Before, the list had no effect. An event with no list still
+  carries every attribute. Each SDK's track options take `context_properties` (Go:
+  `WithContextProperties`), and the generated catalogs' schemas carry the list.
 - **An event spec's `destinations` now decide where it's sent.** Generated calls send the
   event only to the providers registered under the listed names, and the registry server's
   relay sends a track event only to those of the source's destinations. Before, every event

@@ -31,7 +31,10 @@ def product_viewed(
     if "currency" in props:
         properties["currency"] = props["currency"]
     if options is None or options.destinations is None:
-        options = replace(options or TrackOptions(), destinations=["amplitude", "warehouse"])
+        options = replace(
+            options or TrackOptions(),
+            destinations=["amplitude", "warehouse"],
+        )
     client.track(
         Event(
             name="Product Viewed",

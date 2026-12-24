@@ -34,7 +34,8 @@ public enum EventCatalog {
                 ),
 {{- end}}
             ]{{end}},
-            mode: .{{.ValidationMode}}
+            mode: .{{.ValidationMode}}{{if .ContextProperties}},
+            contextProperties: [{{stringList .ContextProperties}}]{{end}}
         ),
 {{- end}}
     ]{{end}}

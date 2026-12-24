@@ -165,6 +165,7 @@ A violation raises `ValidationError` from the call, listing every failing field 
 | Event matches spec | Passes through to providers |
 | Missing required property | Dropped + error logged |
 | Wrong type (e.g. integer for string) | Dropped + error logged |
+| A `context_properties` entry missing from the context | Dropped + error logged |
 | Unknown event name (no spec found) | Configurable: pass or drop |
 | `status: deprecated` event | Warning logged, event passes |
 | `status: deleted` event | Dropped |
@@ -190,3 +191,4 @@ The mode reaches the hook through the event's schema: the Go hook reads it from 
 - Enum constraints — value must be one of the declared enum values
 - Pattern constraints — string matches the regex pattern
 - Minimum / maximum constraints — number is within range
+- Context properties — every name in the spec's `context_properties` is in the call's context (see [Context properties](../concepts/context.md#context-properties))

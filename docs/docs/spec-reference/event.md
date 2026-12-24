@@ -31,7 +31,7 @@ specs/<namespace>/<event_name>/<version>.yaml
 | `required` | bool | No | The event must be instrumented. `audit --strict` fails when a required event is never tracked. Default: `false`. |
 | `properties` | map | No | Property definitions (see below). |
 | `hooks` | object | No | Per-event settings for the sampling and validation hooks (see [Hook config](#hook-config)). |
-| `context_properties` | list[string] | No | Context properties the event carries, such as `user_id` or `session_id`. |
+| `context_properties` | list[string] | No | Context properties the event carries, such as `user_id` or `session_id`. Only these context attributes are attached to the event, and each is required: a missing one is a validation violation, following `hooks.validation.mode`. Empty means every attribute, none required. See [Context properties](../concepts/context.md#context-properties). |
 | `provider_overrides` | map | No | Per-provider renames: `<provider>: {event_name, property_map}`. |
 | `destinations` | list[string] | No | Destinations the event is sent to, by name; empty means all. Generated calls send the event only to the providers registered under these names, and the registry server's relay only to these of the source's destinations. See [Destinations](../concepts/providers.md#destinations). |
 | `property_priority` | string | No | Which value wins when an event property and a context property share a name: `event_wins` \| `context_wins` \| `merge`. |

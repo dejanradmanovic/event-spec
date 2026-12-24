@@ -38,19 +38,26 @@ public struct TrackOptions: Sendable {
   /// `metadata.name`. `nil` or empty: every provider. Generated wrappers set it from the event
   /// spec's `destinations` when the caller hasn't.
   public var destinations: [String]?
+  /// Attach only these context attributes to the call: the merged context's other attributes
+  /// are dropped before hooks and providers see it. The context's `userId` and `anonymousId`
+  /// are always kept. `nil` or empty: every attribute. Generated wrappers set it from the event
+  /// spec's `context_properties` when the caller hasn't.
+  public var contextProperties: [String]?
 
   public init(
     contextOverride: AnalyticsContext? = nil,
     hints: HookHints = [:],
     noop: Bool = false,
     status: EventStatus? = nil,
-    destinations: [String]? = nil
+    destinations: [String]? = nil,
+    contextProperties: [String]? = nil
   ) {
     self.contextOverride = contextOverride
     self.hints = hints
     self.noop = noop
     self.status = status
     self.destinations = destinations
+    self.contextProperties = contextProperties
   }
 }
 
@@ -334,6 +341,9 @@ public final class Client: Sendable {
     // identify and alias name a user explicitly. When nothing ambient identifies one, hooks
     // (identity-hash sampling, for one) must see that user rather than an empty id.
     if let identity, context.userId.isEmpty { context.userId = identity }
+    if let keep = opts.contextProperties.map(Set.init), !keep.isEmpty {
+      context.attributes = context.attributes.filter { keep.contains($0.key) }
+    }
 
     // Copy the properties in, dropping unset optionals, so no hook can reach the caller's dict.
     let present: [String: Any] = properties.compactMapValues { $0 }

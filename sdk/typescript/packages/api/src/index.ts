@@ -56,4 +56,4 @@ export type {
   ValidationViolation,
   Logger,
 } from './validate';
-export { ValidationError, DeletedEventError, ValidationHook } from './validate';
+export { ValidationError, DeletedEventError, ValidationHook, missingContext } from './validate';

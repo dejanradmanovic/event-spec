@@ -224,6 +224,25 @@ client.track(Event("Checkout Started", {"cart_value": 149.99}))
 </TabItem>
 </Tabs>
 
+## Context properties
+
+An event spec's [`context_properties`](../spec-reference/event.md) lists the context properties the event carries. `user_id` and `anonymous_id` name the context's identity fields; any other name is a key of its attributes.
+
+```yaml title="specs/core/session_started/1-0-0.yaml"
+context_properties:
+  - user_id
+  - session_id
+```
+
+A listed property does two things:
+
+- **Only listed attributes are attached.** The event's generated call drops every other attribute from the merged context before hooks and providers see it. The user and anonymous IDs are always kept, listed or not.
+- **Listed properties are required.** The [validation hook](../hooks/validation.md) reports each one the context doesn't carry. Like any other violation, this follows the event's `hooks.validation.mode`: in `strict` the call fails and the event isn't sent, and in `warn` the event is sent and the violation is reported.
+
+With no `context_properties`, every attribute is attached and none is required.
+
+A call can pass its own list in its track options (`WithContextProperties` in Go, `contextProperties` in TypeScript, Kotlin and Swift, `context_properties` in Python), which replaces the spec's. The registry server's relay applies a track event's list too, whether or not its hooks are enabled. It reports missing properties only while they are.
+
 ## MessageContext
 
 When an event is dispatched, `AnalyticsContext.Attributes` are promoted into a typed `MessageContext` struct. Well-known keys map to specific fields:

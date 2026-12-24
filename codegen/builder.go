@@ -57,6 +57,8 @@ func buildEventData(def *spec.EventDef, lc LangConfig) EventTemplateData {
 		ClassName:      className,
 		ParamsTypeName: className + "Properties",
 		Destinations:   def.Destinations,
+
+		ContextProperties: def.ContextProperties,
 	}
 
 	for name, prop := range def.Properties {

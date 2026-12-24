@@ -41,6 +41,13 @@ data class TrackOptions(
      * the caller hasn't.
      */
     val destinations: List<String>? = null,
+    /**
+     * Attach only these context attributes to the call: the merged context's other attributes are
+     * dropped before hooks and providers see it. The context's `userId` and `anonymousId` are
+     * always kept. Null or empty: every attribute. Generated wrappers set it from the event spec's
+     * `context_properties` when the caller hasn't.
+     */
+    val contextProperties: List<String>? = null,
 )
 
 data class ProviderResult(
@@ -255,9 +262,15 @@ class Client(private var options: ClientOptions = ClientOptions()) {
     val providers = registered.filter { wanted.isEmpty() || it.first in wanted }.map { it.second }
     val chain = HookChain(hooks)
     val merged =
-        mergedContext(opts?.contextOverride).let {
-          if (it.userId.isEmpty() && identity.isNotEmpty()) it.copy(userId = identity) else it
-        }
+        mergedContext(opts?.contextOverride)
+            .let {
+              if (it.userId.isEmpty() && identity.isNotEmpty()) it.copy(userId = identity) else it
+            }
+            .let { ctx ->
+              val keep = opts?.contextProperties.orEmpty().toSet()
+              if (keep.isEmpty()) ctx
+              else ctx.copy(attributes = ctx.attributes.filterKeys { it in keep })
+            }
 
     var env = EventEnvelope(eventName, properties.toMap(), merged)
     var hc = HookContext(operation, eventName, merged, env)

@@ -26,6 +26,7 @@ export const eventSchemas: ReadonlyMap<string, EventSchema> = new Map<string, Ev
         eventName: "Session Started",
         status: "active",
         mode: "strict",
+        contextProperties: ["user_id", "session_id"],
         properties: {
         },
     }],

@@ -72,6 +72,13 @@ export interface TrackOptions {
    * event spec's `destinations`.
    */
   destinations?: string[];
+  /**
+   * Attach only these context attributes to the call: the merged context's other attributes
+   * are dropped before hooks and providers see it. The context's `userId` and `anonymousId`
+   * are always kept. Missing or empty: every attribute. Generated wrappers set it from the
+   * event spec's `context_properties`.
+   */
+  contextProperties?: string[];
 }
 
 export interface TransactionContext {
@@ -340,6 +347,15 @@ export class Client {
     }
     let merged = this.mergeContextChain(opts);
     if (identity && !merged.userId) merged = { ...merged, userId: identity };
+    if (opts?.contextProperties?.length) {
+      const keep = new Set(opts.contextProperties);
+      merged = {
+        ...merged,
+        attributes: Object.fromEntries(
+          Object.entries(merged.attributes ?? {}).filter(([k]) => keep.has(k)),
+        ),
+      };
+    }
     const allHooks = this.collectAllHooks();
     const chain = new HookChain(allHooks);
 

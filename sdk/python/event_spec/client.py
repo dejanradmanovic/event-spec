@@ -76,6 +76,11 @@ class TrackOptions:
     :meth:`Client.add_named_provider` or ``named_providers``, or else the provider's type
     name, ``metadata().name``. ``None`` or empty: every provider. Generated wrappers set it
     from the event spec's ``destinations`` when the caller hasn't."""
+    context_properties: Sequence[str] | None = None
+    """Attach only these context attributes to the call: the merged context's other
+    attributes are dropped before hooks and providers see it. The context's ``user_id`` and
+    ``anonymous_id`` are always kept. ``None`` or empty: every attribute. Generated wrappers
+    set it from the event spec's ``context_properties`` when the caller hasn't."""
 
 
 class DeliveryState(StrEnum):
@@ -366,6 +371,11 @@ class Client:
         merged = self._merged_context(client_ctx, options)
         if identity and not merged.user_id:
             merged = replace(merged, user_id=identity)
+        if options is not None and options.context_properties:
+            keep = set(options.context_properties)
+            merged = replace(
+                merged, attributes={k: v for k, v in merged.attributes.items() if k in keep}
+            )
         hooks = [
             *_global_state.hooks(),
             *client_hooks,

@@ -267,6 +267,15 @@ func (c *Client) dispatchAll(ctx context.Context, operation, eventName, eventSta
 	if merged.UserID == "" {
 		merged.UserID = identity
 	}
+	if to.contextProps != nil {
+		kept := make(map[string]any, len(to.contextProps))
+		for k, v := range merged.Attributes {
+			if to.contextProps[k] {
+				kept[k] = v
+			}
+		}
+		merged.Attributes = kept
+	}
 	allHooks := c.collectAllHooks()
 
 	// Run Before hooks — runs once, gates ALL providers.

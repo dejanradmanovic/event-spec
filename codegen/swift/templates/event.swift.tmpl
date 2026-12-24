@@ -30,8 +30,9 @@ public struct {{.ParamsTypeName}} {
 {{end}}{{range .OptionalProps}}                "{{.NameRaw}}": props.{{.NameField}}{{if .IsEnum}}?.rawValue{{end}},
 {{end}}            ]{{else}}[:]{{end}}{{end}}
 {{- define "draftOpts"}}{{if .IsDraft}}draftOptions(options){{else}}options{{end}}{{end}}
-{{- define "options"}}{{if .Destinations}}destinationOptions({{template "draftOpts" .}}, [{{stringList .Destinations}}]){{else}}{{template "draftOpts" .}}{{end}}{{end}}
-{{- define "trackOptions"}}{{if .Destinations}}destinationOptions(options, [{{stringList .Destinations}}]){{else}}options{{end}}{{end}}
+{{- define "scopeArgs"}}{{if .Destinations}}, destinations: [{{stringList .Destinations}}]{{end}}{{if .ContextProperties}}, contextProperties: [{{stringList .ContextProperties}}]{{end}}{{end}}
+{{- define "options"}}{{if .Scoped}}scopedOptions({{template "draftOpts" .}}{{template "scopeArgs" .}}){{else}}{{template "draftOpts" .}}{{end}}{{end}}
+{{- define "trackOptions"}}{{if .Scoped}}scopedOptions(options{{template "scopeArgs" .}}){{else}}options{{end}}{{end}}
 {{- define "propsParam"}}{{if .HasProps}}
         _ props: {{.ParamsTypeName}},{{end}}{{end}}
 {{- define "attrs"}}{{if .IsDraft}}    /// Draft: dispatched as no-op unless the client enables draft dispatch.

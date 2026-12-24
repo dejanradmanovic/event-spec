@@ -407,3 +407,25 @@ describe('destinations', () => {
     expect(eu.identified).toHaveLength(1);
   });
 });
+
+describe('contextProperties', () => {
+  it('attaches only the listed attributes, and always the identity', async () => {
+    const p = new CaptureProvider('amplitude');
+    const client = new Client({
+      providers: [p],
+      context: {
+        userId: 'u1',
+        anonymousId: 'a1',
+        attributes: { session_id: 's1', locale: 'en', plan: 'pro' },
+      },
+    });
+    await client.track({ name: 'A' }, { contextProperties: ['session_id', 'user_id'] });
+    await client.track({ name: 'B' });
+    const [narrowed, all] = p.tracked;
+    expect([narrowed.userId, narrowed.anonymousId]).toEqual(['u1', 'a1']);
+    expect(narrowed.context.locale).toBeUndefined();
+    expect(narrowed.context.extra).toEqual({ session_id: 's1' });
+    expect(all.context.locale).toBe('en');
+    expect(all.context.extra).toEqual({ session_id: 's1', plan: 'pro' });
+  });
+});

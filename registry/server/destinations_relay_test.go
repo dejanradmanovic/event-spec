@@ -68,3 +68,23 @@ func TestRelay_NoEventDestinationsSendsToAllSourceDestinations(t *testing.T) {
 		t.Errorf("batches amp-a=%d amp-b=%d, want 2 2", aCount.Load(), bCount.Load())
 	}
 }
+
+func TestRelay_ContextPropertiesAreRequired(t *testing.T) {
+	ts, st := newTestSrvWithConfig(t, server.Config{})
+	st.events[0].Properties = nil
+	st.events[0].ContextProperties = []string{"session_id"}
+	track := func(attrs map[string]any) int {
+		resp := postJSON(t, ts, "/v1/track", "viewer-tok", map[string]any{
+			"source": "web-app", "event_name": st.events[0].EventName,
+			"context": map[string]any{"user_id": "u1", "attributes": attrs},
+		})
+		resp.Body.Close()
+		return resp.StatusCode
+	}
+	if got := track(map[string]any{"locale": "en"}); got != http.StatusBadRequest {
+		t.Errorf("without session_id: want 400, got %d", got)
+	}
+	if got := track(map[string]any{"session_id": "s1"}); got != http.StatusAccepted {
+		t.Errorf("with session_id: want 202, got %d", got)
+	}
+}

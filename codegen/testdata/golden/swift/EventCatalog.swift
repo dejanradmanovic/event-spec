@@ -33,7 +33,8 @@ public enum EventCatalog {
             eventName: "Session Started",
             status: .active,
             properties: [:],
-            mode: .strict
+            mode: .strict,
+            contextProperties: ["user_id", "session_id"]
         ),
     ]
 
