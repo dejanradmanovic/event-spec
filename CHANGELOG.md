@@ -11,6 +11,22 @@ version heading in a separate pull request just before the release is dispatched
 
 ## [Unreleased]
 
+### Added
+
+- **`setup` GitHub Action**, `dejanradmanovic/event-spec/setup`: installs the event-spec CLI
+  (a given version or the latest) and adds it to `PATH`, so a workflow can run any
+  `event-spec` command, such as `diff`, `docs`, `pull` or `publish`. It works on Linux, macOS
+  and Windows runners, and keeps the binary in the runner's tool cache. The `validate`,
+  `generate` and `audit` actions now install the CLI with the same script, without `sudo`.
+
+### Fixed
+
+- **The `validate` and `generate` GitHub Actions failed to load.** Lines of their pull
+  request comment and pull request body text started at the first column inside a `run:`
+  script, so `action.yml` was not valid YAML and GitHub refused to run either action.
+- **The installation page's download commands returned 404.** They now use the release
+  files' real names, which include the version.
+
 ## [0.9.0] - 2026-12-24
 
 Adds the OpenTelemetry hook to every SDK: a span for each analytics call, a child of the

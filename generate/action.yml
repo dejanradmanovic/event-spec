@@ -48,32 +48,8 @@ runs:
       env:
         GH_TOKEN: ${{ github.token }}
         INPUT_VERSION: ${{ inputs.version }}
-      run: |
-        set -euo pipefail
-        REPO="dejanradmanovic/event-spec"
-        VERSION="$INPUT_VERSION"
-
-        if [ "$VERSION" = "latest" ]; then
-          VERSION=$(curl -fsSL \
-            -H "Accept: application/vnd.github+json" \
-            -H "Authorization: Bearer $GH_TOKEN" \
-            "https://api.github.com/repos/${REPO}/releases/latest" \
-            | grep '"tag_name"' | sed 's/.*"v\([^"]*\)".*/\1/')
-        fi
-
-        OS=$(uname -s | tr '[:upper:]' '[:lower:]')
-        ARCH=$(uname -m)
-        case "$ARCH" in
-          x86_64)        ARCH="amd64" ;;
-          aarch64|arm64) ARCH="arm64" ;;
-        esac
-
-        URL="https://github.com/${REPO}/releases/download/v${VERSION}/event-spec_v${VERSION}_${OS}_${ARCH}.tar.gz"
-        echo "Installing event-spec v${VERSION} from ${URL}"
-        curl -fsSL "$URL" | tar -xz event-spec
-        chmod +x event-spec
-        sudo mv event-spec /usr/local/bin/event-spec
-        event-spec --version
+      # The setup action's install script, from the same checkout of this repository.
+      run: bash "$GITHUB_ACTION_PATH/../setup/install.sh" "$INPUT_VERSION"
 
     - name: Generate typed wrappers
       shell: bash
@@ -151,12 +127,13 @@ runs:
           git push origin "$BRANCH"
           gh pr create \
             --title "chore: regenerate typed wrappers" \
-            --body "Automated SDK regeneration triggered by the \`event-spec/generate\` action.
-
-**Sources:** ${SOURCE_NAMES[*]}
-
----
-*Opened automatically by [event-spec/generate](https://github.com/dejanradmanovic/event-spec/tree/main/generate)*" \
+            --body "$(printf '%s\n' \
+              "Automated SDK regeneration triggered by the \`event-spec/generate\` action." \
+              "" \
+              "**Sources:** ${SOURCE_NAMES[*]}" \
+              "" \
+              "---" \
+              "*Opened automatically by [event-spec/generate](https://github.com/dejanradmanovic/event-spec/tree/main/generate)*")" \
             --base "${{ github.ref_name }}"
         else
           git commit -m "chore: regenerate typed wrappers via event-spec"

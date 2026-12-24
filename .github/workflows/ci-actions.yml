@@ -1,0 +1,69 @@
+name: CI - GitHub Actions
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'setup/**'
+      - 'validate/**'
+      - 'generate/**'
+      - 'audit/**'
+      - '.github/workflows/ci-actions.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'setup/**'
+      - 'validate/**'
+      - 'generate/**'
+      - 'audit/**'
+      - '.github/workflows/ci-actions.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  setup:
+    name: setup (${{ matrix.os }}, ${{ matrix.version }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, windows-latest]
+        version: [latest, '0.8.0']
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./setup
+        id: setup
+        with:
+          version: ${{ matrix.version }}
+
+      - name: The CLI is on PATH
+        shell: bash
+        env:
+          WANT: ${{ matrix.version }}
+          GOT: ${{ steps.setup.outputs.version }}
+        run: |
+          event-spec --version
+          [ "$WANT" = latest ] || [ "$GOT" = "$WANT" ]
+          test -f "${{ steps.setup.outputs.path }}"
+
+      - name: Run a command
+        shell: bash
+        working-directory: spec/testdata
+        run: event-spec validate
+
+      # A second install in the same job reuses the binary from the tool cache.
+      - uses: ./setup
+        with:
+          version: ${{ steps.setup.outputs.version }}
+
+  validate:
+    name: validate action
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./validate
+        with:
+          event-spec-yaml: spec/testdata/event-spec.yaml
