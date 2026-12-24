@@ -67,15 +67,13 @@ version heading in a separate pull request just before the release is dispatched
   registry server, are now read from the environment when written as `${VAR}`, as the docs
   show. Any other value is still the key itself, and `api_key_secret_type: inline` keeps a
   `${VAR}`-shaped value as written.
-- **The spec references described fields the CLI doesn't read.** They now match the files'
-  real shape:
-  - destinations name their provider with `provider:`, not `type:`;
-  - sources have no `audit` block: audit settings live in the workspace file;
-  - `output.path` is optional, as documented: `validate` no longer requires it.
-
-  The event, source and workspace references now document every field that is read,
-  including `owner`, `changelog`, `required`, `context_properties`, `provider_overrides`,
-  `destinations` and `property_priority`. The `new` page shows the file `new` writes.
+- **`validate` required a source's `output.path`**, which the source reference documents as
+  optional with a default of `./generated`. It is optional again.
+- **Spec reference gaps.** The destination reference and the Amplitude page now name the
+  provider with `provider:`, as the CLI and the other pages do. The event, source and
+  workspace references now document every field the CLI reads, including `owner`,
+  `changelog`, `required`, `context_properties`, `provider_overrides`, `destinations` and
+  `property_priority`. The `new` page shows the file `new` writes.
 - **`validate --strict` failed every plan that keeps deprecated or deleted versions.** A
   deprecated or deleted spec is no longer a warning by itself, so a plan that keeps its old
   versions, as the docs recommend, passes strict validation. A source that pins a deleted

@@ -440,10 +440,10 @@ When using the server registry, declare destination config in YAML:
 name: amplitude
 provider: amplitude
 config:
-  api_key: "${AMPLITUDE_API_KEY}"   # read from the server's environment
+  api_key: "${AMPLITUDE_API_KEY}"
+  batch_size: 100
+  flush_interval: "5s"
 ```
-
-See the [destination reference](../spec-reference/destination.md).
 
 ## Supported operations
 

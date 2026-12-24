@@ -156,7 +156,7 @@ hooks:
     mode: warn    # strict (default) | warn
 ```
 
-With `warn`, a missing property or a wrong type is logged and the event is sent. A `deleted` event is still dropped. The [registry server's relay](../server/relay.md) and the Go hook apply the mode, since they read the event's spec; the other SDKs' hooks always use `strict`.
+With `warn`, a missing property or a wrong type is logged and the event is sent. A `deleted` event is still dropped.
 
 ## What gets validated
 
