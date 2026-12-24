@@ -29,7 +29,7 @@ import "github.com/dejanradmanovic/event-spec/provider"
 type Config struct {
     provider.ProviderConfig
     // PostHog-specific fields
-    Host string // default: https://app.posthog.com
+    Host string // default: https://us.i.posthog.com
 }
 ```
 
