@@ -21,6 +21,6 @@ suspend fun EventSpec.wishlistShared(props: WishlistSharedProperties, opts: Trac
             ),
             status = EventStatus.DRAFT,
         ),
-        opts,
+        (opts ?: TrackOptions()).let { it.copy(destinations = it.destinations ?: listOf("amplitude")) },
     )
 }

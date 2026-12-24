@@ -14,5 +14,5 @@ export function wishlistShared(client: Client, props: WishlistSharedProperties, 
         properties: {
             wishlist_id: props.wishlistId,
         },
-    }, { ...opts, noop: true });
+    }, { destinations: ["amplitude"], ...opts, noop: true });
 }

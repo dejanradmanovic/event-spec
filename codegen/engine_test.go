@@ -385,6 +385,7 @@ func testProductViewedEvent() *spec.EventDef {
 			Sampling:   &spec.SamplingConfig{Strategy: spec.SamplingUserIDHash, Rate: 0.5},
 			Validation: &spec.ValidationConfig{Mode: spec.ValidationWarn},
 		},
+		Destinations: []string{"amplitude", "warehouse"},
 	}
 }
 
@@ -433,6 +434,7 @@ func testDraftEvent() *spec.EventDef {
 		Properties: map[string]spec.PropertyDef{
 			"wishlist_id": {Type: spec.PropertyTypeString, Required: true},
 		},
+		Destinations: []string{"amplitude"},
 	}
 }
 
@@ -481,6 +483,7 @@ func testTypeEvents() []*spec.EventDef {
 				"plan":  {Type: spec.PropertyTypeString, Required: true, Enum: []string{"free", "pro"}},
 				"email": {Type: spec.PropertyTypeString, Required: false},
 			},
+			Destinations: []string{"amplitude"},
 		},
 		{
 			Schema: "https://event-spec.io/schemas/event/v1", Name: "account_grouped",

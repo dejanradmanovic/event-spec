@@ -22,6 +22,8 @@ type UserIdentifiedProperties struct {
 }
 
 func (es *EventSpec) UserIdentified(ctx context.Context, userID string, props UserIdentifiedProperties, opts ...core.TrackOption) error {
+	// Sent only to these destinations.
+	opts = append([]core.TrackOption{core.WithDestinations("amplitude")}, opts...)
 	return es.client.Identify(ctx, userID, map[string]any{
 		"plan":  string(props.Plan),
 		"email": props.Email,

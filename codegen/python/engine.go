@@ -27,6 +27,7 @@ var funcMap = template.FuncMap{
 	"pyStr":          pyStr,
 	"literal":        literal,
 	"eventImports":   eventImports,
+	"stringList":     codegen.StringList,
 	"exports":        exports,
 	"allExports":     allExports,
 	"anyDeprecated":  anyDeprecated,
@@ -121,7 +122,7 @@ func enumProps(ev codegen.EventTemplateData) []codegen.PropTemplateData {
 // the order ruff's isort rules produce.
 func eventImports(ev codegen.EventTemplateData) string {
 	var lines []string
-	if ev.IsDraft {
+	if ev.IsDraft || len(ev.Destinations) > 0 {
 		lines = append(lines, "from dataclasses import replace")
 	}
 	var typing []string

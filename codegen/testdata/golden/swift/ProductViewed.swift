@@ -39,7 +39,7 @@ public extension EventSpec {
                     "currency": props.currency,
                 ]
             ),
-            options: options
+            options: destinationOptions(options, ["amplitude", "warehouse"])
         )
     }
 }

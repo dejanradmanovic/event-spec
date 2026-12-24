@@ -29,7 +29,9 @@ public struct {{.ParamsTypeName}} {
 {{range .RequiredProps}}                "{{.NameRaw}}": {{if .IsEnum}}props.{{.NameField}}.rawValue{{else}}props.{{.NameField}}{{end}},
 {{end}}{{range .OptionalProps}}                "{{.NameRaw}}": props.{{.NameField}}{{if .IsEnum}}?.rawValue{{end}},
 {{end}}            ]{{else}}[:]{{end}}{{end}}
-{{- define "options"}}{{if .IsDraft}}draftOptions(options){{else}}options{{end}}{{end}}
+{{- define "draftOpts"}}{{if .IsDraft}}draftOptions(options){{else}}options{{end}}{{end}}
+{{- define "options"}}{{if .Destinations}}destinationOptions({{template "draftOpts" .}}, [{{stringList .Destinations}}]){{else}}{{template "draftOpts" .}}{{end}}{{end}}
+{{- define "trackOptions"}}{{if .Destinations}}destinationOptions(options, [{{stringList .Destinations}}]){{else}}options{{end}}{{end}}
 {{- define "propsParam"}}{{if .HasProps}}
         _ props: {{.ParamsTypeName}},{{end}}{{end}}
 {{- define "attrs"}}{{if .IsDraft}}    /// Draft: dispatched as no-op unless the client enables draft dispatch.
@@ -100,7 +102,7 @@ public struct {{.ParamsTypeName}} {
 {{end}}{{range .OptionalProps}}                    "{{.NameRaw}}": props.{{.NameField}}{{if .IsEnum}}?.rawValue{{end}},
 {{end}}                ]{{end}}
             ),
-            options: options
+            options: {{template "trackOptions" .}}
         )
     }
 }

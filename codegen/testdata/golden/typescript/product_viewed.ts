@@ -19,5 +19,5 @@ export function productViewed(client: Client, props: ProductViewedProperties, op
             product_id: props.productId,
             currency: props.currency,
         },
-    }, opts);
+    }, { destinations: ["amplitude", "warehouse"], ...opts });
 }

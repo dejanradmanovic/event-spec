@@ -33,12 +33,13 @@ func toUpperSnake(s string) string {
 }
 
 var funcMap = template.FuncMap{
-	"joinQuoted":   codegen.JoinQuoted,
-	"toUpperSnake": toUpperSnake,
-	"ktStr":        ktString,
-	"upper":        strings.ToUpper,
-	"float":        codegen.FormatFloat,
-	"deref":        codegen.Deref,
+	"joinQuoted":       codegen.JoinQuoted,
+	"kotlinStringList": codegen.KotlinStringList,
+	"toUpperSnake":     toUpperSnake,
+	"ktStr":            ktString,
+	"upper":            strings.ToUpper,
+	"float":            codegen.FormatFloat,
+	"deref":            codegen.Deref,
 }
 
 // ktString quotes s as a Kotlin string literal: Go's escapes, plus an escaped "$" so

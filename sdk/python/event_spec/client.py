@@ -71,6 +71,11 @@ class TrackOptions:
     was created with ``allow_draft_dispatch=True``, as a draft ``track`` is. Generated wrappers
     for draft identify, group, page and alias events set it; ``track`` takes the status from
     :attr:`Event.status`."""
+    destinations: Sequence[str] | None = None
+    """Send the call only to the providers with these destination names: the name given to
+    :meth:`Client.add_named_provider` or ``named_providers``, or else the provider's type
+    name, ``metadata().name``. ``None`` or empty: every provider. Generated wrappers set it
+    from the event spec's ``destinations`` when the caller hasn't."""
 
 
 class DeliveryState(StrEnum):
@@ -120,12 +125,21 @@ class Client:
         self,
         providers: Iterable[Provider] = (),
         *,
+        named_providers: Mapping[str, Provider] | None = None,
         context: AnalyticsContext | None = None,
         hooks: Iterable[Hook] = (),
         allow_draft_dispatch: bool = False,
     ) -> None:
+        """``providers`` are matched against an event's destinations by their type name,
+        ``metadata().name``; ``named_providers`` by their key, so two providers of the same
+        type can be told apart."""
         self._lock = threading.Lock()
         self._providers: list[Provider] = list(providers)
+        # The destination name of each provider, in the same order; None means its type name.
+        self._names: list[str | None] = [None] * len(self._providers)
+        for name, p in (named_providers or {}).items():
+            self._providers.append(p)
+            self._names.append(name)
         self._hooks: list[Hook] = list(hooks)
         self._context = context or AnalyticsContext()
         self._allow_draft = allow_draft_dispatch
@@ -136,10 +150,19 @@ class Client:
     def add_provider(self, *providers: Provider) -> None:
         with self._lock:
             self._providers.extend(providers)
+            self._names.extend([None] * len(providers))
+
+    def add_named_provider(self, name: str, provider: Provider) -> None:
+        """Adds a provider under a destination name. An event whose spec lists destinations
+        is sent only to the providers named in it."""
+        with self._lock:
+            self._providers.append(provider)
+            self._names.append(name)
 
     def set_providers(self, *providers: Provider) -> None:
         with self._lock:
             self._providers = list(providers)
+            self._names = [None] * len(self._providers)
 
     def add_hooks(self, *hooks: Hook) -> None:
         with self._lock:
@@ -164,6 +187,7 @@ class Client:
                 hooks=self._hooks,
                 allow_draft_dispatch=self._allow_draft,
             )
+            clone._names = list(self._names)
         clone._transaction = tx
         return clone
 
@@ -295,6 +319,15 @@ class Client:
         with self._lock:
             return list(self._providers), list(self._hooks), self._context, self._allow_draft
 
+    def _destined(self, destinations: Sequence[str] | None) -> list[Provider]:
+        """The providers whose destination name is in ``destinations``; all when it's empty."""
+        with self._lock:
+            named = list(zip(self._providers, self._names, strict=True))
+        if not destinations:
+            return [p for p, _ in named]
+        wanted = set(destinations)
+        return [p for p, name in named if (name or _provider_name(p)) in wanted]
+
     def _merged_context(
         self, client_ctx: AnalyticsContext, options: TrackOptions | None
     ) -> AnalyticsContext:
@@ -339,6 +372,8 @@ class Client:
             *(h for p in providers for h in p.hooks()),
         ]
 
+        # Hooks come from every provider; the call goes only to the event's destinations.
+        providers = self._destined(options.destinations if options is not None else None)
         # The envelope holds a copy, so hooks can't reach the caller's mapping.
         env = EventEnvelope(event_name=event_name, properties=dict(properties), context=merged)
         hc = HookContext(operation=operation, event_name=event_name, context=merged, message=env)

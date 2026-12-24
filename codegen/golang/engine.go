@@ -18,6 +18,7 @@ var eventSpecTmpl string
 var funcMap = template.FuncMap{
 	"toPascal":   codegen.ToPascalCase,
 	"joinQuoted": codegen.JoinQuoted,
+	"stringList": codegen.StringList,
 }
 
 func init() {

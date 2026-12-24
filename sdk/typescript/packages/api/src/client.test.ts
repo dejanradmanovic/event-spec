@@ -367,3 +367,43 @@ describe('status option on non-track calls', () => {
     ]).toEqual([1, 1, 1, 1]);
   });
 });
+
+describe('destinations', () => {
+  it('sends only to providers whose destination name is listed', async () => {
+    const amp = new CaptureProvider('amplitude');
+    const eu = new CaptureProvider('amplitude');
+    const seg = new CaptureProvider('segment');
+    const client = new Client({ providers: [amp, seg], namedProviders: { 'amplitude-eu': eu } });
+
+    // Matched by type name, and by the name given at registration.
+    await client.track({ name: 'A' }, { destinations: ['amplitude', 'amplitude-eu'] });
+    expect([amp.tracked.length, eu.tracked.length, seg.tracked.length]).toEqual([1, 1, 0]);
+
+    // A provider registered under a name isn't matched by its type name.
+    await client.track({ name: 'B' }, { destinations: ['segment'] });
+    expect([amp.tracked.length, eu.tracked.length, seg.tracked.length]).toEqual([1, 1, 1]);
+
+    // No destinations, or an empty list: every provider.
+    await client.track({ name: 'C' });
+    await client.track({ name: 'D' }, { destinations: [] });
+    expect([amp.tracked.length, eu.tracked.length, seg.tracked.length]).toEqual([3, 3, 3]);
+  });
+
+  it('sends nothing when no provider matches', async () => {
+    const amp = new CaptureProvider('amplitude');
+    const client = new Client({ providers: [amp] });
+    const res = await client.trackDetailed({ name: 'A' }, { destinations: ['warehouse'] });
+    expect(amp.tracked).toHaveLength(0);
+    expect(res.success).toHaveLength(0);
+  });
+
+  it('applies to identify, and addNamedProvider names survive withTransaction', async () => {
+    const amp = new CaptureProvider('amplitude');
+    const eu = new CaptureProvider('amplitude');
+    const client = new Client({ providers: [amp] });
+    client.addNamedProvider('amplitude-eu', eu);
+    await client.withTransaction({}).identify('u1', {}, { destinations: ['amplitude-eu'] });
+    expect(amp.identified).toHaveLength(0);
+    expect(eu.identified).toHaveLength(1);
+  });
+});

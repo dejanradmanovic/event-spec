@@ -276,6 +276,89 @@ result = client.track_detailed(event)
 </TabItem>
 </Tabs>
 
+## Destinations
+
+An event spec's [`destinations`](../spec-reference/event.md) list names where the event goes. Its generated call sends it only to the providers registered under those names; with no list, it goes to every provider.
+
+A provider's destination name is its type name (`amplitude`, `event-spec`) unless you register it under a name of your own, which tells two providers of the same type apart:
+
+<Tabs>
+<TabItem value="go" label="Go">
+
+```go
+client := analytics.NewClient(
+    analytics.WithProviders(posthogProvider), // matched as "posthog"
+    analytics.WithNamedProvider("amplitude-eu", amplitudeEU),
+    analytics.WithNamedProvider("amplitude-us", amplitudeUS),
+)
+client.AddNamedProvider("warehouse", eventSpecProvider)
+
+// Override the spec's list for one call; with no names, every provider.
+es.ProductViewed(ctx, props, analytics.WithDestinations("amplitude-us"))
+```
+
+</TabItem>
+<TabItem value="ts" label="TypeScript">
+
+```typescript
+const client = new Client({
+  providers: [posthogProvider], // matched as 'posthog'
+  namedProviders: { 'amplitude-eu': amplitudeEU, 'amplitude-us': amplitudeUS },
+});
+client.addNamedProvider('warehouse', eventSpecProvider);
+
+// Override the spec's list for one call; an empty list means every provider.
+await productViewed(client, props, { destinations: ['amplitude-us'] });
+```
+
+</TabItem>
+<TabItem value="kotlin" label="Kotlin">
+
+```kotlin
+val client = Client(ClientOptions(
+    providers = listOf(posthogProvider), // matched as "posthog"
+    namedProviders = mapOf("amplitude-eu" to amplitudeEU, "amplitude-us" to amplitudeUS),
+))
+
+// Override the spec's list for one call; an empty list means every provider.
+es.productViewed(props, TrackOptions(destinations = listOf("amplitude-us")))
+```
+
+</TabItem>
+<TabItem value="swift" label="Swift">
+
+```swift
+let client = Client(
+    providers: [posthogProvider], // matched as "posthog"
+    namedProviders: ["amplitude-eu": amplitudeEU, "amplitude-us": amplitudeUS]
+)
+client.addNamedProvider("warehouse", eventSpecProvider)
+
+// Override the spec's list for one call; an empty list means every provider.
+try await es.productViewed(props, options: TrackOptions(destinations: ["amplitude-us"]))
+```
+
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python
+client = Client(
+    [posthog_provider],  # matched as "posthog"
+    named_providers={"amplitude-eu": amplitude_eu, "amplitude-us": amplitude_us},
+)
+client.add_named_provider("warehouse", event_spec_provider)
+
+# Override the spec's list for one call; an empty list means every provider.
+es.product_viewed(props, TrackOptions(destinations=["amplitude-us"]))
+```
+
+</TabItem>
+</Tabs>
+
+A name in the list that no provider is registered under is skipped, and an event none of whose destinations is registered isn't sent to any provider. The before hooks, such as validation and sampling, run first and see every event; the list then picks the providers.
+
+The registry server's relay registers each of a source's destinations under its destination name. A track event that lists `destinations` goes only to those of the source's destinations, whether or not the server's hooks are enabled. Identify, group, page and alias calls sent to the relay name no event spec, so they go to all of the source's destinations.
+
 ## Delivery states
 
 | State | Meaning |

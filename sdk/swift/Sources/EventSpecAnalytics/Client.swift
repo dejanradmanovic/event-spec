@@ -33,17 +33,24 @@ public struct TrackOptions: Sendable {
   /// draft `track` is. Generated wrappers for draft identify, group, page and alias events set it;
   /// `track` takes the status from `Event.status`.
   public var status: EventStatus?
+  /// Send the call only to the providers with these destination names: the name given to
+  /// `addNamedProvider` or `init(namedProviders:)`, or else the provider's type name,
+  /// `metadata.name`. `nil` or empty: every provider. Generated wrappers set it from the event
+  /// spec's `destinations` when the caller hasn't.
+  public var destinations: [String]?
 
   public init(
     contextOverride: AnalyticsContext? = nil,
     hints: HookHints = [:],
     noop: Bool = false,
-    status: EventStatus? = nil
+    status: EventStatus? = nil,
+    destinations: [String]? = nil
   ) {
     self.contextOverride = contextOverride
     self.hints = hints
     self.noop = noop
     self.status = status
+    self.destinations = destinations
   }
 }
 
@@ -87,6 +94,8 @@ public struct DispatchResult: Sendable {
 public final class Client: Sendable {
   private struct State {
     var providers: [any Provider]
+    /// The destination name of each provider, in the same order; `nil` means `metadata.name`.
+    var names: [String?]
     var hooks: [any Hook]
     var context: AnalyticsContext
   }
@@ -95,13 +104,26 @@ public final class Client: Sendable {
   private let transaction: AnalyticsContext?
   private let allowDraftDispatch: Bool
 
+  /// - Parameters:
+  ///   - providers: Providers matched against an event's destinations by their type name,
+  ///     `metadata.name`.
+  ///   - namedProviders: Providers keyed by destination name, which an event's destinations match
+  ///     instead of the type name, so two providers of the same type can be told apart.
   public init(
     providers: [any Provider] = [],
+    namedProviders: [String: any Provider] = [:],
     hooks: [any Hook] = [],
     context: AnalyticsContext = AnalyticsContext(),
     allowDraftDispatch: Bool = false
   ) {
-    self.state = Locked(State(providers: providers, hooks: hooks, context: context))
+    let named = namedProviders.sorted { $0.key < $1.key }
+    self.state = Locked(
+      State(
+        providers: providers + named.map(\.value),
+        names: Array(repeating: nil, count: providers.count) + named.map(\.key),
+        hooks: hooks,
+        context: context
+      ))
     self.transaction = nil
     self.allowDraftDispatch = allowDraftDispatch
   }
@@ -113,7 +135,19 @@ public final class Client: Sendable {
   }
 
   public func addProvider(_ providers: any Provider...) {
-    state.withLock { $0.providers.append(contentsOf: providers) }
+    state.withLock {
+      $0.providers.append(contentsOf: providers)
+      $0.names.append(contentsOf: Array(repeating: nil, count: providers.count))
+    }
+  }
+
+  /// Adds a provider under a destination name. An event whose spec lists destinations is sent
+  /// only to the providers named in it, so two providers of the same type can be told apart.
+  public func addNamedProvider(_ name: String, _ provider: any Provider) {
+    state.withLock {
+      $0.providers.append(provider)
+      $0.names.append(name)
+    }
   }
 
   /// Replaces the client-level context (level 3).
@@ -315,8 +349,14 @@ public final class Client: Sendable {
       message: envelope
     )
     let scoped = hooks.compactMap(\.contextHook)
+    var providers = snapshot.providers
+    if let wanted = opts.destinations.map(Set.init), !wanted.isEmpty {
+      providers = zip(snapshot.providers, snapshot.names)
+        .filter { wanted.contains($0.1 ?? $0.0.metadata.name) }
+        .map(\.0)
+    }
     return try await runHooks(
-      from: 0, hooks, scoped, hc, envelope, providers: snapshot.providers,
+      from: 0, hooks, scoped, hc, envelope, providers: providers,
       hints: opts.hints, send: send)
   }
 

@@ -29,6 +29,7 @@ type EventTemplateData struct {
 	HasProps       bool
 	RequiredProps  []PropTemplateData
 	OptionalProps  []PropTemplateData
+	Destinations   []string // the spec's destinations; empty means every provider
 
 	// Hook settings from the spec's hooks block, for the generated event catalog.
 	HasSampling      bool    // hooks.sampling is set

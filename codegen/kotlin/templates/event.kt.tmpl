@@ -24,7 +24,9 @@ data class {{.ParamsTypeName}}(
 {{range .RequiredProps}}            "{{.NameRaw}}" to {{if .IsEnum}}props.{{.NameField}}.value{{else}}props.{{.NameField}}{{end}},
 {{end}}{{range .OptionalProps}}            "{{.NameRaw}}" to props.{{.NameField}},
 {{end}}        ){{else}}emptyMap(){{end}}{{end}}
-{{- define "opts"}}{{if .IsDraft}}(opts ?: TrackOptions()).copy(status = EventStatus.DRAFT){{else}}opts{{end}}{{end}}
+{{- define "dest"}}.let { it.copy(destinations = it.destinations ?: listOf({{kotlinStringList .Destinations}})) }{{end}}
+{{- define "opts"}}{{if or .IsDraft .Destinations}}(opts ?: TrackOptions()){{if .Destinations}}{{template "dest" .}}{{end}}{{if .IsDraft}}.copy(status = EventStatus.DRAFT){{end}}{{else}}opts{{end}}{{end}}
+{{- define "trackOpts"}}{{if .Destinations}}(opts ?: TrackOptions()){{template "dest" .}}{{else}}opts{{end}}{{end}}
 {{- if .IsDraft}}// Draft: dropped unless the client has allowDraftDispatch = true.
 {{end}}{{if .IsDeprecated}}@Deprecated("{{.Description}}")
 {{end}}{{if eq .Type "identify"}}suspend fun EventSpec.{{.MethodName}}(userId: String, {{if .HasProps}}props: {{.ParamsTypeName}}, {{end}}opts: TrackOptions? = null) {
@@ -61,7 +63,7 @@ data class {{.ParamsTypeName}}(
 {{end}}            ),
 {{end}}{{if .IsDraft}}            status = EventStatus.DRAFT,
 {{end}}        ),
-        opts,
+        {{template "trackOpts" .}},
     )
 }
 {{end}}

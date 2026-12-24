@@ -62,7 +62,7 @@ Use **+ Add Destination** to register a new provider. Provider-specific config f
 
 ## Apps
 
-Register and manage app sources. Each app declares its platform, language, registry mode, and the destinations it routes events to.
+Register and manage app sources. Each app declares its platform, language, and the destinations the relay sends its events to.
 
 ![Apps](/img/ui/apps.png)
 

@@ -49,7 +49,8 @@ def load(name: str) -> Any:
 
 @pytest.fixture
 def capture() -> CaptureProvider:
-    return CaptureProvider()
+    # Named amplitude: the golden events that list destinations all include it.
+    return CaptureProvider("amplitude")
 
 
 def test_required_and_optional_properties(capture: CaptureProvider) -> None:
@@ -173,3 +174,22 @@ def test_catalog_strict_event_is_dropped(capture: CaptureProvider) -> None:
     with pytest.raises(ValidationError):
         es.checkout_abandoned({"cart_id": "c1", "cart_value": -5})  # type: ignore[deprecated, unused-ignore]
     assert capture.tracks == []
+
+
+def test_generated_call_goes_only_to_the_spec_destinations() -> None:
+    # product_viewed lists destinations amplitude and warehouse.
+    plan = load("python")
+    amp, seg, wh = CaptureProvider("amplitude"), CaptureProvider("segment"), CaptureProvider("x")
+    es = plan.EventSpec(Client([amp, seg], named_providers={"warehouse": wh}))
+    es.product_viewed({"category": "other", "product_id": "SKU-1"})
+    assert [len(amp.tracks), len(seg.tracks), len(wh.tracks)] == [1, 0, 1]
+
+    # The caller's destinations win over the spec's.
+    es.product_viewed(
+        {"category": "other", "product_id": "SKU-1"}, TrackOptions(destinations=["segment"])
+    )
+    assert [len(amp.tracks), len(seg.tracks), len(wh.tracks)] == [1, 1, 1]
+
+    # session_started lists none, so it goes to every provider.
+    es.session_started()
+    assert [len(amp.tracks), len(seg.tracks), len(wh.tracks)] == [2, 2, 2]

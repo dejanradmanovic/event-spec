@@ -11,6 +11,16 @@ version heading in a separate pull request just before the release is dispatched
 
 ## [Unreleased]
 
+### Added
+
+- **Named providers.** Register a provider under a destination name of your own, so two
+  providers of the same type can be told apart: `WithNamedProvider` / `AddNamedProvider` in
+  Go, `namedProviders` and `addNamedProvider` in TypeScript, `namedProviders` in Kotlin,
+  `namedProviders:` and `addNamedProvider` in Swift, and `named_providers` and
+  `add_named_provider` in Python. A provider registered without one is matched by its type
+  name, such as `amplitude`. Each SDK's track options take `destinations` (Go:
+  `WithDestinations`) to send one call only to the providers named.
+
 ### Changed
 
 - **Every change to a spec is a new version, wherever it's published.** The admin UI
@@ -46,6 +56,11 @@ version heading in a separate pull request just before the release is dispatched
 
 ### Fixed
 
+- **An event spec's `destinations` now decide where it's sent.** Generated calls send the
+  event only to the providers registered under the listed names, and the registry server's
+  relay sends a track event only to those of the source's destinations. Before, every event
+  went to every provider. An event with no `destinations` still goes everywhere. A caller's
+  own `destinations` option overrides the spec's.
 - **`admin audit` showed no entity type, entity ID or user**, and `admin keys list` and
   `admin webhooks list` showed no creator, creation time or key expiry. The server sent
   the audit log, API keys, webhooks and settings with Go's field names (`EntityType`,

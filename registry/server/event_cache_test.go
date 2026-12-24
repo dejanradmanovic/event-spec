@@ -226,9 +226,11 @@ func TestServer_PublishDuringCacheLoad_NotCachedStale(t *testing.T) {
 		}
 	}
 
-	// This lookup loads the list from before the publish, so it still passes.
-	if got := track(); got != http.StatusAccepted {
-		t.Fatalf("lookup overlapping the publish: want 202, got %d", got)
+	// This request's first lookup loads the list from before the publish. Whatever this
+	// request returns, that list must not be cached.
+	track()
+	if st.afterListEvents != nil {
+		t.Fatal("no lookup loaded the event list")
 	}
 	if got := track(); got != http.StatusBadRequest {
 		t.Errorf("next lookup: want 400 from the new version, got %d", got)

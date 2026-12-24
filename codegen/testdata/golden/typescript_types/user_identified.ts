@@ -14,5 +14,5 @@ export function userIdentified(client: Client, userId: string, props: UserIdenti
     return client.identify(userId, {
         plan: props.plan,
         email: props.email,
-    }, opts);
+    }, { destinations: ["amplitude"], ...opts });
 }
