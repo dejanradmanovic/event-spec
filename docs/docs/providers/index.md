@@ -28,6 +28,7 @@ application code never depends on a vendor SDK directly.
 | [event-spec server](./event-spec.md) | Python     |   ✅   |    ✅     |   ✅   |  ✅   |   ✅   | Available |
 | [PostHog](./posthog.md)              | Go         |   ✅   |    ✅     |   ✅   |  ✅   |   ✅   | Available |
 | [PostHog](./posthog.md)              | TypeScript |   ✅   |    ✅     |   ✅   |  ✅   |   ✅   | Available |
+| [PostHog](./posthog.md)              | Kotlin     |   ✅   |    ✅     |   ✅   |  ✅   |   ✅   | Available |
 | [Noop](./noop.md)                    | Go         |   ✅   |    ✅     |   ✅   |  ✅   |   ✅   | Available |
 | [Noop](./noop.md)                    | TypeScript |   ✅   |    ✅     |   ✅   |  ✅   |   ✅   | Available |
 | [Noop](./noop.md)                    | Kotlin     |   ✅   |    ✅     |   ✅   |  ✅   |   ✅   | Available |
