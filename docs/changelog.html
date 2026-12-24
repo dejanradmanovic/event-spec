@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="generator" content="Docusaurus v3.10.2">
 <title data-rh="true">Changelog | event-spec</title><meta data-rh="true" name="viewport" content="width=device-width,initial-scale=1"><meta data-rh="true" name="twitter:card" content="summary_large_image"><meta data-rh="true" property="og:image" content="https://event-spec.io/img/social-card.png"><meta data-rh="true" name="twitter:image" content="https://event-spec.io/img/social-card.png"><meta data-rh="true" property="og:url" content="https://event-spec.io/docs/changelog"><meta data-rh="true" property="og:locale" content="en"><meta data-rh="true" name="docusaurus_locale" content="en"><meta data-rh="true" name="docsearch:language" content="en"><meta data-rh="true" name="docusaurus_version" content="current"><meta data-rh="true" name="docusaurus_tag" content="docs-default-current"><meta data-rh="true" name="docsearch:version" content="current"><meta data-rh="true" name="docsearch:docusaurus_tag" content="docs-default-current"><meta data-rh="true" property="og:title" content="Changelog | event-spec"><meta data-rh="true" name="description" content="All notable changes to event-spec are recorded here."><meta data-rh="true" property="og:description" content="All notable changes to event-spec are recorded here."><link data-rh="true" rel="icon" href="/img/favicon.svg"><link data-rh="true" rel="canonical" href="https://event-spec.io/docs/changelog"><link data-rh="true" rel="alternate" href="https://event-spec.io/docs/changelog" hreflang="en"><link data-rh="true" rel="alternate" href="https://event-spec.io/docs/changelog" hreflang="x-default"><script data-rh="true" type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Changelog","item":"https://event-spec.io/docs/changelog"}]}</script><link rel="stylesheet" href="/assets/css/styles.4bce94fc.css">
-<script src="/assets/js/runtime~main.5a6a74a6.js" defer="defer"></script>
+<script src="/assets/js/runtime~main.de4fd978.js" defer="defer"></script>
 <script src="/assets/js/main.6a8ff1da.js" defer="defer"></script>
 </head>
 <body>
@@ -21,6 +21,12 @@ version heading in a separate pull request just before the release is dispatched
 <h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="unreleased">[Unreleased]<a href="#unreleased" class="hash-link" aria-label="Direct link to [Unreleased]" title="Direct link to [Unreleased]" translate="no">​</a></h2>
 <h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="added">Added<a href="#added" class="hash-link" aria-label="Direct link to Added" title="Direct link to Added" translate="no">​</a></h3>
 <ul>
+<li class="">
+<p><strong>Generic HTTP provider (Kotlin).</strong> <code>io.event-spec:kotlin-provider-generic-http</code> sends the
+same requests as the Go provider: per-operation endpoints under a base URL, batches or single
+events, <code>POST</code> or <code>PUT</code>, custom headers, an API key, OAuth 2.0 tokens and your own token
+source. The shared <code>RateLimitConfig</code> gains an optional <code>burstSize</code>.</p>
+</li>
 <li class="">
 <p><strong>Generic HTTP provider (TypeScript).</strong> <code>@dejanradmanovic/event-spec-provider-generic-http</code>
 sends the same requests as the Go provider: per-operation endpoints under a base URL, batches
@@ -126,6 +132,10 @@ sets it. The admin UI no longer shows it.</li>
 </ul>
 <h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="fixed">Fixed<a href="#fixed" class="hash-link" aria-label="Direct link to Fixed" title="Direct link to Fixed" translate="no">​</a></h3>
 <ul>
+<li class=""><strong>A failed timed flush no longer stops a Kotlin provider&#x27;s flushing.</strong> When a queue&#x27;s
+flush interval passed and the flush failed, the exception ended the timer, so queued events
+were sent only by the next full batch, <code>flush()</code> or <code>shutdown()</code>. The failure is now
+dropped, as the Go queue does; <code>flush()</code> and <code>shutdown()</code> still report it.</li>
 <li class=""><strong>A failed background flush no longer ends a Node process (TypeScript).</strong> When a provider&#x27;s
 queue flushed on its own, because a batch filled or the flush interval passed, a failed
 request became an unhandled promise rejection, which stops Node by default. The failure is
