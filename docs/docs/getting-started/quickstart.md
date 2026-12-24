@@ -74,7 +74,7 @@ Expected output:
 validated 1 event spec(s): ok
 ```
 
-Run with `--strict` to also fail when a source pins a deleted version (useful in CI):
+Run with `--strict` to also fail on warnings, such as a source that pins a deleted version or a destination file named differently from its destination (useful in CI):
 
 ```bash
 event-spec validate --strict
@@ -96,8 +96,7 @@ This creates:
 ```
 generated/
 ├── eventspec.go              # EventSpec struct + New()
-└── ecommerce/
-    └── product_viewed.go     # ProductViewed(), ProductViewedProperties, enum consts
+└── product_viewed.go         # ProductViewed(), ProductViewedProperties, enum consts
 ```
 
 </TabItem>
@@ -110,9 +109,9 @@ event-spec generate --lang typescript --out ./src/analytics/generated
 This creates:
 ```
 src/analytics/generated/
-├── index.ts
-└── ecommerce/
-    └── product_viewed.ts
+├── index.ts                  # EventSpec class, re-exports
+├── catalog.ts                # event catalog: each event's schema and hook settings
+└── product_viewed.ts         # enum, properties interface, track function
 ```
 
 </TabItem>
@@ -126,6 +125,7 @@ This creates:
 ```
 generated/
 ├── EventSpec.kt              # EventSpec class
+├── EventCatalog.kt           # event catalog: each event's schema and hook settings
 └── ProductViewed.kt          # enum, data class, suspend extension fun
 ```
 
@@ -140,6 +140,7 @@ This creates:
 ```
 Sources/MyApp/Analytics/
 ├── EventSpec.swift           # EventSpec struct
+├── EventCatalog.swift        # event catalog: each event's schema and hook settings
 └── ProductViewed.swift       # enum, properties struct, async tracking method
 ```
 
@@ -156,6 +157,7 @@ This creates a package:
 ```
 myapp/analytics/
 ├── __init__.py               # EventSpec class, re-exports
+├── catalog.py                # event catalog: each event's schema and hook settings
 └── product_viewed.py         # Literal enum, TypedDict properties, track function
 ```
 
