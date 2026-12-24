@@ -2,6 +2,7 @@ package server_test
 
 import (
 	"context"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -41,7 +42,7 @@ func TestServer_PublishViaAPI_NewVersionEnforcedWithoutRestart(t *testing.T) {
 	resp := postJSON(t, ts, "/v1/events", "publish-tok", spec.EventDef{
 		Namespace: "ecommerce",
 		Name:      "product_viewed",
-		Version:   "1-1-0",
+		Version:   "2-0-0",
 		Status:    spec.StatusActive,
 		EventName: "Product Viewed",
 		Type:      spec.TypeTrack,
@@ -78,7 +79,7 @@ func TestServer_PublishViaAPI_DeletedStatusTakesEffectWithoutRestart(t *testing.
 	resp := postJSON(t, ts, "/v1/events", "publish-tok", spec.EventDef{
 		Namespace: "ecommerce",
 		Name:      "order_completed",
-		Version:   "2-0-1",
+		Version:   "3-0-0",
 		Status:    spec.StatusDeleted,
 		EventName: "Order Completed",
 		Type:      spec.TypeTrack,
@@ -143,6 +144,60 @@ properties:
 	}
 }
 
+// The UI's forms follow the REST API's versioning rule: an unchanged version publishes as
+// a no-op, and a changed one is refused with the version to publish instead.
+func TestServer_PublishViaUI_VersioningRule(t *testing.T) {
+	const productViewed = `namespace: ecommerce
+name: product_viewed
+event_name: "Product Viewed"
+version: "1-0-0"
+status: active
+type: track
+`
+	tests := []struct {
+		name, path, yaml string
+		wantStatus       int
+		wantBody         string
+	}{
+		{name: "edit, unchanged", path: "/ui/events/ecommerce/product_viewed/edit", yaml: productViewed, wantStatus: http.StatusFound},
+		{
+			name: "edit, changed in place", path: "/ui/events/ecommerce/product_viewed/edit",
+			yaml: productViewed + "description: changed\n", wantStatus: http.StatusOK, wantBody: "already published",
+		},
+		{
+			name: "new event form, existing version changed", path: "/ui/events/new",
+			yaml: productViewed + "description: changed\n", wantStatus: http.StatusOK, wantBody: "already published",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			ts, st := newTestSrvWithConfig(t, server.Config{})
+			form := url.Values{"spec_yaml": {tt.yaml}}
+			req, err := http.NewRequestWithContext(t.Context(), http.MethodPost, ts.URL+tt.path, strings.NewReader(form.Encode()))
+			if err != nil {
+				t.Fatal(err)
+			}
+			req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+			req.AddCookie(&http.Cookie{Name: "_esui", Value: "publish-tok"})
+			noRedirect := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error {
+				return http.ErrUseLastResponse
+			}}
+			resp, err := noRedirect.Do(req)
+			if err != nil {
+				t.Fatal(err)
+			}
+			body, _ := io.ReadAll(resp.Body)
+			resp.Body.Close()
+			if resp.StatusCode != tt.wantStatus || !strings.Contains(string(body), tt.wantBody) {
+				t.Fatalf("status %d, want %d with %q in the page", resp.StatusCode, tt.wantStatus, tt.wantBody)
+			}
+			if st.publishCalled {
+				t.Error("the store was written")
+			}
+		})
+	}
+}
+
 // A publish that commits while the cache is being loaded must not leave the pre-publish list
 // cached: the next lookup has to see the new definition.
 func TestServer_PublishDuringCacheLoad_NotCachedStale(t *testing.T) {
@@ -158,7 +213,7 @@ func TestServer_PublishDuringCacheLoad_NotCachedStale(t *testing.T) {
 		err := srv.PublishEvent(context.Background(), spec.EventDef{
 			Namespace: "ecommerce",
 			Name:      "product_viewed",
-			Version:   "1-1-0",
+			Version:   "2-0-0",
 			Status:    spec.StatusActive,
 			EventName: "Product Viewed",
 			Type:      spec.TypeTrack,

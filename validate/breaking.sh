@@ -4,8 +4,8 @@
 #
 #   - a new version file is diffed against the latest earlier version of the same event, which
 #     checks that the declared SchemaVer bump covers the changes;
-#   - an edited version file is diffed against its base copy: a published version may change
-#     status or wording, but a breaking edit in place is an error;
+#   - an edited version file is diffed against its base copy: every change is a new version,
+#     so any change to the spec (status and wording included) is an error;
 #   - a removed version file is reported as breaking, since sources can pin it.
 #
 # Run from the workspace directory. Used by the validate action.
@@ -85,21 +85,19 @@ while IFS=$'\t' read -r status path; do
     M*)
       git show "$base:./$path" > "$tmp/from.yaml"
       out="$(event-spec diff "$tmp/from.yaml" "$path" 2>&1 || true)"
-      if grep -q '^BREAKING' <<< "$out"; then
-        errors=$((errors + 1))
-        out="$out
-A published version was changed in a breaking way. Add a new version file instead."
-      else
-        # The CLI asks for a bump for any change, but a published version may be edited in
-        # place when nothing breaks, so drop its version verdict and error.
-        out="$(grep -vE '^(Version:|Error: version must strictly increase)' <<< "$out" | sed '/^$/N;/^\n$/D' || true)
-Not breaking: allowed as an edit to a published version."
+      if grep -qx '(no changes)' <<< "$out"; then
+        section "$path (edited in place)" "The spec is unchanged (only its formatting or comments changed)."
+        continue
       fi
+      errors=$((errors + 1))
+      # The version verdict is about bumping in place, which isn't the fix: drop it.
+      out="$(grep -vE '^(Version:|Error: version must strictly increase)' <<< "$out" | sed '/^$/N;/^\n$/D' || true)
+A published version can't be changed. Add a new version file with the change instead."
       section "$path (edited in place)" "$out"
       ;;
     D*)
       breaking=$((breaking + 1))
-      section "$path (removed)" "This version was removed; sources that pin it will fail. Set its status to deleted instead."
+      section "$path (removed)" "This version was removed; sources that pin it will fail. Keep it, and add a new version with status deleted instead."
       ;;
   esac
   if grep -q '^BREAKING' <<< "$out"; then breaking=$((breaking + 1)); fi

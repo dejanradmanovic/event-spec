@@ -500,6 +500,71 @@ func TestServer_PublishEvent_Success(t *testing.T) {
 	}
 }
 
+// Every change is a new version: republishing a version unchanged writes nothing, and any
+// change to it, or a new version whose bump doesn't cover its changes, is a 409.
+func TestServer_PublishEvent_VersioningRule(t *testing.T) {
+	productViewed := func(version string, props map[string]spec.PropertyDef) spec.EventDef {
+		return spec.EventDef{
+			Namespace: "ecommerce", Name: "product_viewed", Version: version, Status: spec.StatusActive,
+			EventName: "Product Viewed", Type: spec.TypeTrack, Properties: props,
+		}
+	}
+	optionalSKU := map[string]spec.PropertyDef{"sku": {Type: spec.PropertyTypeString}}
+	tests := []struct {
+		name      string
+		event     spec.EventDef
+		want      int
+		wantWrite bool
+		wantErr   string
+	}{
+		{name: "unchanged republish", event: productViewed("1-0-0", nil), want: http.StatusOK},
+		{
+			name: "change in place", event: productViewed("1-0-0", optionalSKU), want: http.StatusConflict,
+			wantErr: "ecommerce/product_viewed@1-0-0 is already published and can't be changed; publish the change as a new version (suggested: 1-1-0)",
+		},
+		{
+			name: "bump too small", event: productViewed("1-0-1", optionalSKU), want: http.StatusConflict,
+			wantErr: "suggested version 1-1-0",
+		},
+		{name: "new version", event: productViewed("1-1-0", optionalSKU), want: http.StatusCreated, wantWrite: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			received := make(chan struct{}, 1)
+			hook := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { received <- struct{}{} }))
+			defer hook.Close()
+			ts, st := newTestSrv(t)
+			st.webhooks = []string{hook.URL}
+
+			resp := postJSON(t, ts, "/v1/events", "publish-tok", tt.event)
+			var body struct {
+				Error string `json:"error"`
+			}
+			_ = json.NewDecoder(resp.Body).Decode(&body)
+			resp.Body.Close()
+			if resp.StatusCode != tt.want {
+				t.Fatalf("status = %d, want %d (%s)", resp.StatusCode, tt.want, body.Error)
+			}
+			if !strings.Contains(body.Error, tt.wantErr) {
+				t.Errorf("error = %q, want it to contain %q", body.Error, tt.wantErr)
+			}
+			if st.publishCalled != tt.wantWrite {
+				t.Errorf("store written = %v, want %v", st.publishCalled, tt.wantWrite)
+			}
+			select {
+			case <-received:
+				if !tt.wantWrite {
+					t.Error("a webhook fired for a publish that wrote nothing")
+				}
+			case <-time.After(300 * time.Millisecond):
+				if tt.wantWrite {
+					t.Error("no webhook fired for the new version")
+				}
+			}
+		})
+	}
+}
+
 func TestServer_PublishEvent_MissingFields_Returns400(t *testing.T) {
 	ts, _ := newTestSrv(t)
 	resp := postJSON(t, ts, "/v1/events", "publish-tok", spec.EventDef{Name: "oops"})

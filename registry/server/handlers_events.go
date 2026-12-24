@@ -73,6 +73,20 @@ func (s *Server) handlePublishEvent(w http.ResponseWriter, r *http.Request) {
 		jsonError(w, "invalid event spec: "+strings.Join(msgs, "; "), http.StatusBadRequest)
 		return
 	}
+	pc, err := registry.CheckPublish(r.Context(), s.st, &event)
+	if err != nil {
+		jsonError(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	if pc.Err != nil {
+		jsonError(w, pc.Err.Error(), http.StatusConflict)
+		return
+	}
+	if pc.Unchanged {
+		// Already published exactly as given: nothing to write, and nothing for webhooks.
+		w.WriteHeader(http.StatusOK)
+		return
+	}
 	userID, _ := r.Context().Value(ctxUserID).(string)
 	if err := s.st.PublishEvent(r.Context(), event, userID); err != nil {
 		jsonError(w, err.Error(), http.StatusInternalServerError)

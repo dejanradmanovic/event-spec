@@ -112,7 +112,12 @@ curl -X POST "$SERVER/v1/events" \
 
 The spec is checked the same way as `event-spec validate` checks spec files: `namespace`, `name`, `version`, `event_name`, `status` and `type` are required, and the version must be `MAJOR-MINOR-PATCH`.
 
-**Response `201`** on success. **`400`** if the body can't be decoded, has an unknown key, or the spec is invalid; the error lists every problem, e.g. `invalid event spec: event_name: required`.
+Every change is a new version, as in the admin UI:
+
+- **A version that is already published** can't be changed. Sending it again exactly as published is accepted and changes nothing, so publishing the same specs again is safe.
+- **A new version** must be newer than the event's latest version, by a bump that covers its changes from it: a breaking change needs a major bump, and so does changing the status to `deleted`. Any other change needs at least a minor bump, except changes to descriptions and other metadata, destinations or property priorities, which need a patch bump.
+
+**Response `201`** when the version is published. **`200`** when it was already published exactly as sent; nothing is written and no webhook fires. **`400`** if the body can't be decoded, has an unknown key, or the spec is invalid; the error lists every problem, e.g. `invalid event spec: event_name: required`. **`409`** if the version breaks the rule above; the error names a version to publish instead, e.g. `ecommerce/product_viewed@1-0-0 is already published and can't be changed; publish the change as a new version (suggested: 1-1-0)`.
 
 A published spec takes effect for [relay](#analytics-relay) validation and sampling on the next event.
 
