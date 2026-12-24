@@ -8,6 +8,7 @@ on:
       - 'provider/event-spec/testdata/**'
       - 'provider/generic-http/testdata/**'
       - 'provider/posthog/testdata/**'
+      - 'provider/mixpanel/testdata/**'
       - '.github/workflows/ci-kotlin.yml'
   pull_request:
     branches: [main]
@@ -16,6 +17,7 @@ on:
       - 'provider/event-spec/testdata/**'
       - 'provider/generic-http/testdata/**'
       - 'provider/posthog/testdata/**'
+      - 'provider/mixpanel/testdata/**'
       - '.github/workflows/ci-kotlin.yml'
 
 permissions:

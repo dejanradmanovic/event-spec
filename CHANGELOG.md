@@ -13,6 +13,10 @@ version heading in a separate pull request just before the release is dispatched
 
 ### Added
 
+- **Mixpanel provider (Kotlin).** `io.event-spec:kotlin-provider-mixpanel` sends the same
+  requests as the Go provider, in apps and on servers: `track` to Mixpanel's track API by
+  default, or its import API, and `identify` and `group` to its profile APIs, in the US, EU
+  or India region. It needs `io.event-spec:kotlin-api` and uses no Mixpanel SDK.
 - **Mixpanel provider (TypeScript).** `@dejanradmanovic/event-spec-provider-mixpanel` sends
   the same requests as the Go provider, in browsers and in Node: `track` to Mixpanel's track
   API by default, or its import API, and `identify` and `group` to its profile APIs, in the

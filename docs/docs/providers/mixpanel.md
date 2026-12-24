@@ -30,6 +30,23 @@ npm install @dejanradmanovic/event-spec-provider-mixpanel
 It needs `@dejanradmanovic/event-spec-api` and sends with `fetch`, in browsers and in Node.
 
 </TabItem>
+<TabItem value="kotlin" label="Kotlin">
+
+Add to `gradle/libs.versions.toml`:
+```toml
+[libraries]
+event-spec-provider-mixpanel = { module = "io.event-spec:kotlin-provider-mixpanel", version = "@@VERSION@@" }
+```
+
+```kotlin title="build.gradle.kts"
+dependencies {
+    implementation(libs.event.spec.provider.mixpanel)
+}
+```
+
+It needs `io.event-spec:kotlin-api` and uses no Mixpanel SDK.
+
+</TabItem>
 </Tabs>
 
 ## Basic setup
@@ -69,6 +86,21 @@ const mixpanel = new MixpanelProvider({
 ```
 
 The constructor throws if the configuration is invalid.
+
+</TabItem>
+<TabItem value="kotlin" label="Kotlin">
+
+```kotlin
+import io.eventspec.analytics.mixpanel.MixpanelConfig
+import io.eventspec.analytics.mixpanel.MixpanelProvider
+
+val mixpanel = MixpanelProvider(MixpanelConfig(
+    apiKey = "YOUR_PROJECT_TOKEN",
+    host = MixpanelConfig.EU_HOST, // for a project in Mixpanel's EU region
+))
+```
+
+The constructor throws `IllegalArgumentException` if the configuration is invalid.
 
 </TabItem>
 </Tabs>
@@ -184,6 +216,63 @@ const mixpanel = new MixpanelProvider({
 
   timeoutMs: 30_000,
 });
+```
+
+</TabItem>
+<TabItem value="kotlin" label="Kotlin">
+
+```kotlin
+import io.eventspec.analytics.OverflowPolicy
+import io.eventspec.analytics.ProviderConfig
+import io.eventspec.analytics.ProxyMode
+import io.eventspec.analytics.RateLimitConfig
+import io.eventspec.analytics.RetryConfig
+import io.eventspec.analytics.mixpanel.MixpanelApi
+import io.eventspec.analytics.mixpanel.MixpanelConfig
+import io.eventspec.analytics.mixpanel.MixpanelProvider
+import io.eventspec.analytics.mixpanel.MixpanelServiceAccount
+
+val mixpanel = MixpanelProvider(MixpanelConfig(
+    apiKey = System.getenv("MIXPANEL_TOKEN"),
+
+    // Mixpanel API host: MixpanelConfig.US_HOST, EU_HOST or IN_HOST
+    host = MixpanelConfig.US_HOST,
+
+    // MixpanelApi.IMPORT for servers, which a service account needs
+    // (default: MixpanelApi.TRACK, or MixpanelApi.IMPORT with a service account)
+    api = MixpanelApi.IMPORT,
+
+    // The group key that group calls identify
+    groupKey = "company",
+
+    // A service account for importing events (default: none). It needs the import API,
+    // so never ship it in an app
+    serviceAccount = MixpanelServiceAccount(
+        username = "importer.123456.mp-service-account",
+        secret = System.getenv("MIXPANEL_SERVICE_ACCOUNT_SECRET"),
+        projectId = "123456",
+    ),
+
+    timeoutMs = 30_000,
+
+    providerConfig = ProviderConfig(
+        // Proxy through your domain to bypass ad-blockers (default: direct)
+        proxyUrl = "https://analytics.yourcompany.com/mixpanel",
+        proxyMode = ProxyMode.REVERSE_PROXY,
+
+        // Batching
+        batchSize = 100,
+        flushIntervalMs = 10_000,
+        maxQueueSize = 10_000,
+        overflowPolicy = OverflowPolicy.DROP_OLDEST,
+
+        // Retry
+        retryConfig = RetryConfig(maxRetries = 3, initialBackoffMs = 100, maxBackoffMs = 30_000),
+
+        // Rate limiting
+        rateLimitConfig = RateLimitConfig(requestsPerSecond = 30),
+    ),
+))
 ```
 
 </TabItem>
