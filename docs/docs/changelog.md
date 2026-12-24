@@ -78,6 +78,11 @@ version heading in a separate pull request just before the release is dispatched
 
 ### Fixed
 
+- **Kotlin sent draft events.** The Kotlin SDK had no draft handling, so a `status: draft`
+  event reached every provider. Generated wrappers for draft events now mark the call as
+  draft, and the client drops it unless it was created with
+  `ClientOptions(allowDraftDispatch = true)`, as in the other SDKs. New in the Kotlin API:
+  `EventStatus`, `Event.status`, and `noop` and `status` in `TrackOptions`.
 - **The event reference listed `display_name` as required.** It is optional: the catalog,
   the registry UI and generated code use `name` when it is unset, and `validate` has never
   required it.

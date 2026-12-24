@@ -4,6 +4,7 @@
 package analytics
 
 {{if eq .Type "track"}}import io.eventspec.analytics.Event
+{{end}}{{if .IsDraft}}import io.eventspec.analytics.EventStatus
 {{end}}import io.eventspec.analytics.TrackOptions
 {{range $prop := .RequiredProps}}{{if $prop.IsEnum}}
 enum class {{$prop.EnumTypeName}}(val value: String) {
@@ -23,30 +24,32 @@ data class {{.ParamsTypeName}}(
 {{range .RequiredProps}}            "{{.NameRaw}}" to {{if .IsEnum}}props.{{.NameField}}.value{{else}}props.{{.NameField}}{{end}},
 {{end}}{{range .OptionalProps}}            "{{.NameRaw}}" to props.{{.NameField}},
 {{end}}        ){{else}}emptyMap(){{end}}{{end}}
-{{- if .IsDeprecated}}@Deprecated("{{.Description}}")
+{{- define "opts"}}{{if .IsDraft}}(opts ?: TrackOptions()).copy(status = EventStatus.DRAFT){{else}}opts{{end}}{{end}}
+{{- if .IsDraft}}// Draft: dropped unless the client has allowDraftDispatch = true.
+{{end}}{{if .IsDeprecated}}@Deprecated("{{.Description}}")
 {{end}}{{if eq .Type "identify"}}suspend fun EventSpec.{{.MethodName}}(userId: String, {{if .HasProps}}props: {{.ParamsTypeName}}, {{end}}opts: TrackOptions? = null) {
     client.identify(
         userId,
         {{template "props" .}},
-        opts,
+        {{template "opts" .}},
     )
 }
 {{else if eq .Type "group"}}suspend fun EventSpec.{{.MethodName}}(groupId: String, {{if .HasProps}}props: {{.ParamsTypeName}}, {{end}}opts: TrackOptions? = null) {
     client.group(
         groupId,
         {{template "props" .}},
-        opts,
+        {{template "opts" .}},
     )
 }
 {{else if eq .Type "page"}}suspend fun EventSpec.{{.MethodName}}(name: String, {{if .HasProps}}props: {{.ParamsTypeName}}, {{end}}opts: TrackOptions? = null) {
     client.page(
         name,
         {{template "props" .}},
-        opts,
+        {{template "opts" .}},
     )
 }
 {{else if eq .Type "alias"}}suspend fun EventSpec.{{.MethodName}}(userId: String, previousId: String, opts: TrackOptions? = null) {
-    client.alias(userId, previousId, opts)
+    client.alias(userId, previousId, {{template "opts" .}})
 }
 {{else}}suspend fun EventSpec.{{.MethodName}}({{if .HasProps}}props: {{.ParamsTypeName}}, {{end}}opts: TrackOptions? = null) {
     client.track(
@@ -56,6 +59,7 @@ data class {{.ParamsTypeName}}(
 {{range .RequiredProps}}                "{{.NameRaw}}" to {{if .IsEnum}}props.{{.NameField}}.value{{else}}props.{{.NameField}}{{end}},
 {{end}}{{range .OptionalProps}}                "{{.NameRaw}}" to props.{{.NameField}},
 {{end}}            ),
+{{end}}{{if .IsDraft}}            status = EventStatus.DRAFT,
 {{end}}        ),
         opts,
     )

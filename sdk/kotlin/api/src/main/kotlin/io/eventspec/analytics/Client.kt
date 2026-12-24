@@ -4,13 +4,36 @@ import java.time.Instant
 import java.util.UUID
 import kotlinx.coroutines.*
 
+/** An event's lifecycle status, from its spec. */
+enum class EventStatus {
+  DRAFT,
+  ACTIVE,
+  DEPRECATED,
+  DELETED,
+}
+
+/**
+ * The canonical event passed to [Client.track]. Generated wrappers for draft events set [status] to
+ * [EventStatus.DRAFT], which the client drops unless [ClientOptions.allowDraftDispatch] is set.
+ */
 data class Event(
     val name: String,
     val properties: Map<String, Any?> = emptyMap(),
+    val status: EventStatus = EventStatus.ACTIVE,
 )
 
+/** Per-call options for `track`, `identify`, `group`, `page` and `alias`. */
 data class TrackOptions(
     val contextOverride: AnalyticsContext? = null,
+    /** Drop the call before any hook or provider runs, even when draft dispatch is allowed. */
+    val noop: Boolean = false,
+    /**
+     * The event's lifecycle status, for a call with no [Event] to carry it: `identify`, `group`,
+     * `page` and `alias`. A draft call is dropped unless [ClientOptions.allowDraftDispatch] is set,
+     * as a draft `track` is. Generated wrappers for draft events of these types set it; `track`
+     * takes the status from [Event.status].
+     */
+    val status: EventStatus? = null,
 )
 
 data class ProviderResult(
@@ -47,6 +70,8 @@ data class ClientOptions(
     val providers: List<Provider> = emptyList(),
     val hooks: List<Hook> = emptyList(),
     val context: AnalyticsContext = AnalyticsContext(),
+    /** Send draft events to the providers. Off by default, so drafts are dropped. */
+    val allowDraftDispatch: Boolean = false,
 )
 
 class Client(private var options: ClientOptions = ClientOptions()) {
@@ -84,7 +109,7 @@ class Client(private var options: ClientOptions = ClientOptions()) {
   }
 
   suspend fun trackDetailed(event: Event, opts: TrackOptions? = null): DispatchResult =
-      dispatchAll("track", event.name, event.properties, opts) { p, env ->
+      dispatchAll("track", event.name, event.status, event.properties, opts) { p, env ->
         p.track(
             TrackMessage(
                 messageId = UUID.randomUUID().toString(),
@@ -102,7 +127,14 @@ class Client(private var options: ClientOptions = ClientOptions()) {
       traits: Map<String, Any?> = emptyMap(),
       opts: TrackOptions? = null,
   ) {
-    dispatchAll("identify", "\$identify", traits, opts, identity = userId) { p, env ->
+    dispatchAll(
+            "identify",
+            "\$identify",
+            opts?.status ?: EventStatus.ACTIVE,
+            traits,
+            opts,
+            identity = userId,
+        ) { p, env ->
           p.identify(
               IdentifyMessage(
                   messageId = UUID.randomUUID().toString(),
@@ -121,7 +153,7 @@ class Client(private var options: ClientOptions = ClientOptions()) {
       traits: Map<String, Any?> = emptyMap(),
       opts: TrackOptions? = null,
   ) {
-    dispatchAll("group", "\$group", traits, opts) { p, env ->
+    dispatchAll("group", "\$group", opts?.status ?: EventStatus.ACTIVE, traits, opts) { p, env ->
           p.group(
               GroupMessage(
                   messageId = UUID.randomUUID().toString(),
@@ -141,7 +173,7 @@ class Client(private var options: ClientOptions = ClientOptions()) {
       properties: Map<String, Any?> = emptyMap(),
       opts: TrackOptions? = null,
   ) {
-    dispatchAll("page", "\$page", properties, opts) { p, env ->
+    dispatchAll("page", "\$page", opts?.status ?: EventStatus.ACTIVE, properties, opts) { p, env ->
           p.page(
               PageMessage(
                   messageId = UUID.randomUUID().toString(),
@@ -158,7 +190,14 @@ class Client(private var options: ClientOptions = ClientOptions()) {
 
   suspend fun alias(userId: String, previousId: String, opts: TrackOptions? = null) {
     // The message keeps the explicit userId: it is the identity being aliased to.
-    dispatchAll("alias", "\$alias", emptyMap(), opts, identity = userId) { p, _ ->
+    dispatchAll(
+            "alias",
+            "\$alias",
+            opts?.status ?: EventStatus.ACTIVE,
+            emptyMap(),
+            opts,
+            identity = userId,
+        ) { p, _ ->
           p.alias(
               AliasMessage(
                   messageId = UUID.randomUUID().toString(),
@@ -184,11 +223,16 @@ class Client(private var options: ClientOptions = ClientOptions()) {
   private suspend fun dispatchAll(
       operation: String,
       eventName: String,
+      status: EventStatus,
       properties: Map<String, Any?>,
       opts: TrackOptions?,
       identity: String = "",
       send: suspend (Provider, EventEnvelope) -> Unit,
   ): DispatchResult {
+    // An explicit noop always wins; draft dispatch only lifts the draft gate.
+    if (opts?.noop == true || (status == EventStatus.DRAFT && !options.allowDraftDispatch)) {
+      return DispatchResult(success = emptyList(), failed = emptyList())
+    }
     val providers = activeProviders()
     val hooks = allHooks(providers)
     val chain = HookChain(hooks)

@@ -3,18 +3,20 @@
 
 package analytics
 
+import io.eventspec.analytics.EventStatus
 import io.eventspec.analytics.TrackOptions
 
 data class PageViewedProperties(
     val path: String,
 )
 
+// Draft: dropped unless the client has allowDraftDispatch = true.
 suspend fun EventSpec.pageViewed(name: String, props: PageViewedProperties, opts: TrackOptions? = null) {
     client.page(
         name,
         mapOf(
             "path" to props.path,
         ),
-        opts,
+        (opts ?: TrackOptions()).copy(status = EventStatus.DRAFT),
     )
 }
