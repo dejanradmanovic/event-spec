@@ -4,6 +4,7 @@ import (
 	_ "embed"
 	"fmt"
 	"path/filepath"
+	"strconv"
 	"text/template"
 
 	"github.com/dejanradmanovic/event-spec/codegen"
@@ -19,6 +20,7 @@ var funcMap = template.FuncMap{
 	"toPascal":   codegen.ToPascalCase,
 	"joinQuoted": codegen.JoinQuoted,
 	"stringList": codegen.StringList,
+	"goStr":      strconv.Quote,
 }
 
 func init() {

@@ -185,7 +185,11 @@ func generateDefs(cmd *cobra.Command, allDefs []*spec.EventDef, src *spec.Source
 	if len(defs) == 0 {
 		return 0, fmt.Errorf("no event specs found")
 	}
-	if err := codegen.Run(defs, lang, out, workspace, sourceName, pkg); err != nil {
+	var destinations []string
+	if src != nil {
+		destinations = src.Destinations
+	}
+	if err := codegen.Run(defs, lang, out, workspace, sourceName, pkg, destinations); err != nil {
 		return 0, err
 	}
 	return len(defs), nil

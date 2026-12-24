@@ -193,3 +193,23 @@ def test_generated_call_goes_only_to_the_spec_destinations() -> None:
     # session_started lists none, so it goes to every provider.
     es.session_started()
     assert [len(amp.tracks), len(seg.tracks), len(wh.tracks)] == [2, 2, 2]
+
+
+def test_destinations_register_each_provider_under_its_name() -> None:
+    plan = load("python")
+    amplitude, warehouse, other = (
+        CaptureProvider("any-type"),
+        CaptureProvider("any-type"),
+        CaptureProvider("other"),
+    )
+    destinations = plan.Destinations(amplitude=amplitude, warehouse=warehouse)
+    assert destinations.named_providers() == {"amplitude": amplitude, "warehouse": warehouse}
+    assert plan.Destination.AMPLITUDE == "amplitude"
+    client = Client([other], named_providers=destinations.named_providers())
+    plan.EventSpec(client).product_viewed({"category": "clothing", "product_id": "p1"})
+    assert len(amplitude.tracks) == len(warehouse.tracks) == 1
+    assert other.tracks == []
+
+
+def test_a_source_without_destinations_declares_none() -> None:
+    assert not hasattr(load("python_status"), "Destinations")

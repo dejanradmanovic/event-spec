@@ -20,7 +20,7 @@ sources/<source_name>.yaml
 | `platform` | string | No | Platform hint: `web`, `mobile`, `server`, `cli`. Informational. |
 | `language` | string | Yes | Target language for codegen: `go` \| `typescript` \| `swift` \| `kotlin` \| `python` |
 | `events` | list[string] | No | Event patterns to include. Supports glob syntax. Empty = all events. |
-| `destinations` | list[string] | No | Destinations the registry server's relay sends this source's events to, by `name`. Each must be a destination in the workspace, or on the server. An event that lists its own `destinations` goes only to those of them. In an app, the providers you register decide where events go instead. |
+| `destinations` | list[string] | No | Destinations the registry server's relay sends this source's events to, by `name`. Each must be a destination in the workspace, or on the server. An event that lists its own `destinations` goes only to those of them. In an app, the providers you register decide where events go instead; the code generated for the source declares a `Destinations` type to register one provider per destination by name. See [Registering a source's destinations](../concepts/providers.md#registering-a-sources-destinations). |
 | `output.path` | string | No | Output directory for generated files. Default: `./generated`. |
 | `output.package` | string | No | Package / module name for generated files (TypeScript: npm scope, Go: module path). |
 | `version_pinning` | map | No | Pin specific events to a version: `namespace/name: "1-0-0"`. `validate` fails on a pin to a version that doesn't exist. |

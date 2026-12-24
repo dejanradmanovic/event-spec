@@ -13,6 +13,13 @@ version heading in a separate pull request just before the release is dispatched
 
 ### Added
 
+- **Generated code registers a source's destinations by name.** For a source that lists
+  `destinations`, `event-spec generate` declares each destination's name and a
+  `Destinations` type with one provider per destination, which registers each provider under
+  its destination's name: the name the event specs and the relay use. In TypeScript, Kotlin,
+  Swift and Python a missing or misnamed destination is a compile or type error; in Go,
+  `Destinations.ClientOptions()` returns an error naming a missing one. A destination name
+  that makes no identifier, or two that make the same one, fail generation.
 - **`event-spec validate` checks destination names.** A name in a source's or an event
   spec's `destinations` that matches nothing used to be dropped without a word. Now it's an
   error:
