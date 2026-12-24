@@ -10,6 +10,7 @@ on:
       - 'provider/amplitude/testdata/**'
       - 'provider/event-spec/testdata/**'
       - 'provider/generic-http/testdata/**'
+      - 'provider/posthog/testdata/**'
       - '.github/workflows/ci-python.yml'
   pull_request:
     branches: [main]
@@ -20,6 +21,7 @@ on:
       - 'provider/amplitude/testdata/**'
       - 'provider/event-spec/testdata/**'
       - 'provider/generic-http/testdata/**'
+      - 'provider/posthog/testdata/**'
       - '.github/workflows/ci-python.yml'
 
 permissions:

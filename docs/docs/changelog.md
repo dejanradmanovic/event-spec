@@ -20,6 +20,11 @@ version heading in a separate pull request just before the release is dispatched
 
 ### Added
 
+- **PostHog provider (Python).** `event-spec-posthog` sends the same requests as the Go
+  provider: capture v1 by default, resending only the events PostHog asks to retry and
+  reporting dropped ones, or the legacy `/batch/` endpoint, to PostHog US, EU or your own
+  host. The API key can come from an environment variable or a file. It depends only on
+  `event-spec` and the standard library.
 - **PostHog provider (Swift).** The `EventSpecPostHog` library sends the same requests as the
   Go provider: capture v1 by default, resending only the events PostHog asks to retry and
   reporting dropped ones, or the legacy `/batch/` endpoint, to PostHog US, EU or your own
