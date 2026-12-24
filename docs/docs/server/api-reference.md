@@ -147,7 +147,7 @@ Track a named event for a user or anonymous session.
 ```json
 {
   "source": "web-app",
-  "event_name": "product_viewed",
+  "event_name": "Product Viewed",
   "properties": { "product_id": "SKU-123" },
   "context": {
     "user_id": "user-456",
@@ -161,7 +161,7 @@ Track a named event for a user or anonymous session.
 | Field | Required | Description |
 |-------|----------|-------------|
 | `source` | Yes | Registered source name |
-| `event_name` | Yes | Event name matching a spec |
+| `event_name` | Yes | The spec's `event_name`, such as `Product Viewed` (not its `name`). A name that matches no spec is sent without validation or sampling, and logged once per source |
 | `properties` | No | Event properties |
 | `context` | No | User identity and attributes |
 | `timestamp` | No | Event time (defaults to server receipt time) |
@@ -285,7 +285,7 @@ Send a mix of event types in a single request. The top-level `context` provides 
   "events": [
     {
       "type": "track",
-      "event_name": "checkout_started",
+      "event_name": "Checkout Started",
       "properties": { "cart_total": 99.00 }
     },
     {
@@ -308,7 +308,7 @@ Send a mix of event types in a single request. The top-level `context` provides 
 | Field | Description |
 |-------|-------------|
 | `type` | Required. One of: `track`, `identify`, `group`, `page`, `alias` |
-| `event_name` | Event name (track only) |
+| `event_name` | The spec's `event_name` (track only) |
 | `properties` | Event or page properties (track, page) |
 | `traits` | User or group traits (identify, group) |
 | `user_id` | User identifier (identify, alias) |

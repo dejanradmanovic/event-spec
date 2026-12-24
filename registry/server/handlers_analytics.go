@@ -121,6 +121,47 @@ func (s *Server) eventLookup(eventName string) (*spec.EventDef, bool) {
 	return def, def != nil
 }
 
+// maxUnknownEventWarnings caps how many distinct unknown event names warnUnknownEvent
+// remembers, so a client sending arbitrary names can't grow the server's memory.
+const maxUnknownEventWarnings = 1000
+
+// warnUnknownEvent logs, once per source and event name, a track event that matches no
+// spec's event_name. The validation and sampling hooks let such an event through
+// unchecked, so a client that sends a spec's name instead of its event_name would
+// otherwise get no sign that nothing was checked.
+//
+// It runs after the event is dispatched and only reads the event cache, which the
+// validation hook has just loaded: it never loads the cache itself, so it adds no store
+// reads. When the cache isn't loaded (hooks off, or a publish just invalidated it), it
+// says nothing.
+func (s *Server) warnUnknownEvent(ctx context.Context, source, eventName string) {
+	if !s.hooksEnabled.Load() {
+		return
+	}
+	s.eventCacheMu.RLock()
+	def, ready := s.eventsByName[eventName], s.eventCacheReady
+	s.eventCacheMu.RUnlock()
+	if !ready || def != nil {
+		return
+	}
+	key := source + "\x00" + eventName
+	s.unknownEventsMu.Lock()
+	_, seen := s.unknownEventsWarned[key]
+	if !seen && len(s.unknownEventsWarned) < maxUnknownEventWarnings {
+		if s.unknownEventsWarned == nil {
+			s.unknownEventsWarned = make(map[string]struct{})
+		}
+		s.unknownEventsWarned[key] = struct{}{}
+	} else {
+		seen = true
+	}
+	s.unknownEventsMu.Unlock()
+	if !seen {
+		slog.WarnContext(ctx, "relay event matches no spec's event_name; it is sent without validation or sampling",
+			"source", source, "event_name", eventName)
+	}
+}
+
 // pingDestination builds a provider for dest and calls Ping if it implements
 // provider.HealthChecker. Returns nil when the provider is reachable, an error
 // when it is not, and provider.ErrUnsupportedOperation when the provider has no
@@ -380,6 +421,7 @@ func (s *Server) handleTrack(w http.ResponseWriter, r *http.Request) {
 		AnonymousID: req.Context.AnonymousID,
 		Attributes:  req.Context.Attributes,
 	}))
+	s.warnUnknownEvent(r.Context(), req.Source, req.EventName)
 	if writeSampledOrError(w, err, "") {
 		return
 	}
@@ -541,6 +583,7 @@ func (s *Server) handleBatch(w http.ResponseWriter, r *http.Request) {
 		switch item.Type {
 		case "track":
 			dispatchErr = c.Track(r.Context(), analytics.Event{Name: item.EventName, Properties: item.Properties}, ctxOpt)
+			s.warnUnknownEvent(r.Context(), req.Source, item.EventName)
 		case "identify":
 			dispatchErr = c.Identify(r.Context(), item.UserID, item.Traits, ctxOpt)
 		case "group":

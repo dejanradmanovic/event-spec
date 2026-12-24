@@ -60,6 +60,11 @@ type Server struct {
 	eventCacheReady bool
 	eventCacheGen   uint64
 	eventsByName    map[string]*spec.EventDef
+
+	// unknownEventsWarned records the source and event name pairs already warned about by
+	// warnUnknownEvent, so each is logged once. Capped at maxUnknownEventWarnings.
+	unknownEventsMu     sync.Mutex
+	unknownEventsWarned map[string]struct{}
 }
 
 // eventCacheStore wraps the server's Store so that every event write, from the REST API,
