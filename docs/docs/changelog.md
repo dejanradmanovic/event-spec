@@ -20,6 +20,15 @@ version heading in a separate pull request just before the release is dispatched
 
 ### Added
 
+- **Generic HTTP provider (Go).** `provider/generic-http` sends analytics calls as JSON to
+  endpoints you configure: a base URL, with each operation's endpoint (`/track`, `/identify`,
+  …) overridable by a path or an absolute URL. It batches one operation per request, or sends
+  one event per request in single-event mode, and supports `POST` or `PUT`, custom headers, an
+  API key, OAuth 2.0 access tokens (client credentials or refresh token, refreshed before they
+  expire and after a 401) and your own token source. Redirects aren't followed. On the registry
+  server, `provider: generic-http` destinations work, with nested `endpoints`, `headers` and
+  `auth` maps whose `${VAR}` references are resolved, and the destination form sets nested keys
+  as dotted keys such as `endpoints.track`.
 - **A client warns once about a destination no provider is registered under.** When a
   call's destinations name a provider that isn't registered, the event isn't sent there; now
   the client logs one warning the first time, naming the event and the destination. Each SDK

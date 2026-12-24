@@ -63,6 +63,7 @@
               <option value="segment">segment</option>
               <option value="rudderstack">rudderstack</option>
               <option value="event-spec">event-spec</option>
+              <option value="generic-http">generic-http</option>
               <option value="custom">custom</option>
             </select>
           </div>
@@ -89,6 +90,9 @@
               <p style="margin:0">No config entries. Click <strong>+ Add Entry</strong> to add one.</p>
             </div>
           </div>
+          <span class="es-form-hint" style="margin-top:.35rem">
+            A dotted key sets a nested value: <code class="es-code">endpoints.track</code> is <code class="es-code">track</code> under <code class="es-code">endpoints</code>.
+          </span>
         </div>
 
         {{/* Advanced section */}}
@@ -176,11 +180,12 @@
           <div class="es-card-body">
             <dl class="es-dl">
               <dt><code class="es-code">name</code></dt><dd>Unique slug, e.g. <code class="es-code">amplitude</code></dd>
-              <dt><code class="es-code">provider</code></dt><dd>Provider type: <code class="es-code">amplitude</code> · <code class="es-code">posthog</code> · <code class="es-code">ga4</code> · <code class="es-code">mixpanel</code> · <code class="es-code">segment</code> · <code class="es-code">rudderstack</code> · <code class="es-code">event-spec</code> · <code class="es-code">custom</code></dd>
+              <dt><code class="es-code">provider</code></dt><dd>Provider type: <code class="es-code">amplitude</code> · <code class="es-code">posthog</code> · <code class="es-code">ga4</code> · <code class="es-code">mixpanel</code> · <code class="es-code">segment</code> · <code class="es-code">rudderstack</code> · <code class="es-code">event-spec</code> · <code class="es-code">generic-http</code> · <code class="es-code">custom</code></dd>
               <dt><code class="es-code">config.api_key</code></dt><dd>API key or secret reference</dd>
               <dt><code class="es-code">config.secret_type</code></dt><dd><code class="es-code">env_var</code> · <code class="es-code">file</code> · <code class="es-code">vault</code> · <code class="es-code">inline</code></dd>
               <dt><code class="es-code">config.proxy_url</code></dt><dd>Reverse proxy URL for ad-blocker bypass</dd>
               <dt><code class="es-code">config.proxy_mode</code></dt><dd><code class="es-code">direct</code> · <code class="es-code">reverse_proxy</code> · <code class="es-code">custom</code></dd>
+              <dt><code class="es-code">generic-http</code></dt><dd><code class="es-code">config.base_url</code>, <code class="es-code">config.endpoints.track</code> (and identify, group, page, alias), <code class="es-code">config.headers.&lt;Name&gt;</code>, <code class="es-code">config.single_event</code>, <code class="es-code">config.auth.type: oauth2</code> with <code class="es-code">token_url</code>, <code class="es-code">client_id</code>, <code class="es-code">client_secret</code></dd>
             </dl>
           </div>
         </div>
@@ -344,14 +349,39 @@ require(['vs/editor/editor.main'], function () {
     return doc;
   }
 
+  // A dotted key such as endpoints.track sets a value nested under endpoints. A value
+  // written as a JSON list, such as ["a","b"], becomes a list.
   function buildConfigFromVisual() {
     var cfg = {};
     document.querySelectorAll('#config-tbody .config-row').forEach(function (row) {
       var k = row.querySelector('.config-key').value.trim();
       var v = row.querySelector('.config-val').value.trim();
-      if (k) cfg[k] = v;
+      if (!k) return;
+      if (v.charAt(0) === '[') {
+        try { var list = JSON.parse(v); if (Array.isArray(list)) v = list; } catch (e) {}
+      }
+      var parts = k.split('.');
+      var node = cfg;
+      for (var i = 0; i < parts.length - 1; i++) {
+        if (typeof node[parts[i]] !== 'object' || node[parts[i]] === null || Array.isArray(node[parts[i]])) node[parts[i]] = {};
+        node = node[parts[i]];
+      }
+      node[parts[parts.length - 1]] = v;
     });
     return cfg;
+  }
+
+  // flattenConfig turns nested maps into dotted keys for the table, and lists into JSON.
+  function flattenConfig(obj, prefix, out) {
+    Object.keys(obj || {}).forEach(function (k) {
+      var v = obj[k];
+      if (v && typeof v === 'object' && !Array.isArray(v)) {
+        flattenConfig(v, prefix + k + '.', out);
+      } else {
+        out[prefix + k] = Array.isArray(v) ? JSON.stringify(v) : v;
+      }
+    });
+    return out;
   }
 
   // ── YAML → Visual ────────────────────────────────────────────────────────
@@ -382,7 +412,7 @@ require(['vs/editor/editor.main'], function () {
     Object.keys(cfg).forEach(function (k) {
       if (advancedKeys.indexOf(k) === -1) plainCfg[k] = cfg[k];
     });
-    rebuildConfigTable(plainCfg);
+    rebuildConfigTable(flattenConfig(plainCfg, '', {}));
   }
 
   function rebuildConfigTable(cfg) {

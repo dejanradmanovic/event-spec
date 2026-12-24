@@ -17,7 +17,7 @@ destinations/<destination_name>.yaml
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
 | `name` | string | Yes | Machine-readable destination name, unique in the workspace. Sources and event specs refer to the destination by it, and the file is named after it. `event-spec validate` reports a duplicate name, and warns when the file name differs. |
-| `provider` | string | Yes | Provider: `amplitude` \| `noop` \| (future providers) |
+| `provider` | string | Yes | Provider: `amplitude` \| `generic-http` \| `noop` \| (future providers) |
 | `config` | object | No | Provider-specific configuration. Keys depend on `provider`. |
 
 ## Amplitude config
@@ -43,6 +43,26 @@ config:
 
 Keys you leave out keep the provider's defaults. A value of the wrong type, such as `batch_size: lots`, makes the destination invalid: the registry server logs the destination and key, and doesn't send that source's events to it.
 
+## Generic HTTP config
+
+```yaml title="destinations/collector.yaml"
+name: collector
+provider: generic-http
+config:
+  base_url: https://collector.internal/api
+  endpoints:
+    track: /v1/track/custom
+  headers:
+    X-Tenant: acme
+  auth:
+    type: oauth2
+    token_url: https://auth.internal/oauth/token
+    client_id: analytics
+    client_secret: "${COLLECTOR_CLIENT_SECRET}"
+```
+
+`endpoints`, `headers` and `auth` are nested maps. The [generic HTTP provider](../providers/generic-http.md#destination-config-yaml) page lists every key. A key that isn't one of those in `endpoints` or `auth` makes the destination invalid, so a misspelled key isn't silently ignored.
+
 ## Environment variable expansion
 
-Any config value of the form `${VAR_NAME}` is expanded from the environment at runtime. Never store raw API keys in destination YAML files.
+Any config value of the form `${VAR_NAME}`, including one in a nested map such as `headers` or `auth`, is expanded from the environment at runtime. Never store raw API keys in destination YAML files.

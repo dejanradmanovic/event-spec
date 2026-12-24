@@ -81,6 +81,13 @@ func NewTransport(cfg ProviderConfig) (*Transport, error) {
 	}, nil
 }
 
+// DisableRedirects makes the transport return a 3xx response as it is, instead of
+// following it. A redirect would send the request's headers, credentials included, to
+// whatever address the response names.
+func (t *Transport) DisableRedirects() {
+	t.client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+}
+
 // Do executes req with retry and exponential-backoff logic.
 // body is the raw request body reused across retry attempts; pass nil for bodyless requests.
 // Context cancellation is respected between retries.

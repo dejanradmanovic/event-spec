@@ -9,6 +9,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -18,6 +19,7 @@ import (
 	"github.com/dejanradmanovic/event-spec/hooks/validation"
 	"github.com/dejanradmanovic/event-spec/provider"
 	"github.com/dejanradmanovic/event-spec/provider/amplitude"
+	generichttp "github.com/dejanradmanovic/event-spec/provider/generic-http"
 	"github.com/dejanradmanovic/event-spec/provider/noop"
 	"github.com/dejanradmanovic/event-spec/registry"
 	"github.com/dejanradmanovic/event-spec/spec"
@@ -215,6 +217,12 @@ func buildProvider(dest *spec.DestinationDef) (provider.Provider, error) {
 			return nil, err
 		}
 		return amplitude.New(cfg)
+	case "generic-http":
+		cfg, err := genericHTTPConfig(dest)
+		if err != nil {
+			return nil, err
+		}
+		return generichttp.New(cfg)
 	case "noop":
 		return noop.New(), nil
 	default:
@@ -230,7 +238,7 @@ func buildProvider(dest *spec.DestinationDef) (provider.Provider, error) {
 // provider's defaults.
 func amplitudeConfig(dest *spec.DestinationDef) (amplitude.Config, error) {
 	cfg := provider.ProviderConfig{SecretType: provider.SecretInline}
-	c := destConfig{dest: dest}
+	c := newDestConfig(dest)
 	var err error
 	if cfg.APIKey, err = c.str("api_key"); err != nil {
 		return amplitude.Config{}, err
@@ -257,27 +265,131 @@ func amplitudeConfig(dest *spec.DestinationDef) (amplitude.Config, error) {
 	return amplitude.Config{ProviderConfig: cfg}, nil
 }
 
-// destConfig reads typed values from a destination's config map.
-type destConfig struct{ dest *spec.DestinationDef }
+// destConfig reads typed values from a destination's config map, or from a map nested
+// in it, such as config.auth.
+type destConfig struct {
+	dest   *spec.DestinationDef
+	values map[string]any
+	prefix string // the nested map's path, such as "auth.", for error messages
+}
+
+func newDestConfig(dest *spec.DestinationDef) destConfig {
+	return destConfig{dest: dest, values: dest.Config}
+}
 
 func (c destConfig) errorf(key, format string, args ...any) error {
-	return fmt.Errorf("destination %q: config.%s: %s", c.dest.Name, key, fmt.Sprintf(format, args...))
+	return fmt.Errorf("destination %q: config.%s%s: %s", c.dest.Name, c.prefix, key, fmt.Sprintf(format, args...))
 }
 
 // raw returns the key's value with a "${VAR}" string resolved from the environment.
 func (c destConfig) raw(key string) (value any, set bool, err error) {
-	value, set = c.dest.Config[key]
+	value, set = c.values[key]
 	if !set || value == nil {
 		return nil, false, nil
 	}
 	if s, isStr := value.(string); isStr {
 		resolved, rerr := spec.ResolveSecret(s, "")
 		if rerr != nil {
-			return nil, false, fmt.Errorf("destination %q: config.%s: %w", c.dest.Name, key, rerr)
+			return nil, false, c.errorf(key, "%v", rerr)
 		}
 		return resolved, true, nil
 	}
 	return value, true, nil
+}
+
+// sub returns the map nested under key.
+func (c destConfig) sub(key string) (destConfig, bool, error) {
+	v, set := c.values[key]
+	if !set || v == nil {
+		return destConfig{}, false, nil
+	}
+	m, ok := v.(map[string]any)
+	if !ok {
+		return destConfig{}, false, c.errorf(key, "want a map of keys and values, got %v", v)
+	}
+	return destConfig{dest: c.dest, values: m, prefix: c.prefix + key + "."}, true, nil
+}
+
+// onlyKeys reports a key that isn't one of allowed, so a typo isn't silently ignored.
+func (c destConfig) onlyKeys(allowed ...string) error {
+	for k := range c.values {
+		if !slices.Contains(allowed, k) {
+			return c.errorf(k, "unknown key; want one of %s", strings.Join(allowed, ", "))
+		}
+	}
+	return nil
+}
+
+// strMap reads a nested map of strings, such as headers. Numbers and booleans are
+// written as text, and "${VAR}" values are resolved.
+func (c destConfig) strMap(key string) (map[string]string, error) {
+	m, set, err := c.sub(key)
+	if err != nil || !set {
+		return nil, err
+	}
+	out := make(map[string]string, len(m.values))
+	for k := range m.values {
+		v, ok, err := m.raw(k)
+		if err != nil {
+			return nil, err
+		}
+		if !ok {
+			continue
+		}
+		switch x := v.(type) {
+		case string:
+			out[k] = x
+		case int, int64, uint64, float64, bool:
+			out[k] = fmt.Sprint(x)
+		default:
+			return nil, m.errorf(k, "want a string, got %v", v)
+		}
+	}
+	return out, nil
+}
+
+// strList reads a list of strings, or one string of space-separated values.
+func (c destConfig) strList(key string) ([]string, error) {
+	v, ok, err := c.raw(key)
+	if err != nil || !ok {
+		return nil, err
+	}
+	switch x := v.(type) {
+	case string:
+		return strings.Fields(x), nil
+	case []any:
+		out := make([]string, 0, len(x))
+		for _, item := range x {
+			s, isStr := item.(string)
+			if !isStr {
+				return nil, c.errorf(key, "want a list of strings, got %v", v)
+			}
+			out = append(out, s)
+		}
+		return out, nil
+	default:
+		return nil, c.errorf(key, "want a list of strings, got %v", v)
+	}
+}
+
+// boolean accepts a YAML boolean, or a string such as "true" or "${SINGLE_EVENT}".
+func (c destConfig) boolean(key string) (bool, error) {
+	v, ok, err := c.raw(key)
+	if err != nil || !ok {
+		return false, err
+	}
+	switch x := v.(type) {
+	case bool:
+		return x, nil
+	case string:
+		b, perr := strconv.ParseBool(strings.TrimSpace(x))
+		if perr != nil {
+			return false, c.errorf(key, "want true or false, got %q", x)
+		}
+		return b, nil
+	default:
+		return false, c.errorf(key, "want true or false, got %v", v)
+	}
 }
 
 func (c destConfig) str(key string) (string, error) {
