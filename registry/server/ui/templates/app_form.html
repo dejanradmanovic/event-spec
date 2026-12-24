@@ -79,22 +79,6 @@
           </div>
         </div>
 
-        {{/* Row 2: mode / runtime_endpoint */}}
-        <div class="es-grid es-visual-section" style="grid-template-columns:1fr 1fr;gap:.75rem;margin-top:.5rem">
-          <div class="es-form-group">
-            <label class="es-label" for="v-mode">Mode</label>
-            <select id="v-mode" class="es-select" style="width:100%">
-              <option value="">— not set —</option>
-              <option value="client">client</option>
-              <option value="server">server</option>
-            </select>
-          </div>
-          <div class="es-form-group" id="runtime-endpoint-group" style="display:none">
-            <label class="es-label" for="v-runtime-endpoint">Runtime Endpoint</label>
-            <input id="v-runtime-endpoint" type="text" class="es-input" placeholder="https://analytics.example.com/v1/track">
-          </div>
-        </div>
-
         {{/* Events */}}
         <div class="es-visual-section" style="margin-top:.5rem">
           <div class="es-flex es-flex-between es-flex-center" style="margin-bottom:.4rem">
@@ -221,8 +205,6 @@
               <dt><code class="es-code">name</code></dt><dd>Unique app identifier, e.g. <code class="es-code">web-app</code></dd>
               <dt><code class="es-code">platform</code></dt><dd><code class="es-code">web</code> · <code class="es-code">ios</code> · <code class="es-code">android</code> · <code class="es-code">server</code></dd>
               <dt><code class="es-code">language</code></dt><dd><code class="es-code">typescript</code> · <code class="es-code">go</code> · <code class="es-code">swift</code> · <code class="es-code">kotlin</code> · <code class="es-code">java</code> · <code class="es-code">rust</code> · <code class="es-code">dart</code> · <code class="es-code">python</code></dd>
-              <dt><code class="es-code">mode</code></dt><dd><code class="es-code">client</code> (embedded) · <code class="es-code">server</code> (server-proxied)</dd>
-              <dt><code class="es-code">runtime_endpoint</code></dt><dd>Server endpoint URL when <code class="es-code">mode: server</code></dd>
               <dt><code class="es-code">events</code></dt><dd>List of event glob patterns, e.g. <code class="es-code">ecommerce/**</code></dd>
               <dt><code class="es-code">destinations</code></dt><dd>List of destination names to route events to</dd>
               <dt><code class="es-code">output.path</code></dt><dd>Codegen output directory</dd>
@@ -248,12 +230,6 @@
 
 <script src="https://cdn.jsdelivr.net/npm/js-yaml@4.1.0/dist/js-yaml.min.js"></script>
 <script>
-function toggleRuntimeEndpoint() {
-  var mode = document.getElementById('v-mode');
-  var grp  = document.getElementById('runtime-endpoint-group');
-  if (mode && grp) grp.style.display = mode.value === 'server' ? '' : 'none';
-}
-
 window.MonacoEnvironment = {
   getWorkerUrl: function (_, label) {
     return 'data:text/javascript;charset=utf-8,' + encodeURIComponent(
@@ -364,7 +340,6 @@ require(['vs/editor/editor.main'], function () {
   updateEventsEmpty();
   updateVPEmpty();
   validate();
-  toggleRuntimeEndpoint();
 
   // ── Visual → YAML ────────────────────────────────────────────────────────
   function onVisualChange() {
@@ -380,14 +355,10 @@ require(['vs/editor/editor.main'], function () {
     var name     = gv('v-name');
     var platform = gv('v-platform');
     var language = gv('v-language');
-    var mode     = gv('v-mode');
-    var endpoint = gv('v-runtime-endpoint');
 
     if (name)     doc.name     = name;
     if (platform) doc.platform = platform;
     if (language) doc.language = language;
-    if (mode)     doc.mode     = mode;
-    if (mode === 'server' && endpoint) doc.runtime_endpoint = endpoint;
 
     var events = [];
     document.querySelectorAll('#events-tbody .event-row').forEach(function (row) {
@@ -441,9 +412,6 @@ require(['vs/editor/editor.main'], function () {
     sv('v-name',     doc.name     || '');
     sv('v-platform', doc.platform || '');
     sv('v-language', doc.language || '');
-    sv('v-mode',     doc.mode     || '');
-    sv('v-runtime-endpoint', doc.runtime_endpoint || '');
-    toggleRuntimeEndpoint();
 
     rebuildEventsTable(Array.isArray(doc.events) ? doc.events : []);
 

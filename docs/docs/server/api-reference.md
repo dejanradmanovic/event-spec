@@ -20,7 +20,7 @@ Responses are JSON. Errors follow the shape:
 
 ### Spec bodies
 
-Event specs, sources and destinations use the same key names over the API as in their YAML files (`event_name`, `display_name`, `runtime_endpoint`, …); see the [event](../spec-reference/event.md), [source](../spec-reference/source.md) and [destination](../spec-reference/destination.md) references. Responses and webhook payloads use those keys too.
+Event specs, sources and destinations use the same key names over the API as in their YAML files (`event_name`, `display_name`, `version_pinning`, …); see the [event](../spec-reference/event.md), [source](../spec-reference/source.md) and [destination](../spec-reference/destination.md) references. Responses and webhook payloads use those keys too.
 
 Requests that create or update one of them accept either form:
 

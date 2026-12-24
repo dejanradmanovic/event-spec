@@ -164,15 +164,13 @@ type SourceOutput struct {
 
 // SourceDef is the parsed representation of a source YAML file.
 type SourceDef struct {
-	Name            string            `yaml:"name" json:"name"`
-	Platform        string            `yaml:"platform,omitempty" json:"platform,omitempty"`
-	Language        string            `yaml:"language" json:"language"`
-	Mode            string            `yaml:"mode,omitempty" json:"mode,omitempty"`
-	RuntimeEndpoint string            `yaml:"runtime_endpoint,omitempty" json:"runtime_endpoint,omitempty"`
-	Events          []string          `yaml:"events" json:"events"`
-	Destinations    []string          `yaml:"destinations,omitempty" json:"destinations,omitempty"`
-	Output          SourceOutput      `yaml:"output" json:"output"`
-	VersionPinning  map[string]string `yaml:"version_pinning,omitempty" json:"version_pinning,omitempty"`
+	Name           string            `yaml:"name" json:"name"`
+	Platform       string            `yaml:"platform,omitempty" json:"platform,omitempty"`
+	Language       string            `yaml:"language" json:"language"`
+	Events         []string          `yaml:"events" json:"events"`
+	Destinations   []string          `yaml:"destinations,omitempty" json:"destinations,omitempty"`
+	Output         SourceOutput      `yaml:"output" json:"output"`
+	VersionPinning map[string]string `yaml:"version_pinning,omitempty" json:"version_pinning,omitempty"`
 	// Audit holds this source's settings for event-spec audit; they take priority over
 	// the workspace file's audit block.
 	Audit AuditConfig `yaml:"audit,omitempty" json:"audit,omitempty"`

@@ -27,10 +27,10 @@ sources/<source_name>.yaml
 | `audit.path` | string | No | Directory to scan with `event-spec audit <source>`, relative to where you run it. Default: the workspace file's `audit.path`, or `.`. |
 | `audit.coverage_min` | number | No | Minimum coverage percentage (0 = disabled). Default: the workspace file's `audit.coverage_min`, or 0. |
 | `audit.report` | string | No | Audit report format: `text` \| `json` \| `html`. Default: the workspace file's `audit.report`, or `text`. |
-| `mode` | string | No | How the app sends events: `embedded` \| `server_proxied` \| `hybrid`. |
-| `runtime_endpoint` | string | Conditional | The registry server's relay URL. Required when `mode` is `server_proxied`. |
 
 Any other key is an error in `event-spec validate`.
+
+To send an app's events through the registry server instead of straight to each provider, register the [event-spec provider](../providers/event-spec.md) in the app.
 
 To validate events in the app before they're sent, add the [validation hook](../hooks/validation.md) to the client. It takes the schema lookup from the [generated event catalog](../concepts/codegen.md#event-catalog), or in Go a lookup that reads specs from the registry.
 

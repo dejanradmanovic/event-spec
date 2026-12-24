@@ -260,8 +260,6 @@ func TestCreateSource_SnakeCaseJSON_StoresEveryField(t *testing.T) {
   "name": "ios-app",
   "platform": "ios",
   "language": "swift",
-  "mode": "runtime",
-  "runtime_endpoint": "https://events.internal",
   "events": ["ecommerce/**"],
   "output": {"path": "Sources/App/Analytics"},
   "version_pinning": {"ecommerce/product_viewed": "1-0-0"}
@@ -274,8 +272,7 @@ func TestCreateSource_SnakeCaseJSON_StoresEveryField(t *testing.T) {
 	if got == nil {
 		t.Fatal("source not stored")
 	}
-	if got.RuntimeEndpoint != "https://events.internal" || got.VersionPinning["ecommerce/product_viewed"] != "1-0-0" ||
-		got.Output.Path != "Sources/App/Analytics" {
+	if got.VersionPinning["ecommerce/product_viewed"] != "1-0-0" || got.Output.Path != "Sources/App/Analytics" {
 		t.Errorf("snake_case fields not stored: %+v", got)
 	}
 }
@@ -284,8 +281,8 @@ func TestSourceAndDestination_UnknownKey_Rejected(t *testing.T) {
 	tests := []struct {
 		name, method, path, body, wantInError string
 	}{
-		{"create source", http.MethodPost, "/v1/admin/sources", `{"name":"ios-app","language":"swift","RuntimeEndpoint":"x"}`, "RuntimeEndpoint"},
-		{"update source", http.MethodPut, "/v1/admin/sources/web-app", `{"language":"typescript","runtimeEndpoint":"x"}`, "runtimeEndpoint"},
+		{"create source", http.MethodPost, "/v1/admin/sources", `{"name":"ios-app","language":"swift","VersionPinning":{}}`, "VersionPinning"},
+		{"update source", http.MethodPut, "/v1/admin/sources/web-app", `{"language":"typescript","versionPinning":{}}`, "versionPinning"},
 		{"create destination", http.MethodPost, "/v1/admin/destinations", `{"name":"amp","provider":"amplitude","settings":{}}`, "settings"},
 		{"update destination", http.MethodPut, "/v1/admin/destinations/amp", `{"provider":"amplitude","api_key":"x"}`, "api_key"},
 	}
