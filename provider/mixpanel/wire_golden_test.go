@@ -23,7 +23,8 @@ import (
 var updateWire = flag.Bool("update", false, "rewrite testdata/wire_bodies.json")
 
 // wireBodiesPath holds the exact requests this provider sends for a fixed set of inputs:
-// method, path and query, the Authorization and Content-Type headers, and body. It is the
+// method, path and query, the Authorization and Content-Type headers, and body: for the
+// track API a form whose data field holds the JSON, for the import API the JSON. It is the
 // cross-SDK reference for the Mixpanel provider: every other SDK's provider builds the
 // same inputs and compares its requests against this file.
 //
@@ -222,6 +223,23 @@ func TestWireBodiesGolden(t *testing.T) {
 			}
 			return p.Identify(ctx, provider.IdentifyMessage{MessageID: "msg-11", Timestamp: wireTime, UserID: "u1"})
 		}},
+		{"import_all_types", config(func(c *mixpanel.Config) { c.API = mixpanel.APIImport }), func(p *mixpanel.Provider) error {
+			return p.Track(ctx, provider.TrackMessage{
+				MessageID: "msg-1", Timestamp: wireTime, EventName: "Product Viewed",
+				Properties: wireProperties(), UserID: "user-42", AnonymousID: "anon-99", MessageContext: wireContext(),
+			})
+		}},
+		{"import_minimal", config(func(c *mixpanel.Config) { c.API = mixpanel.APIImport }), trackMinimal},
+		{"import_calls_in_order", config(func(c *mixpanel.Config) { c.API = mixpanel.APIImport }), func(p *mixpanel.Provider) error {
+			if err := p.Identify(ctx, provider.IdentifyMessage{MessageID: "msg-13", Timestamp: wireTime, UserID: "u1", Traits: map[string]any{"plan": "pro"}}); err != nil {
+				return err
+			}
+			if err := trackMinimal(p); err != nil {
+				return err
+			}
+			return p.Group(ctx, provider.GroupMessage{MessageID: "msg-14", Timestamp: wireTime, UserID: "u1", GroupID: "acme"})
+		}},
+		// A service account means the import API.
 		{"service_account", config(func(c *mixpanel.Config) {
 			c.ServiceAccount = &mixpanel.ServiceAccount{Username: "sa-user.mp-service-account", Secret: "sa-secret", ProjectID: "12345"}
 		}), func(p *mixpanel.Provider) error {

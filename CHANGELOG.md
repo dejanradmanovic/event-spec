@@ -14,16 +14,18 @@ version heading in a separate pull request just before the release is dispatched
 ### Added
 
 - **Mixpanel provider (TypeScript).** `@dejanradmanovic/event-spec-provider-mixpanel` sends
-  the same requests as the Go provider: `track` to Mixpanel's import API, `identify` and
-  `group` to its profile APIs, in the US, EU or India region, with the project token or a
-  service account. It reports the events Mixpanel rejects, depends only on
-  `@dejanradmanovic/event-spec-api`, and sends with `fetch`.
-- **Mixpanel provider (Go).** `provider/mixpanel` sends `track` calls to Mixpanel's import
-  API and `identify` and `group` calls to its user and group profile APIs, in the US, EU or
-  India region. Events carry `$user_id` and `$device_id` for Mixpanel's simplified ID merge,
-  and the call's context under Mixpanel's default properties. It authenticates with the
-  project token, or imports with a service account, and reports the events Mixpanel
-  rejects. `page` and `alias` return the unsupported-operation error. It uses only the
+  the same requests as the Go provider, in browsers and in Node: `track` to Mixpanel's track
+  API by default, or its import API, and `identify` and `group` to its profile APIs, in the
+  US, EU or India region. It depends only on `@dejanradmanovic/event-spec-api`, and sends
+  with `fetch`.
+- **Mixpanel provider (Go).** `provider/mixpanel` sends `track` calls to Mixpanel's events
+  APIs and `identify` and `group` calls to its user and group profile APIs, in the US, EU or
+  India region. By default it uses the track API that Mixpanel's client SDKs use: the token
+  in each event and form posts a browser sends without a CORS preflight, so it works in web
+  apps. The import API, for servers, authenticates with the project token or a service
+  account and reports each event Mixpanel rejects. Events carry `$user_id` and `$device_id`
+  for Mixpanel's simplified ID merge, and the call's context under Mixpanel's default
+  properties. `page` and `alias` return the unsupported-operation error. It uses only the
   standard library. The registry server delivers to `provider: mixpanel` destinations.
 
 ## [0.12.0] - 2026-12-24

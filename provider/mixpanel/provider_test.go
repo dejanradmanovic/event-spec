@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -112,14 +113,29 @@ func track(name string) provider.TrackMessage {
 	return provider.TrackMessage{MessageID: "m-" + name, Timestamp: wireTime, EventName: name, UserID: "u1"}
 }
 
+// payload returns a request's JSON: the body, or for the track API the form's data field.
+func payload(t *testing.T, r request) string {
+	t.Helper()
+	if r.Header.Get("Content-Type") != "application/x-www-form-urlencoded" {
+		return r.Body
+	}
+	form, err := url.ParseQuery(r.Body)
+	if err != nil {
+		t.Fatalf("body %q: %v", r.Body, err)
+	}
+	return form.Get("data")
+}
+
 func events(t *testing.T, r request) []map[string]any {
 	t.Helper()
 	var out []map[string]any
-	if err := json.Unmarshal([]byte(r.Body), &out); err != nil {
+	if err := json.Unmarshal([]byte(payload(t, r)), &out); err != nil {
 		t.Fatalf("body %q: %v", r.Body, err)
 	}
 	return out
 }
+
+func importAPI(c *mixpanel.Config) { c.API = mixpanel.APIImport }
 
 // --- configuration ---------------------------------------------------------------------
 
@@ -135,6 +151,11 @@ func TestRejectsAnInvalidConfiguration(t *testing.T) {
 		{func(c *mixpanel.Config) { c.ServiceAccount = &mixpanel.ServiceAccount{Secret: "s", ProjectID: "1"} }, "the username is required"},
 		{func(c *mixpanel.Config) { c.ServiceAccount = &mixpanel.ServiceAccount{Username: "u", ProjectID: "1"} }, "the secret is required"},
 		{func(c *mixpanel.Config) { c.ServiceAccount = &mixpanel.ServiceAccount{Username: "u", Secret: "s"} }, "the project ID is required"},
+		{func(c *mixpanel.Config) { c.API = "batch" }, `api: want track or import, got "batch"`},
+		{func(c *mixpanel.Config) {
+			c.API = mixpanel.APITrack
+			c.ServiceAccount = &mixpanel.ServiceAccount{Username: "u", Secret: "s", ProjectID: "1"}
+		}, "service account: it authenticates /import; set API to import"},
 	} {
 		_, err := mixpanel.New(config("https://api.mixpanel.com", c.edit))
 		if err == nil || !strings.Contains(err.Error(), c.want) {
@@ -164,7 +185,7 @@ func TestReadsSecretsFromTheEnvironmentAndFiles(t *testing.T) {
 	if err := p.Flush(context.Background()); err != nil {
 		t.Fatal(err)
 	}
-	if body := srv.requests()[0].Body; !strings.Contains(body, `"$token":"token-from-env"`) {
+	if body := payload(t, srv.requests()[0]); !strings.Contains(body, `"$token":"token-from-env"`) {
 		t.Errorf("profile update %s doesn't carry the token from the environment", body)
 	}
 
@@ -251,7 +272,7 @@ func TestSendsThroughAReverseProxy(t *testing.T) {
 		t.Fatal(err)
 	}
 	r := srv.requests()
-	if len(r) != 1 || r[0].Path != "/mp/import" || r[0].Query != "strict=1" {
+	if len(r) != 1 || r[0].Path != "/mp/track" || r[0].Query != "ip=1&verbose=1" {
 		t.Fatalf("requests %+v", r)
 	}
 }
@@ -328,7 +349,7 @@ func TestReportsTheEventsMixpanelRejected(t *testing.T) {
 		`"failed_records":[{"index":0,"$insert_id":"m-A","field":"properties.time","message":"'properties.time' is invalid"},` +
 		`{"index":2,"$insert_id":"m-C","field":"properties.time","message":"'properties.time' is invalid"}],` +
 		`"num_records_imported":1,"status":"Bad Request"}`})
-	p := newProvider(t, config(srv.URL))
+	p := newProvider(t, config(srv.URL, importAPI))
 	ctx := context.Background()
 	for _, n := range []string{"A", "B", "C"} {
 		if err := p.Track(ctx, track(n)); err != nil {
@@ -460,5 +481,70 @@ func TestFlushesOnTheIntervalAndOnShutdown(t *testing.T) {
 	}
 	if err := p.Track(ctx, track("C")); err == nil {
 		t.Error("track after shutdown succeeded")
+	}
+}
+
+func TestTrackAPISendsWhatABrowserCan(t *testing.T) {
+	srv := newServer(t)
+	p := newProvider(t, config(srv.URL))
+	ctx := context.Background()
+	if err := p.Track(ctx, track("A")); err != nil {
+		t.Fatal(err)
+	}
+	if err := p.Identify(ctx, provider.IdentifyMessage{UserID: "u1"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := p.Flush(ctx); err != nil {
+		t.Fatal(err)
+	}
+	r := srv.requests()
+	if len(r) != 2 || r[0].Path != "/track" || r[1].Path != "/engage" {
+		t.Fatalf("requests %+v", r)
+	}
+	for _, req := range r {
+		// No Authorization header and a form post: a browser sends it without a preflight.
+		if req.Header.Get("Authorization") != "" || req.Header.Get("Content-Type") != "application/x-www-form-urlencoded" {
+			t.Errorf("%s headers %v", req.Path, req.Header)
+		}
+		if req.Query != "ip=1&verbose=1" {
+			t.Errorf("%s query %q", req.Path, req.Query)
+		}
+	}
+	ev := events(t, r[0])[0]["properties"].(map[string]any)
+	if ev["token"] != token {
+		t.Errorf("event properties %v don't carry the token", ev)
+	}
+	if _, set := ev["ip"]; set {
+		t.Errorf("ip set to %v: /track should place the event at the request's address", ev["ip"])
+	}
+}
+
+func TestReportsEventsTheTrackAPIRejected(t *testing.T) {
+	srv := newServer(t, reply{200, `{"status":0,"error":"event name is required"}`})
+	p := newProvider(t, config(srv.URL))
+	ctx := context.Background()
+	if err := p.Track(ctx, track("A")); err != nil {
+		t.Fatal(err)
+	}
+	err := p.Flush(ctx)
+	if want := "events to " + srv.URL + ": Mixpanel rejected the events: event name is required"; err == nil || !strings.HasSuffix(err.Error(), want) {
+		t.Errorf("got %v, want %q", err, want)
+	}
+}
+
+func TestAServiceAccountMeansTheImportAPI(t *testing.T) {
+	srv := newServer(t)
+	p := newProvider(t, config(srv.URL, func(c *mixpanel.Config) {
+		c.ServiceAccount = &mixpanel.ServiceAccount{Username: "sa", Secret: "sa-secret-1", ProjectID: "7"}
+	}))
+	ctx := context.Background()
+	if err := p.Track(ctx, track("A")); err != nil {
+		t.Fatal(err)
+	}
+	if err := p.Flush(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if r := srv.requests(); len(r) != 1 || r[0].Path != "/import" || r[0].Query != "strict=1&project_id=7" {
+		t.Fatalf("requests %+v", r)
 	}
 }

@@ -1,6 +1,6 @@
 // Package mixpanel implements a Mixpanel analytics provider. It sends track calls to
-// Mixpanel's /import API, and identify and group calls to its user and group profile
-// APIs, in batches, with the standard library only.
+// Mixpanel's /track or /import API, and identify and group calls to its user and group
+// profile APIs, in batches, with the standard library only.
 package mixpanel
 
 import (
@@ -21,6 +21,21 @@ const (
 	INHost = "https://api-in.mixpanel.com"
 )
 
+// API is the Mixpanel API that track calls go to.
+type API string
+
+const (
+	// APITrack sends events to /track, with the project token in each event and no
+	// Authorization header, as a form post that a browser sends without a CORS preflight.
+	// Mixpanel's own client SDKs use it. Mixpanel drops /track events more than 5 days
+	// old.
+	APITrack API = "track"
+	// APIImport sends events to /import, authenticated with the project token or a
+	// service account, for servers. It takes events of any age, and reports the ones it
+	// rejects.
+	APIImport API = "import"
+)
+
 // DefaultGroupKey is the group key a group call identifies when Config.GroupKey is
 // empty.
 const DefaultGroupKey = "company"
@@ -36,8 +51,13 @@ type Config struct {
 	// https://example.com/mixpanel works too.
 	Host string
 
+	// API is where track calls go: APITrack, or APIImport. Defaults to APITrack, or to
+	// APIImport when ServiceAccount is set.
+	API API
+
 	// ServiceAccount, when set, authenticates /import with a service account instead of
-	// the project token. The user and group profile APIs always use the project token.
+	// the project token. It needs APIImport. The user and group profile APIs always use
+	// the project token.
 	ServiceAccount *ServiceAccount
 
 	// GroupKey is the Mixpanel group key a group call identifies, such as "company". The
@@ -63,6 +83,9 @@ func (c Config) String() string {
 	parts := []string{}
 	if c.Host != "" {
 		parts = append(parts, "Host: "+c.Host)
+	}
+	if c.API != "" {
+		parts = append(parts, "API: "+string(c.API))
 	}
 	if c.GroupKey != "" {
 		parts = append(parts, "GroupKey: "+c.GroupKey)

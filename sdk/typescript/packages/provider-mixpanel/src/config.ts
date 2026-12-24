@@ -6,6 +6,14 @@ export const US_HOST = 'https://api.mixpanel.com';
 export const EU_HOST = 'https://api-eu.mixpanel.com';
 export const IN_HOST = 'https://api-in.mixpanel.com';
 
+// The Mixpanel API that track calls go to. track sends events to /track, with the project
+// token in each event and no Authorization header, as a form post that a browser sends
+// without a CORS preflight; Mixpanel's own client SDKs use it, and Mixpanel drops /track
+// events more than 5 days old. import sends events to /import, authenticated with the
+// project token or a service account, for servers: it takes events of any age, and reports
+// the ones it rejects.
+export type MixpanelApi = 'track' | 'import';
+
 // The group key a group call identifies when groupKey isn't set.
 export const DEFAULT_GROUP_KEY = 'company';
 
@@ -28,8 +36,12 @@ export interface MixpanelConfig extends ProviderConfig {
   // or IN_HOST. A path in it is kept, so a reverse proxy at https://example.com/mixpanel
   // works too.
   host?: string;
-  // A service account that authenticates /import instead of the project token. The user
-  // and group profile APIs always use the project token.
+  // Where track calls go: 'track', or 'import'. Defaults to 'track', or to 'import' when
+  // serviceAccount is set.
+  api?: MixpanelApi;
+  // A service account that authenticates /import instead of the project token. It needs
+  // the import API: never set it in a browser. The user and group profile APIs always use
+  // the project token.
   serviceAccount?: MixpanelServiceAccount;
   // The Mixpanel group key a group call identifies, such as "company". The group call
   // carries only the group's ID, so it is set here. Defaults to DEFAULT_GROUP_KEY.

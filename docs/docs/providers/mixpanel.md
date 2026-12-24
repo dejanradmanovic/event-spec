@@ -4,7 +4,7 @@ sidebar_position: 2.4
 
 # Mixpanel Provider
 
-The Mixpanel provider sends events to [Mixpanel](https://mixpanel.com) through its import API, and profile updates through its user and group profile APIs, in Mixpanel's US, EU or India data residency region. It batches, retries and rate-limits like the other providers.
+The Mixpanel provider sends events to [Mixpanel](https://mixpanel.com) through its track or import API, and profile updates through its user and group profile APIs, in Mixpanel's US, EU or India data residency region. It works in web apps and on servers, and batches, retries and rate-limits like the other providers.
 
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
@@ -27,7 +27,7 @@ The Mixpanel provider is included in the module at `provider/mixpanel`. It uses 
 npm install @dejanradmanovic/event-spec-provider-mixpanel
 ```
 
-It needs `@dejanradmanovic/event-spec-api` and sends with `fetch`. Mixpanel's import API is meant to be called from a server, so use it in Node.
+It needs `@dejanradmanovic/event-spec-api` and sends with `fetch`, in browsers and in Node.
 
 </TabItem>
 </Tabs>
@@ -63,7 +63,7 @@ mp, err := mixpanel.New(mixpanel.Config{
 import { EU_HOST, MixpanelProvider } from '@dejanradmanovic/event-spec-provider-mixpanel';
 
 const mixpanel = new MixpanelProvider({
-  apiKey: process.env.MIXPANEL_TOKEN!,
+  apiKey: 'YOUR_PROJECT_TOKEN',
   host: EU_HOST, // for a project in Mixpanel's EU region
 });
 ```
@@ -77,7 +77,7 @@ Calls are queued and return without waiting for the network. A background worker
 
 ## Full configuration
 
-Every option below is optional except the token. The values shown are the defaults unless noted.
+Every option below is optional except the token. The values shown are the defaults unless noted. This example imports events from a server with a service account; a web app leaves out the API and the service account, and uses the track API.
 
 <Tabs>
 <TabItem value="go" label="Go">
@@ -94,10 +94,14 @@ mp, err := mixpanel.New(mixpanel.Config{
     // Mixpanel API host: mixpanel.USHost, mixpanel.EUHost or mixpanel.INHost
     Host: mixpanel.USHost,
 
+    // mixpanel.APIImport for servers, which a service account needs
+    // (default: mixpanel.APITrack, or mixpanel.APIImport with a service account)
+    API: mixpanel.APIImport,
+
     // The group key that group calls identify
     GroupKey: "company",
 
-    // A service account for importing events (default: the project token)
+    // A service account for importing events (default: none). It needs the import API
     ServiceAccount: &mixpanel.ServiceAccount{
         Username:  "importer.123456.mp-service-account",
         Secret:    "${MIXPANEL_SERVICE_ACCOUNT_SECRET}", // read like APIKey
@@ -147,10 +151,15 @@ const mixpanel = new MixpanelProvider({
   // Mixpanel API host: US_HOST, EU_HOST or IN_HOST
   host: US_HOST,
 
+  // 'import' for servers, which a service account needs
+  // (default: 'track', or 'import' with a service account)
+  api: 'import',
+
   // The group key that group calls identify
   groupKey: 'company',
 
-  // A service account for importing events (default: the project token)
+  // A service account for importing events (default: none). It needs the import API,
+  // so never set it in a browser
   serviceAccount: {
     username: 'importer.123456.mp-service-account',
     secret: process.env.MIXPANEL_SERVICE_ACCOUNT_SECRET!,
@@ -180,7 +189,17 @@ const mixpanel = new MixpanelProvider({
 </TabItem>
 </Tabs>
 
-## Hosts and authentication
+## APIs, hosts and authentication
+
+The provider sends events to one of Mixpanel's two event APIs:
+
+- **Track** (the default) sends events to `/track`, the API Mixpanel's own client SDKs use. The project token goes in each event, and there is no `Authorization` header. Every request, profile updates included, is a form post with the JSON in its `data` field, which a browser sends without a CORS preflight. Mixpanel places each event and profile update at the address the request comes from, which in a web app is the user's. Mixpanel drops `/track` events more than 5 days old.
+- **Import** sends events to `/import`, authenticated with the project token, or with a [service account](https://docs.mixpanel.com/docs/orgs-and-projects/service-accounts) when you set its username, its secret and the project's ID. Requests are JSON. It takes events of any age, and reports each event it rejects. Use it on servers. A service account needs it, so it is the default when you set one, and a service account with the track API is a configuration error: its secret must never reach a browser.
+
+Profile updates go to `/engage` and `/groups` with either API. They take only the project token, in the request body.
+
+The project token isn't a secret: Mixpanel's client SDKs ship it in every web page and app.
+
 
 The host is the API host for your project's data residency region. Mixpanel serves a project only from its own region's host, and answers `403` from any other.
 
@@ -190,15 +209,13 @@ The host is the API host for your project's data residency region. Mixpanel serv
 | EU | `https://api-eu.mixpanel.com` |
 | India | `https://api-in.mixpanel.com` |
 
-A path in the host is kept, so a reverse proxy that serves Mixpanel under a path, such as `https://example.com/mixpanel`, works as a host too.
-
-Events are sent to `/import`, authenticated with the project token. To authenticate them with a [service account](https://docs.mixpanel.com/docs/orgs-and-projects/service-accounts) instead, set its username, its secret and the project's ID. Profile updates go to `/engage` and `/groups`, which take only the project token, in the request body.
+A path in the host is kept, so a reverse proxy that serves Mixpanel under a path, such as `https://example.com/mixpanel`, works as a host too. In a web app, a reverse proxy on your own domain also keeps ad-blockers from dropping events.
 
 ## How calls map to Mixpanel
 
 | Call | Sent to | What it does |
 |------|---------|--------------|
-| `track` | `/import` | An event with the event's name and properties |
+| `track` | `/track` or `/import` | An event with the event's name and properties |
 | `identify` | `/engage` | Sets the traits on the user's profile, by user ID |
 | `group` | `/groups` and `/engage` | Sets the traits on the group's profile, for the configured group key. With a user ID, also adds the group ID to the user's profile under the group key, which makes the user a member of the group |
 | `page` | — | Not supported: Mixpanel has no page concept. Send the page view as a `track` call |
@@ -213,6 +230,7 @@ Every event carries:
 | `$device_id` | The anonymous ID, when the call has one |
 | `time` | The call's timestamp, in milliseconds |
 | `$insert_id` | The call's message ID, which Mixpanel deduplicates by |
+| `token` | The project token, with the track API |
 
 With Mixpanel's simplified ID merge, `$device_id` and `$user_id` together link the events a user sent before they were identified to the identified user, so no `alias` or `identify` call is needed for it.
 
@@ -234,7 +252,10 @@ The call's context is added to the event's properties under Mixpanel's default p
 | IP address | `ip`, which Mixpanel uses for the event's location |
 | Other context attributes | Under their own names |
 
-An event property with the same name as a context property keeps its own value. When the call has no IP address, `ip` is set to `0`, so Mixpanel doesn't place the event at the address of the server that sent it.
+An event property with the same name as a context property keeps its own value.
+
+When the call has no IP address, the track API leaves `ip` out, so Mixpanel uses the request's address: in a web app, the user's. The import API sets `ip` to `0`, so Mixpanel doesn't place the event at the address of the server that sent it. On a server that uses the track API, put the user's IP address in the call's context, or every event is placed at the server.
+
 
 ## Configuration reference
 
@@ -243,8 +264,9 @@ Each SDK names these settings in its own style; the code examples above show the
 | Setting | Default | Meaning |
 |---------|---------|---------|
 | Token | required | The project token. Where the SDK supports it, read as the secret type says: inline, from an environment variable or from a file |
-| Host | `https://api.mixpanel.com` | See [Hosts and authentication](#hosts-and-authentication) |
-| Service account | none | A username, a secret and the project's ID. When set, events are imported with it instead of the token. Where the SDK reads the token as a secret type, it reads the secret the same way |
+| Host | `https://api.mixpanel.com` | See [APIs, hosts and authentication](#apis-hosts-and-authentication) |
+| API | track | Track or import; import when a service account is set. See [APIs, hosts and authentication](#apis-hosts-and-authentication) |
+| Service account | none | A username, a secret and the project's ID, with the import API. When set, events are imported with it instead of the token. Where the SDK reads the token as a secret type, it reads the secret the same way |
 | Group key | `company` | The Mixpanel group key that `group` calls identify. A group call carries only the group's ID, so its key is set here |
 | Batch size | 100 | Most events, or profile updates, in one request. Mixpanel takes at most 2,000, so a larger batch size is lowered to that |
 | Flush interval | 10 seconds | How often queued calls are sent |
@@ -262,7 +284,7 @@ The token and the service account secret never appear in the provider's errors o
 
 | Response | What the provider does |
 |----------|------------------------|
-| 2xx | Success. For profile updates, Mixpanel answers 200 either way and says in the body whether it took them; an update it rejected is reported as a failure, with Mixpanel's reason |
+| 2xx | Success. For `/track` events and profile updates, Mixpanel answers 200 either way and says in the body whether it took them; a request it rejected is reported as a failure, with Mixpanel's reason |
 | 429, 5xx | Retried with exponential backoff, with the same body |
 | 400 from `/import` | A failure, without retry. Mixpanel stores the valid events of the batch; the provider reports how many it rejected, and why |
 | 401 | A failure: Mixpanel rejected the token or the service account |
@@ -288,6 +310,7 @@ config:
 |------------|------|-------------|
 | `api_key` | string | Required. The project token |
 | `host` | string | The API host |
+| `api` | string | `track` or `import` |
 | `group_key` | string | The group key for `group` calls |
 | `service_account` | map | `username`, `secret` and `project_id`, to import events with a service account |
 | `batch_size`, `flush_interval`, `max_queue_size` | | As for [Amplitude](../spec-reference/destination.md#amplitude-config) |
@@ -299,6 +322,7 @@ name: product-analytics
 provider: mixpanel
 config:
   api_key: "${MIXPANEL_TOKEN}"
+  api: import
   service_account:
     username: importer.123456.mp-service-account
     secret: "${MIXPANEL_SERVICE_ACCOUNT_SECRET}"

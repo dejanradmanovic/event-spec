@@ -1,11 +1,11 @@
 package server_test
 
 import (
-	"encoding/base64"
 	"encoding/json"
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"sync"
 	"testing"
 
@@ -14,8 +14,8 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-// The relay delivers to a mixpanel destination, with the project token from its
-// environment.
+// The relay delivers to a mixpanel destination through Mixpanel's track API, with the
+// project token from its environment and the caller's address.
 func TestRelay_MixpanelDestination(t *testing.T) {
 	var mu sync.Mutex
 	var auths []string
@@ -23,12 +23,13 @@ func TestRelay_MixpanelDestination(t *testing.T) {
 	mp := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var events []map[string]any
 		b, _ := io.ReadAll(r.Body)
-		_ = json.Unmarshal(b, &events)
+		form, _ := url.ParseQuery(string(b))
+		_ = json.Unmarshal([]byte(form.Get("data")), &events)
 		mu.Lock()
 		auths = append(auths, r.URL.RequestURI()+" "+r.Header.Get("Authorization"))
 		batches = append(batches, events)
 		mu.Unlock()
-		_ = json.NewEncoder(w).Encode(map[string]any{"code": 200, "num_records_imported": len(events), "status": "OK"})
+		_, _ = w.Write([]byte(`{"status":1,"error":null}`))
 	}))
 	t.Cleanup(mp.Close)
 	t.Setenv("EVENT_SPEC_TEST_MIXPANEL_TOKEN", "token-relay")
@@ -63,11 +64,11 @@ config:
 	if len(batches) != 1 || len(batches[0]) != 1 || batches[0][0]["event"] != st.events[0].EventName {
 		t.Fatalf("Mixpanel received %v", batches)
 	}
-	if props, _ := batches[0][0]["properties"].(map[string]any); props["distinct_id"] != "anon-1" {
+	props, _ := batches[0][0]["properties"].(map[string]any)
+	if props["distinct_id"] != "anon-1" || props["token"] != "token-relay" || props["ip"] == nil {
 		t.Errorf("properties %v", props)
 	}
-	want := "/import?strict=1 Basic " + base64.StdEncoding.EncodeToString([]byte("token-relay:"))
-	if auths[0] != want {
+	if want := "/track?ip=1&verbose=1 "; auths[0] != want {
 		t.Errorf("request = %q, want %q", auths[0], want)
 	}
 }

@@ -5,7 +5,8 @@
 // the same inputs). Change both together.
 //
 // Method, path, query and the Authorization and Content-Type headers are compared exactly.
-// JSON bodies are compared by value: Go writes object keys sorted, and JavaScript numbers
+// A track API body is a form whose data field holds the JSON; forms are compared by their
+// fields, since encoders differ on which characters they escape. JSON is compared by value: Go writes object keys sorted, and JavaScript numbers
 // can't hold 9007199254740993 or write -0, so the same value can be spelled differently.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
@@ -256,6 +257,37 @@ function cases(url: string): [string, Partial<MixpanelConfig>, Send][] {
     ['batch_size', { batchSize: 2 }, batch],
     ['host_with_path', { host: `${url}/mixpanel/` }, both(trackMinimal, identify('msg-11', 'u1'))],
     [
+      'import_all_types',
+      { api: 'import' },
+      (p) =>
+        p.track({
+          messageId: 'msg-1',
+          timestamp: wireTime,
+          eventName: 'Product Viewed',
+          properties: wireProperties(),
+          userId: 'user-42',
+          anonymousId: 'anon-99',
+          context: wireContext(),
+        }),
+    ],
+    ['import_minimal', { api: 'import' }, trackMinimal],
+    [
+      'import_calls_in_order',
+      { api: 'import' },
+      both(identify('msg-13', 'u1', { plan: 'pro' }), trackMinimal, (p) =>
+        p.group({
+          messageId: 'msg-14',
+          timestamp: wireTime,
+          userId: 'u1',
+          anonymousId: '',
+          groupId: 'acme',
+          traits: {},
+          context: ctx,
+        }),
+      ),
+    ],
+    // A service account means the import API.
+    [
       'service_account',
       {
         serviceAccount: {
@@ -277,6 +309,17 @@ function normalize(v: unknown): unknown {
     return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, normalize(x)]));
   }
   return v;
+}
+
+// payload returns a body's JSON: the body, or for a form its data field.
+function payload(body: string, headers: Record<string, string>): string {
+  const form = Object.entries(headers).some(
+    ([k, v]) => k.toLowerCase() === 'content-type' && v === 'application/x-www-form-urlencoded',
+  );
+  if (!form) return body;
+  const fields = new URLSearchParams(body);
+  expect([...fields.keys()]).toEqual(['data']);
+  return fields.get('data')!;
 }
 
 function lowerKeys(h: Record<string, string>): Record<string, string> {
@@ -311,10 +354,12 @@ describe('wire parity with the Go provider', () => {
     );
     for (const [i, got] of recorded.entries()) {
       expect(got.headers).toEqual(lowerKeys(want[i].headers));
-      expect(normalize(JSON.parse(got.body))).toEqual(normalize(JSON.parse(want[i].body)));
+      const gotJson = payload(got.body, got.headers);
+      const wantJson = payload(want[i].body, want[i].headers);
+      expect(normalize(JSON.parse(gotJson))).toEqual(normalize(JSON.parse(wantJson)));
       // Strings are written as Go writes them: U+2028 and U+2029 escaped, HTML as is.
-      if (want[i].body.includes('\\u2028')) expect(got.body).toContain('\\u2028\\u2029');
-      if (want[i].body.includes('<a href')) expect(got.body).toContain('<a href=\\"x\\">&</a>');
+      if (wantJson.includes('\\u2028')) expect(gotJson).toContain('\\u2028\\u2029');
+      if (wantJson.includes('<a href')) expect(gotJson).toContain('<a href=\\"x\\">&</a>');
     }
   });
 });
