@@ -20,14 +20,23 @@ var eventTmpl string
 //go:embed templates/eventspec.py.tmpl
 var eventSpecTmpl string
 
+//go:embed templates/catalog.py.tmpl
+var catalogTmpl string
+
 var funcMap = template.FuncMap{
-	"pyStr":         pyStr,
-	"literal":       literal,
-	"eventImports":  eventImports,
-	"exports":       exports,
-	"allExports":    allExports,
-	"anyDeprecated": anyDeprecated,
-	"enumProps":     enumProps,
+	"pyStr":          pyStr,
+	"literal":        literal,
+	"eventImports":   eventImports,
+	"exports":        exports,
+	"allExports":     allExports,
+	"anyDeprecated":  anyDeprecated,
+	"enumProps":      enumProps,
+	"catalogImports": catalogImports,
+	"moduleImports":  moduleImports,
+	"anySampling":    codegen.AnySampling,
+	"upper":          strings.ToUpper,
+	"float":          codegen.FormatFloat,
+	"deref":          codegen.Deref,
 }
 
 func init() {
@@ -56,6 +65,14 @@ func (e *Engine) Generate(td codegen.TemplateData, outDir string) error {
 		if err := codegen.RenderFile(evtTmpl, ev, filepath.Join(outDir, ev.MethodName+".py")); err != nil {
 			return fmt.Errorf("render python event %s: %w", ev.NameRaw, err)
 		}
+	}
+
+	catTmpl, err := template.New("catalog").Funcs(funcMap).Parse(catalogTmpl)
+	if err != nil {
+		return fmt.Errorf("parse python catalog template: %w", err)
+	}
+	if err := codegen.RenderFile(catTmpl, td, filepath.Join(outDir, "catalog.py")); err != nil {
+		return fmt.Errorf("render python catalog: %w", err)
 	}
 
 	specTmpl, err := template.New("eventspec").Funcs(funcMap).Parse(eventSpecTmpl)
@@ -153,10 +170,10 @@ func exports(ev codegen.EventTemplateData) []string {
 
 // allExports returns __all__ for the package: EventSpec and every event module's names,
 // with type names before function names, as ruff's RUF022 sorts them.
-func allExports(events []codegen.EventTemplateData) []string {
+func allExports(td codegen.TemplateData) []string {
 	types := []string{"EventSpec"}
 	var funcs []string
-	for _, ev := range events {
+	for _, ev := range td.Events {
 		for _, name := range exports(ev) {
 			if unicode.IsUpper(rune(name[0])) {
 				types = append(types, name)
@@ -165,9 +182,32 @@ func allExports(events []codegen.EventTemplateData) []string {
 			}
 		}
 	}
+	funcs = append(funcs, "sampling_lookup", "schema_lookup")
 	sort.Strings(types)
 	sort.Strings(funcs)
-	return append(types, funcs...)
+	// RUF022 puts SCREAMING_CASE names first.
+	return append(append([]string{"EVENT_SCHEMAS", "SAMPLING_POLICIES"}, types...), funcs...)
+}
+
+// moduleImport is one relative import in __init__.py.
+type moduleImport struct {
+	Module     string
+	Names      []string
+	Deprecated bool
+}
+
+// moduleImports returns __init__.py's relative imports: each event module and the
+// catalog, sorted by module name as ruff's isort rules sort them.
+func moduleImports(td codegen.TemplateData) []moduleImport {
+	out := []moduleImport{{
+		Module: "catalog",
+		Names:  []string{"EVENT_SCHEMAS", "SAMPLING_POLICIES", "sampling_lookup", "schema_lookup"},
+	}}
+	for _, ev := range td.Events {
+		out = append(out, moduleImport{Module: ev.MethodName, Names: exports(ev), Deprecated: ev.IsDeprecated})
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Module < out[j].Module })
+	return out
 }
 
 func anyDeprecated(events []codegen.EventTemplateData) bool {
@@ -177,4 +217,26 @@ func anyDeprecated(events []codegen.EventTemplateData) bool {
 		}
 	}
 	return false
+}
+
+// catalogImports returns catalog.py's import from event_spec, with only the names it
+// uses, sorted as ruff's isort rules sort them. It is split one name per line with a
+// trailing comma, which ruff keeps however short the line.
+func catalogImports(td codegen.TemplateData) string {
+	names := []string{"EventSchema", "SamplingPolicy"}
+	events := td.CatalogEvents()
+	if len(events) > 0 {
+		names = append(names, "EventStatus", "ValidationMode")
+	}
+	for _, ev := range events {
+		if len(ev.AllProps()) > 0 {
+			names = append(names, "PropertySchema", "PropertyType")
+			break
+		}
+	}
+	if codegen.AnySampling(events) {
+		names = append(names, "SamplingStrategy")
+	}
+	sort.Strings(names)
+	return "from event_spec import (\n    " + strings.Join(names, ",\n    ") + ",\n)"
 }

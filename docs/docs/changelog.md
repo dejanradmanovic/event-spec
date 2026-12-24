@@ -65,6 +65,15 @@ version heading in a separate pull request just before the release is dispatched
 
 ### Added
 
+- **Generated event catalog.** TypeScript, Kotlin, Swift and Python codegen writes a
+  catalog of the source's track events (`catalog.ts`, `EventCatalog.kt`,
+  `EventCatalog.swift`, `catalog.py`) with each event's schema, status,
+  `hooks.validation.mode` and `hooks.sampling` policy, and a schema and a sampling lookup
+  to pass to the validation and sampling hooks.
+- **Kotlin `SchemaValidationHook`.** Validates properties against an `EventSchema` (type,
+  required, enum, pattern, minimum, maximum), blocks deleted events and reports deprecated
+  ones, as the other SDKs' validation hooks do. `ValidationHook`, which takes a validator
+  function, is unchanged.
 - **`setup` GitHub Action**, `dejanradmanovic/event-spec/setup`: installs the event-spec CLI
   (a given version or the latest) and adds it to `PATH`, so a workflow can run any
   `event-spec` command, such as `diff`, `docs`, `pull` or `publish`. It works on Linux, macOS
@@ -78,6 +87,12 @@ version heading in a separate pull request just before the release is dispatched
 
 ### Fixed
 
+- **The TypeScript, Kotlin, Swift and Python hooks ignored an event's `hooks.sampling` and
+  `hooks.validation.mode`.** They had no way to read the spec, so sampling and validation
+  needed hand-written policies and schemas. They now get both from the generated catalog,
+  and each SDK's validation hook has a `warn` mode: the violations are reported (to the
+  logger in TypeScript and Python, to an `onWarn` handler in Kotlin and Swift) and the event
+  is sent. A deleted event is still dropped.
 - **Kotlin sent draft events.** The Kotlin SDK had no draft handling, so a `status: draft`
   event reached every provider. Generated wrappers for draft events now mark the call as
   draft, and the client drops it unless it was created with

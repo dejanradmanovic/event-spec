@@ -29,20 +29,32 @@ public struct PropertySchema: Sendable {
   }
 }
 
+/// How the validation hook treats an event that fails validation. An event spec sets it with
+/// `hooks.validation.mode`.
+public enum ValidationMode: String, Sendable {
+  /// Drop the event with a `ValidationError` (the default).
+  case strict
+  /// Report the violations to the hook's `onWarn` handler and send the event anyway.
+  case warn
+}
+
 /// The registered definition of an event, as the validation hook needs it.
 public struct EventSchema: Sendable {
   public var eventName: String
   public var status: EventStatus
   public var properties: [String: PropertySchema]
+  public var mode: ValidationMode
 
   public init(
     eventName: String,
     status: EventStatus = .active,
-    properties: [String: PropertySchema] = [:]
+    properties: [String: PropertySchema] = [:],
+    mode: ValidationMode = .strict
   ) {
     self.eventName = eventName
     self.status = status
     self.properties = properties
+    self.mode = mode
   }
 }
 
@@ -82,14 +94,24 @@ public struct DeletedEventError: Error, Equatable, CustomStringConvertible {
 public struct ValidationHook: Hook {
   public typealias Lookup = @Sendable (_ eventName: String) -> EventSchema?
   public typealias DeprecationHandler = @Sendable (_ eventName: String) -> Void
+  public typealias WarningHandler =
+    @Sendable (_ eventName: String, _ violations: [ValidationViolation]) -> Void
 
   private let lookup: Lookup
   private let onDeprecated: DeprecationHandler?
+  private let onWarn: WarningHandler?
 
-  /// `onDeprecated` is optional; without it, deprecation is not reported.
-  public init(lookup: @escaping Lookup, onDeprecated: DeprecationHandler? = nil) {
+  /// `onDeprecated` is optional; without it, deprecation is not reported. `onWarn` receives the
+  /// violations of an event whose schema has `mode: .warn`, which is sent anyway; without it,
+  /// they are not reported.
+  public init(
+    lookup: @escaping Lookup,
+    onDeprecated: DeprecationHandler? = nil,
+    onWarn: WarningHandler? = nil
+  ) {
     self.lookup = lookup
     self.onDeprecated = onDeprecated
+    self.onWarn = onWarn
   }
 
   public func before(_ hc: HookContext, hints: HookHints) async throws -> EventEnvelope? {
@@ -100,10 +122,12 @@ public struct ValidationHook: Hook {
     case .draft, .active: break
     }
     let violations = Self.validate(hc.message.properties, against: schema)
-    if !violations.isEmpty {
-      throw ValidationError(eventName: hc.eventName, violations: violations)
+    if violations.isEmpty { return nil }
+    if schema.mode == .warn {
+      onWarn?(hc.eventName, violations)
+      return nil
     }
-    return nil
+    throw ValidationError(eventName: hc.eventName, violations: violations)
   }
 
   static func validate(_ properties: [String: Any?], against schema: EventSchema)

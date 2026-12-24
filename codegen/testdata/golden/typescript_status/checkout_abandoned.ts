@@ -5,6 +5,7 @@ import { Client, TrackOptions } from '@dejanradmanovic/event-spec-api';
 
 export interface CheckoutAbandonedProperties {
     cartId: string;
+    cartValue?: number;
 }
 
 /** @deprecated Use checkout_started instead. */
@@ -13,6 +14,7 @@ export function checkoutAbandoned(client: Client, props: CheckoutAbandonedProper
         name: 'Checkout Abandoned',
         properties: {
             cart_id: props.cartId,
+            cart_value: props.cartValue,
         },
     }, opts);
 }

@@ -10,7 +10,8 @@ import (
 )
 
 type CheckoutAbandonedProperties struct {
-	CartId string
+	CartId    string
+	CartValue *float64
 }
 
 // Deprecated: Use checkout_started instead.
@@ -18,7 +19,8 @@ func (es *EventSpec) CheckoutAbandoned(ctx context.Context, props CheckoutAbando
 	return es.client.Track(ctx, core.Event{
 		Name: "Checkout Abandoned",
 		Properties: map[string]any{
-			"cart_id": props.CartId,
+			"cart_id":    props.CartId,
+			"cart_value": props.CartValue,
 		},
 	}, opts...)
 }

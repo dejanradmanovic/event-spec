@@ -2,6 +2,12 @@
 
 from event_spec import Client, TrackOptions, deprecated
 
+from .catalog import (
+    EVENT_SCHEMAS,
+    SAMPLING_POLICIES,
+    sampling_lookup,
+    schema_lookup,
+)
 from .checkout_abandoned import (  # type: ignore[deprecated, unused-ignore]
     CheckoutAbandonedProperties,
     checkout_abandoned,
@@ -12,10 +18,14 @@ from .wishlist_shared import (
 )
 
 __all__ = [
+    "EVENT_SCHEMAS",
+    "SAMPLING_POLICIES",
     "CheckoutAbandonedProperties",
     "EventSpec",
     "WishlistSharedProperties",
     "checkout_abandoned",
+    "sampling_lookup",
+    "schema_lookup",
     "wishlist_shared",
 ]
 

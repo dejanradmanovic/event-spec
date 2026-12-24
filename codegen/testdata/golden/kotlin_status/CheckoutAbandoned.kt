@@ -8,6 +8,7 @@ import io.eventspec.analytics.TrackOptions
 
 data class CheckoutAbandonedProperties(
     val cartId: String,
+    val cartValue: Double? = null,
 )
 
 @Deprecated("Use checkout_started instead.")
@@ -17,6 +18,7 @@ suspend fun EventSpec.checkoutAbandoned(props: CheckoutAbandonedProperties, opts
             name = "Checkout Abandoned",
             properties = mapOf(
                 "cart_id" to props.cartId,
+                "cart_value" to props.cartValue,
             ),
         ),
         opts,

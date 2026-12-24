@@ -17,6 +17,7 @@ from event_spec import (
     PropertyType,
     ValidationError,
     ValidationHook,
+    ValidationMode,
 )
 from event_spec.validation import validate_properties
 from tests.conftest import CaptureProvider
@@ -138,3 +139,23 @@ def test_draft_passes_unchecked() -> None:
 
 def test_unregistered_event_passes() -> None:
     assert ValidationHook(lambda _: None).before(hc("Anything", {"x": 1}), {}) is None
+
+
+def test_warn_mode_logs_and_sends(caplog: pytest.LogCaptureFixture) -> None:
+    warn = EventSchema(
+        "E", {"x": PropertySchema(PropertyType.STRING, required=True)}, mode=ValidationMode.WARN
+    )
+    p = CaptureProvider()
+    client = Client([p], hooks=[ValidationHook(lambda _: warn)])
+    with caplog.at_level(logging.WARNING, logger="event_spec.validation"):
+        client.track(Event("E", {"x": 1}))
+    assert len(p.tracks) == 1
+    [record] = caplog.records
+    assert "validation mode warn" in record.getMessage()
+    assert "x: must be of type string" in record.getMessage()
+
+
+def test_warn_mode_still_blocks_deleted_events() -> None:
+    deleted = EventSchema("E", status=EventStatus.DELETED, mode=ValidationMode.WARN)
+    with pytest.raises(DeletedEventError):
+        ValidationHook(lambda _: deleted).before(hc("E", {}), {})

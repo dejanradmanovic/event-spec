@@ -167,3 +167,25 @@ describe('ValidationHook', () => {
     });
   });
 });
+
+describe('ValidationHook warn mode', () => {
+  const warnSchema: EventSchema = { ...schema, mode: 'warn' };
+
+  it('logs the violations and sends the event', async () => {
+    const logger: Logger = { warn: vi.fn() };
+    const hook = new ValidationHook(() => warnSchema, logger);
+    const result = await hook.before(makeHC('ButtonClicked', { count: 'many' }));
+    expect(result).toBeNull();
+    expect(logger.warn).toHaveBeenCalledWith(
+      expect.stringContaining('validation mode warn'),
+      expect.objectContaining({ event: 'ButtonClicked' }),
+    );
+  });
+
+  it('still blocks a deleted event', async () => {
+    const hook = new ValidationHook(() => ({ ...warnSchema, status: 'deleted' }));
+    await expect(hook.before(makeHC('ButtonClicked', {}))).rejects.toBeInstanceOf(
+      DeletedEventError,
+    );
+  });
+});

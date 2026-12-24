@@ -40,33 +40,35 @@ client := analytics.NewClient(
 </TabItem>
 <TabItem value="ts" label="TypeScript">
 
-```typescript
-import { ValidationHook } from '@dejanradmanovic/event-spec-api';
+`event-spec generate` writes each event's schema to `catalog.ts`, exported from the generated package, with a `schemaLookup` for the hook:
 
-const hook = new ValidationHook({
-    lookup: async (name) => {
-        const def = await registry.getEvent('ecommerce', name, '');
-        return def ?? null;
-    },
-});
+```typescript
+import { Client, ValidationHook } from '@dejanradmanovic/event-spec-api';
+import { schemaLookup } from './analytics'; // the generated code
 
 const client = new Client({
     providers: [amp],
-    hooks: [hook],
+    // The logger receives deprecation warnings and, for warn-mode events, the violations.
+    hooks: [new ValidationHook(schemaLookup, console)],
 });
 ```
+
+A lookup can also return schemas you write yourself: an `EventSchema` for an event name, or `undefined` to let the event through unchecked. A violation throws `ValidationError`; an event whose schema has status `deleted` throws `DeletedEventError`.
 
 </TabItem>
 <TabItem value="kotlin" label="Kotlin">
 
-```kotlin
-import io.eventspec.analytics.ValidationHook
+`event-spec generate` writes each event's schema to `EventCatalog.kt`. Pass its lookup to `SchemaValidationHook`:
 
-val hook = ValidationHook { eventName, properties ->
-    // Return an error message string, or null if valid.
-    val schema = schemaRegistry[eventName] ?: return@ValidationHook null
-    schema.validate(properties)
-}
+```kotlin
+import analytics.EventCatalog // the generated code
+import io.eventspec.analytics.SchemaValidationHook
+
+val hook = SchemaValidationHook(
+    EventCatalog.schemaLookup,
+    onDeprecated = { eventName -> log.warn("deprecated event: $eventName") },
+    onWarn = { eventName, violations -> log.warn("$eventName: $violations") },
+)
 
 val client = Client(ClientOptions(
     providers = listOf(amp),
@@ -74,10 +76,22 @@ val client = Client(ClientOptions(
 ))
 ```
 
+A violation throws `ValidationError`; an event whose schema has status `DELETED` throws `DeletedEventError`. To validate some other way, `ValidationHook` takes a function that returns an error message, or null when the event is valid.
+
 </TabItem>
 <TabItem value="swift" label="Swift">
 
-The Swift hook validates against schemas you supply: return the `EventSchema` for an event name, or `nil` to let the event through unchecked.
+`event-spec generate` writes each event's schema to `EventCatalog.swift`:
+
+```swift
+let hook = ValidationHook(
+    lookup: EventCatalog.schemaLookup,
+    onDeprecated: { eventName in print("deprecated event: \(eventName)") },
+    onWarn: { eventName, violations in print("\(eventName): \(violations)") }
+)
+```
+
+A lookup can also return schemas you write yourself: the `EventSchema` for an event name, or `nil` to let the event through unchecked.
 
 ```swift
 import EventSpecAnalytics
@@ -107,7 +121,16 @@ A violation throws `ValidationError` from the call, listing every failing field 
 </TabItem>
 <TabItem value="python" label="Python">
 
-The Python hook validates against schemas you supply: return the `EventSchema` for an event name, or `None` to let the event through unchecked.
+`event-spec generate` writes each event's schema to `catalog.py`, exported from the generated package:
+
+```python
+from event_spec import Client, ValidationHook
+from myapp.analytics import schema_lookup  # the generated code
+
+client = Client([amplitude], hooks=[ValidationHook(schema_lookup)])
+```
+
+A lookup can also return schemas you write yourself: the `EventSchema` for an event name, or `None` to let the event through unchecked.
 
 ```python
 from event_spec import Client, EventSchema, PropertySchema, PropertyType, ValidationHook
@@ -157,6 +180,8 @@ hooks:
 ```
 
 With `warn`, a missing property or a wrong type is logged and the event is sent. A `deleted` event is still dropped.
+
+The mode reaches the hook through the event's schema: the Go hook reads it from the spec, and in the other languages the generated catalog carries it (`mode` on `EventSchema`). Where the violations go depends on the SDK: the TypeScript hook's logger, the Python hook's logger (WARNING level), or the `onWarn` handler of the Kotlin and Swift hooks.
 
 ## What gets validated
 

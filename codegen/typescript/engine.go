@@ -2,6 +2,7 @@ package typescript
 
 import (
 	_ "embed"
+	"encoding/json"
 	"fmt"
 	"path/filepath"
 	"text/template"
@@ -15,8 +16,20 @@ var eventTmpl string
 //go:embed templates/index.ts.tmpl
 var indexTmpl string
 
+//go:embed templates/catalog.ts.tmpl
+var catalogTmpl string
+
 var funcMap = template.FuncMap{
 	"joinQuoted": codegen.JoinQuoted,
+	"js":         jsString,
+	"float":      codegen.FormatFloat,
+	"deref":      codegen.Deref,
+}
+
+// jsString quotes s as a JavaScript string literal.
+func jsString(s string) string {
+	b, _ := json.Marshal(s)
+	return string(b)
 }
 
 func init() {
@@ -45,6 +58,14 @@ func (e *Engine) Generate(td codegen.TemplateData, outDir string) error {
 		if err := codegen.RenderFile(evtTmpl, ev, filepath.Join(outDir, ev.NameRaw+".ts")); err != nil {
 			return fmt.Errorf("render ts event %s: %w", ev.NameRaw, err)
 		}
+	}
+
+	catTmpl, err := template.New("catalog").Funcs(funcMap).Parse(catalogTmpl)
+	if err != nil {
+		return fmt.Errorf("parse ts catalog template: %w", err)
+	}
+	if err := codegen.RenderFile(catTmpl, td, filepath.Join(outDir, "catalog.ts")); err != nil {
+		return fmt.Errorf("render ts catalog: %w", err)
 	}
 
 	idxTmpl, err := template.New("index").Funcs(funcMap).Parse(indexTmpl)

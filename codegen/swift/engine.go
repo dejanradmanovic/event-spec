@@ -5,6 +5,7 @@ import (
 	_ "embed"
 	"fmt"
 	"path/filepath"
+	"strconv"
 	"text/template"
 
 	"github.com/dejanradmanovic/event-spec/codegen"
@@ -16,13 +17,20 @@ var eventTmpl string
 //go:embed templates/eventspec.swift.tmpl
 var eventSpecTmpl string
 
+//go:embed templates/catalog.swift.tmpl
+var catalogTmpl string
+
 // swiftCase converts an enum value to a camelCase Swift enum case name,
 // backtick-escaping it when it collides with a reserved word. The raw spec
 // value is kept as the case's String raw value by the template.
 func swiftCase(s string) string { return escapeKeyword(codegen.ToCamelCase(s)) }
 
 var funcMap = template.FuncMap{
-	"swiftCase": swiftCase,
+	"swiftCase":   swiftCase,
+	"swiftStr":    strconv.Quote,
+	"float":       codegen.FormatFloat,
+	"deref":       codegen.Deref,
+	"anySampling": codegen.AnySampling,
 }
 
 func init() {
@@ -51,6 +59,14 @@ func (e *Engine) Generate(td codegen.TemplateData, outDir string) error {
 		if err := codegen.RenderFile(evtTmpl, ev, filepath.Join(outDir, ev.ClassName+".swift")); err != nil {
 			return fmt.Errorf("render swift event %s: %w", ev.NameRaw, err)
 		}
+	}
+
+	catTmpl, err := template.New("catalog").Funcs(funcMap).Parse(catalogTmpl)
+	if err != nil {
+		return fmt.Errorf("parse swift catalog template: %w", err)
+	}
+	if err := codegen.RenderFile(catTmpl, td, filepath.Join(outDir, "EventCatalog.swift")); err != nil {
+		return fmt.Errorf("render swift catalog: %w", err)
 	}
 
 	specTmpl, err := template.New("eventspec").Funcs(funcMap).Parse(eventSpecTmpl)

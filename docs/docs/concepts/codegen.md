@@ -122,6 +122,7 @@ func (es *EventSpec) ProductViewed(
 ```
 src/analytics/generated/
 ├── index.ts
+├── catalog.ts                # event schemas and sampling policies for the hooks
 └── ecommerce/
     └── product_viewed.ts
 ```
@@ -160,6 +161,7 @@ export function productViewed(
 ```
 generated/
 ├── EventSpec.kt              # EventSpec class
+├── EventCatalog.kt           # event schemas and sampling policies for the hooks
 └── ProductViewed.kt          # enum, data class, suspend extension fun
 ```
 
@@ -227,6 +229,7 @@ Draft events are generated with `status = EventStatus.DRAFT`, so the client drop
 ```
 Sources/MyApp/Analytics/
 ├── EventSpec.swift           # EventSpec struct
+├── EventCatalog.swift        # event schemas and sampling policies for the hooks
 └── ProductViewed.swift       # enum, properties struct, async tracking method
 ```
 
@@ -312,6 +315,7 @@ Draft events are generated with `status: .draft`, so the client drops them unles
 ```
 myapp/analytics/
 ├── __init__.py               # EventSpec class, re-exports
+├── catalog.py                # event schemas and sampling policies for the hooks
 └── product_viewed.py         # Literal enum, TypedDict properties, track function
 ```
 
@@ -404,6 +408,19 @@ product_viewed(client, {"category": "other", "product_id": "SKU-456", "currency"
 The properties are plain dicts at runtime; mypy, pyright and editors check them against the `TypedDict`, so a misspelled key, a missing required property or a value outside the enum is reported before the code runs. The generated code passes `mypy --strict` and `ruff`.
 
 Draft events are generated with `status=EventStatus.DRAFT` and as no-ops, so they are sent only when the client was created with `allow_draft_dispatch=True`. Deprecated events are marked with `@deprecated(...)`, which type checkers and editors report where the event is called.
+
+### Event catalog
+
+TypeScript, Kotlin, Swift and Python output also includes a catalog of the source's track events. For each event it holds the schema (properties, status and `hooks.validation.mode`) and the `hooks.sampling` policy, with a lookup for each:
+
+| Language | Schemas | Sampling |
+|----------|---------|----------|
+| TypeScript | `schemaLookup` | `samplingLookup` |
+| Kotlin | `EventCatalog.schemaLookup` | `EventCatalog.samplingLookup` |
+| Swift | `EventCatalog.schemaLookup` | `EventCatalog.samplingLookup` |
+| Python | `schema_lookup` | `sampling_lookup` |
+
+Pass them to the [validation](../hooks/validation.md) and [sampling](../hooks/sampling.md) hooks, and they apply the spec's settings with no further setup. Go needs no catalog: its hooks read each event's spec from the registry.
 
 ## Event types
 

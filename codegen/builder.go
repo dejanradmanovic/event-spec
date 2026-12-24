@@ -71,6 +71,12 @@ func buildEventData(def *spec.EventDef, lc LangConfig) EventTemplateData {
 	sort.Slice(ev.OptionalProps, func(i, j int) bool { return ev.OptionalProps[i].NameRaw < ev.OptionalProps[j].NameRaw })
 
 	ev.HasProps = len(ev.RequiredProps)+len(ev.OptionalProps) > 0
+	if sp := def.SamplingPolicy(); sp != nil {
+		ev.HasSampling = true
+		ev.SamplingStrategy = string(sp.Strategy)
+		ev.SamplingRate = sp.Rate
+	}
+	ev.ValidationMode = string(def.ValidationPolicy())
 	return ev
 }
 
@@ -100,6 +106,10 @@ func buildPropData(name string, prop spec.PropertyDef, className string, lc Lang
 		IsEnum:       isEnum,
 		EnumTypeName: enumTypeName,
 		Description:  prop.Description,
+		SchemaType:   string(prop.Type),
+		Pattern:      prop.Pattern,
+		Minimum:      prop.Minimum,
+		Maximum:      prop.Maximum,
 	}
 }
 

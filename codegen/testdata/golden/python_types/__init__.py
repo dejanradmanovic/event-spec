@@ -6,6 +6,12 @@ from .account_grouped import (  # type: ignore[deprecated, unused-ignore]
     AccountGroupedProperties,
     account_grouped,
 )
+from .catalog import (
+    EVENT_SCHEMAS,
+    SAMPLING_POLICIES,
+    sampling_lookup,
+    schema_lookup,
+)
 from .page_viewed import (
     PageViewedProperties,
     page_viewed,
@@ -20,6 +26,8 @@ from .user_identified import (
 )
 
 __all__ = [
+    "EVENT_SCHEMAS",
+    "SAMPLING_POLICIES",
     "AccountGroupedProperties",
     "EventSpec",
     "PageViewedProperties",
@@ -27,6 +35,8 @@ __all__ = [
     "UserIdentifiedProperties",
     "account_grouped",
     "page_viewed",
+    "sampling_lookup",
+    "schema_lookup",
     "user_aliased",
     "user_identified",
 ]

@@ -115,16 +115,19 @@ const client = new Client({
 ## Hooks
 
 ```typescript
-import { SamplingHook, SamplingStrategy, ValidationHook } from '@dejanradmanovic/event-spec-api';
+import { Client, SamplingHook, ValidationHook } from '@dejanradmanovic/event-spec-api';
+import { samplingLookup, schemaLookup } from './analytics/generated';
 
 const client = new Client({
     providers: [amp],
     hooks: [
-        new SamplingHook({ strategy: SamplingStrategy.UserIdHash, rate: 0.1 }),
-        new ValidationHook({ lookup: async (name) => registry.getEvent(name) }),
+        new ValidationHook(schemaLookup, console),
+        new SamplingHook(samplingLookup),
     ],
 });
 ```
+
+The lookups come from the [event catalog](../concepts/codegen.md#event-catalog) that `event-spec generate` writes, so each hook applies the spec's `hooks.sampling` and `hooks.validation` settings.
 
 ## Event queue
 

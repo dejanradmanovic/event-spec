@@ -2,6 +2,12 @@
 
 from event_spec import Client, TrackOptions
 
+from .catalog import (
+    EVENT_SCHEMAS,
+    SAMPLING_POLICIES,
+    sampling_lookup,
+    schema_lookup,
+)
 from .return_ import (
     ReturnClass,
     ReturnProperties,
@@ -9,10 +15,14 @@ from .return_ import (
 )
 
 __all__ = [
+    "EVENT_SCHEMAS",
+    "SAMPLING_POLICIES",
     "EventSpec",
     "ReturnClass",
     "ReturnProperties",
     "return_",
+    "sampling_lookup",
+    "schema_lookup",
 ]
 
 

@@ -47,11 +47,22 @@ class PropertySchema:
     maximum: float | None = None
 
 
+class ValidationMode(StrEnum):
+    """How the hook treats an event that fails validation; an event spec sets it with
+    ``hooks.validation.mode``."""
+
+    STRICT = "strict"
+    """Drop it with :class:`ValidationError` (the default)."""
+    WARN = "warn"
+    """Log the violations at WARNING level and send it anyway."""
+
+
 @dataclass(frozen=True)
 class EventSchema:
     event_name: str
     properties: Mapping[str, PropertySchema] = field(default_factory=dict)
     status: EventStatus = EventStatus.ACTIVE
+    mode: ValidationMode = ValidationMode.STRICT
 
 
 SchemaLookup = Callable[[str], EventSchema | None]
@@ -110,6 +121,13 @@ class ValidationHook(BaseHook):
         if schema.status is EventStatus.DRAFT:
             return None
         violations = validate_properties(schema, hc.message.properties)
+        if violations and schema.mode is ValidationMode.WARN:
+            self._logger.warning(
+                "event %r failed schema validation; sending it anyway (validation mode warn): %s",
+                hc.event_name, "; ".join(f"{v.field}: {v.message}" for v in violations),
+                extra={"event_name": hc.event_name},
+            )  # fmt: skip
+            return None
         if violations:
             raise ValidationError(hc.event_name, violations)
         return None
