@@ -67,6 +67,13 @@ version heading in a separate pull request just before the release is dispatched
 
 ### Fixed
 
+- **The registry server ignored a destination's batching and proxy settings.** Its relay
+  read only `api_key` from an Amplitude destination's `config`, so `batch_size`,
+  `flush_interval`, `max_queue_size` and `proxy_url` had no effect. They are now applied as
+  the destination reference documents, `${VAR}` values included, and `proxy_url` sends
+  requests through that reverse proxy. A value of the wrong type is logged with the
+  destination and key, and that destination is skipped; before, a destination that failed
+  to load was skipped without a word.
 - **`generate`, `audit` and `docs` dropped draft and deprecated events.** They used only an
   event's highest active version, so an event that was all drafts, or had just been
   deprecated, got no generated wrapper, no audit coverage and no catalog page. Now an event
