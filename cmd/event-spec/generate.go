@@ -93,6 +93,9 @@ func newGenerateCmd() *cobra.Command {
 			// Filter by source event patterns and select one version per event.
 			// When no source is given, this still deduplicates multi-version registries.
 			defs := applySourceConfig(allDefs, src)
+			for _, w := range deletedPins(allDefs, src) {
+				_, _ = fmt.Fprintf(cmd.ErrOrStderr(), "warning: %s\n", w)
+			}
 			if len(defs) == 0 {
 				return fmt.Errorf("no event specs found")
 			}

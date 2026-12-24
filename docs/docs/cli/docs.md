@@ -36,7 +36,7 @@ event-spec docs --out ./public/event-catalog
 
 The generated catalog includes:
 
-- A listing of all events grouped by namespace
+- A listing of all events grouped by namespace, one entry per event: the version `generate` would use (see [Version selection](../concepts/codegen.md#version-selection)), or the latest version of an event whose versions are all deleted
 - Per-event pages with: display name, version, status, description, property table (name, type, required, constraints, description)
 - Status badges (active / deprecated / draft / deleted)
 - Breaking-change history (when multiple versions exist)

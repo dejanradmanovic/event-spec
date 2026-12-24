@@ -446,13 +446,18 @@ Draft and deprecated events of every type are handled as for `track`: a draft wr
 
 ## Version selection
 
-When multiple versions of an event exist in the registry, codegen selects the **latest active version** by default. A source config can pin a specific version:
+When multiple versions of an event exist in the registry, codegen selects the **highest active version** by default. An event with no active version gets its highest deprecated version, and failing that its highest draft, generated with its draft or deprecation handling. Deleted versions are never generated.
+
+A source can pin a specific version:
 
 ```yaml title="sources/web-app.yaml"
 events:
-  - ecommerce/product_viewed@1-0-0   # pin to v1
-  - ecommerce/**                     # latest active for everything else
+  - ecommerce/**
+version_pinning:
+  ecommerce/product_viewed: "1-0-0"   # pin to v1; the others use the selection above
 ```
+
+A pin to a deleted version leaves the event out, and `generate` warns about it.
 
 ## Supported languages
 

@@ -70,7 +70,7 @@ func newDocsCmd() *cobra.Command {
 				if err != nil {
 					return fmt.Errorf("list events: %w", err)
 				}
-				defs = applySourceConfig(all, nil)
+				defs = all
 			default:
 				var walkErrs []error
 				defs, walkErrs = spec.WalkEventDefs("./specs")
@@ -79,6 +79,7 @@ func newDocsCmd() *cobra.Command {
 				}
 			}
 
+			defs = catalogVersions(defs)
 			if len(defs) == 0 {
 				_, _ = fmt.Fprintln(cmd.OutOrStdout(), "no event specs found; nothing to generate")
 				return nil

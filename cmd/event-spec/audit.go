@@ -83,6 +83,9 @@ func newAuditCmd() *cobra.Command {
 					return fmt.Errorf("list events: %w", err)
 				}
 				defs = applySourceConfig(allDefs, src)
+				for _, w := range deletedPins(allDefs, src) {
+					_, _ = fmt.Fprintf(cmd.ErrOrStderr(), "warning: %s\n", w)
+				}
 			} else {
 				// No source arg: use local specs and attempt to infer language.
 				var specsDir string
@@ -101,6 +104,7 @@ func newAuditCmd() *cobra.Command {
 				for _, e := range walkErrs {
 					_, _ = fmt.Fprintf(cmd.ErrOrStderr(), "warning: %v\n", e)
 				}
+				defs = selectVersions(defs, nil)
 
 				// Infer language from the first source def found.
 				sourcesDir := "./sources"
