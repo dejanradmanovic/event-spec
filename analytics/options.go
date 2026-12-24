@@ -11,6 +11,7 @@ type trackOptions struct {
 	hints           hooks.HookHints
 	noop            bool
 	status          string
+	destinations    map[string]bool // nil: every provider
 }
 
 // ClientOption configures a Client at construction time.
@@ -19,10 +20,19 @@ type ClientOption func(*Client)
 // TrackOption configures a single Track/Identify/Group/Page/Alias call.
 type TrackOption func(*trackOptions)
 
-// WithProviders adds providers to a new Client.
+// WithProviders adds providers to a new Client. Each is matched against an event's
+// destinations by its type name, Metadata().Name.
 func WithProviders(p ...provider.Provider) ClientOption {
 	return func(c *Client) {
-		c.providers = append(c.providers, p...)
+		c.addProviders("", p)
+	}
+}
+
+// WithNamedProvider adds a provider to a new Client under a destination name; see
+// Client.AddNamedProvider.
+func WithNamedProvider(name string, p provider.Provider) ClientOption {
+	return func(c *Client) {
+		c.addProviders(name, []provider.Provider{p})
 	}
 }
 
@@ -64,6 +74,23 @@ func WithNoop() TrackOption {
 func WithStatus(status string) TrackOption {
 	return func(o *trackOptions) {
 		o.status = status
+	}
+}
+
+// WithDestinations sends the call only to the providers whose destination name is in
+// names: the name given to AddNamedProvider or WithNamedProvider, or else the provider's
+// type name. With no names, the call goes to every provider. Generated wrappers pass the
+// event spec's destinations list.
+func WithDestinations(names ...string) TrackOption {
+	return func(o *trackOptions) {
+		if len(names) == 0 {
+			o.destinations = nil
+			return
+		}
+		o.destinations = make(map[string]bool, len(names))
+		for _, n := range names {
+			o.destinations[n] = true
+		}
 	}
 }
 

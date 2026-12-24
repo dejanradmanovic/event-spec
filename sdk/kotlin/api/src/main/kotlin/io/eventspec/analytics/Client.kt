@@ -34,6 +34,13 @@ data class TrackOptions(
      * takes the status from [Event.status].
      */
     val status: EventStatus? = null,
+    /**
+     * Send the call only to the providers with these destination names: the key in
+     * [ClientOptions.namedProviders], or else the provider's type name, `metadata().name`. Null or
+     * empty: every provider. Generated wrappers set it from the event spec's `destinations` when
+     * the caller hasn't.
+     */
+    val destinations: List<String>? = null,
 )
 
 data class ProviderResult(
@@ -67,7 +74,13 @@ fun addGlobalHooks(vararg hooks: Hook) {
 }
 
 data class ClientOptions(
+    /** Providers matched against an event's destinations by their type name, `metadata().name`. */
     val providers: List<Provider> = emptyList(),
+    /**
+     * Providers keyed by destination name, which an event's destinations match instead of the type
+     * name, so two providers of the same type can be told apart.
+     */
+    val namedProviders: Map<String, Provider> = emptyMap(),
     val hooks: List<Hook> = emptyList(),
     val context: AnalyticsContext = AnalyticsContext(),
     /** Send draft events to the providers. Off by default, so drafts are dropped. */
@@ -101,8 +114,11 @@ class Client(private var options: ClientOptions = ClientOptions()) {
     return globalHooks + options.hooks + providerHooks
   }
 
-  private fun activeProviders(): List<Provider> =
-      if (options.providers.isNotEmpty()) options.providers else globalProviders
+  // Each provider with the destination name it's matched by.
+  private fun activeProviders(): List<Pair<String, Provider>> =
+      if (options.providers.isNotEmpty() || options.namedProviders.isNotEmpty())
+          options.providers.map { it.metadata().name to it } + options.namedProviders.toList()
+      else globalProviders.map { it.metadata().name to it }
 
   suspend fun track(event: Event, opts: TrackOptions? = null): Unit {
     trackDetailed(event, opts)
@@ -233,8 +249,10 @@ class Client(private var options: ClientOptions = ClientOptions()) {
     if (opts?.noop == true || (status == EventStatus.DRAFT && !options.allowDraftDispatch)) {
       return DispatchResult(success = emptyList(), failed = emptyList())
     }
-    val providers = activeProviders()
-    val hooks = allHooks(providers)
+    val registered = activeProviders()
+    val hooks = allHooks(registered.map { it.second })
+    val wanted = opts?.destinations.orEmpty().toSet()
+    val providers = registered.filter { wanted.isEmpty() || it.first in wanted }.map { it.second }
     val chain = HookChain(hooks)
     val merged =
         mergedContext(opts?.contextOverride).let {
@@ -326,6 +344,6 @@ class Client(private var options: ClientOptions = ClientOptions()) {
   }
 
   suspend fun flush() {
-    coroutineScope { activeProviders().map { p -> async { p.flush() } }.awaitAll() }
+    coroutineScope { activeProviders().map { (_, p) -> async { p.flush() } }.awaitAll() }
   }
 }

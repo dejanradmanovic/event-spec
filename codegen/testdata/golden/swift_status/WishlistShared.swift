@@ -27,7 +27,7 @@ public extension EventSpec {
                     "wishlist_id": props.wishlistId,
                 ]
             ),
-            options: options
+            options: destinationOptions(options, ["amplitude"])
         )
     }
 }

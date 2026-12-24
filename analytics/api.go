@@ -38,7 +38,9 @@ func getGlobalHooks() []hooks.Hook {
 // SetGlobalProvider replaces all providers on the global client.
 func SetGlobalProvider(p ...provider.Provider) error {
 	globalClient.mu.Lock()
-	globalClient.providers = p
+	globalClient.providers = nil
+	globalClient.names = nil
+	globalClient.addProviders("", p)
 	globalClient.mu.Unlock()
 	return nil
 }
@@ -46,7 +48,7 @@ func SetGlobalProvider(p ...provider.Provider) error {
 // AddGlobalProvider appends a provider to the global client.
 func AddGlobalProvider(p provider.Provider) error {
 	globalClient.mu.Lock()
-	globalClient.providers = append(globalClient.providers, p)
+	globalClient.addProviders("", []provider.Provider{p})
 	globalClient.mu.Unlock()
 	return nil
 }

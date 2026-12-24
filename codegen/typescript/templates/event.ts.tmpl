@@ -16,7 +16,9 @@ export interface {{.ParamsTypeName}} {
 {{range .RequiredProps}}        {{.NameRaw}}: props.{{.NameField}},
 {{end}}{{range .OptionalProps}}        {{.NameRaw}}: props.{{.NameField}},
 {{end}}    }{{else}}{}{{end}}{{end}}
-{{- define "opts"}}{{if .IsDraft}}{ ...opts, status: 'draft' }{{else}}opts{{end}}{{end}}
+{{- define "dest"}}{{if .Destinations}}destinations: [{{stringList .Destinations}}], {{end}}{{end}}
+{{- define "opts"}}{{if or .IsDraft .Destinations}}{ {{template "dest" .}}...opts{{if .IsDraft}}, status: 'draft'{{end}} }{{else}}opts{{end}}{{end}}
+{{- define "trackOpts"}}{{if or .IsDraft .Destinations}}{ {{template "dest" .}}...opts{{if .IsDraft}}, noop: true{{end}} }{{else}}opts{{end}}{{end}}
 {{- if .IsDeprecated}}/** @deprecated {{.Description}} */
 {{end}}{{if eq .Type "identify"}}export function {{.MethodName}}(client: Client, userId: string, {{if .HasProps}}props: {{.ParamsTypeName}}, {{end}}opts?: TrackOptions): Promise<void> {
     return client.identify(userId, {{template "props" .}}, {{template "opts" .}});
@@ -38,7 +40,7 @@ export interface {{.ParamsTypeName}} {
 {{range .RequiredProps}}            {{.NameRaw}}: props.{{.NameField}},
 {{end}}{{range .OptionalProps}}            {{.NameRaw}}: props.{{.NameField}},
 {{end}}        },
-    }, {{if .IsDraft}}{ ...opts, noop: true }{{else}}opts{{end}});
-{{else}}    return client.track({ name: '{{.EventName}}'{{if .IsDraft}}, status: 'draft'{{end}} }, {{if .IsDraft}}{ ...opts, noop: true }{{else}}opts{{end}});
+    }, {{template "trackOpts" .}});
+{{else}}    return client.track({ name: '{{.EventName}}'{{if .IsDraft}}, status: 'draft'{{end}} }, {{template "trackOpts" .}});
 {{end}}}
 {{end}}

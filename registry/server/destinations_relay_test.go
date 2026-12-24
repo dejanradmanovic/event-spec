@@ -1,0 +1,70 @@
+package server_test
+
+import (
+	"net/http"
+	"net/http/httptest"
+	"sync/atomic"
+	"testing"
+
+	"github.com/dejanradmanovic/event-spec/registry/server"
+	"github.com/dejanradmanovic/event-spec/spec"
+)
+
+// amplitudeSink is an Amplitude endpoint that counts the batches it receives.
+func amplitudeSink(t *testing.T) (*httptest.Server, *atomic.Int32) {
+	t.Helper()
+	var n atomic.Int32
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		n.Add(1)
+		_, _ = w.Write([]byte(`{"code":200}`))
+	}))
+	t.Cleanup(ts.Close)
+	return ts, &n
+}
+
+// relayWithTwoDestinations serves source web-app with destinations amp-a and amp-b, each an
+// Amplitude destination posting to its own sink.
+func relayWithTwoDestinations(t *testing.T, hooksEnabled bool) (*httptest.Server, *spec.EventDef, *atomic.Int32, *atomic.Int32) {
+	t.Helper()
+	ts, st := newTestSrvWithConfig(t, server.Config{HooksDisabled: !hooksEnabled})
+	a, aCount := amplitudeSink(t)
+	b, bCount := amplitudeSink(t)
+	st.dests = map[string]*spec.DestinationDef{
+		"amp-a": {Name: "amp-a", Provider: "amplitude", Config: map[string]any{"api_key": "k", "proxy_url": a.URL}},
+		"amp-b": {Name: "amp-b", Provider: "amplitude", Config: map[string]any{"api_key": "k", "proxy_url": b.URL}},
+	}
+	st.sources["web-app"].Destinations = []string{"amp-a", "amp-b"}
+	return ts, &st.events[0], aCount, bCount
+}
+
+func trackAndFlush(t *testing.T, ts *httptest.Server, eventName string) {
+	t.Helper()
+	resp := postJSON(t, ts, "/v1/track", "viewer-tok", map[string]any{"source": "web-app", "event_name": eventName})
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusAccepted {
+		t.Fatalf("track: want 202, got %d", resp.StatusCode)
+	}
+	resp = postJSON(t, ts, "/v1/flush", "viewer-tok", map[string]any{"source": "web-app"})
+	resp.Body.Close()
+}
+
+func TestRelay_EventDestinationsNarrowTheSourceDestinations(t *testing.T) {
+	for _, hooks := range []bool{true, false} {
+		ts, ev, aCount, bCount := relayWithTwoDestinations(t, hooks)
+		// amp-c isn't one of the source's destinations, so it's skipped.
+		ev.Destinations = []string{"amp-b", "amp-c"}
+		trackAndFlush(t, ts, ev.EventName)
+		if aCount.Load() != 0 || bCount.Load() != 1 {
+			t.Errorf("hooks enabled %v: batches amp-a=%d amp-b=%d, want 0 1", hooks, aCount.Load(), bCount.Load())
+		}
+	}
+}
+
+func TestRelay_NoEventDestinationsSendsToAllSourceDestinations(t *testing.T) {
+	ts, ev, aCount, bCount := relayWithTwoDestinations(t, true)
+	trackAndFlush(t, ts, ev.EventName)
+	trackAndFlush(t, ts, "Matches No Spec")
+	if aCount.Load() != 2 || bCount.Load() != 2 {
+		t.Errorf("batches amp-a=%d amp-b=%d, want 2 2", aCount.Load(), bCount.Load())
+	}
+}

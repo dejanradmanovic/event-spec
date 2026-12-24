@@ -28,6 +28,7 @@ func swiftCase(s string) string { return escapeKeyword(codegen.ToCamelCase(s)) }
 var funcMap = template.FuncMap{
 	"swiftCase":   swiftCase,
 	"swiftStr":    strconv.Quote,
+	"stringList":  codegen.StringList,
 	"float":       codegen.FormatFloat,
 	"deref":       codegen.Deref,
 	"anySampling": codegen.AnySampling,

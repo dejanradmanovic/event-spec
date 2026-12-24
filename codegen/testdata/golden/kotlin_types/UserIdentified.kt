@@ -22,6 +22,6 @@ suspend fun EventSpec.userIdentified(userId: String, props: UserIdentifiedProper
             "plan" to props.plan.value,
             "email" to props.email,
         ),
-        opts,
+        (opts ?: TrackOptions()).let { it.copy(destinations = it.destinations ?: listOf("amplitude")) },
     )
 }

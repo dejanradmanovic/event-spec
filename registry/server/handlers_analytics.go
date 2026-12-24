@@ -48,7 +48,7 @@ func (s *Server) clientForSource(ctx context.Context, sourceName string) (*analy
 		return nil, err
 	}
 
-	var ps []provider.Provider
+	var opts []analytics.ClientOption
 	for _, destName := range src.Destinations {
 		dest, err := s.st.GetDestination(ctx, destName)
 		if err != nil {
@@ -62,20 +62,20 @@ func (s *Server) clientForSource(ctx context.Context, sourceName string) (*analy
 				"source", sourceName, "destination", destName, "error", err)
 			continue
 		}
-		ps = append(ps, p)
+		// Named after the destination, so an event's destinations list selects it.
+		opts = append(opts, analytics.WithNamedProvider(destName, p))
 	}
 
-	if len(ps) == 0 {
-		ps = []provider.Provider{noop.New()}
+	if len(opts) == 0 {
+		opts = append(opts, analytics.WithProviders(noop.New()))
 	}
 
-	c = analytics.NewClient(
-		analytics.WithProviders(ps...),
+	c = analytics.NewClient(append(opts,
 		analytics.WithHooks(
 			validation.New(s.eventLookup, nil),
 			sampling.New(s.eventLookup),
 		),
-	)
+	)...)
 	s.clients[sourceName] = c
 	return c, nil
 }
@@ -87,7 +87,23 @@ func (s *Server) eventLookup(eventName string) (*spec.EventDef, bool) {
 	if !s.hooksEnabled.Load() {
 		return nil, false
 	}
+	return s.lookupEvent(eventName)
+}
 
+// destinationsFor returns the option that sends a track event only to the destinations its
+// spec lists. With no spec, or a spec that lists none, the event goes to all of the
+// source's destinations. Unlike the hooks, it applies whether hooks are enabled or not.
+func (s *Server) destinationsFor(eventName string) analytics.TrackOption {
+	def, _ := s.lookupEvent(eventName)
+	if def == nil {
+		return analytics.WithDestinations()
+	}
+	return analytics.WithDestinations(def.Destinations...)
+}
+
+// lookupEvent returns the spec whose event_name is eventName, from a cache of the store's
+// events. The cache is invalidated whenever a new event is published.
+func (s *Server) lookupEvent(eventName string) (*spec.EventDef, bool) {
 	s.eventCacheMu.RLock()
 	def, ready, gen := s.eventsByName[eventName], s.eventCacheReady, s.eventCacheGen
 	s.eventCacheMu.RUnlock()
@@ -420,7 +436,7 @@ func (s *Server) handleTrack(w http.ResponseWriter, r *http.Request) {
 		UserID:      req.Context.UserID,
 		AnonymousID: req.Context.AnonymousID,
 		Attributes:  req.Context.Attributes,
-	}))
+	}), s.destinationsFor(req.EventName))
 	s.warnUnknownEvent(r.Context(), req.Source, req.EventName)
 	if writeSampledOrError(w, err, "") {
 		return
@@ -582,7 +598,8 @@ func (s *Server) handleBatch(w http.ResponseWriter, r *http.Request) {
 		var dispatchErr error
 		switch item.Type {
 		case "track":
-			dispatchErr = c.Track(r.Context(), analytics.Event{Name: item.EventName, Properties: item.Properties}, ctxOpt)
+			dispatchErr = c.Track(r.Context(), analytics.Event{Name: item.EventName, Properties: item.Properties},
+				ctxOpt, s.destinationsFor(item.EventName))
 			s.warnUnknownEvent(r.Context(), req.Source, item.EventName)
 		case "identify":
 			dispatchErr = c.Identify(r.Context(), item.UserID, item.Traits, ctxOpt)

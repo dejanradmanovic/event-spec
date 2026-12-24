@@ -28,6 +28,6 @@ suspend fun EventSpec.productViewed(props: ProductViewedProperties, opts: TrackO
                 "currency" to props.currency,
             ),
         ),
-        opts,
+        (opts ?: TrackOptions()).let { it.copy(destinations = it.destinations ?: listOf("amplitude", "warehouse")) },
     )
 }

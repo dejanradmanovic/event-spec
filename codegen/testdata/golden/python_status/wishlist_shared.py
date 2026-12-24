@@ -17,6 +17,8 @@ def wishlist_shared(
     options: TrackOptions | None = None,
 ) -> None:
     """Draft: dispatched as a no-op unless the client enables draft dispatch."""
+    if options is None or options.destinations is None:
+        options = replace(options or TrackOptions(), destinations=["amplitude"])
     client.track(
         Event(
             name="Wishlist Shared",

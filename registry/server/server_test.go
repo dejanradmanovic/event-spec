@@ -24,8 +24,10 @@ import (
 // --- mock store ---
 
 type mockStore struct {
-	events   []spec.EventDef
-	sources  map[string]*spec.SourceDef
+	events  []spec.EventDef
+	sources map[string]*spec.SourceDef
+	// dests holds the destinations GetDestination returns; nil means none.
+	dests    map[string]*spec.DestinationDef
 	apiKeys  map[string]keyEntry // sha256hex(rawToken) → entry
 	audit    []server.AuditEntry
 	webhooks []string
@@ -121,7 +123,10 @@ func (m *mockStore) DeleteSource(_ context.Context, name, _ string) error {
 	return nil
 }
 
-func (m *mockStore) GetDestination(_ context.Context, _ string) (*spec.DestinationDef, error) {
+func (m *mockStore) GetDestination(_ context.Context, name string) (*spec.DestinationDef, error) {
+	if d, ok := m.dests[name]; ok {
+		return d, nil
+	}
 	return nil, fmt.Errorf("destination: %w", registry.ErrNotFound)
 }
 

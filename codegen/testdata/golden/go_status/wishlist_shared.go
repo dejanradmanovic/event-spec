@@ -16,6 +16,8 @@ type WishlistSharedProperties struct {
 func (es *EventSpec) WishlistShared(ctx context.Context, props WishlistSharedProperties, opts ...core.TrackOption) error {
 	// Draft: dispatches to noop unless the client has WithDraftDispatch(true).
 	opts = append([]core.TrackOption{core.WithNoop()}, opts...)
+	// Sent only to these destinations.
+	opts = append([]core.TrackOption{core.WithDestinations("amplitude")}, opts...)
 	return es.client.Track(ctx, core.Event{
 		Name:   "Wishlist Shared",
 		Status: core.EventStatusDraft,

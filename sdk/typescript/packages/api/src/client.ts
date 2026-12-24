@@ -65,6 +65,13 @@ export interface TrackOptions {
    * it; `track` takes the status from `Event.status`.
    */
   status?: string;
+  /**
+   * Send the call only to the providers with these destination names: the name given to
+   * `addNamedProvider` or `namedProviders`, or else the provider's type name,
+   * `metadata().name`. Missing or empty: every provider. Generated wrappers set it from the
+   * event spec's `destinations`.
+   */
+  destinations?: string[];
 }
 
 export interface TransactionContext {
@@ -74,7 +81,10 @@ export interface TransactionContext {
 }
 
 export interface ClientOptions {
+  /** Providers matched against an event's destinations by their type name, `metadata().name`. */
   providers?: Provider[];
+  /** Providers keyed by destination name, which an event's destinations match instead of the type name. */
+  namedProviders?: Record<string, Provider>;
   context?: AnalyticsContext;
   hooks?: Hook[];
   allowDraft?: boolean;
@@ -82,26 +92,43 @@ export interface ClientOptions {
 
 type ProviderFn = (p: Provider, msgId: string, ts: Date, env: EventEnvelope) => Promise<void>;
 
+// A provider and the destination name it was registered under, if any.
+interface Registered {
+  provider: Provider;
+  name?: string;
+}
+
 export class Client {
-  private providers: Provider[];
+  private providers: Registered[];
   private clientCtx: AnalyticsContext;
   private readonly clientHooks: Hook[];
   private readonly allowDraft: boolean;
   private txCtx: TransactionContext | undefined;
 
   constructor(opts: ClientOptions = {}) {
-    this.providers = opts.providers ? [...opts.providers] : [];
+    this.providers = (opts.providers ?? []).map((provider) => ({ provider }));
+    for (const [name, provider] of Object.entries(opts.namedProviders ?? {})) {
+      this.providers.push({ provider, name });
+    }
     this.clientCtx = opts.context ?? {};
     this.clientHooks = opts.hooks ? [...opts.hooks] : [];
     this.allowDraft = opts.allowDraft ?? false;
   }
 
   setProviders(...providers: Provider[]): void {
-    this.providers = [...providers];
+    this.providers = providers.map((provider) => ({ provider }));
   }
 
   addProvider(...providers: Provider[]): void {
-    this.providers = [...this.providers, ...providers];
+    this.providers = [...this.providers, ...providers.map((provider) => ({ provider }))];
+  }
+
+  /**
+   * Adds a provider under a destination name. An event whose spec lists destinations is sent
+   * only to the providers named in it, so two providers of the same type can be told apart.
+   */
+  addNamedProvider(name: string, provider: Provider): void {
+    this.providers = [...this.providers, { provider, name }];
   }
 
   setContext(ctx: AnalyticsContext): void {
@@ -111,11 +138,11 @@ export class Client {
   // withTransaction returns a shallow-cloned Client with txCtx bound at level 2.
   withTransaction(tx: TransactionContext): Client {
     const clone = new Client({
-      providers: this.providers,
       context: this.clientCtx,
       hooks: this.clientHooks,
       allowDraft: this.allowDraft,
     });
+    clone.providers = this.providers;
     clone.txCtx = tx;
     return clone;
   }
@@ -242,7 +269,7 @@ export class Client {
   }
 
   async flush(): Promise<void> {
-    const providers = [...this.providers];
+    const providers = this.providers.map((r) => r.provider);
     const errors: Error[] = [];
     for (const p of providers) {
       try {
@@ -257,7 +284,7 @@ export class Client {
   }
 
   async shutdown(): Promise<void> {
-    const providers = [...this.providers];
+    const providers = this.providers.map((r) => r.provider);
     const errors: Error[] = [];
     for (const p of providers) {
       try {
@@ -292,7 +319,7 @@ export class Client {
   private collectAllHooks(): Hook[] {
     const apiHooks = getGlobalHooks();
     const clientHooks = [...this.clientHooks];
-    const provHooks = this.providers.flatMap((p) => p.hooks());
+    const provHooks = this.providers.flatMap((r) => r.provider.hooks());
     return [...apiHooks, ...clientHooks, ...provHooks];
   }
 
@@ -365,7 +392,15 @@ export class Client {
           return h.withCall({ ...hc }, () => runFrom(next));
         }
       }
-      const result = await this.dispatchProviders(allHooks, chain, hc, env, hints, fn);
+      const result = await this.dispatchProviders(
+        allHooks,
+        chain,
+        hc,
+        env,
+        hints,
+        fn,
+        opts?.destinations,
+      );
       complete(hc);
       return result;
     };
@@ -381,8 +416,12 @@ export class Client {
     env: EventEnvelope,
     hints: HookHints | undefined,
     fn: ProviderFn,
+    destinations: string[] | undefined,
   ): Promise<DispatchResult> {
-    const providers = [...this.providers];
+    const wanted = destinations?.length ? new Set(destinations) : undefined;
+    const providers = this.providers
+      .filter((r) => !wanted || wanted.has(r.name ?? r.provider.metadata().name))
+      .map((r) => r.provider);
     if (providers.length === 0) {
       return { success: [], failed: [], partialSuccess: false };
     }

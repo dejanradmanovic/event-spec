@@ -16,17 +16,48 @@ import (
 type Client struct {
 	mu         sync.RWMutex
 	providers  []provider.Provider
+	names      []string            // destination name per provider; "" means Metadata().Name
 	hooks      []hooks.Hook        // client-level hooks (run after global api-hooks)
 	clientCtx  AnalyticsContext    // level-3 context
 	txCtx      *TransactionContext // level-2 context (set by WithTransaction)
 	allowDraft bool                // when true, draft events reach real providers
 }
 
-// AddProvider appends providers to this client's provider list.
+// AddProvider appends providers to this client's provider list. Each is matched against
+// an event's destinations by its type name, Metadata().Name; use AddNamedProvider to give
+// it another name.
 func (c *Client) AddProvider(p ...provider.Provider) {
 	c.mu.Lock()
-	c.providers = append(c.providers, p...)
+	c.addProviders("", p)
 	c.mu.Unlock()
+}
+
+// AddNamedProvider appends a provider under a destination name. An event whose spec lists
+// destinations is sent only to the providers named in that list, so two providers of the
+// same type can be told apart. An empty name means the provider's type name.
+func (c *Client) AddNamedProvider(name string, p provider.Provider) {
+	c.mu.Lock()
+	c.addProviders(name, []provider.Provider{p})
+	c.mu.Unlock()
+}
+
+// addProviders appends ps under name. The caller holds c.mu.
+func (c *Client) addProviders(name string, ps []provider.Provider) {
+	for len(c.names) < len(c.providers) {
+		c.names = append(c.names, "")
+	}
+	for _, p := range ps {
+		c.providers = append(c.providers, p)
+		c.names = append(c.names, name)
+	}
+}
+
+// destinationName is the name provider i is matched by. The caller holds c.mu.
+func (c *Client) destinationName(i int) string {
+	if i < len(c.names) && c.names[i] != "" {
+		return c.names[i]
+	}
+	return c.providers[i].Metadata().Name
 }
 
 // SetContext updates the client-level AnalyticsContext (level 3).
@@ -42,6 +73,7 @@ func (c *Client) WithTransaction(txCtx TransactionContext) *Client {
 	c.mu.RLock()
 	clone := &Client{
 		providers:  c.providers,
+		names:      c.names,
 		hooks:      c.hooks,
 		clientCtx:  c.clientCtx,
 		allowDraft: c.allowDraft,
@@ -274,8 +306,12 @@ func (c *Client) dispatchAll(ctx context.Context, operation, eventName, eventSta
 	}
 
 	c.mu.RLock()
-	ps := make([]provider.Provider, len(c.providers))
-	copy(ps, c.providers)
+	ps := make([]provider.Provider, 0, len(c.providers))
+	for i, p := range c.providers {
+		if to.destinations == nil || to.destinations[c.destinationName(i)] {
+			ps = append(ps, p)
+		}
+	}
 	c.mu.RUnlock()
 
 	if len(ps) == 0 {

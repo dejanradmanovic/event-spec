@@ -55,6 +55,10 @@ class {{.ParamsTypeName}}(TypedDict):
         properties[{{pyStr .NameRaw}}] = props[{{pyStr .NameField}}]
 {{- end}}
 {{- end}}
+{{- if .Destinations}}
+    if options is None or options.destinations is None:
+        options = replace(options or TrackOptions(), destinations=[{{stringList .Destinations}}])
+{{- end}}
 {{- if eq .Type "track"}}
     client.track(
         Event(

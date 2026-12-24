@@ -21,6 +21,7 @@ var catalogTmpl string
 
 var funcMap = template.FuncMap{
 	"joinQuoted": codegen.JoinQuoted,
+	"stringList": codegen.StringList,
 	"js":         jsString,
 	"float":      codegen.FormatFloat,
 	"deref":      codegen.Deref,

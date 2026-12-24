@@ -33,7 +33,7 @@ specs/<namespace>/<event_name>/<version>.yaml
 | `hooks` | object | No | Per-event settings for the sampling and validation hooks (see [Hook config](#hook-config)). |
 | `context_properties` | list[string] | No | Context properties the event carries, such as `user_id` or `session_id`. |
 | `provider_overrides` | map | No | Per-provider renames: `<provider>: {event_name, property_map}`. |
-| `destinations` | list[string] | No | Destinations the event is sent to; empty means all. |
+| `destinations` | list[string] | No | Destinations the event is sent to, by name; empty means all. Generated calls send the event only to the providers registered under these names, and the registry server's relay only to these of the source's destinations. See [Destinations](../concepts/providers.md#destinations). |
 | `property_priority` | string | No | Which value wins when an event property and a context property share a name: `event_wins` \| `context_wins` \| `merge`. |
 
 Any other key is an error in `event-spec validate`, so a typo can't silently drop a setting. The same applies inside `properties` and `hooks`.

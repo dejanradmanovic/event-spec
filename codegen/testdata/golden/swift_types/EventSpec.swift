@@ -18,4 +18,11 @@ extension EventSpec {
         draft.status = .draft
         return draft
     }
+
+    /// The caller's options, sent only to the spec's destinations unless the caller chose some.
+    func destinationOptions(_ options: TrackOptions?, _ destinations: [String]) -> TrackOptions {
+        var scoped = options ?? TrackOptions()
+        if scoped.destinations == nil { scoped.destinations = destinations }
+        return scoped
+    }
 }

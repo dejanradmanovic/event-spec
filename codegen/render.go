@@ -19,6 +19,22 @@ func JoinQuoted(ss []string) string {
 	return strings.Join(quoted, " | ")
 }
 
+// StringList formats ss as `"a", "b"`: double-quoted string literals, separated by commas.
+// The escapes are valid in Go, TypeScript, Swift and Python; Kotlin templates use
+// KotlinStringList, which also escapes '$'.
+func StringList(ss []string) string {
+	quoted := make([]string, len(ss))
+	for i, s := range ss {
+		quoted[i] = strconv.Quote(s)
+	}
+	return strings.Join(quoted, ", ")
+}
+
+// KotlinStringList is StringList for Kotlin, where '$' starts a string template.
+func KotlinStringList(ss []string) string {
+	return strings.ReplaceAll(StringList(ss), "$", `\$`)
+}
+
 // RenderFile executes tmpl with data and writes the result to path.
 func RenderFile(tmpl *template.Template, data any, path string) error {
 	return renderFormatted(tmpl, data, path, false)

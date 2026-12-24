@@ -33,7 +33,7 @@ public extension EventSpec {
                 "plan": props.plan.rawValue,
                 "email": props.email,
             ],
-            options: options
+            options: destinationOptions(options, ["amplitude"])
         )
     }
 }
