@@ -16,6 +16,7 @@ The package `event-spec` provides these libraries:
 | `EventSpecAmplitude` | [Amplitude](../providers/amplitude.md) HTTP API adapter |
 | `EventSpecServerProvider` | [event-spec server](../providers/event-spec.md) thin client |
 | `EventSpecGenericHTTP` | [Generic HTTP provider](../providers/generic-http.md): JSON to endpoints you configure, with OAuth 2.0 tokens |
+| `EventSpecPostHog` | [PostHog provider](../providers/posthog.md): PostHog's capture API, on PostHog Cloud or self-hosted |
 | `EventSpecLogging` | [Logging hook](../hooks/logging.md) through swift-log; needs the `SwiftLog` package trait |
 | `EventSpecTracing` | [OpenTelemetry hook](../hooks/otel.md) through swift-distributed-tracing; needs the `DistributedTracing` package trait |
 

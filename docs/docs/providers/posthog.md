@@ -47,6 +47,28 @@ dependencies {
 It needs `io.event-spec:kotlin-api` and uses no PostHog SDK.
 
 </TabItem>
+<TabItem value="swift" label="Swift">
+
+Add the event-spec package and the `EventSpecPostHog` library to your target. In Xcode: **File → Add Package Dependencies…**, enter `https://github.com/dejanradmanovic/event-spec`, and pick `EventSpecPostHog`. Or in `Package.swift`:
+
+```swift title="Package.swift"
+dependencies: [
+    .package(url: "https://github.com/dejanradmanovic/event-spec", from: "@@VERSION@@"),
+],
+targets: [
+    .target(
+        name: "MyApp",
+        dependencies: [
+            .product(name: "EventSpecAnalytics", package: "event-spec"),
+            .product(name: "EventSpecPostHog", package: "event-spec"),
+        ]
+    ),
+]
+```
+
+It sends with `URLSession` and adds no package dependency.
+
+</TabItem>
 </Tabs>
 
 ## Basic setup
@@ -101,6 +123,22 @@ val posthog = PostHogProvider(PostHogConfig(
 ```
 
 The constructor throws `IllegalArgumentException` if the configuration is invalid.
+
+</TabItem>
+<TabItem value="swift" label="Swift">
+
+```swift
+import EventSpecAnalytics
+import EventSpecPostHog
+
+let posthog = try PostHogProvider(
+    config: PostHogConfig(
+        apiKey: "phc_YOUR_PROJECT_API_KEY",
+        host: PostHogConfig.euHost  // for a project in PostHog's EU cloud
+    ))
+```
+
+The initializer throws `PostHogError.invalidConfiguration` if the configuration is invalid.
 
 </TabItem>
 </Tabs>
@@ -246,6 +284,48 @@ val posthog = PostHogProvider(PostHogConfig(
         rateLimitConfig = RateLimitConfig(requestsPerSecond = 30),
     ),
 ))
+```
+
+</TabItem>
+<TabItem value="swift" label="Swift">
+
+```swift
+import EventSpecAnalytics
+import EventSpecPostHog
+
+let posthog = try PostHogProvider(
+    config: PostHogConfig(
+        apiKey: "phc_YOUR_PROJECT_API_KEY",
+
+        // PostHog ingestion host: PostHogConfig.usHost, .euHost or your own PostHog's URL
+        host: PostHogConfig.usHost,
+
+        // .captureV1, or .batch for an older self-hosted PostHog
+        api: .captureV1,
+
+        // The group type that group calls identify
+        groupType: "company",
+
+        providerConfig: ProviderConfig(
+            // Proxy through your domain to bypass ad-blockers (default: direct)
+            proxyURL: "https://analytics.yourcompany.com/ingest",
+            proxyMode: .reverseProxy,
+
+            // Batching
+            batchSize: 100,
+            flushInterval: 10,
+            maxQueueSize: 10_000,
+            overflowPolicy: .dropOldest,
+
+            // Retry
+            retry: RetryConfig(maxRetries: 3, initialBackoff: 0.1, maxBackoff: 30),
+
+            // Rate limiting
+            rateLimit: RateLimitConfig(requestsPerSecond: 30),
+
+            timeout: 30
+        )
+    ))
 ```
 
 </TabItem>

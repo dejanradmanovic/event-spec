@@ -20,6 +20,10 @@ version heading in a separate pull request just before the release is dispatched
 
 ### Added
 
+- **PostHog provider (Swift).** The `EventSpecPostHog` library sends the same requests as the
+  Go provider: capture v1 by default, resending only the events PostHog asks to retry and
+  reporting dropped ones, or the legacy `/batch/` endpoint, to PostHog US, EU or your own
+  host. It sends with `URLSession` and adds no package dependency.
 - **PostHog provider (Kotlin).** `io.event-spec:kotlin-provider-posthog` sends the same
   requests as the Go provider: capture v1 by default, resending only the events PostHog asks
   to retry and reporting dropped ones, or the legacy `/batch/` endpoint, to PostHog US, EU or
