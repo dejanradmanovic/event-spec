@@ -1,0 +1,36 @@
+[project]
+name = "event-spec-generic-http"
+# Set from the release version by the release workflow (`uv version`).
+version = "0.0.0"
+description = "Generic HTTP provider for the event-spec Python runtime: analytics calls as JSON to endpoints you configure"
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.11"
+authors = [{ name = "Dejan Radmanovic" }]
+keywords = ["analytics", "events", "tracking", "event-spec", "http", "webhook"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Typing :: Typed",
+]
+# The release workflow pins this to the version being released, so the provider and the
+# runtime it was tested with are installed together.
+dependencies = ["event-spec"]
+
+[project.urls]
+Homepage = "https://event-spec.io"
+Documentation = "https://event-spec.io/docs/providers/generic-http"
+Repository = "https://github.com/dejanradmanovic/event-spec"
+
+[tool.uv.sources]
+event-spec = { workspace = true }
+
+[build-system]
+requires = ["uv_build>=0.9,<0.15"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "event_spec_generic_http"
+module-root = ""

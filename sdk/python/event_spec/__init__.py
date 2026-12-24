@@ -59,6 +59,7 @@ from .provider import (
 from .queue import EventQueue, OverflowPolicy, QueueClosedError, QueueFullError
 from .sampling import SampledError, SamplingHook, SamplingPolicy, SamplingStrategy, fnv1a32
 from .transport import (
+    HTTPResponse,
     ProviderConfig,
     ProxyMode,
     RateLimitConfig,
@@ -98,6 +99,7 @@ __all__ = [
     "EventSpecError",
     "EventStatus",
     "GroupMessage",
+    "HTTPResponse",
     "Hook",
     "HookContext",
     "HookHints",

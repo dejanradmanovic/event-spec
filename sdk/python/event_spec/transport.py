@@ -186,14 +186,34 @@ class RateLimiter:
             self._last = now
 
 
+@dataclass(frozen=True)
+class HTTPResponse:
+    """What :meth:`Transport.send` returns: the final status and body."""
+
+    status: int
+    body: bytes = b""
+
+
+class _RefuseRedirects(urllib.request.HTTPRedirectHandler):
+    """Makes a 3xx the response, instead of following it."""
+
+    def redirect_request(self, *args: object, **kwargs: object) -> None:
+        return None
+
+
 class Transport:
-    """Sends HTTP requests with retry, exponential backoff and proxy rewriting."""
+    """Sends HTTP requests with retry, exponential backoff and proxy rewriting.
+
+    With ``follow_redirects=False`` a 3xx response is returned as it is, so a request's
+    headers, credentials included, never go to the address the response names.
+    """
 
     def __init__(
         self,
         config: ProviderConfig | None = None,
         *,
         sleep: Callable[[float], None] = time.sleep,
+        follow_redirects: bool = True,
     ) -> None:
         self._config = config or ProviderConfig()
         if self._config.proxy_mode is not ProxyMode.DIRECT and self._config.proxy_url:
@@ -202,9 +222,12 @@ class Transport:
                 raise ValueError(f"invalid proxy URL {self._config.proxy_url!r}")
         self._retryable = frozenset(self._config.retry.retryable_statuses)
         self._sleep = sleep
-        self._opener = urllib.request.build_opener(
+        handlers: list[urllib.request.BaseHandler] = [
             urllib.request.HTTPSHandler(context=self._config.ssl_context)
-        )
+        ]
+        if not follow_redirects:
+            handlers.append(_RefuseRedirects())
+        self._opener = urllib.request.build_opener(*handlers)
 
     def rewrite_url(self, url: str) -> str:
         """Returns where a request for the vendor's ``url`` goes under the proxy mode."""
@@ -236,6 +259,16 @@ class Transport:
         or not, is returned to the caller. Raises :class:`TransportError` when the retries
         run out.
         """
+        return self.send(method, url, body, headers).status
+
+    def send(
+        self,
+        method: str,
+        url: str,
+        body: bytes | None = None,
+        headers: Mapping[str, str] | None = None,
+    ) -> HTTPResponse:
+        """Like :meth:`request`, but returns the final response's body too."""
         retry = self._config.retry
         backoff = retry.initial_backoff
         last = ""
@@ -253,15 +286,20 @@ class Transport:
             try:
                 with self._opener.open(req, timeout=self._config.timeout) as resp:
                     status = int(resp.status)
+                    data = resp.read()
             except urllib.error.HTTPError as err:
                 status = err.code
+                try:
+                    data = err.read()
+                except (OSError, http.client.HTTPException):
+                    data = b""
                 err.close()
             except (OSError, http.client.HTTPException) as err:
                 reason = err.reason if isinstance(err, urllib.error.URLError) else err
                 last, last_status = f"{type(reason).__name__}: {reason}", None
                 continue
             if status not in self._retryable:
-                return status
+                return HTTPResponse(status, data)
             last, last_status = f"HTTP {status}", status
         raise TransportError(
             f"{method} {url} failed after {retry.max_retries + 1} attempt(s): {last}",

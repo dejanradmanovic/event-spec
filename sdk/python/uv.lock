@@ -10,6 +10,7 @@ resolution-markers = [
 members = [
     "event-spec",
     "event-spec-amplitude",
+    "event-spec-generic-http",
     "event-spec-logging",
     "event-spec-otel",
     "event-spec-provider",
@@ -96,6 +97,7 @@ source = { editable = "." }
 [package.dev-dependencies]
 dev = [
     { name = "event-spec-amplitude" },
+    { name = "event-spec-generic-http" },
     { name = "event-spec-logging" },
     { name = "event-spec-otel" },
     { name = "event-spec-provider" },
@@ -110,6 +112,7 @@ dev = [
 [package.metadata.requires-dev]
 dev = [
     { name = "event-spec-amplitude", editable = "packages/event-spec-amplitude" },
+    { name = "event-spec-generic-http", editable = "packages/event-spec-generic-http" },
     { name = "event-spec-logging", editable = "packages/event-spec-logging" },
     { name = "event-spec-otel", editable = "packages/event-spec-otel" },
     { name = "event-spec-provider", editable = "packages/event-spec-provider" },
@@ -123,6 +126,17 @@ dev = [
 name = "event-spec-amplitude"
 version = "0.0.0"
 source = { editable = "packages/event-spec-amplitude" }
+dependencies = [
+    { name = "event-spec" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "event-spec", editable = "." }]
+
+[[package]]
+name = "event-spec-generic-http"
+version = "0.0.0"
+source = { editable = "packages/event-spec-generic-http" }
 dependencies = [
     { name = "event-spec" },
 ]
