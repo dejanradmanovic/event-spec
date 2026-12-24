@@ -336,3 +336,34 @@ describe('global API', () => {
     expect(log).toContain('global:before');
   });
 });
+
+// status: 'draft' gates identify, group, page and alias like a draft track: dropped by
+// default, delivered with allowDraft.
+describe('status option on non-track calls', () => {
+  async function callAll(client: Client): Promise<void> {
+    const draft: TrackOptions = { status: 'draft' };
+    await client.identify('u1', { plan: 'pro' }, draft);
+    await client.group('g1', {}, draft);
+    await client.page('Pricing', {}, draft);
+    await client.alias('u1', 'anon-1', draft);
+  }
+
+  it('drops draft calls by default', async () => {
+    const cap = new CaptureProvider();
+    await callAll(new Client({ providers: [cap] }));
+    expect(cap.identified.length + cap.grouped.length + cap.paged.length + cap.aliased.length).toBe(
+      0,
+    );
+  });
+
+  it('delivers draft calls with allowDraft', async () => {
+    const cap = new CaptureProvider();
+    await callAll(new Client({ providers: [cap], allowDraft: true }));
+    expect([
+      cap.identified.length,
+      cap.grouped.length,
+      cap.paged.length,
+      cap.aliased.length,
+    ]).toEqual([1, 1, 1, 1]);
+  });
+});

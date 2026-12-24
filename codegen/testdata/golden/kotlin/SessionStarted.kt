@@ -3,6 +3,9 @@
 
 package analytics
 
+import io.eventspec.analytics.Event
+import io.eventspec.analytics.TrackOptions
+
 suspend fun EventSpec.sessionStarted(opts: TrackOptions? = null) {
     client.track(
         Event(

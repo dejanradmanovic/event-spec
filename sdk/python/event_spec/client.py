@@ -65,6 +65,12 @@ class TrackOptions:
     """Passed to every hook stage."""
     noop: bool = False
     """Drop the call without dispatching it. Generated wrappers set this for draft events."""
+    status: EventStatus | None = None
+    """The event's lifecycle status, for a call with no :class:`Event` to carry it:
+    ``identify``, ``group``, ``page`` and ``alias``. A draft call is dropped unless the client
+    was created with ``allow_draft_dispatch=True``, as a draft ``track`` is. Generated wrappers
+    for draft identify, group, page and alias events set it; ``track`` takes the status from
+    :attr:`Event.status`."""
 
 
 class DeliveryState(StrEnum):
@@ -210,7 +216,7 @@ class Client:
             )
 
         self._dispatch(
-            "identify", "$identify", EventStatus.ACTIVE, traits or {}, options, call, user_id
+            "identify", "$identify", _call_status(options), traits or {}, options, call, user_id
         )
 
     def group(
@@ -234,7 +240,7 @@ class Client:
             )
 
         props = {**(traits or {}), "group_id": group_id}
-        self._dispatch("group", "$group", EventStatus.ACTIVE, props, options, call)
+        self._dispatch("group", "$group", _call_status(options), props, options, call)
 
     def page(
         self,
@@ -257,7 +263,7 @@ class Client:
             )
 
         props = {**(properties or {}), "name": name}
-        self._dispatch("page", "$page", EventStatus.ACTIVE, props, options, call)
+        self._dispatch("page", "$page", _call_status(options), props, options, call)
 
     def alias(self, user_id: str, previous_id: str, options: TrackOptions | None = None) -> None:
         def call(p: Provider, msg_id: str, ts: datetime, env: EventEnvelope) -> None:
@@ -272,7 +278,7 @@ class Client:
                 )
             )
 
-        self._dispatch("alias", "$alias", EventStatus.ACTIVE, {}, options, call, user_id)
+        self._dispatch("alias", "$alias", _call_status(options), {}, options, call, user_id)
 
     def flush(self) -> None:
         """Flushes every provider. Raises :class:`ExceptionGroup` if any of them failed."""
@@ -600,3 +606,10 @@ def flush() -> None:
 def shutdown() -> None:
     """Flushes and shuts down the default client's providers."""
     _global_state.client.shutdown()
+
+
+def _call_status(options: TrackOptions | None) -> EventStatus:
+    """The status of an identify, group, page or alias call: ``options.status``, else active."""
+    if options is not None and options.status is not None:
+        return options.status
+    return EventStatus.ACTIVE

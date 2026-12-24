@@ -91,6 +91,28 @@ class TestDrafts:
         client.track(Event("Beta", status=EventStatus.DRAFT), options=TrackOptions(noop=True))
         assert [m.event_name for m in p.tracks] == ["Beta"]
 
+    def test_draft_status_option_gates_identify_group_page_and_alias(self) -> None:
+        draft = TrackOptions(status=EventStatus.DRAFT)
+
+        def call_all(client: Client) -> None:
+            client.identify("u1", {"plan": "pro"}, draft)
+            client.group("g1", None, draft)
+            client.page("Pricing", None, draft)
+            client.alias("u1", "anon-1", draft)
+
+        dropped = CaptureProvider()
+        call_all(Client([dropped]))
+        assert (dropped.identifies, dropped.groups, dropped.pages, dropped.aliases) == (
+            [],
+            [],
+            [],
+            [],
+        )
+        delivered = CaptureProvider()
+        call_all(Client([delivered], allow_draft_dispatch=True))
+        counts = [len(delivered.identifies), len(delivered.groups), len(delivered.pages)]
+        assert [*counts, len(delivered.aliases)] == [1, 1, 1, 1]
+
     def test_draft_dispatch_keeps_noop_for_active_events(self) -> None:
         p = CaptureProvider()
         Client([p], allow_draft_dispatch=True).track(Event("A"), options=TrackOptions(noop=True))

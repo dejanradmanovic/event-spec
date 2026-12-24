@@ -10,6 +10,8 @@ export class EventSpec {
     constructor(private readonly client: Client) {}
 {{range .Events}}{{if .IsDeprecated}}
     /** @deprecated {{.Description}} */{{end}}
-    readonly {{.MethodName}} = ({{if .HasProps}}props: {{.ParamsTypeName}}, {{end}}opts?: TrackOptions) =>
-        {{.MethodName}}(this.client{{if .HasProps}}, props{{end}}, opts);
+    readonly {{.MethodName}} = ({{template "lead" .}}{{if .HasProps}}props: {{.ParamsTypeName}}, {{end}}opts?: TrackOptions) =>
+        {{.MethodName}}(this.client{{template "leadArgs" .}}{{if .HasProps}}, props{{end}}, opts);
 {{end}}}
+{{define "lead"}}{{if eq .Type "identify"}}userId: string, {{else if eq .Type "group"}}groupId: string, {{else if eq .Type "page"}}name: string, {{else if eq .Type "alias"}}userId: string, previousId: string, {{end}}{{end}}
+{{- define "leadArgs"}}{{if eq .Type "identify"}}, userId{{else if eq .Type "group"}}, groupId{{else if eq .Type "page"}}, name{{else if eq .Type "alias"}}, userId, previousId{{end}}{{end}}

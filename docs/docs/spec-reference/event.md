@@ -22,7 +22,7 @@ specs/<namespace>/<event_name>/<version>.yaml
 | `version` | string | Yes | SchemaVer string: `MAJOR-MINOR-PATCH` (e.g. `1-0-0`). |
 | `status` | string | Yes | Lifecycle status: `draft` \| `active` \| `deprecated` \| `deleted`. |
 | `namespace` | string | Yes | Logical grouping. Must match the directory name. |
-| `type` | string | Yes | Analytics call type: `track` \| `identify` \| `group` \| `page` \| `alias`. |
+| `type` | string | Yes | Analytics call type: `track` \| `identify` \| `group` \| `page` \| `alias`. See [What each type generates](#what-each-type-generates). |
 | `event_name` | string | Yes | The exact string sent to analytics providers (e.g. `"Product Viewed"`). |
 | `description` | string | No | Documentation string shown in the catalog. |
 | `changelog` | string | No | What changed in this version. Shown in the catalog. |
@@ -37,6 +37,20 @@ specs/<namespace>/<event_name>/<version>.yaml
 | `property_priority` | string | No | Which value wins when an event property and a context property share a name: `event_wins` \| `context_wins` \| `merge`. |
 
 Any other key is an error in `event-spec validate`, so a typo can't silently drop a setting. The same applies inside `properties` and `hooks`.
+
+## What each type generates
+
+`event-spec generate` makes one wrapper per event, and the event's `type` decides which client call it makes:
+
+| `type` | The wrapper calls | It takes | `properties` are sent as |
+|--------|-------------------|----------|--------------------------|
+| `track` | `track`, with `event_name` as the event name | the properties | event properties |
+| `identify` | `identify` | a user ID, then the properties | traits |
+| `group` | `group` | a group ID, then the properties | group traits |
+| `page` | `page` | a page name, then the properties | page properties |
+| `alias` | `alias` | a user ID and the previous ID | (none: `validate` rejects properties on an alias event) |
+
+`event_name` is only sent by `track` events; the other calls have no event name. See [Code generation](../concepts/codegen.md#event-types) for the generated code.
 
 ## Property fields
 

@@ -3,6 +3,9 @@
 
 package analytics
 
+import io.eventspec.analytics.Event
+import io.eventspec.analytics.TrackOptions
+
 data class WishlistSharedProperties(
     val wishlistId: String,
 )

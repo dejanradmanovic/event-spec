@@ -25,7 +25,66 @@ public struct {{.ParamsTypeName}} {
 {{end}}    }
 }
 {{end}}
-public extension EventSpec {
+{{define "props"}}{{if .HasProps}}[
+{{range .RequiredProps}}                "{{.NameRaw}}": {{if .IsEnum}}props.{{.NameField}}.rawValue{{else}}props.{{.NameField}}{{end}},
+{{end}}{{range .OptionalProps}}                "{{.NameRaw}}": props.{{.NameField}}{{if .IsEnum}}?.rawValue{{end}},
+{{end}}            ]{{else}}[:]{{end}}{{end}}
+{{- define "options"}}{{if .IsDraft}}draftOptions(options){{else}}options{{end}}{{end}}
+{{- define "propsParam"}}{{if .HasProps}}
+        _ props: {{.ParamsTypeName}},{{end}}{{end}}
+{{- define "attrs"}}{{if .IsDraft}}    /// Draft: dispatched as no-op unless the client enables draft dispatch.
+{{end}}{{if .IsDeprecated}}    @available(*, deprecated, message: "{{.Description}}")
+{{end}}{{end}}
+{{- if eq .Type "identify"}}public extension EventSpec {
+{{template "attrs" .}}    func {{.MethodName}}(
+        userId: String,{{template "propsParam" .}}
+        options: TrackOptions? = nil
+    ) async throws {
+        try await client.identify(
+            userId: userId,
+            traits: {{template "props" .}},
+            options: {{template "options" .}}
+        )
+    }
+}
+{{else if eq .Type "group"}}public extension EventSpec {
+{{template "attrs" .}}    func {{.MethodName}}(
+        groupId: String,{{template "propsParam" .}}
+        options: TrackOptions? = nil
+    ) async throws {
+        try await client.group(
+            groupId: groupId,
+            traits: {{template "props" .}},
+            options: {{template "options" .}}
+        )
+    }
+}
+{{else if eq .Type "page"}}public extension EventSpec {
+{{template "attrs" .}}    func {{.MethodName}}(
+        name: String,{{template "propsParam" .}}
+        options: TrackOptions? = nil
+    ) async throws {
+        try await client.page(
+            name: name,
+            properties: {{template "props" .}},
+            options: {{template "options" .}}
+        )
+    }
+}
+{{else if eq .Type "alias"}}public extension EventSpec {
+{{template "attrs" .}}    func {{.MethodName}}(
+        userId: String,
+        previousId: String,
+        options: TrackOptions? = nil
+    ) async throws {
+        try await client.alias(
+            userId: userId,
+            previousId: previousId,
+            options: {{template "options" .}}
+        )
+    }
+}
+{{else}}public extension EventSpec {
 {{if .IsDraft}}    /// Draft: dispatched as no-op unless the client enables draft dispatch.
 {{end}}{{if .IsDeprecated}}    @available(*, deprecated, message: "{{.Description}}")
 {{end}}    func {{.MethodName}}(
@@ -45,3 +104,4 @@ public extension EventSpec {
         )
     }
 }
+{{end}}

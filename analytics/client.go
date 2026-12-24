@@ -223,6 +223,9 @@ func (c *Client) notifyNoopProviders() {
 // user ID is left as it is.
 func (c *Client) dispatchAll(ctx context.Context, operation, eventName, eventStatus, identity string, properties map[string]any, fn providerFn, opts []TrackOption) (DispatchResult, error) {
 	to := resolveOptions(opts)
+	if eventStatus == "" {
+		eventStatus = to.status
+	}
 	isDraft := eventStatus == EventStatusDraft
 	if (to.noop || isDraft) && (!isDraft || !c.allowDraft) {
 		c.notifyNoopProviders()

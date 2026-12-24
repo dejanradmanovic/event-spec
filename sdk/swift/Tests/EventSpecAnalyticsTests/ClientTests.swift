@@ -96,6 +96,26 @@ struct ClientTests {
     #expect(capture.tracks.current.count == 1)
   }
 
+  @Test func draftStatusOptionGatesIdentifyGroupPageAndAlias() async throws {
+    let draft = TrackOptions(status: .draft)
+    func callAll(_ client: Client) async throws {
+      try await client.identify(userId: "u1", traits: ["plan": "pro"], options: draft)
+      try await client.group(groupId: "g1", options: draft)
+      try await client.page(name: "Pricing", options: draft)
+      try await client.alias(userId: "u1", previousId: "anon-1", options: draft)
+    }
+
+    let dropped = CaptureProvider()
+    try await callAll(Client(providers: [dropped]))
+    #expect(dropped.identifies.current.isEmpty && dropped.groups.current.isEmpty)
+    #expect(dropped.pages.current.isEmpty && dropped.aliases.current.isEmpty)
+
+    let delivered = CaptureProvider()
+    try await callAll(Client(providers: [delivered], allowDraftDispatch: true))
+    #expect(delivered.identifies.current.count == 1 && delivered.groups.current.count == 1)
+    #expect(delivered.pages.current.count == 1 && delivered.aliases.current.count == 1)
+  }
+
   @Test func noopOptionDropsEvenWhenDraftDispatchIsAllowed() async throws {
     let capture = CaptureProvider()
     let client = Client(providers: [capture], allowDraftDispatch: true)

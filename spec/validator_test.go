@@ -452,3 +452,15 @@ func TestValidateEventDef_invalidValidationMode(t *testing.T) {
 		t.Error("warn is a valid hooks.validation.mode")
 	}
 }
+
+func TestValidateEventDef_aliasHasNoProperties(t *testing.T) {
+	def := validProductViewedDef()
+	def.Type = TypeAlias
+	if !containsField(ValidateEventDef(def), "properties") {
+		t.Error("expected a properties error for an alias event with properties")
+	}
+	def.Properties = map[string]PropertyDef{}
+	if containsField(ValidateEventDef(def), "properties") {
+		t.Error("an alias event with empty properties is valid")
+	}
+}

@@ -51,6 +51,13 @@ version heading in a separate pull request just before the release is dispatched
   later steps. Set the new `commit` input to `true` for the old behavior: a pull request
   with the generated files, or with `open-pr: false` a commit to the current branch. A new
   `changed` output says whether generating changed any file.
+- **Identify, group, page and alias events generate calls of their own type.** Every event
+  generated a `track` wrapper, so a `type: identify` spec sent a track event named, for
+  example, "User Identified" instead of identifying the user. Now an `identify` wrapper
+  takes the user ID and sends the properties as traits, `group` takes the group ID, `page`
+  the page name, and `alias` the user ID and the previous ID. Code that called one of these
+  wrappers passes the ID first. `validate` rejects properties on an alias event, since an
+  alias call carries none.
 
 ### Added
 
@@ -60,8 +67,17 @@ version heading in a separate pull request just before the release is dispatched
   and Windows runners, and keeps the binary in the runner's tool cache. The `validate`,
   `generate` and `audit` actions now install the CLI with the same script, without `sudo`.
 
+- **A `status` option for identify, group, page and alias calls**: `WithStatus` in Go, and
+  `status` in the `TrackOptions` of TypeScript, Swift and Python. A draft call is dropped
+  unless the client allows draft dispatch, as a draft `track` is. Generated wrappers for
+  draft events of these types set it.
+
 ### Fixed
 
+- **Generated Kotlin code did not compile or recursed.** The event files did not import
+  `Event` and `TrackOptions`, and each `EventSpec` property called itself, so calling an
+  event through `EventSpec` threw `StackOverflowError`. `EventSpec` now holds only the
+  client, as the code generation docs show, and each event is an extension function on it.
 - **`${VAR}` in an API key was sent as written.** The workspace file's `registry.api_key`
   without `registry.api_key_secret_type`, and a destination's `config.api_key` on the
   registry server, are now read from the environment when written as `${VAR}`, as the docs

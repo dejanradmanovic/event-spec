@@ -50,6 +50,7 @@ func buildEventData(def *spec.EventDef, lc LangConfig) EventTemplateData {
 		Version:        def.Version,
 		Description:    def.Description,
 		Status:         string(def.Status),
+		Type:           eventType(def.Type),
 		IsDeprecated:   def.Status == spec.StatusDeprecated,
 		IsDraft:        def.Status == spec.StatusDraft,
 		MethodName:     namer.MethodName(def.Name),
@@ -100,4 +101,12 @@ func buildPropData(name string, prop spec.PropertyDef, className string, lc Lang
 		EnumTypeName: enumTypeName,
 		Description:  prop.Description,
 	}
+}
+
+// eventType is the spec's call type, with an empty type treated as track.
+func eventType(t spec.EventType) string {
+	if t == "" {
+		return string(spec.TypeTrack)
+	}
+	return string(t)
 }

@@ -62,6 +62,10 @@ func ValidateEventDef(def *EventDef) []ValidationError {
 	default:
 		add("type", fmt.Sprintf("invalid value %q; must be one of: track, page, identify, group, alias", def.Type))
 	}
+	// An alias call links two user IDs and carries nothing else, so its wrapper would drop them.
+	if def.Type == TypeAlias && len(def.Properties) > 0 {
+		add("properties", "an alias event has no properties")
+	}
 
 	validPropTypes := map[PropertyType]bool{
 		PropertyTypeString:  true,

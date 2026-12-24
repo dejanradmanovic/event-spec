@@ -3,6 +3,9 @@
 
 package analytics
 
+import io.eventspec.analytics.Event
+import io.eventspec.analytics.TrackOptions
+
 enum class ProductViewedCategory(val value: String) {
     CLOTHING("clothing"),
     ELECTRONICS("electronics"),

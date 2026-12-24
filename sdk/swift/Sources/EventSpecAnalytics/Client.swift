@@ -28,15 +28,22 @@ public struct TrackOptions: Sendable {
   public var hints: HookHints
   /// Drop the call before any hook or provider runs. Draft events behave this way by default.
   public var noop: Bool
+  /// The event's lifecycle status, for a call with no `Event` to carry it: `identify`, `group`,
+  /// `page` and `alias`. A `.draft` call is dropped unless the client enables draft dispatch, as a
+  /// draft `track` is. Generated wrappers for draft identify, group, page and alias events set it;
+  /// `track` takes the status from `Event.status`.
+  public var status: EventStatus?
 
   public init(
     contextOverride: AnalyticsContext? = nil,
     hints: HookHints = [:],
-    noop: Bool = false
+    noop: Bool = false,
+    status: EventStatus? = nil
   ) {
     self.contextOverride = contextOverride
     self.hints = hints
     self.noop = noop
+    self.status = status
   }
 }
 
@@ -157,7 +164,9 @@ public final class Client: Sendable {
     traits: [String: Any?] = [:],
     options: TrackOptions? = nil
   ) async throws -> DispatchResult {
-    try await dispatch(.identify, "$identify", .active, traits, options, identity: userId) {
+    try await dispatch(
+      .identify, "$identify", options?.status ?? .active, traits, options, identity: userId
+    ) {
       p, base, env in
       try await p.identify(
         IdentifyMessage(
@@ -179,7 +188,8 @@ public final class Client: Sendable {
   ) async throws -> DispatchResult {
     var props = traits
     props["group_id"] = groupId
-    return try await dispatch(.group, "$group", .active, props, options) { p, base, env in
+    return try await dispatch(.group, "$group", options?.status ?? .active, props, options) {
+      p, base, env in
       let resolved = env.properties["group_id"].flatMap { $0 }.map { "\($0)" } ?? groupId
       try await p.group(
         GroupMessage(
@@ -202,7 +212,8 @@ public final class Client: Sendable {
   ) async throws -> DispatchResult {
     var props = properties
     props["name"] = name
-    return try await dispatch(.page, "$page", .active, props, options) { p, base, env in
+    return try await dispatch(.page, "$page", options?.status ?? .active, props, options) {
+      p, base, env in
       let resolved = env.properties["name"].flatMap { $0 }.map { "\($0)" } ?? name
       try await p.page(
         PageMessage(
@@ -224,7 +235,8 @@ public final class Client: Sendable {
     options: TrackOptions? = nil
   ) async throws -> DispatchResult {
     // The payload keeps the explicit `userId`: it is the identity being aliased to, as in Go.
-    try await dispatch(.alias, "$alias", .active, [:], options, identity: userId) {
+    try await dispatch(.alias, "$alias", options?.status ?? .active, [:], options, identity: userId)
+    {
       p, base, env in
       try await p.alias(
         AliasMessage(
