@@ -29,7 +29,7 @@ export class EventQueue<T> {
 
     if (this.flushIntervalMs > 0) {
       this.timer = setInterval(() => {
-        void this.flushAll();
+        this.background(this.flushAll());
       }, this.flushIntervalMs);
     }
   }
@@ -44,8 +44,14 @@ export class EventQueue<T> {
     }
     this.items.push(item);
     if (this.items.length >= this.batchSize) {
-      void this.flush();
+      this.background(this.flush());
     }
+  }
+
+  // background runs a flush nobody waits for. Its failure is dropped, as the batch is: an
+  // unhandled rejection would end a Node process. flush() and flushAll() still throw.
+  private background(p: Promise<void>): void {
+    p.catch(() => {});
   }
 
   async flush(): Promise<void> {

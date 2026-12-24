@@ -23,6 +23,15 @@ go get github.com/dejanradmanovic/event-spec@latest
 The provider is in the module at `provider/generic-http` (package `generichttp`). It uses only the standard library. An application that doesn't import it doesn't compile it.
 
 </TabItem>
+<TabItem value="ts" label="TypeScript">
+
+```bash
+npm install @dejanradmanovic/event-spec-api @dejanradmanovic/event-spec-provider-generic-http
+```
+
+It sends with `fetch`, and has no dependency besides `@dejanradmanovic/event-spec-api`. It works in Node 18 and later, and in browsers: see [In a browser](#in-a-browser).
+
+</TabItem>
 </Tabs>
 
 ## Basic setup
@@ -47,14 +56,28 @@ client := analytics.NewClient(analytics.WithProviders(collector))
 defer client.Shutdown(ctx)
 ```
 
-Track calls now go to `https://collector.internal/api/track`, identify calls to `https://collector.internal/api/identify`, and so on.
+</TabItem>
+<TabItem value="ts" label="TypeScript">
+
+```typescript
+import { Client } from '@dejanradmanovic/event-spec-api';
+import { GenericHttpProvider } from '@dejanradmanovic/event-spec-provider-generic-http';
+
+const collector = new GenericHttpProvider({ baseUrl: 'https://collector.internal/api' });
+
+const client = new Client({ providers: [collector] });
+```
+
+The constructor throws when the configuration is invalid.
 
 </TabItem>
 </Tabs>
 
+Track calls now go to `https://collector.internal/api/track`, identify calls to `https://collector.internal/api/identify`, and so on.
+
 ## Full configuration
 
-Every option below is optional except `BaseURL`.
+Every option below is optional except the base URL.
 
 <Tabs>
 <TabItem value="go" label="Go">
@@ -112,6 +135,51 @@ collector, err := generichttp.New(generichttp.Config{
 ```
 
 </TabItem>
+<TabItem value="ts" label="TypeScript">
+
+```typescript
+import { GenericHttpProvider } from '@dejanradmanovic/event-spec-provider-generic-http';
+
+const collector = new GenericHttpProvider({
+  baseUrl: 'https://collector.internal/api',
+
+  // Where each operation goes. Unset ones keep their default (/track, /identify, …).
+  endpoints: {
+    track: '/v1/track/custom', // https://collector.internal/api/v1/track/custom
+    alias: 'https://identity.internal/merge', // an absolute URL is used as is
+  },
+
+  method: 'POST', // or 'PUT'
+  headers: { 'X-Tenant': 'acme' },
+
+  // One event per request, as a bare JSON object, instead of a batch.
+  singleEvent: false,
+
+  // OAuth 2.0 access tokens, fetched and refreshed by the provider.
+  auth: {
+    tokenUrl: 'https://auth.internal/oauth/token',
+    clientId: 'analytics',
+    clientSecret: process.env.COLLECTOR_CLIENT_SECRET,
+    scopes: ['events:write'],
+  },
+
+  // Batching
+  batchSize: 100,
+  flushIntervalMs: 10_000,
+  maxQueueSize: 10_000,
+  overflowPolicy: 'drop_oldest',
+
+  // Retry on 429 and 5xx
+  retryConfig: { maxRetries: 3, initialBackoffMs: 100 },
+
+  // Requests per second, for every endpoint together
+  rateLimitConfig: { requestsPerSecond: 30 },
+
+  timeoutMs: 30_000,
+});
+```
+
+</TabItem>
 </Tabs>
 
 ## Endpoints
@@ -141,30 +209,33 @@ Use at most one of these. With none, requests carry no `Authorization` header.
 
 ### API key
 
-`APIKey` is sent as the `Authorization` header's value, exactly as given: `Authorization: <key>`. If your receiver expects a scheme, include it in the key, such as `Bearer abc123` or `Basic dXNlcjpwYXNz`. `SecretType` decides what the field holds, as it does for [Amplitude](./amplitude.md#api-key): the key itself, an environment variable, or a file path.
+The API key (`APIKey` in Go, `apiKey` in TypeScript) is sent as the `Authorization` header's value, exactly as given: `Authorization: <key>`. If your receiver expects a scheme, include it in the key, such as `Bearer abc123` or `Basic dXNlcjpwYXNz`. In Go, `SecretType` decides what the field holds, as it does for [Amplitude](./amplitude.md#api-key): the key itself, an environment variable, or a file path. In TypeScript, it is the key itself.
 
 ### OAuth 2.0
 
-`Auth` fetches access tokens from an OAuth 2.0 token endpoint and sends each request with `Authorization: Bearer <token>`. The provider never needs a user to sign in, so it supports two grants:
+`Auth` (`auth` in TypeScript) fetches access tokens from an OAuth 2.0 token endpoint and sends each request with `Authorization: Bearer <token>`. The provider never needs a user to sign in, so it supports two grants:
 
-| Grant | `GrantType` | Needs |
-|-------|-------------|-------|
-| Client credentials (default) | `GrantClientCredentials` | `ClientID`, usually `ClientSecret` |
-| Refresh token | `GrantRefreshToken` | `ClientID` and `RefreshToken` |
+| Grant | Go `GrantType` | TypeScript `grantType` | Needs |
+|-------|----------------|------------------------|-------|
+| Client credentials (default) | `GrantClientCredentials` | `'client_credentials'` | A client ID, usually a client secret |
+| Refresh token | `GrantRefreshToken` | `'refresh_token'` | A client ID and a refresh token |
 
 How tokens are handled:
 
 - **Caching and refresh.** The token is fetched before the first request and cached. It is refreshed shortly before it expires: 60 seconds before, or a tenth of its lifetime early if that's shorter. When the token endpoint gives no `expires_in`, the token is used until an endpoint rejects it.
 - **Rejected tokens.** When an endpoint answers 401, the provider refreshes the token and sends the request once more; this doesn't count as a retry. A second 401 fails the request.
 - **One refresh at a time.** Requests that need a token while it is being refreshed wait for that refresh.
-- **Client authentication.** With a client secret, `client_id` and `client_secret` go to the token endpoint as HTTP Basic credentials. Set `ClientAuth: generichttp.ClientAuthPost` to send them as form fields instead. Without a secret, `client_id` is sent as a form field.
-- **Extra fields.** `Scopes` go in the request's `scope` field. `Params` adds any other form fields your server needs, such as `audience`.
-- **Rotated refresh tokens.** When the token endpoint returns a new refresh token, the provider uses it from then on. The old one may stop working, so set `OnRefreshToken` to store the new one: on restart, configure the stored token.
+- **Client authentication.** With a client secret, `client_id` and `client_secret` go to the token endpoint as HTTP Basic credentials. Set `ClientAuth: generichttp.ClientAuthPost` (TypeScript: `clientAuth: 'post'`) to send them as form fields instead. Without a secret, `client_id` is sent as a form field.
+- **Extra fields.** The scopes go in the request's `scope` field. The params add any other form fields your server needs, such as `audience`.
+- **Rotated refresh tokens.** When the token endpoint returns a new refresh token, the provider uses it from then on. The old one may stop working, so set `OnRefreshToken` (`onRefreshToken`) to store the new one: on restart, configure the stored token.
 - **Token endpoint errors.** 429 and 5xx responses are retried with backoff. Any other error fails the requests waiting for the token, and the next request tries again.
 
 ### Your own tokens
 
-For any other way of getting tokens, give a `TokenSource`: a function that returns an access token and when it expires. It is called and cached the same way as OAuth 2.0 tokens, and called again after a 401.
+For any other way of getting tokens, give a token source: a function that returns an access token and when it expires. It is called and cached the same way as OAuth 2.0 tokens, and called again after a 401.
+
+<Tabs>
+<TabItem value="go" label="Go">
 
 ```go
 collector, err := generichttp.New(generichttp.Config{
@@ -176,26 +247,54 @@ collector, err := generichttp.New(generichttp.Config{
 })
 ```
 
+</TabItem>
+<TabItem value="ts" label="TypeScript">
+
+```typescript
+const collector = new GenericHttpProvider({
+  baseUrl: 'https://collector.internal/api',
+  tokenSource: async () => {
+    const { token, expiresAt } = await fetchCollectorToken(); // your code
+    return { accessToken: token, expiresAt };
+  },
+});
+```
+
+</TabItem>
+</Tabs>
+
 ## Configuration reference
 
-| Field | Default | Meaning |
-|-------|---------|---------|
-| `BaseURL` | required | Absolute `http` or `https` URL that the endpoints are resolved against |
-| `Endpoints` | `/track`, `/identify`, … | Where each operation goes; see [Endpoints](#endpoints) |
-| `Method` | `POST` | `POST` or `PUT`, for every endpoint |
-| `Headers` | none | Extra request headers. `Content-Type` is always `application/json`, and `Authorization` can't be set together with an API key, `Auth` or a token source |
-| `SingleEvent` | `false` | Send each event in its own request as a bare JSON object |
-| `APIKey` | none | Sent as the `Authorization` header's value, as is; include a scheme such as `Bearer` if your receiver expects one |
-| `Auth` | none | OAuth 2.0 tokens; see [OAuth 2.0](#oauth-20) |
-| `TokenSource` | none | Your own tokens; see [Your own tokens](#your-own-tokens) |
-| `BatchSize` | 100 | Most events in one request |
-| `FlushInterval` | 10s | How often queued events are sent |
-| `MaxQueueSize` | 10,000 | Most queued events before the overflow policy applies |
-| `RateLimitConfig.RequestsPerSecond` | 30 | Requests per second, token requests not included |
-| `RateLimitConfig.BurstSize` | twice the rate | Requests allowed at once before the rate applies |
-| `ProxyURL`, `ProxyMode` | direct | As for [Amplitude](./amplitude.md#proxy-modes). They apply to the endpoints and the token endpoint |
+Durations are `time.Duration` in Go and milliseconds in TypeScript.
+
+| Go | TypeScript | Default | Meaning |
+|----|------------|---------|---------|
+| `BaseURL` | `baseUrl` | required | Absolute `http` or `https` URL that the endpoints are resolved against |
+| `Endpoints` | `endpoints` | `/track`, `/identify`, … | Where each operation goes; see [Endpoints](#endpoints) |
+| `Method` | `method` | `POST` | `POST` or `PUT`, for every endpoint |
+| `Headers` | `headers` | none | Extra request headers. `Content-Type` is always `application/json`, and `Authorization` can't be set together with an API key, OAuth 2.0 or a token source |
+| `SingleEvent` | `singleEvent` | `false` | Send each event in its own request as a bare JSON object |
+| `APIKey` | `apiKey` | none | Sent as the `Authorization` header's value, as is; include a scheme such as `Bearer` if your receiver expects one |
+| `Auth` | `auth` | none | OAuth 2.0 tokens; see [OAuth 2.0](#oauth-20) |
+| `TokenSource` | `tokenSource` | none | Your own tokens; see [Your own tokens](#your-own-tokens) |
+| `BatchSize` | `batchSize` | 100 | Most events in one request |
+| `FlushInterval` | `flushIntervalMs` | 10 seconds | How often queued events are sent |
+| `MaxQueueSize` | `maxQueueSize` | 10,000 | Most queued events before the overflow policy applies |
+| `OverflowPolicy` | `overflowPolicy` | drop oldest | As for [Amplitude](./amplitude.md#overflow-policies) |
+| `RateLimitConfig.RequestsPerSecond` | `rateLimitConfig.requestsPerSecond` | 30 | Requests per second, token requests not included |
+| `RateLimitConfig.BurstSize` | `rateLimitConfig.burstSize` | twice the rate | Requests allowed at once before the rate applies |
+| `Timeout` | `timeoutMs` | 30 seconds | How long one request may take |
+| `ProxyURL`, `ProxyMode` | `proxyUrl`, `proxyMode` | direct | As for [Amplitude](./amplitude.md#proxy-modes). They apply to the endpoints and the token endpoint |
+| `WrapTransport` | `fetch` | the standard client | Wraps or replaces the HTTP client, for example to add trace headers |
 
 Secrets never appear in the provider's errors or logs, or when you print its configuration. This covers the API key, header values, the client secret, refresh and access tokens, and credentials or query values in a URL.
+
+## In a browser
+
+The TypeScript provider runs in browsers too, with two things to know:
+
+- **CORS.** The receiver must allow requests from your site's origin. With `PUT`, an `Authorization` header or headers of your own, the browser sends a preflight `OPTIONS` request first, and the receiver's response must allow that method and those headers. The token endpoint needs the same.
+- **Secrets.** Anything in a browser bundle is public. Don't give a browser build an API key, client secret or refresh token that must stay private. Have your backend issue a short-lived token instead, and fetch it in a token source.
 
 ## Destination config (YAML)
 
