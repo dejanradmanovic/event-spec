@@ -61,7 +61,7 @@ Every action auto-discovers `event-spec.yaml` from the repository root and reads
 | Input | Default | Description |
 |-------|---------|-------------|
 | `specs-dir` | _(from workspace)_ | Override specs location |
-| `strict` | `false` | Treat warnings as errors |
+| `strict` | `false` | Treat warnings as errors: fail when a source pins a deprecated or deleted version |
 | `fail-on` | `errors` | What fails the breaking-change check: `errors`, `breaking` or `never` (see below) |
 | `allow-label` | `breaking-change` | Pull request label that approves breaking changes when `fail-on` is `breaking`; empty disables approval by label |
 | `base` | _(pull request base, or the commit before a push)_ | Commit or ref to compare with |

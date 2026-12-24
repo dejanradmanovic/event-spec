@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"sort"
 
 	"github.com/dejanradmanovic/event-spec/spec"
 	"github.com/spf13/cobra"
@@ -17,7 +18,7 @@ func newValidateCmd() *cobra.Command {
 		RunE: func(cmd *cobra.Command, args []string) error {
 			// Explicit spec-dir: only validate event specs (backward-compat).
 			if len(args) > 0 {
-				return validateEventSpecs(cmd, args[0], strict)
+				return validateEventSpecs(cmd, args[0])
 			}
 
 			// No explicit arg: validate the whole workspace.
@@ -68,10 +69,6 @@ func newValidateCmd() *cobra.Command {
 					report("error: %v", verr)
 					errorCount++
 				}
-				if def.Status == spec.StatusDeprecated || def.Status == spec.StatusDeleted {
-					report("warning: %s: status %q", def.SourcePath, def.Status)
-					warnCount++
-				}
 			}
 
 			// Validate sources.
@@ -85,6 +82,15 @@ func newValidateCmd() *cobra.Command {
 					report("error: %v", verr)
 					errorCount++
 				}
+			}
+			pinErrs, pinWarns := checkPins(srcDefs, defs)
+			for _, msg := range pinErrs {
+				report("error: %s", msg)
+				errorCount++
+			}
+			for _, msg := range pinWarns {
+				report("warning: %s", msg)
+				warnCount++
 			}
 
 			// Validate destinations.
@@ -120,16 +126,17 @@ func newValidateCmd() *cobra.Command {
 		},
 	}
 
-	cmd.Flags().BoolVar(&strict, "strict", false, "fail on warnings (deprecated or deleted events)")
+	cmd.Flags().BoolVar(&strict, "strict", false, "fail on warnings (a source pins a deprecated or deleted version)")
 	return cmd
 }
 
 // validateEventSpecs validates only the event spec YAML files in specsDir.
-// Used when an explicit spec-dir argument is provided.
-func validateEventSpecs(cmd *cobra.Command, specsDir string, strict bool) error {
+// Used when an explicit spec-dir argument is provided. Without sources there
+// is nothing for --strict to check.
+func validateEventSpecs(cmd *cobra.Command, specsDir string) error {
 	defs, walkErrs := spec.WalkEventDefs(specsDir)
 
-	var errorCount, warnCount int
+	var errorCount int
 	for _, err := range walkErrs {
 		_, _ = fmt.Fprintf(cmd.ErrOrStderr(), "error: %v\n", err)
 		errorCount++
@@ -139,19 +146,72 @@ func validateEventSpecs(cmd *cobra.Command, specsDir string, strict bool) error 
 			_, _ = fmt.Fprintf(cmd.ErrOrStderr(), "error: %v\n", verr)
 			errorCount++
 		}
-		if def.Status == spec.StatusDeprecated || def.Status == spec.StatusDeleted {
-			_, _ = fmt.Fprintf(cmd.ErrOrStderr(), "warning: %s: status %q\n", def.SourcePath, def.Status)
-			warnCount++
-		}
 	}
 
 	if errorCount > 0 {
 		return fmt.Errorf("%d error(s)", errorCount)
 	}
-	if strict && warnCount > 0 {
-		return fmt.Errorf("%d warning(s) (strict mode)", warnCount)
-	}
 
 	_, _ = fmt.Fprintf(cmd.OutOrStdout(), "validated %d event spec(s): ok\n", len(defs))
 	return nil
+}
+
+// checkPins checks every source's version_pinning against the specs. Keeping
+// deprecated and deleted versions in the plan is normal; a source still using
+// one is what needs attention. A pin to a version no spec defines is an error,
+// since generate would drop the event. A pin to a deprecated or deleted version
+// is a warning, which --strict turns into a failure.
+func checkPins(sources []*spec.SourceDef, defs []*spec.EventDef) (errs, warns []string) {
+	versions := map[string]map[string]*spec.EventDef{}
+	for _, def := range defs {
+		key := def.Namespace + "/" + def.Name
+		if versions[key] == nil {
+			versions[key] = map[string]*spec.EventDef{}
+		}
+		versions[key][def.Version] = def
+	}
+
+	for _, src := range sources {
+		events := make([]string, 0, len(src.VersionPinning))
+		for event := range src.VersionPinning {
+			events = append(events, event)
+		}
+		sort.Strings(events)
+
+		for _, event := range events {
+			pinned := src.VersionPinning[event]
+			def, ok := versions[event][pinned]
+			switch {
+			case !ok:
+				errs = append(errs, fmt.Sprintf("%s: pins %s %s, which no spec defines", src.SourcePath, event, pinned))
+			case def.Status == spec.StatusDeprecated || def.Status == spec.StatusDeleted:
+				msg := fmt.Sprintf("%s: pins %s %s, which is %s", src.SourcePath, event, pinned, def.Status)
+				if latest := latestActive(versions[event]); latest != "" {
+					msg += "; the latest active version is " + latest
+				}
+				warns = append(warns, msg)
+			}
+		}
+	}
+	return errs, warns
+}
+
+// latestActive returns the highest active version among an event's versions,
+// or "" when none is active.
+func latestActive(versions map[string]*spec.EventDef) string {
+	var best string
+	var bestVer spec.SchemaVer
+	for v, def := range versions {
+		if def.Status != spec.StatusActive {
+			continue
+		}
+		sv, err := spec.ParseSchemaVer(v)
+		if err != nil {
+			continue
+		}
+		if best == "" || spec.CompareSchemaVer(sv, bestVer) > 0 {
+			best, bestVer = v, sv
+		}
+	}
+	return best
 }

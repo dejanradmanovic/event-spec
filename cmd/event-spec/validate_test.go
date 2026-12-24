@@ -144,39 +144,20 @@ name: b
 	}
 }
 
-// TestValidateCmd_NonStrictIgnoresDeprecated — deprecated events are warnings, not errors.
-func TestValidateCmd_NonStrictIgnoresDeprecated(t *testing.T) {
+// TestValidateCmd_StrictAllowsRetiredSpecs — keeping deprecated and deleted
+// versions in the plan is normal lifecycle, so --strict does not fail on them.
+func TestValidateCmd_StrictAllowsRetiredSpecs(t *testing.T) {
 	dir := t.TempDir()
-	writeSpec(t, dir, "old.yaml", `$schema: "https://event-spec.io/schemas/event/v1"
-name: old_event
+	for _, status := range []string{"deprecated", "deleted"} {
+		writeSpec(t, dir, status+".yaml", `$schema: "https://event-spec.io/schemas/event/v1"
+name: `+status+`_event
 namespace: test
 version: "1-0-0"
-status: deprecated
+status: `+status+`
 type: track
 event_name: "Old Event"
 `)
-
-	cmd := newValidateCmd()
-	cmd.SetOut(&bytes.Buffer{})
-	cmd.SetErr(&bytes.Buffer{})
-	cmd.SetArgs([]string{dir})
-
-	if err := cmd.Execute(); err != nil {
-		t.Fatalf("non-strict mode should not fail on deprecated events, got: %v", err)
 	}
-}
-
-// TestValidateCmd_StrictFailsOnDeprecated — --strict escalates deprecated warnings to failure.
-func TestValidateCmd_StrictFailsOnDeprecated(t *testing.T) {
-	dir := t.TempDir()
-	writeSpec(t, dir, "old.yaml", `$schema: "https://event-spec.io/schemas/event/v1"
-name: old_event
-namespace: test
-version: "1-0-0"
-status: deprecated
-type: track
-event_name: "Old Event"
-`)
 
 	cmd := newValidateCmd()
 	var stderr bytes.Buffer
@@ -184,11 +165,11 @@ event_name: "Old Event"
 	cmd.SetErr(&stderr)
 	cmd.SetArgs([]string{"--strict", dir})
 
-	if err := cmd.Execute(); err == nil {
-		t.Fatal("strict mode should fail on deprecated events")
+	if err := cmd.Execute(); err != nil {
+		t.Fatalf("strict mode should not fail on deprecated or deleted specs, got: %v", err)
 	}
-	if !strings.Contains(stderr.String(), "warning:") {
-		t.Errorf("expected warning line in stderr, got: %s", stderr.String())
+	if strings.Contains(stderr.String(), "warning:") {
+		t.Errorf("expected no warnings, got: %s", stderr.String())
 	}
 }
 
@@ -478,5 +459,105 @@ destinations_dir: destinations
 	}
 	if !strings.Contains(stdout.String(), "validated 1 event spec(s): ok") {
 		t.Errorf("unexpected output: %s", stdout.String())
+	}
+}
+
+// --- version_pinning checks ---
+
+// pinWorkspace writes a workspace with test/pinned at 1-0-0 (with the given
+// status) and 1-1-0 (active), and a source pinning test/pinned to pin.
+func pinWorkspace(t *testing.T, status, pin string) {
+	t.Helper()
+	root := t.TempDir()
+	specsDir := filepath.Join(root, "specs")
+	sourcesDir := filepath.Join(root, "sources")
+	for _, d := range []string{specsDir, sourcesDir} {
+		if err := os.MkdirAll(d, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for version, st := range map[string]string{"1-0-0": status, "1-1-0": "active"} {
+		writeSpec(t, specsDir, version+".yaml", `$schema: "https://event-spec.io/schemas/event/v1"
+name: pinned
+namespace: test
+version: "`+version+`"
+status: `+st+`
+type: track
+event_name: "Pinned"
+`)
+	}
+	if err := os.WriteFile(filepath.Join(sourcesDir, "web-app.yaml"), []byte(`name: web-app
+language: typescript
+events:
+  - "**"
+version_pinning:
+  test/pinned: "`+pin+`"
+output:
+  path: ./out
+`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	writeWorkspaceConfig(t, root, "specs")
+	withWorkDir(t, root)
+}
+
+func runValidate(t *testing.T, args ...string) (string, error) {
+	t.Helper()
+	cmd := newValidateCmd()
+	var stderr bytes.Buffer
+	cmd.SetOut(&bytes.Buffer{})
+	cmd.SetErr(&stderr)
+	cmd.SetArgs(args)
+	err := cmd.Execute()
+	return stderr.String(), err
+}
+
+// TestValidateCmd_PinToRetiredVersionWarns — a source pinning a deprecated or
+// deleted version warns, names the latest active version, and fails --strict.
+func TestValidateCmd_PinToRetiredVersionWarns(t *testing.T) {
+	for _, status := range []string{"deprecated", "deleted"} {
+		t.Run(status, func(t *testing.T) {
+			pinWorkspace(t, status, "1-0-0")
+
+			stderr, err := runValidate(t)
+			if err != nil {
+				t.Fatalf("non-strict mode should pass, got: %v", err)
+			}
+			want := "pins test/pinned 1-0-0, which is " + status + "; the latest active version is 1-1-0"
+			if !strings.Contains(stderr, "warning:") || !strings.Contains(stderr, want) {
+				t.Errorf("expected warning %q, got: %s", want, stderr)
+			}
+
+			if _, err := runValidate(t, "--strict"); err == nil {
+				t.Fatal("strict mode should fail on a pin to a " + status + " version")
+			}
+		})
+	}
+}
+
+// TestValidateCmd_PinToActiveVersionPasses — pinning an active version is fine.
+func TestValidateCmd_PinToActiveVersionPasses(t *testing.T) {
+	pinWorkspace(t, "active", "1-0-0")
+
+	stderr, err := runValidate(t, "--strict")
+	if err != nil {
+		t.Fatalf("unexpected error: %v (%s)", err, stderr)
+	}
+	if stderr != "" {
+		t.Errorf("expected no output on stderr, got: %s", stderr)
+	}
+}
+
+// TestValidateCmd_PinToMissingVersionFails — a pin to a version no spec
+// defines is an error: generate would silently drop the event.
+func TestValidateCmd_PinToMissingVersionFails(t *testing.T) {
+	pinWorkspace(t, "active", "9-0-0")
+
+	stderr, err := runValidate(t)
+	if err == nil {
+		t.Fatal("expected error for a pin to a missing version")
+	}
+	if !strings.Contains(stderr, "error:") || !strings.Contains(stderr, "pins test/pinned 9-0-0, which no spec defines") {
+		t.Errorf("expected missing-pin error, got: %s", stderr)
 	}
 }
