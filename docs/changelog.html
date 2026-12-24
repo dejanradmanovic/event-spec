@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="generator" content="Docusaurus v3.10.2">
 <title data-rh="true">Changelog | event-spec</title><meta data-rh="true" name="viewport" content="width=device-width,initial-scale=1"><meta data-rh="true" name="twitter:card" content="summary_large_image"><meta data-rh="true" property="og:image" content="https://event-spec.io/img/social-card.png"><meta data-rh="true" name="twitter:image" content="https://event-spec.io/img/social-card.png"><meta data-rh="true" property="og:url" content="https://event-spec.io/docs/changelog"><meta data-rh="true" property="og:locale" content="en"><meta data-rh="true" name="docusaurus_locale" content="en"><meta data-rh="true" name="docsearch:language" content="en"><meta data-rh="true" name="docusaurus_version" content="current"><meta data-rh="true" name="docusaurus_tag" content="docs-default-current"><meta data-rh="true" name="docsearch:version" content="current"><meta data-rh="true" name="docsearch:docusaurus_tag" content="docs-default-current"><meta data-rh="true" property="og:title" content="Changelog | event-spec"><meta data-rh="true" name="description" content="All notable changes to event-spec are recorded here."><meta data-rh="true" property="og:description" content="All notable changes to event-spec are recorded here."><link data-rh="true" rel="icon" href="/img/favicon.svg"><link data-rh="true" rel="canonical" href="https://event-spec.io/docs/changelog"><link data-rh="true" rel="alternate" href="https://event-spec.io/docs/changelog" hreflang="en"><link data-rh="true" rel="alternate" href="https://event-spec.io/docs/changelog" hreflang="x-default"><script data-rh="true" type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Changelog","item":"https://event-spec.io/docs/changelog"}]}</script><link rel="stylesheet" href="/assets/css/styles.4bce94fc.css">
-<script src="/assets/js/runtime~main.67167087.js" defer="defer"></script>
+<script src="/assets/js/runtime~main.71e39d8d.js" defer="defer"></script>
 <script src="/assets/js/main.a09297f9.js" defer="defer"></script>
 </head>
 <body>
@@ -21,14 +21,36 @@ version heading in a separate pull request just before the release is dispatched
 <h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="unreleased">[Unreleased]<a href="#unreleased" class="hash-link" aria-label="Direct link to [Unreleased]" title="Direct link to [Unreleased]" translate="no">​</a></h2>
 <h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="breaking">Breaking<a href="#breaking" class="hash-link" aria-label="Direct link to Breaking" title="Direct link to Breaking" translate="no">​</a></h3>
 <ul>
-<li class=""><strong><code>validate</code> fails on a source that pins a version no spec defines.</strong> <code>generate</code> left
+<li class="">
+<p><strong><code>validate</code> reports unknown keys.</strong> A key that no field reads, at any depth of an event
+spec, source, destination or the workspace file, is an error with its path and line, such
+as <code>properties.price.requried: unknown field (line 9)</code>. These keys were ignored, so a typo
+or a key from outdated docs dropped a setting without a word. Keys under <code>properties</code>,
+<code>version_pinning</code> and a destination&#x27;s <code>config</code> are names, not fields, and are not checked.</p>
+</li>
+<li class="">
+<p><strong>An event&#x27;s sampling moves under <code>hooks</code>.</strong> The spec reference documented
+<code>hooks.sampling</code> and <code>hooks.validation</code>, but the CLI read a top-level <code>sampling:</code> block
+and had no validation setting. Event specs now use the documented shape:</p>
+<div class="language-yaml codeBlockContainer_Ckt0 theme-code-block" style="--prism-color:#F8F8F2;--prism-background-color:#282A36"><div class="codeBlockContent_QJqH"><pre tabindex="0" class="prism-code language-yaml codeBlock_bY9V thin-scrollbar" style="color:#F8F8F2;background-color:#282A36"><code class="codeBlockLines_e6Vv"><div class="token-line" style="color:#F8F8F2"><span class="token key atrule">hooks</span><span class="token punctuation" style="color:rgb(248, 248, 242)">:</span><span class="token plain"></span><br></div><div class="token-line" style="color:#F8F8F2"><span class="token plain">  </span><span class="token key atrule">sampling</span><span class="token punctuation" style="color:rgb(248, 248, 242)">:</span><span class="token plain"></span><br></div><div class="token-line" style="color:#F8F8F2"><span class="token plain">    </span><span class="token key atrule">strategy</span><span class="token punctuation" style="color:rgb(248, 248, 242)">:</span><span class="token plain"> user_id_hash</span><br></div><div class="token-line" style="color:#F8F8F2"><span class="token plain">    </span><span class="token key atrule">rate</span><span class="token punctuation" style="color:rgb(248, 248, 242)">:</span><span class="token plain"> </span><span class="token number">0.5</span><span class="token plain"></span><br></div><div class="token-line" style="color:#F8F8F2"><span class="token plain">  </span><span class="token key atrule">validation</span><span class="token punctuation" style="color:rgb(248, 248, 242)">:</span><span class="token plain"></span><br></div><div class="token-line" style="color:#F8F8F2"><span class="token plain">    </span><span class="token key atrule">mode</span><span class="token punctuation" style="color:rgb(248, 248, 242)">:</span><span class="token plain"> warn    </span><span class="token comment" style="color:rgb(98, 114, 164)"># strict (default) | warn</span><br></div></code></pre></div></div>
+<p>Move a top-level <code>sampling:</code> block under <code>hooks:</code>. <code>validate</code> reports one left at the
+top level and says where it goes. <code>hooks.validation.mode: warn</code> makes the validation hook
+log a failing event and send it instead of dropping it, on the registry server&#x27;s relay and
+in the Go hook. In Go, <code>EventDef.Sampling</code> becomes <code>EventDef.Hooks</code>, read with
+<code>SamplingPolicy()</code> and <code>ValidationPolicy()</code>.</p>
+</li>
+<li class="">
+<p><strong><code>validate</code> fails on a source that pins a version no spec defines.</strong> <code>generate</code> left
 such an event out without a word; now <code>validate</code> reports
-<code>pins &lt;event&gt; &lt;version&gt;, which no spec defines</code> as an error.</li>
-<li class=""><strong>The <code>generate</code> GitHub Action no longer commits by default.</strong> It generates the code and
+<code>pins &lt;event&gt; &lt;version&gt;, which no spec defines</code> as an error.</p>
+</li>
+<li class="">
+<p><strong>The <code>generate</code> GitHub Action no longer commits by default.</strong> It generates the code and
 fails when a source does not generate, so it works as a check and leaves the files for
 later steps. Set the new <code>commit</code> input to <code>true</code> for the old behavior: a pull request
 with the generated files, or with <code>open-pr: false</code> a commit to the current branch. A new
-<code>changed</code> output says whether generating changed any file.</li>
+<code>changed</code> output says whether generating changed any file.</p>
+</li>
 </ul>
 <h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="added">Added<a href="#added" class="hash-link" aria-label="Direct link to Added" title="Direct link to Added" translate="no">​</a></h3>
 <ul>
@@ -40,6 +62,18 @@ and Windows runners, and keeps the binary in the runner&#x27;s tool cache. The <
 </ul>
 <h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="fixed">Fixed<a href="#fixed" class="hash-link" aria-label="Direct link to Fixed" title="Direct link to Fixed" translate="no">​</a></h3>
 <ul>
+<li class=""><strong><code>${VAR}</code> in an API key was sent as written.</strong> The workspace file&#x27;s <code>registry.api_key</code>
+without <code>registry.api_key_secret_type</code>, and a destination&#x27;s <code>config.api_key</code> on the
+registry server, are now read from the environment when written as <code>${VAR}</code>, as the docs
+show. Any other value is still the key itself, and <code>api_key_secret_type: inline</code> keeps a
+<code>${VAR}</code>-shaped value as written.</li>
+<li class=""><strong><code>validate</code> required a source&#x27;s <code>output.path</code></strong>, which the source reference documents as
+optional with a default of <code>./generated</code>. It is optional again.</li>
+<li class=""><strong>Spec reference gaps.</strong> The destination reference and the Amplitude page now name the
+provider with <code>provider:</code>, as the CLI and the other pages do. The event, source and
+workspace references now document every field the CLI reads, including <code>owner</code>,
+<code>changelog</code>, <code>required</code>, <code>context_properties</code>, <code>provider_overrides</code>, <code>destinations</code> and
+<code>property_priority</code>. The <code>new</code> page shows the file <code>new</code> writes.</li>
 <li class=""><strong><code>validate --strict</code> failed every plan that keeps deprecated or deleted versions.</strong> A
 deprecated or deleted spec is no longer a warning by itself, so a plan that keeps its old
 versions, as the docs recommend, passes strict validation. A source that pins a deleted
