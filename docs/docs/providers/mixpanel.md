@@ -21,6 +21,15 @@ go get github.com/dejanradmanovic/event-spec@latest
 The Mixpanel provider is included in the module at `provider/mixpanel`. It uses only the standard library.
 
 </TabItem>
+<TabItem value="ts" label="TypeScript">
+
+```bash
+npm install @dejanradmanovic/event-spec-provider-mixpanel
+```
+
+It needs `@dejanradmanovic/event-spec-api` and sends with `fetch`. Mixpanel's import API is meant to be called from a server, so use it in Node.
+
+</TabItem>
 </Tabs>
 
 ## Basic setup
@@ -46,6 +55,20 @@ mp, err := mixpanel.New(mixpanel.Config{
 ```
 
 `New` returns an error if the token can't be read or the configuration is invalid.
+
+</TabItem>
+<TabItem value="ts" label="TypeScript">
+
+```typescript
+import { EU_HOST, MixpanelProvider } from '@dejanradmanovic/event-spec-provider-mixpanel';
+
+const mixpanel = new MixpanelProvider({
+  apiKey: process.env.MIXPANEL_TOKEN!,
+  host: EU_HOST, // for a project in Mixpanel's EU region
+});
+```
+
+The constructor throws if the configuration is invalid.
 
 </TabItem>
 </Tabs>
@@ -113,6 +136,48 @@ mp, err := mixpanel.New(mixpanel.Config{
 ```
 
 </TabItem>
+<TabItem value="ts" label="TypeScript">
+
+```typescript
+import { MixpanelProvider, US_HOST } from '@dejanradmanovic/event-spec-provider-mixpanel';
+
+const mixpanel = new MixpanelProvider({
+  apiKey: process.env.MIXPANEL_TOKEN!,
+
+  // Mixpanel API host: US_HOST, EU_HOST or IN_HOST
+  host: US_HOST,
+
+  // The group key that group calls identify
+  groupKey: 'company',
+
+  // A service account for importing events (default: the project token)
+  serviceAccount: {
+    username: 'importer.123456.mp-service-account',
+    secret: process.env.MIXPANEL_SERVICE_ACCOUNT_SECRET!,
+    projectId: '123456',
+  },
+
+  // Proxy through your domain to bypass ad-blockers (default: direct)
+  proxyUrl: 'https://analytics.yourcompany.com/mixpanel',
+  proxyMode: 'reverse_proxy',
+
+  // Batching
+  batchSize: 100,
+  flushIntervalMs: 10_000,
+  maxQueueSize: 10_000,
+  overflowPolicy: 'drop_oldest',
+
+  // Retry
+  retryConfig: { maxRetries: 3, initialBackoffMs: 100, maxBackoffMs: 30_000 },
+
+  // Rate limiting
+  rateLimitConfig: { requestsPerSecond: 30 },
+
+  timeoutMs: 30_000,
+});
+```
+
+</TabItem>
 </Tabs>
 
 ## Hosts and authentication
@@ -173,11 +238,13 @@ An event property with the same name as a context property keeps its own value. 
 
 ## Configuration reference
 
+Each SDK names these settings in its own style; the code examples above show them.
+
 | Setting | Default | Meaning |
 |---------|---------|---------|
-| Token | required | The project token. Read as the secret type says: inline, from an environment variable or from a file |
+| Token | required | The project token. Where the SDK supports it, read as the secret type says: inline, from an environment variable or from a file |
 | Host | `https://api.mixpanel.com` | See [Hosts and authentication](#hosts-and-authentication) |
-| Service account | none | A username, a secret and the project's ID. When set, events are imported with it instead of the token. The secret is read as the token is |
+| Service account | none | A username, a secret and the project's ID. When set, events are imported with it instead of the token. Where the SDK reads the token as a secret type, it reads the secret the same way |
 | Group key | `company` | The Mixpanel group key that `group` calls identify. A group call carries only the group's ID, so its key is set here |
 | Batch size | 100 | Most events, or profile updates, in one request. Mixpanel takes at most 2,000, so a larger batch size is lowered to that |
 | Flush interval | 10 seconds | How often queued calls are sent |
