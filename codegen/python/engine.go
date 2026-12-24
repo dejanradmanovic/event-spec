@@ -122,7 +122,7 @@ func enumProps(ev codegen.EventTemplateData) []codegen.PropTemplateData {
 // the order ruff's isort rules produce.
 func eventImports(ev codegen.EventTemplateData) string {
 	var lines []string
-	if ev.IsDraft || len(ev.Destinations) > 0 {
+	if ev.IsDraft || ev.Scoped() {
 		lines = append(lines, "from dataclasses import replace")
 	}
 	var typing []string
@@ -147,6 +147,9 @@ func eventImports(ev codegen.EventTemplateData) string {
 	}
 	if ev.IsDraft {
 		runtime = append(runtime, "EventStatus")
+	}
+	if ev.PropertyPriority != "" {
+		runtime = append(runtime, "PropertyPriority")
 	}
 	runtime = append(runtime, "TrackOptions")
 	if ev.IsDeprecated {

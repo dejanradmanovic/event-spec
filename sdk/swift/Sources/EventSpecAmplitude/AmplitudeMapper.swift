@@ -8,7 +8,8 @@ import Foundation
 /// - empty strings and empty property maps are omitted, as Go's `omitempty` does
 /// - strings are truncated to 1024 Unicode code points, recursively through arrays and maps
 /// - `MessageContext` fills `ip`, `language`, `os_name` and `platform`, and its `extra` keys are
-///   merged into `event_properties` without overriding a property of the same name
+///   merged into `event_properties` without overriding a property of the same name, whose value
+///   the client has already resolved by the event's `property_priority`
 enum AmplitudeMapper {
   static let maxStringChars = 1024
 

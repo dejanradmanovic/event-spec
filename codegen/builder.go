@@ -57,6 +57,11 @@ func buildEventData(def *spec.EventDef, lc LangConfig) EventTemplateData {
 		ClassName:      className,
 		ParamsTypeName: className + "Properties",
 		Destinations:   def.Destinations,
+
+		ContextProperties: def.ContextProperties,
+	}
+	if def.PropertyPriority != "" && def.PropertyPriority != spec.PriorityEventWins {
+		ev.PropertyPriority = string(def.PropertyPriority)
 	}
 
 	for name, prop := range def.Properties {

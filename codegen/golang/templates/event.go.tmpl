@@ -57,6 +57,10 @@ type {{.ParamsTypeName}} struct {
 }
 {{end}}{{define "destinations"}}{{if .Destinations}}	// Sent only to these destinations.
 	opts = append([]core.TrackOption{core.WithDestinations({{stringList .Destinations}})}, opts...)
+{{end}}{{if .PropertyPriority}}	// A property that is also a context attribute: {{.PropertyPriority}}.
+	opts = append([]core.TrackOption{core.WithPropertyPriority("{{.PropertyPriority}}")}, opts...)
+{{end}}{{if .ContextProperties}}	// Carries only these context attributes.
+	opts = append([]core.TrackOption{core.WithContextProperties({{stringList .ContextProperties}})}, opts...)
 {{end}}{{end}}{{define "draft"}}{{if .IsDraft}}	// Draft: dispatches to noop unless the client has WithDraftDispatch(true).
 	opts = append([]core.TrackOption{core.WithStatus(core.EventStatusDraft)}, opts...)
 {{end}}{{end}}

@@ -44,17 +44,23 @@ public struct EventSchema: Sendable {
   public var status: EventStatus
   public var properties: [String: PropertySchema]
   public var mode: ValidationMode
+  /// The spec's `context_properties`: context properties the call's context must carry. A
+  /// missing one is a violation. `user_id` and `anonymous_id` are the context's `userId` and
+  /// `anonymousId`; any other name is a key of its `attributes`.
+  public var contextProperties: [String]
 
   public init(
     eventName: String,
     status: EventStatus = .active,
     properties: [String: PropertySchema] = [:],
-    mode: ValidationMode = .strict
+    mode: ValidationMode = .strict,
+    contextProperties: [String] = []
   ) {
     self.eventName = eventName
     self.status = status
     self.properties = properties
     self.mode = mode
+    self.contextProperties = contextProperties
   }
 }
 
@@ -121,13 +127,34 @@ public struct ValidationHook: Hook {
     case .deprecated: onDeprecated?(hc.eventName)
     case .draft, .active: break
     }
-    let violations = Self.validate(hc.message.properties, against: schema)
+    let violations =
+      Self.validate(hc.message.properties, against: schema)
+      + Self.missingContext(schema.contextProperties, in: hc.context)
     if violations.isEmpty { return nil }
     if schema.mode == .warn {
       onWarn?(hc.eventName, violations)
       return nil
     }
     throw ValidationError(eventName: hc.eventName, violations: violations)
+  }
+
+  /// A violation for each name in `contextProperties`, an event spec's `context_properties`,
+  /// that `context` doesn't carry. `user_id` and `anonymous_id` are the context's identity
+  /// fields; any other name is a key of its attributes.
+  public static func missingContext(_ contextProperties: [String], in context: AnalyticsContext)
+    -> [ValidationViolation]
+  {
+    contextProperties.filter { name in
+      switch name {
+      case "user_id": return context.userId.isEmpty
+      case "anonymous_id": return context.anonymousId.isEmpty
+      default:
+        guard let entry = context.attributes[name], entry != nil else { return true }
+        return false
+      }
+    }.map {
+      ValidationViolation(field: "context.\($0)", message: "required context property is missing")
+    }
   }
 
   static func validate(_ properties: [String: Any?], against schema: EventSchema)

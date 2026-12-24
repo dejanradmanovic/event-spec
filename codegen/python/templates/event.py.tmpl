@@ -57,7 +57,24 @@ class {{.ParamsTypeName}}(TypedDict):
 {{- end}}
 {{- if .Destinations}}
     if options is None or options.destinations is None:
-        options = replace(options or TrackOptions(), destinations=[{{stringList .Destinations}}])
+        options = replace(
+            options or TrackOptions(),
+            destinations=[{{stringList .Destinations}}],
+        )
+{{- end}}
+{{- if .ContextProperties}}
+    if options is None or options.context_properties is None:
+        options = replace(
+            options or TrackOptions(),
+            context_properties=[{{stringList .ContextProperties}}],
+        )
+{{- end}}
+{{- if .PropertyPriority}}
+    if options is None or options.property_priority is None:
+        options = replace(
+            options or TrackOptions(),
+            property_priority=PropertyPriority.{{upper .PropertyPriority}},
+        )
 {{- end}}
 {{- if eq .Type "track"}}
     client.track(

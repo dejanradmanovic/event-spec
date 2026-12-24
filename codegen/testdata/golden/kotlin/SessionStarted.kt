@@ -11,6 +11,6 @@ suspend fun EventSpec.sessionStarted(opts: TrackOptions? = null) {
         Event(
             name = "Session Started",
         ),
-        opts,
+        (opts ?: TrackOptions()).let { it.copy(contextProperties = it.contextProperties ?: listOf("user_id", "session_id")) },
     )
 }

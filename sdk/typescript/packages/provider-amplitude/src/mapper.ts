@@ -99,6 +99,8 @@ function applyMessageContext(ev: AmplitudeEvent, mc: MessageContext): void {
   if (typeof platform === 'string' && platform) ev.platform = platform;
 
   // Merge extra context attributes into event_properties so session_id, platform, etc. reach Amplitude.
+  // A key that is also an event property keeps the property's value: the client has already
+  // resolved it by the event's property_priority.
   if (mc.extra && Object.keys(mc.extra).length > 0) {
     if (!ev.event_properties) ev.event_properties = {};
     for (const [k, v] of Object.entries(mc.extra)) {

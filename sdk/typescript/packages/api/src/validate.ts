@@ -1,6 +1,7 @@
 import Ajv from 'ajv';
 import { UnimplementedHook } from './hooks';
 import type { HookContext, HookHints, EventEnvelope } from './hooks';
+import type { AnalyticsContext } from './context';
 
 export type PropertyType = 'string' | 'number' | 'integer' | 'boolean' | 'object' | 'array';
 
@@ -29,6 +30,12 @@ export interface EventSchema {
   status?: EventStatus;
   properties: Record<string, PropertySchema>;
   mode?: ValidationMode;
+  /**
+   * The spec's `context_properties`: context properties the call's context must carry. A
+   * missing one is a violation. `user_id` and `anonymous_id` are the context's `userId` and
+   * `anonymousId`; any other name is a key of its `attributes`.
+   */
+  contextProperties?: string[];
 }
 
 export type SchemaLookup = (eventName: string) => EventSchema | undefined;
@@ -94,16 +101,21 @@ export class ValidationHook extends UnimplementedHook {
       this.logger.warn('event is deprecated — update call sites', { event: hc.eventName });
     }
 
+    const violations: ValidationViolation[] = [];
     const properties = extractProperties(hc);
-    if (properties === null) return null;
-
-    const validate = this.getValidator(hc.eventName, schema);
-    if (validate(properties)) return null;
-
-    const violations = (validate.errors ?? []).map((err) => ({
-      field: err.instancePath.replace(/^\//, '') || '',
-      message: err.message ?? 'validation failed',
-    }));
+    if (properties !== null) {
+      const validate = this.getValidator(hc.eventName, schema);
+      if (!validate(properties)) {
+        for (const err of validate.errors ?? []) {
+          violations.push({
+            field: err.instancePath.replace(/^\//, '') || '',
+            message: err.message ?? 'validation failed',
+          });
+        }
+      }
+    }
+    violations.push(...missingContext(schema.contextProperties, hc.context));
+    if (violations.length === 0) return null;
     if (schema.mode === 'warn') {
       this.logger?.warn(
         'event failed schema validation; sending it anyway (validation mode warn)',
@@ -167,4 +179,28 @@ function buildJSONSchema(schema: EventSchema): object {
   };
   if (required.length > 0) jsonSchema['required'] = required;
   return jsonSchema;
+}
+
+/**
+ * A violation for each name in `contextProperties`, an event spec's `context_properties`,
+ * that `ctx` doesn't carry. `user_id` and `anonymous_id` are the context's identity fields;
+ * any other name is a key of its attributes.
+ */
+export function missingContext(
+  contextProperties: readonly string[] | undefined,
+  ctx: AnalyticsContext,
+): ValidationViolation[] {
+  const out: ValidationViolation[] = [];
+  for (const name of contextProperties ?? []) {
+    const value =
+      name === 'user_id'
+        ? ctx.userId
+        : name === 'anonymous_id'
+          ? ctx.anonymousId
+          : ctx.attributes?.[name];
+    if (value === undefined || value === null || value === '') {
+      out.push({ field: `context.${name}`, message: 'required context property is missing' });
+    }
+  }
+  return out;
 }

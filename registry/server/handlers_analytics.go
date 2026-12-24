@@ -90,15 +90,22 @@ func (s *Server) eventLookup(eventName string) (*spec.EventDef, bool) {
 	return s.lookupEvent(eventName)
 }
 
-// destinationsFor returns the option that sends a track event only to the destinations its
-// spec lists. With no spec, or a spec that lists none, the event goes to all of the
-// source's destinations. Unlike the hooks, it applies whether hooks are enabled or not.
-func (s *Server) destinationsFor(eventName string) analytics.TrackOption {
+// specOptions returns the options a track event's spec sets: send it only to the
+// destinations it lists, attach only the context attributes in its context_properties, and
+// resolve a property that is also a context attribute by its property_priority.
+// With no spec, or a spec that lists none, the event goes to all of the source's
+// destinations with every attribute. Unlike the hooks, they apply whether hooks are
+// enabled or not.
+func (s *Server) specOptions(eventName string) []analytics.TrackOption {
 	def, _ := s.lookupEvent(eventName)
 	if def == nil {
-		return analytics.WithDestinations()
+		return nil
 	}
-	return analytics.WithDestinations(def.Destinations...)
+	return []analytics.TrackOption{
+		analytics.WithDestinations(def.Destinations...),
+		analytics.WithContextProperties(def.ContextProperties...),
+		analytics.WithPropertyPriority(string(def.PropertyPriority)),
+	}
 }
 
 // lookupEvent returns the spec whose event_name is eventName, from a cache of the store's
@@ -432,11 +439,11 @@ func (s *Server) handleTrack(w http.ResponseWriter, r *http.Request) {
 	err = c.Track(r.Context(), analytics.Event{
 		Name:       req.EventName,
 		Properties: req.Properties,
-	}, analytics.WithContextOverride(analytics.AnalyticsContext{
+	}, append([]analytics.TrackOption{analytics.WithContextOverride(analytics.AnalyticsContext{
 		UserID:      req.Context.UserID,
 		AnonymousID: req.Context.AnonymousID,
 		Attributes:  req.Context.Attributes,
-	}), s.destinationsFor(req.EventName))
+	})}, s.specOptions(req.EventName)...)...)
 	s.warnUnknownEvent(r.Context(), req.Source, req.EventName)
 	if writeSampledOrError(w, err, "") {
 		return
@@ -599,7 +606,7 @@ func (s *Server) handleBatch(w http.ResponseWriter, r *http.Request) {
 		switch item.Type {
 		case "track":
 			dispatchErr = c.Track(r.Context(), analytics.Event{Name: item.EventName, Properties: item.Properties},
-				ctxOpt, s.destinationsFor(item.EventName))
+				append([]analytics.TrackOption{ctxOpt}, s.specOptions(item.EventName)...)...)
 			s.warnUnknownEvent(r.Context(), req.Source, item.EventName)
 		case "identify":
 			dispatchErr = c.Identify(r.Context(), item.UserID, item.Traits, ctxOpt)

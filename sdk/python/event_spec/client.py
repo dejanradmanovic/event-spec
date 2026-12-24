@@ -55,6 +55,19 @@ class Event:
     drops unless it was created with ``allow_draft_dispatch=True``."""
 
 
+class PropertyPriority(StrEnum):
+    """Which value providers get when an event property and a context attribute share a
+    name."""
+
+    EVENT_WINS = "event_wins"
+    """The event's value (the default)."""
+    CONTEXT_WINS = "context_wins"
+    """The context's value."""
+    MERGE = "merge"
+    """Two mappings merged key by key, recursively, the event's values winning on conflicts.
+    When either value isn't a mapping, the event's value wins."""
+
+
 @dataclass(frozen=True)
 class TrackOptions:
     """Per-call options for ``track``, ``identify``, ``group``, ``page`` and ``alias``."""
@@ -76,6 +89,15 @@ class TrackOptions:
     :meth:`Client.add_named_provider` or ``named_providers``, or else the provider's type
     name, ``metadata().name``. ``None`` or empty: every provider. Generated wrappers set it
     from the event spec's ``destinations`` when the caller hasn't."""
+    context_properties: Sequence[str] | None = None
+    """Attach only these context attributes to the call: the merged context's other
+    attributes are dropped before hooks and providers see it. The context's ``user_id`` and
+    ``anonymous_id`` are always kept. ``None`` or empty: every attribute. Generated wrappers
+    set it from the event spec's ``context_properties`` when the caller hasn't."""
+    property_priority: PropertyPriority | None = None
+    """How a property that is also a context attribute is resolved, for the properties every
+    provider gets. ``None`` means :attr:`PropertyPriority.EVENT_WINS`. Hooks see the event's
+    own properties. Generated wrappers set it from the event spec's ``property_priority``."""
 
 
 class DeliveryState(StrEnum):
@@ -366,6 +388,11 @@ class Client:
         merged = self._merged_context(client_ctx, options)
         if identity and not merged.user_id:
             merged = replace(merged, user_id=identity)
+        if options is not None and options.context_properties:
+            keep = set(options.context_properties)
+            merged = replace(
+                merged, attributes={k: v for k, v in merged.attributes.items() if k in keep}
+            )
         hooks = [
             *_global_state.hooks(),
             *client_hooks,
@@ -385,10 +412,12 @@ class Client:
                 env, hc = self._run_before(hooks, hc, hints, None)
             except EventDroppedError as err:
                 return DispatchResult(dropped=True, drop_reason=str(err) or type(err).__name__)
+            env = _resolve_collisions(env, options)
             return self._dispatch_providers(providers, hooks, provider_scoped, hc, env, hints, call)
         try:
             with ExitStack() as stack:
                 env, hc = self._run_before(hooks, hc, hints, stack)
+                env = _resolve_collisions(env, options)
                 return self._dispatch_providers(
                     providers, hooks, provider_scoped, hc, env, hints, call
                 )
@@ -518,6 +547,33 @@ def _with_provider(hc: HookContext, name: str) -> HookContext:
         message=hc.message,
         provider=name,
     )
+
+
+def _resolve_collisions(env: EventEnvelope, options: TrackOptions | None) -> EventEnvelope:
+    """``env`` with each property that is also a context attribute set to the value the
+    call's property priority picks."""
+    priority = options.property_priority if options is not None else None
+    if priority is None or priority is PropertyPriority.EVENT_WINS:
+        return env
+    attrs = env.context.attributes
+    props = {
+        k: (attrs[k] if priority is PropertyPriority.CONTEXT_WINS else _deep_merge(attrs[k], v))
+        if k in attrs
+        else v
+        for k, v in env.properties.items()
+    }
+    return replace(env, properties=props)
+
+
+def _deep_merge(base: object, top: object) -> object:
+    """Merges two mappings key by key, recursively, ``top`` winning on conflicts. When either
+    isn't a mapping, ``top`` wins."""
+    if not isinstance(base, Mapping) or not isinstance(top, Mapping):
+        return top
+    out = dict(base)
+    for k, v in top.items():
+        out[k] = _deep_merge(out[k], v) if k in out else v
+    return out
 
 
 def _provider_name(p: Provider) -> str:

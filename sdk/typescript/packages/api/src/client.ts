@@ -72,7 +72,24 @@ export interface TrackOptions {
    * event spec's `destinations`.
    */
   destinations?: string[];
+  /**
+   * Attach only these context attributes to the call: the merged context's other attributes
+   * are dropped before hooks and providers see it. The context's `userId` and `anonymousId`
+   * are always kept. Missing or empty: every attribute. Generated wrappers set it from the
+   * event spec's `context_properties`.
+   */
+  contextProperties?: string[];
+  /**
+   * How a property that is also a context attribute is resolved, for the properties every
+   * provider gets: `'event_wins'` (the default) keeps the event's value, `'context_wins'` takes
+   * the context's, and `'merge'` merges two objects key by key, recursively, the event's values
+   * winning on conflicts (when either value isn't an object, the event's wins). Hooks see the
+   * event's own properties. Generated wrappers set it from the event spec's `property_priority`.
+   */
+  propertyPriority?: PropertyPriority;
 }
+
+export type PropertyPriority = 'event_wins' | 'context_wins' | 'merge';
 
 export interface TransactionContext {
   userId?: string;
@@ -340,6 +357,15 @@ export class Client {
     }
     let merged = this.mergeContextChain(opts);
     if (identity && !merged.userId) merged = { ...merged, userId: identity };
+    if (opts?.contextProperties?.length) {
+      const keep = new Set(opts.contextProperties);
+      merged = {
+        ...merged,
+        attributes: Object.fromEntries(
+          Object.entries(merged.attributes ?? {}).filter(([k]) => keep.has(k)),
+        ),
+      };
+    }
     const allHooks = this.collectAllHooks();
     const chain = new HookChain(allHooks);
 
@@ -392,11 +418,19 @@ export class Client {
           return h.withCall({ ...hc }, () => runFrom(next));
         }
       }
+      const priority = opts?.propertyPriority;
+      const sent =
+        priority === 'context_wins' || priority === 'merge'
+          ? {
+              ...env,
+              properties: resolveCollisions(env.properties, env.context.attributes, priority),
+            }
+          : env;
       const result = await this.dispatchProviders(
         allHooks,
         chain,
         hc,
-        env,
+        sent,
         hints,
         fn,
         opts?.destinations,
@@ -654,4 +688,35 @@ function buildMessageContext(ctx: AnalyticsContext): MessageContext {
 
 function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null && !Array.isArray(v);
+}
+
+// resolveCollisions returns props with each key that is also a context attribute set to the
+// value priority picks. props itself isn't changed.
+function resolveCollisions(
+  props: Record<string, unknown>,
+  attrs: Record<string, unknown> | undefined,
+  priority: 'context_wins' | 'merge',
+): Record<string, unknown> {
+  if (!attrs) return props;
+  const out = { ...props };
+  for (const [k, v] of Object.entries(props)) {
+    if (!Object.prototype.hasOwnProperty.call(attrs, k)) continue;
+    out[k] = priority === 'context_wins' ? attrs[k] : deepMerge(attrs[k], v);
+  }
+  return out;
+}
+
+function isObject(v: unknown): v is Record<string, unknown> {
+  return typeof v === 'object' && v !== null && !Array.isArray(v);
+}
+
+// deepMerge merges two objects key by key, recursively, top winning on conflicts. When
+// either isn't an object, top wins.
+function deepMerge(base: unknown, top: unknown): unknown {
+  if (!isObject(base) || !isObject(top)) return top;
+  const out: Record<string, unknown> = { ...base };
+  for (const [k, v] of Object.entries(top)) {
+    out[k] = k in out ? deepMerge(out[k], v) : v;
+  }
+  return out;
 }

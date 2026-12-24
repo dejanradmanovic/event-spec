@@ -125,7 +125,9 @@ func applyMessageContext(ev *amplitudeEvent, mc provider.MessageContext) {
 		ev.Platform = platform
 	}
 	// Merge Extra attributes into EventProperties so context_properties from
-	// AnalyticsContext.Attributes (e.g. session_id, platform) reach the provider.
+	// AnalyticsContext.Attributes (e.g. session_id, platform) reach the provider. A key
+	// that is also an event property keeps the property's value: the client has already
+	// resolved it by the event's property_priority.
 	if len(mc.Extra) > 0 {
 		if ev.EventProperties == nil {
 			ev.EventProperties = make(map[string]any, len(mc.Extra))

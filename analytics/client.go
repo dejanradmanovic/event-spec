@@ -267,6 +267,15 @@ func (c *Client) dispatchAll(ctx context.Context, operation, eventName, eventSta
 	if merged.UserID == "" {
 		merged.UserID = identity
 	}
+	if to.contextProps != nil {
+		kept := make(map[string]any, len(to.contextProps))
+		for k, v := range merged.Attributes {
+			if to.contextProps[k] {
+				kept[k] = v
+			}
+		}
+		merged.Attributes = kept
+	}
 	allHooks := c.collectAllHooks()
 
 	// Run Before hooks — runs once, gates ALL providers.
@@ -317,6 +326,11 @@ func (c *Client) dispatchAll(ctx context.Context, operation, eventName, eventSta
 	if len(ps) == 0 {
 		complete(ctx, allHooks, hc, nil)
 		return DispatchResult{}, nil
+	}
+	if to.priority == PropertyPriorityContextWins || to.priority == PropertyPriorityMerge {
+		resolved := *env
+		resolved.Properties = resolveCollisions(env.Properties, env.Context.Attributes, to.priority)
+		env = &resolved
 	}
 
 	// Concurrent per-provider dispatch.
@@ -455,6 +469,52 @@ func (c *Client) collectAllHooks() []hooks.Hook {
 	all = append(all, clientHooks...)
 	all = append(all, provHooks...)
 	return all
+}
+
+// resolveCollisions returns props with each key that is also a context attribute set to the
+// value priority picks. props itself isn't changed.
+func resolveCollisions(props, attrs map[string]any, priority string) map[string]any {
+	var out map[string]any
+	for k, ev := range props {
+		cv, ok := attrs[k]
+		if !ok {
+			continue
+		}
+		if out == nil {
+			out = cloneProperties(props)
+		}
+		if priority == PropertyPriorityContextWins {
+			out[k] = cv
+		} else {
+			out[k] = deepMerge(cv, ev)
+		}
+	}
+	if out == nil {
+		return props
+	}
+	return out
+}
+
+// deepMerge merges two objects key by key, recursively, top winning on conflicts. When
+// either isn't an object, top wins.
+func deepMerge(base, top any) any {
+	b, bok := base.(map[string]any)
+	t, tok := top.(map[string]any)
+	if !bok || !tok {
+		return top
+	}
+	out := make(map[string]any, len(b)+len(t))
+	for k, v := range b {
+		out[k] = v
+	}
+	for k, v := range t {
+		if bv, ok := out[k]; ok {
+			out[k] = deepMerge(bv, v)
+		} else {
+			out[k] = v
+		}
+	}
+	return out
 }
 
 // generateMessageID returns a UUID v4 string.

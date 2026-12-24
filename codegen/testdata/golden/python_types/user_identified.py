@@ -29,7 +29,10 @@ def user_identified(
     if "email" in props:
         properties["email"] = props["email"]
     if options is None or options.destinations is None:
-        options = replace(options or TrackOptions(), destinations=["amplitude"])
+        options = replace(
+            options or TrackOptions(),
+            destinations=["amplitude"],
+        )
     client.identify(
         user_id,
         properties,

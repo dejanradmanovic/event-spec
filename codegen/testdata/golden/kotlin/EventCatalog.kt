@@ -41,6 +41,7 @@ object EventCatalog {
             properties = mapOf(
             ),
             mode = io.eventspec.analytics.ValidationMode.STRICT,
+            contextProperties = listOf("user_id", "session_id"),
         ),
     )
 

@@ -31,6 +31,7 @@ export type {
   TrackOptions,
   TransactionContext,
   ClientOptions,
+  PropertyPriority,
 } from './client';
 export {
   Client,
@@ -56,4 +57,4 @@ export type {
   ValidationViolation,
   Logger,
 } from './validate';
-export { ValidationError, DeletedEventError, ValidationHook } from './validate';
+export { ValidationError, DeletedEventError, ValidationHook, missingContext } from './validate';

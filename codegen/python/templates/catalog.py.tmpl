@@ -41,6 +41,9 @@ EVENT_SCHEMAS: dict[str, EventSchema] = {
 {{- end}}
         status=EventStatus.{{upper .Status}},
         mode=ValidationMode.{{upper .ValidationMode}},
+{{- if .ContextProperties}}
+        context_properties=[{{stringList .ContextProperties}}],
+{{- end}}
     ),
 {{- end}}
 }{{end}}

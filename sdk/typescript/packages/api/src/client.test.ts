@@ -407,3 +407,74 @@ describe('destinations', () => {
     expect(eu.identified).toHaveLength(1);
   });
 });
+
+describe('contextProperties', () => {
+  it('attaches only the listed attributes, and always the identity', async () => {
+    const p = new CaptureProvider('amplitude');
+    const client = new Client({
+      providers: [p],
+      context: {
+        userId: 'u1',
+        anonymousId: 'a1',
+        attributes: { session_id: 's1', locale: 'en', plan: 'pro' },
+      },
+    });
+    await client.track({ name: 'A' }, { contextProperties: ['session_id', 'user_id'] });
+    await client.track({ name: 'B' });
+    const [narrowed, all] = p.tracked;
+    expect([narrowed.userId, narrowed.anonymousId]).toEqual(['u1', 'a1']);
+    expect(narrowed.context.locale).toBeUndefined();
+    expect(narrowed.context.extra).toEqual({ session_id: 's1' });
+    expect(all.context.locale).toBe('en');
+    expect(all.context.extra).toEqual({ session_id: 's1', plan: 'pro' });
+  });
+});
+
+describe('propertyPriority', () => {
+  const attributes = {
+    plan: 'ctx-plan',
+    device: { model: 'ctx-model', os: 'ios', screen: { w: 1, h: 2 } },
+  };
+  const properties = {
+    plan: 'event-plan',
+    device: { model: 'event-model', screen: { w: 9 } },
+    label: 'x',
+  };
+  const sent = async (propertyPriority?: TrackOptions['propertyPriority']) => {
+    const p = new CaptureProvider('amplitude');
+    const seen: Record<string, unknown>[] = [];
+    const client = new Client({
+      providers: [p],
+      context: { attributes },
+      hooks: [
+        new (class extends UnimplementedHook {
+          override async before(hc: HookContext): Promise<EventEnvelope | null> {
+            seen.push((hc.message as EventEnvelope).properties);
+            return null;
+          }
+        })(),
+      ],
+    });
+    await client.track({ name: 'A', properties }, { propertyPriority });
+    expect(seen[0]).toEqual(properties);
+    return p.tracked[0].properties;
+  };
+
+  it('event_wins, the default, keeps the event value', async () => {
+    expect(await sent()).toEqual(properties);
+    expect(await sent('event_wins')).toEqual(properties);
+  });
+
+  it('context_wins takes the context value', async () => {
+    expect(await sent('context_wins')).toEqual({ ...properties, ...attributes });
+  });
+
+  it('merge merges objects key by key, the event winning', async () => {
+    expect(await sent('merge')).toEqual({
+      plan: 'event-plan',
+      device: { model: 'event-model', os: 'ios', screen: { w: 9, h: 2 } },
+      label: 'x',
+    });
+    expect(properties.device).toEqual({ model: 'event-model', screen: { w: 9 } });
+  });
+});

@@ -385,7 +385,8 @@ func testProductViewedEvent() *spec.EventDef {
 			Sampling:   &spec.SamplingConfig{Strategy: spec.SamplingUserIDHash, Rate: 0.5},
 			Validation: &spec.ValidationConfig{Mode: spec.ValidationWarn},
 		},
-		Destinations: []string{"amplitude", "warehouse"},
+		Destinations:     []string{"amplitude", "warehouse"},
+		PropertyPriority: spec.PriorityMerge,
 	}
 }
 
@@ -400,6 +401,8 @@ func testSessionStartedEvent() *spec.EventDef {
 		Namespace:   "core",
 		Type:        spec.TypeTrack,
 		Properties:  map[string]spec.PropertyDef{},
+
+		ContextProperties: []string{"user_id", "session_id"},
 	}
 }
 

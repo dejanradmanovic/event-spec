@@ -80,3 +80,30 @@ func TestAddNamedProvider_andWithTransactionKeepNames(t *testing.T) {
 		t.Fatalf("amplitude-eu got %d tracks, want 1", len(eu.Tracks))
 	}
 }
+
+func TestWithContextProperties_keepsOnlyListedAttributesAndIdentity(t *testing.T) {
+	c := testutil.NewCaptureProvider("amplitude")
+	client := analytics.NewClient(analytics.WithProviders(c), analytics.WithContext(analytics.AnalyticsContext{
+		UserID:      "u1",
+		AnonymousID: "a1",
+		Attributes:  map[string]any{"session_id": "s1", "locale": "en", "plan": "pro"},
+	}))
+	ctx := context.Background()
+	if err := client.Track(ctx, analytics.Event{Name: "A"}, analytics.WithContextProperties("session_id", "user_id")); err != nil {
+		t.Fatal(err)
+	}
+	if err := client.Track(ctx, analytics.Event{Name: "B"}); err != nil {
+		t.Fatal(err)
+	}
+	narrowed, all := c.Tracks[0], c.Tracks[1]
+	if narrowed.UserID != "u1" || narrowed.AnonymousID != "a1" {
+		t.Errorf("identity dropped: user %q anonymous %q", narrowed.UserID, narrowed.AnonymousID)
+	}
+	if narrowed.MessageContext.Extra["session_id"] != "s1" || narrowed.MessageContext.Locale != "" ||
+		narrowed.MessageContext.Extra["plan"] != nil {
+		t.Errorf("want only session_id attached, got %+v", narrowed.MessageContext)
+	}
+	if all.MessageContext.Locale != "en" || all.MessageContext.Extra["plan"] != "pro" {
+		t.Errorf("without a list, want every attribute, got %+v", all.MessageContext)
+	}
+}

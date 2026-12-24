@@ -38,19 +38,68 @@ public struct TrackOptions: Sendable {
   /// `metadata.name`. `nil` or empty: every provider. Generated wrappers set it from the event
   /// spec's `destinations` when the caller hasn't.
   public var destinations: [String]?
+  /// Attach only these context attributes to the call: the merged context's other attributes
+  /// are dropped before hooks and providers see it. The context's `userId` and `anonymousId`
+  /// are always kept. `nil` or empty: every attribute. Generated wrappers set it from the event
+  /// spec's `context_properties` when the caller hasn't.
+  public var contextProperties: [String]?
+  /// How a property that is also a context attribute is resolved, for the properties every
+  /// provider gets. `nil` means `.eventWins`. Hooks see the event's own properties. Generated
+  /// wrappers set it from the event spec's `property_priority`.
+  public var propertyPriority: PropertyPriority?
 
   public init(
     contextOverride: AnalyticsContext? = nil,
     hints: HookHints = [:],
     noop: Bool = false,
     status: EventStatus? = nil,
-    destinations: [String]? = nil
+    destinations: [String]? = nil,
+    contextProperties: [String]? = nil,
+    propertyPriority: PropertyPriority? = nil
   ) {
     self.contextOverride = contextOverride
     self.hints = hints
     self.noop = noop
     self.status = status
     self.destinations = destinations
+    self.contextProperties = contextProperties
+    self.propertyPriority = propertyPriority
+  }
+}
+
+/// Which value providers get when an event property and a context attribute share a name.
+public enum PropertyPriority: String, Sendable {
+  /// The event's value (the default).
+  case eventWins = "event_wins"
+  /// The context's value.
+  case contextWins = "context_wins"
+  /// Two dictionaries merged key by key, recursively, the event's values winning on conflicts.
+  /// When either value isn't a dictionary, the event's value wins.
+  case merge
+
+  /// `properties` with each key that is also a context attribute set to the value this
+  /// priority picks.
+  func resolve(_ properties: [String: Any?], _ attributes: [String: Any?]) -> [String: Any?] {
+    if self == .eventWins { return properties }
+    var out = properties
+    for (key, value) in properties {
+      guard let contextValue = attributes[key] else { continue }
+      out[key] = self == .contextWins ? contextValue : Self.deepMerge(contextValue, value)
+    }
+    return out
+  }
+
+  private static func deepMerge(_ base: Any?, _ top: Any?) -> Any? {
+    guard let base = base as? [String: Any?], let top = top as? [String: Any?] else { return top }
+    var out = base
+    for (key, value) in top {
+      if let existing = out[key] {
+        out[key] = deepMerge(existing, value)
+      } else {
+        out[key] = value
+      }
+    }
+    return out
   }
 }
 
@@ -334,6 +383,9 @@ public final class Client: Sendable {
     // identify and alias name a user explicitly. When nothing ambient identifies one, hooks
     // (identity-hash sampling, for one) must see that user rather than an empty id.
     if let identity, context.userId.isEmpty { context.userId = identity }
+    if let keep = opts.contextProperties.map(Set.init), !keep.isEmpty {
+      context.attributes = context.attributes.filter { keep.contains($0.key) }
+    }
 
     // Copy the properties in, dropping unset optionals, so no hook can reach the caller's dict.
     let present: [String: Any] = properties.compactMapValues { $0 }
@@ -357,7 +409,7 @@ public final class Client: Sendable {
     }
     return try await runHooks(
       from: 0, hooks, scoped, hc, envelope, providers: providers,
-      hints: opts.hints, send: send)
+      hints: opts.hints, priority: opts.propertyPriority ?? .eventWins, send: send)
   }
 
   // Runs the `before` of hooks[index...] in order. At a `ContextHook`, the rest of the call runs
@@ -370,6 +422,7 @@ public final class Client: Sendable {
     _ envelope: EventEnvelope,
     providers: [any Provider],
     hints: HookHints,
+    priority: PropertyPriority,
     send: @escaping Send
   ) async throws -> DispatchResult {
     var hc = hc
@@ -393,12 +446,14 @@ public final class Client: Sendable {
         return try await hook.withCall(next) {
           try await runHooks(
             from: i + 1, hooks, scoped, next, nextEnvelope, providers: providers, hints: hints,
-            send: send)
+            priority: priority, send: send)
         }
       }
     }
+    var sent = envelope
+    sent.properties = priority.resolve(envelope.properties, envelope.context.attributes)
     let result = await dispatchProviders(
-      providers, hooks, scoped, hc, envelope, hints: hints, send: send)
+      providers, hooks, scoped, hc, sent, hints: hints, send: send)
     for hook in hooks.reversed() { hook.complete(hc, error: nil) }
     return result
   }

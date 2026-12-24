@@ -45,6 +45,7 @@ EVENT_SCHEMAS: dict[str, EventSchema] = {
         {},
         status=EventStatus.ACTIVE,
         mode=ValidationMode.STRICT,
+        context_properties=["user_id", "session_id"],
     ),
 }
 

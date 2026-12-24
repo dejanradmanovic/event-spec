@@ -123,6 +123,8 @@ def _event(context: MessageContext, **fields: object) -> AmplitudeEvent:
     fields.update(_context_fields(context))
     props = fields.get("event_properties")
     if context.extra:
+        # A key that is also an event property keeps the property's value: the client has
+        # already resolved it by the event's property_priority.
         merged = dict(props) if isinstance(props, dict) else {}
         for key, value in context.extra.items():
             if key not in merged:
