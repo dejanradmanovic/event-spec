@@ -19,6 +19,7 @@ application code never depends on a vendor SDK directly.
 | [Generic HTTP](./generic-http.md)    | Go         |   ✅   |    ✅     |   ✅   |  ✅   |   ✅   | Available |
 | [Generic HTTP](./generic-http.md)    | TypeScript |   ✅   |    ✅     |   ✅   |  ✅   |   ✅   | Available |
 | [Generic HTTP](./generic-http.md)    | Kotlin     |   ✅   |    ✅     |   ✅   |  ✅   |   ✅   | Available |
+| [Generic HTTP](./generic-http.md)    | Swift      |   ✅   |    ✅     |   ✅   |  ✅   |   ✅   | Available |
 | [event-spec server](./event-spec.md) | Go         |   ✅   |    ✅     |   ✅   |  ✅   |   ✅   | Available |
 | [event-spec server](./event-spec.md) | TypeScript |   ✅   |    ✅     |   ✅   |  ✅   |   ✅   | Available |
 | [event-spec server](./event-spec.md) | Kotlin     |   ✅   |    ✅     |   ✅   |  ✅   |   ✅   | Available |

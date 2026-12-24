@@ -20,6 +20,11 @@ version heading in a separate pull request just before the release is dispatched
 
 ### Added
 
+- **Generic HTTP provider (Swift).** The `EventSpecGenericHTTP` library sends the same
+  requests as the Go provider: per-operation endpoints under a base URL, batches or single
+  events, `POST` or `PUT`, custom headers, an API key, OAuth 2.0 tokens and your own token
+  source. It uses `URLSession` and adds no package dependency. `HTTPResponse` gains the
+  response `body`, and `URLSessionTransport` can be told not to follow redirects.
 - **Generic HTTP provider (Kotlin).** `io.event-spec:kotlin-provider-generic-http` sends the
   same requests as the Go provider: per-operation endpoints under a base URL, batches or single
   events, `POST` or `PUT`, custom headers, an API key, OAuth 2.0 tokens and your own token

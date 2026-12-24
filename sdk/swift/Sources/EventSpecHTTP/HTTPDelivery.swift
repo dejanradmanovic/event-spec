@@ -42,8 +42,16 @@ package struct HTTPSender: Sendable {
 
   /// Throws `HTTPDeliveryError`, or `CancellationError` when the calling task is cancelled.
   package func post(_ body: Data, to url: URL) async throws {
-    let request = HTTPRequest(url: url, headers: headers, body: body)
+    let response = try await send(HTTPRequest(url: url, headers: headers, body: body))
+    guard isSuccess(response.statusCode) else {
+      throw HTTPDeliveryError.unexpectedStatus(response.statusCode)
+    }
+  }
 
+  /// Sends `request` as it is, without this sender's headers, retrying network errors and
+  /// retryable statuses with the same request. Returns the first response with any other status,
+  /// whatever it is, and throws `HTTPDeliveryError` when the retries run out.
+  package func send(_ request: HTTPRequest) async throws -> HTTPResponse {
     var backoff = min(retry.initialBackoff, retry.maxBackoff)
     var lastError = HTTPDeliveryError.requestFailed("no attempt made")
     for attempt in 0...max(0, retry.maxRetries) {
@@ -65,10 +73,7 @@ package struct HTTPSender: Sendable {
         lastError = .unexpectedStatus(response.statusCode)
         continue
       }
-      guard isSuccess(response.statusCode) else {
-        throw HTTPDeliveryError.unexpectedStatus(response.statusCode)
-      }
-      return
+      return response
     }
     throw lastError
   }

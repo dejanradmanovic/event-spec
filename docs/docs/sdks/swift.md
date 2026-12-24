@@ -15,6 +15,7 @@ The package `event-spec` provides these libraries:
 | `EventSpecAnalytics` | Core runtime — `Client`, `Provider` protocol, hooks, context, [`NoopProvider`](../providers/noop.md) |
 | `EventSpecAmplitude` | [Amplitude](../providers/amplitude.md) HTTP API adapter |
 | `EventSpecServerProvider` | [event-spec server](../providers/event-spec.md) thin client |
+| `EventSpecGenericHTTP` | [Generic HTTP provider](../providers/generic-http.md): JSON to endpoints you configure, with OAuth 2.0 tokens |
 | `EventSpecLogging` | [Logging hook](../hooks/logging.md) through swift-log; needs the `SwiftLog` package trait |
 | `EventSpecTracing` | [OpenTelemetry hook](../hooks/otel.md) through swift-distributed-tracing; needs the `DistributedTracing` package trait |
 
