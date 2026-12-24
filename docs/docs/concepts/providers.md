@@ -462,7 +462,7 @@ The registry server's relay registers each of a source's destinations under its 
 | [event-spec server](../providers/event-spec.md) | Go, TypeScript, Kotlin, Swift, Python | ✅ Available |
 | [Noop](../providers/noop.md) | Go, TypeScript, Kotlin, Swift, Python | ✅ Available |
 | [PostHog](../providers/posthog.md) | Go, TypeScript, Kotlin, Swift, Python | ✅ Available |
-| Mixpanel | Go | ❌ Planned |
+| [Mixpanel](../providers/mixpanel.md) | Go | ✅ Available |
 | Segment | Go | ❌ Planned |
 | GA4 | Go | ❌ Planned |
 

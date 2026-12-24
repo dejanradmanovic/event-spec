@@ -18,6 +18,16 @@ version heading in a separate pull request just before the release is dispatched
 
 ## [Unreleased]
 
+### Added
+
+- **Mixpanel provider (Go).** `provider/mixpanel` sends `track` calls to Mixpanel's import
+  API and `identify` and `group` calls to its user and group profile APIs, in the US, EU or
+  India region. Events carry `$user_id` and `$device_id` for Mixpanel's simplified ID merge,
+  and the call's context under Mixpanel's default properties. It authenticates with the
+  project token, or imports with a service account, and reports the events Mixpanel
+  rejects. `page` and `alias` return the unsupported-operation error. It uses only the
+  standard library. The registry server delivers to `provider: mixpanel` destinations.
+
 ## [0.12.0] - 2026-12-24
 
 Adds the PostHog provider, in every SDK and on the registry server. It sends every call to

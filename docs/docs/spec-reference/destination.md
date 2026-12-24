@@ -17,7 +17,7 @@ destinations/<destination_name>.yaml
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
 | `name` | string | Yes | Machine-readable destination name, unique in the workspace. Sources and event specs refer to the destination by it, and the file is named after it. `event-spec validate` reports a duplicate name, and warns when the file name differs. |
-| `provider` | string | Yes | Provider: `amplitude` \| `generic-http` \| `posthog` \| `noop` \| (future providers) |
+| `provider` | string | Yes | Provider: `amplitude` \| `generic-http` \| `posthog` \| `mixpanel` \| `noop` \| (future providers) |
 | `config` | object | No | Provider-specific configuration. Keys depend on `provider`. |
 
 ## Amplitude config
@@ -75,6 +75,19 @@ config:
 ```
 
 The [PostHog provider](../providers/posthog.md#destination-config-yaml) page lists every key.
+
+## Mixpanel config
+
+```yaml title="destinations/product-analytics.yaml"
+name: product-analytics
+provider: mixpanel
+config:
+  api_key: "${MIXPANEL_TOKEN}"
+  host: https://api-eu.mixpanel.com
+  group_key: company
+```
+
+The [Mixpanel provider](../providers/mixpanel.md#destination-config-yaml) page lists every key, including a service account for importing events.
 
 ## Environment variable expansion
 

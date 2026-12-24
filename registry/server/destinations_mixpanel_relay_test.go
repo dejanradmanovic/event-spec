@@ -1,0 +1,73 @@
+package server_test
+
+import (
+	"encoding/base64"
+	"encoding/json"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"sync"
+	"testing"
+
+	"github.com/dejanradmanovic/event-spec/registry/server"
+	"github.com/dejanradmanovic/event-spec/spec"
+	"gopkg.in/yaml.v3"
+)
+
+// The relay delivers to a mixpanel destination, with the project token from its
+// environment.
+func TestRelay_MixpanelDestination(t *testing.T) {
+	var mu sync.Mutex
+	var auths []string
+	var batches [][]map[string]any
+	mp := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var events []map[string]any
+		b, _ := io.ReadAll(r.Body)
+		_ = json.Unmarshal(b, &events)
+		mu.Lock()
+		auths = append(auths, r.URL.RequestURI()+" "+r.Header.Get("Authorization"))
+		batches = append(batches, events)
+		mu.Unlock()
+		_ = json.NewEncoder(w).Encode(map[string]any{"code": 200, "num_records_imported": len(events), "status": "OK"})
+	}))
+	t.Cleanup(mp.Close)
+	t.Setenv("EVENT_SPEC_TEST_MIXPANEL_TOKEN", "token-relay")
+
+	var dest spec.DestinationDef
+	if err := yaml.Unmarshal([]byte(`
+name: product
+provider: mixpanel
+config:
+  api_key: "${EVENT_SPEC_TEST_MIXPANEL_TOKEN}"
+  host: `+mp.URL+`
+`), &dest); err != nil {
+		t.Fatal(err)
+	}
+
+	ts, st := newTestSrvWithConfig(t, server.Config{})
+	st.dests = map[string]*spec.DestinationDef{"product": &dest}
+	st.sources["web-app"].Destinations = []string{"product"}
+	resp := postJSON(t, ts, "/v1/track", "viewer-tok", map[string]any{
+		"source": "web-app", "event_name": st.events[0].EventName,
+		"context": map[string]any{"anonymous_id": "anon-1"},
+	})
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusAccepted {
+		t.Fatalf("track: want 202, got %d", resp.StatusCode)
+	}
+	resp = postJSON(t, ts, "/v1/flush", "viewer-tok", map[string]any{"source": "web-app"})
+	resp.Body.Close()
+
+	mu.Lock()
+	defer mu.Unlock()
+	if len(batches) != 1 || len(batches[0]) != 1 || batches[0][0]["event"] != st.events[0].EventName {
+		t.Fatalf("Mixpanel received %v", batches)
+	}
+	if props, _ := batches[0][0]["properties"].(map[string]any); props["distinct_id"] != "anon-1" {
+		t.Errorf("properties %v", props)
+	}
+	want := "/import?strict=1 Basic " + base64.StdEncoding.EncodeToString([]byte("token-relay:"))
+	if auths[0] != want {
+		t.Errorf("request = %q, want %q", auths[0], want)
+	}
+}
