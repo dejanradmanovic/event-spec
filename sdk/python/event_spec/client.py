@@ -164,6 +164,8 @@ class Client:
             self._names.append(name)
         self._hooks: list[Hook] = list(hooks)
         self._context = context or AnalyticsContext()
+        # The destination names this client has warned about; shared with its transactions.
+        self._warned: set[str] = set()
         self._allow_draft = allow_draft_dispatch
         self._transaction: TransactionContext | None = None
 
@@ -210,6 +212,7 @@ class Client:
                 allow_draft_dispatch=self._allow_draft,
             )
             clone._names = list(self._names)
+            clone._warned = self._warned
         clone._transaction = tx
         return clone
 
@@ -341,14 +344,29 @@ class Client:
         with self._lock:
             return list(self._providers), list(self._hooks), self._context, self._allow_draft
 
-    def _destined(self, destinations: Sequence[str] | None) -> list[Provider]:
-        """The providers whose destination name is in ``destinations``; all when it's empty."""
+    def _destined(self, event_name: str, destinations: Sequence[str] | None) -> list[Provider]:
+        """The providers whose destination name is in ``destinations``; all when it's empty.
+
+        Warns, once per name for the client, about each destination no provider is
+        registered under: the event isn't sent there."""
         with self._lock:
-            named = list(zip(self._providers, self._names, strict=True))
-        if not destinations:
-            return [p for p, _ in named]
-        wanted = set(destinations)
-        return [p for p, name in named if (name or _provider_name(p)) in wanted]
+            named = [
+                (p, name or _provider_name(p))
+                for p, name in zip(self._providers, self._names, strict=True)
+            ]
+            if not destinations:
+                return [p for p, _ in named]
+            wanted = set(destinations)
+            unregistered = sorted(wanted - {name for _, name in named} - self._warned)
+            self._warned.update(unregistered)
+        for name in unregistered:
+            logger.warning(
+                'event-spec: no provider is registered under destination "%s"; events sent there '
+                'are dropped (event "%s")',
+                name,
+                event_name,
+            )
+        return [p for p, name in named if name in wanted]
 
     def _merged_context(
         self, client_ctx: AnalyticsContext, options: TrackOptions | None
@@ -400,7 +418,9 @@ class Client:
         ]
 
         # Hooks come from every provider; the call goes only to the event's destinations.
-        providers = self._destined(options.destinations if options is not None else None)
+        providers = self._destined(
+            event_name, options.destinations if options is not None else None
+        )
         # The envelope holds a copy, so hooks can't reach the caller's mapping.
         env = EventEnvelope(event_name=event_name, properties=dict(properties), context=merged)
         hc = HookContext(operation=operation, event_name=event_name, context=merged, message=env)

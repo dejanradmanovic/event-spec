@@ -2,6 +2,8 @@ package io.eventspec.analytics
 
 import java.time.Instant
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
+import java.util.logging.Logger
 import kotlinx.coroutines.*
 
 /** An event's lifecycle status, from its spec. */
@@ -137,11 +139,19 @@ data class ClientOptions(
     val context: AnalyticsContext = AnalyticsContext(),
     /** Send draft events to the providers. Off by default, so drafts are dropped. */
     val allowDraftDispatch: Boolean = false,
+    /**
+     * Receives the client's warnings, for example about an event's destination that no provider is
+     * registered under. Null logs them through `java.util.logging`, as logger
+     * `io.eventspec.analytics`.
+     */
+    val onWarning: ((message: String) -> Unit)? = null,
 )
 
 class Client(private var options: ClientOptions = ClientOptions()) {
   private var clientCtx: AnalyticsContext = options.context
   private var transactionCtx: AnalyticsContext? = null
+  // The destination names this client has warned about; shared with its transactions.
+  private var warned: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
   fun setContext(ctx: AnalyticsContext) {
     clientCtx = ctx
@@ -151,6 +161,7 @@ class Client(private var options: ClientOptions = ClientOptions()) {
     val clone = Client(options)
     clone.clientCtx = clientCtx
     clone.transactionCtx = tx
+    clone.warned = warned
     return clone
   }
 
@@ -283,6 +294,18 @@ class Client(private var options: ClientOptions = ClientOptions()) {
         .throwFirstFailure()
   }
 
+  // warnUnregistered warns, once per name for the client, about each destination that no provider
+  // is registered under: the event isn't sent there.
+  private fun warnUnregistered(eventName: String, wanted: Set<String>, registered: Set<String>) {
+    for (name in wanted.sorted()) {
+      if (name in registered || !warned.add(name)) continue
+      val message =
+          "event-spec: no provider is registered under destination \"$name\"; events sent there " +
+              "are dropped (event \"$eventName\")"
+      options.onWarning?.invoke(message) ?: warningLogger.warning(message)
+    }
+  }
+
   // dispatchAll is the pipeline shared by every operation, as in the Go and TypeScript SDKs:
   //  1. merge the context chain and build the event envelope (properties copied, so a hook
   //     cannot change the caller's map)
@@ -310,6 +333,7 @@ class Client(private var options: ClientOptions = ClientOptions()) {
     val hooks = allHooks(registered.map { it.second })
     val wanted = opts?.destinations.orEmpty().toSet()
     val providers = registered.filter { wanted.isEmpty() || it.first in wanted }.map { it.second }
+    warnUnregistered(eventName, wanted, registered.map { it.first }.toSet())
     val chain = HookChain(hooks)
     val merged =
         mergedContext(opts?.contextOverride)
@@ -455,3 +479,5 @@ fun buildMessageContext(ctx: AnalyticsContext): MessageContext {
       extra = extra.ifEmpty { null },
   )
 }
+
+private val warningLogger: Logger = Logger.getLogger("io.eventspec.analytics")

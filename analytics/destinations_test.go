@@ -1,7 +1,10 @@
 package analytics_test
 
 import (
+	"bytes"
 	"context"
+	"log/slog"
+	"strings"
 	"testing"
 
 	"github.com/dejanradmanovic/event-spec/analytics"
@@ -105,5 +108,48 @@ func TestWithContextProperties_keepsOnlyListedAttributesAndIdentity(t *testing.T
 	}
 	if all.MessageContext.Locale != "en" || all.MessageContext.Extra["plan"] != "pro" {
 		t.Errorf("without a list, want every attribute, got %+v", all.MessageContext)
+	}
+}
+
+func TestUnregisteredDestinationWarnsOnce(t *testing.T) {
+	var buf bytes.Buffer
+	logger := slog.New(slog.NewTextHandler(&buf, nil))
+	c := testutil.NewCaptureProvider("amplitude")
+	client := analytics.NewClient(analytics.WithProviders(c), analytics.WithLogger(logger))
+	ctx := context.Background()
+
+	for range 2 {
+		if err := client.Track(ctx, analytics.Event{Name: "A"}, analytics.WithDestinations("amplitude", "amp")); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// A transaction shares the client's record of what it warned about.
+	if err := client.WithTransaction(analytics.TransactionContext{}).Track(ctx, analytics.Event{Name: "B"},
+		analytics.WithDestinations("amp")); err != nil {
+		t.Fatal(err)
+	}
+	out := buf.String()
+	if n := strings.Count(out, "level=WARN"); n != 1 {
+		t.Fatalf("want one warning, got %d:\n%s", n, out)
+	}
+	if !strings.Contains(out, `destination=amp`) || !strings.Contains(out, `event=A`) {
+		t.Errorf("want the warning to name the event and destination, got:\n%s", out)
+	}
+	if len(c.Tracks) != 2 {
+		t.Errorf("amplitude got %d tracks, want 2", len(c.Tracks))
+	}
+}
+
+func TestNoWarningWhenEveryDestinationMatches(t *testing.T) {
+	var buf bytes.Buffer
+	client := analytics.NewClient(
+		analytics.WithProviders(testutil.NewCaptureProvider("amplitude")),
+		analytics.WithLogger(slog.New(slog.NewTextHandler(&buf, nil))),
+	)
+	ctx := context.Background()
+	_ = client.Track(ctx, analytics.Event{Name: "A"}, analytics.WithDestinations("amplitude"))
+	_ = client.Track(ctx, analytics.Event{Name: "A"})
+	if buf.Len() != 0 {
+		t.Errorf("want no warning, got:\n%s", buf.String())
 	}
 }

@@ -13,6 +13,13 @@ version heading in a separate pull request just before the release is dispatched
 
 ### Added
 
+- **A client warns once about a destination no provider is registered under.** When a
+  call's destinations name a provider that isn't registered, the event isn't sent there; now
+  the client logs one warning the first time, naming the event and the destination. Each SDK
+  logs through a standard default and lets you choose where: Go `WithLogger` (default
+  `slog.Default()`), TypeScript `ClientOptions.logger` (default `console`), Kotlin
+  `ClientOptions.onWarning` (default `java.util.logging`), Swift `Client(onWarning:)` (default
+  standard error) and Python's `event_spec` logger.
 - **Generated code registers a source's destinations by name.** For a source that lists
   `destinations`, `event-spec generate` declares each destination's name and a
   `Destinations` type with one provider per destination, which registers each provider under

@@ -1,6 +1,8 @@
 package analytics
 
 import (
+	"log/slog"
+
 	"github.com/dejanradmanovic/event-spec/hooks"
 	"github.com/dejanradmanovic/event-spec/provider"
 )
@@ -21,6 +23,13 @@ type ClientOption func(*Client)
 
 // TrackOption configures a single Track/Identify/Group/Page/Alias call.
 type TrackOption func(*trackOptions)
+
+// WithLogger sets the logger the client warns through, for example about an event's
+// destination that no provider is registered under. Without it, the client uses
+// slog.Default().
+func WithLogger(l *slog.Logger) ClientOption {
+	return func(c *Client) { c.logger = l }
+}
 
 // WithProviders adds providers to a new Client. Each is matched against an event's
 // destinations by its type name, Metadata().Name.

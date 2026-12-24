@@ -152,18 +152,24 @@ public final class Client: Sendable {
   private let state: Locked<State>
   private let transaction: AnalyticsContext?
   private let allowDraftDispatch: Bool
+  private let onWarning: (@Sendable (String) -> Void)?
+  /// The destination names this client has warned about; shared with its transactions.
+  private let warned: Locked<Set<String>>
 
   /// - Parameters:
   ///   - providers: Providers matched against an event's destinations by their type name,
   ///     `metadata.name`.
   ///   - namedProviders: Providers keyed by destination name, which an event's destinations match
   ///     instead of the type name, so two providers of the same type can be told apart.
+  ///   - onWarning: Receives the client's warnings, for example about an event's destination that
+  ///     no provider is registered under. `nil` writes them to standard error.
   public init(
     providers: [any Provider] = [],
     namedProviders: [String: any Provider] = [:],
     hooks: [any Hook] = [],
     context: AnalyticsContext = AnalyticsContext(),
-    allowDraftDispatch: Bool = false
+    allowDraftDispatch: Bool = false,
+    onWarning: (@Sendable (String) -> Void)? = nil
   ) {
     let named = namedProviders.sorted { $0.key < $1.key }
     self.state = Locked(
@@ -175,12 +181,19 @@ public final class Client: Sendable {
       ))
     self.transaction = nil
     self.allowDraftDispatch = allowDraftDispatch
+    self.onWarning = onWarning
+    self.warned = Locked([])
   }
 
-  private init(state: State, transaction: AnalyticsContext?, allowDraftDispatch: Bool) {
+  private init(
+    state: State, transaction: AnalyticsContext?, allowDraftDispatch: Bool,
+    onWarning: (@Sendable (String) -> Void)?, warned: Locked<Set<String>>
+  ) {
     self.state = Locked(state)
     self.transaction = transaction
     self.allowDraftDispatch = allowDraftDispatch
+    self.onWarning = onWarning
+    self.warned = warned
   }
 
   public func addProvider(_ providers: any Provider...) {
@@ -211,7 +224,9 @@ public final class Client: Sendable {
     Client(
       state: state.withLock { $0 },
       transaction: context,
-      allowDraftDispatch: allowDraftDispatch
+      allowDraftDispatch: allowDraftDispatch,
+      onWarning: onWarning,
+      warned: warned
     )
   }
 
@@ -406,10 +421,30 @@ public final class Client: Sendable {
       providers = zip(snapshot.providers, snapshot.names)
         .filter { wanted.contains($0.1 ?? $0.0.metadata.name) }
         .map(\.0)
+      let registered = Set(
+        zip(snapshot.providers, snapshot.names).map { $0.1 ?? $0.0.metadata.name })
+      warnUnregistered(eventName, wanted.subtracting(registered))
     }
     return try await runHooks(
       from: 0, hooks, scoped, hc, envelope, providers: providers,
       hints: opts.hints, priority: opts.propertyPriority ?? .eventWins, send: send)
+  }
+
+  /// Warns, once per name for the client, about each destination that no provider is registered
+  /// under: the event isn't sent there.
+  private func warnUnregistered(_ eventName: String, _ names: Set<String>) {
+    for name in names.sorted() {
+      let first = warned.withLock { $0.insert(name).inserted }
+      guard first else { continue }
+      let message =
+        "event-spec: no provider is registered under destination \"\(name)\"; events sent there "
+        + "are dropped (event \"\(eventName)\")"
+      if let onWarning {
+        onWarning(message)
+      } else {
+        FileHandle.standardError.write(Data((message + "\n").utf8))
+      }
+    }
   }
 
   // Runs the `before` of hooks[index...] in order. At a `ContextHook`, the rest of the call runs
