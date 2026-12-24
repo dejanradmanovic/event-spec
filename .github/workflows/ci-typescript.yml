@@ -8,6 +8,7 @@ on:
       # The Go providers' recorded requests, which the TypeScript providers' tests match.
       - 'provider/generic-http/testdata/**'
       - 'provider/posthog/testdata/**'
+      - 'provider/mixpanel/testdata/**'
       - '.github/workflows/ci-typescript.yml'
   pull_request:
     branches: [main]
@@ -16,6 +17,7 @@ on:
       # The Go providers' recorded requests, which the TypeScript providers' tests match.
       - 'provider/generic-http/testdata/**'
       - 'provider/posthog/testdata/**'
+      - 'provider/mixpanel/testdata/**'
       - '.github/workflows/ci-typescript.yml'
 
 permissions:

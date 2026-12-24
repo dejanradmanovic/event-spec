@@ -13,6 +13,11 @@ version heading in a separate pull request just before the release is dispatched
 
 ### Added
 
+- **Mixpanel provider (TypeScript).** `@dejanradmanovic/event-spec-provider-mixpanel` sends
+  the same requests as the Go provider: `track` to Mixpanel's import API, `identify` and
+  `group` to its profile APIs, in the US, EU or India region, with the project token or a
+  service account. It reports the events Mixpanel rejects, depends only on
+  `@dejanradmanovic/event-spec-api`, and sends with `fetch`.
 - **Mixpanel provider (Go).** `provider/mixpanel` sends `track` calls to Mixpanel's import
   API and `identify` and `group` calls to its user and group profile APIs, in the US, EU or
   India region. Events carry `$user_id` and `$device_id` for Mixpanel's simplified ID merge,
