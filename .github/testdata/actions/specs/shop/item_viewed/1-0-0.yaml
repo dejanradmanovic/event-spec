@@ -1,0 +1,16 @@
+$schema: https://event-spec.io/schemas/event/v1
+name: item_viewed
+display_name: Item Viewed
+description: Fired when an item is viewed.
+version: 1-0-0
+changelog: Initial version
+status: active
+namespace: shop
+owner: test
+type: track
+event_name: Item Viewed
+properties:
+  item_id:
+    type: string
+    required: true
+    description: Item identifier.

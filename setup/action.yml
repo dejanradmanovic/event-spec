@@ -1,0 +1,41 @@
+name: 'event-spec · setup'
+description: >
+  Install the event-spec CLI and add it to PATH, so later steps can run any event-spec
+  command: validate, diff, generate, audit, docs, pull, publish and the rest.
+author: dejanradmanovic
+
+branding:
+  icon: download
+  color: green
+
+inputs:
+  version:
+    description: >
+      event-spec CLI version to install: MAJOR.MINOR.PATCH (with or without a leading v),
+      or "latest".
+    required: false
+    default: latest
+  token:
+    description: >
+      Token used to look up the latest release, so the lookup isn't rate limited.
+    required: false
+    default: ${{ github.token }}
+
+outputs:
+  version:
+    description: The installed version, without the leading v.
+    value: ${{ steps.install.outputs.version }}
+  path:
+    description: Path to the installed event-spec binary.
+    value: ${{ steps.install.outputs.path }}
+
+runs:
+  using: composite
+  steps:
+    - name: Install event-spec CLI
+      id: install
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        INPUT_VERSION: ${{ inputs.version }}
+      run: bash "$GITHUB_ACTION_PATH/install.sh" "$INPUT_VERSION"

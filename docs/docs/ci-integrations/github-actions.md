@@ -4,13 +4,40 @@ sidebar_position: 2
 
 # GitHub Actions
 
-Three composite actions are published directly from this repository. Reference them by path — no separate repo needed:
+Four composite actions are published directly from this repository. Reference them by path — no separate repo needed:
 
 ```yaml
+uses: dejanradmanovic/event-spec/setup@main
 uses: dejanradmanovic/event-spec/validate@main
 uses: dejanradmanovic/event-spec/generate@main
 uses: dejanradmanovic/event-spec/audit@main
 ```
+
+`setup` installs the CLI so later steps can run any `event-spec` command. `validate`, `generate` and `audit` install it too, then run one task each.
+
+## `setup`
+
+Installs the event-spec CLI and adds it to `PATH`, on Linux, macOS and Windows runners (x64 and ARM64; Windows x64 only). Use it to run commands the other actions don't wrap, such as `diff`, `docs`, `pull` or `publish`:
+
+```yaml
+steps:
+  - uses: actions/checkout@v4
+  - uses: dejanradmanovic/event-spec/setup@v@@VERSION@@
+  - run: event-spec validate
+  - run: event-spec docs --out site
+```
+
+| Input | Default | Description |
+|-------|---------|-------------|
+| `version` | `latest` | CLI version to install: `MAJOR.MINOR.PATCH` (with or without a leading `v`), or `latest` |
+| `token` | `github.token` | Token for looking up the latest release, so the lookup isn't rate limited |
+
+| Output | Description |
+|--------|-------------|
+| `version` | The installed version, without the leading `v` |
+| `path` | Path to the `event-spec` binary |
+
+The binary is kept in the runner's tool cache, so installing the same version again later in the job reuses it.
 
 ## Workspace file discovery
 
@@ -22,7 +49,7 @@ Every action auto-discovers `event-spec.yaml` from the repository root and reads
 | 2 | `event-spec-yaml` input — explicit path, skips root discovery |
 | 3 (default) | `event-spec.yaml` in repository root |
 
-## Common inputs (all actions)
+## Common inputs (`validate`, `generate`, `audit`)
 
 | Input | Default | Description |
 |-------|---------|-------------|
@@ -155,16 +182,8 @@ jobs:
       - uses: actions/checkout@v4
 
       # Pull specs from the shared tracking-plan repo.
-      - run: |
-          VERSION=$(curl -fsSL \
-            -H "Authorization: Bearer ${{ github.token }}" \
-            "https://api.github.com/repos/dejanradmanovic/event-spec/releases/latest" \
-            | grep '"tag_name"' | sed 's/.*"v\([^"]*\)".*/\1/')
-          curl -fsSL \
-            "https://github.com/dejanradmanovic/event-spec/releases/download/v${VERSION}/event-spec_v${VERSION}_linux_amd64.tar.gz" \
-            | tar -xz event-spec
-          sudo mv event-spec /usr/local/bin/event-spec
-          event-spec pull
+      - uses: dejanradmanovic/event-spec/setup@main
+      - run: event-spec pull
 
       - uses: dejanradmanovic/event-spec/validate@main
       - uses: dejanradmanovic/event-spec/audit@main

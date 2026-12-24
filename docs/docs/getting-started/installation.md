@@ -22,17 +22,19 @@ Download a pre-built binary from the [releases page](https://github.com/dejanrad
 
 ```bash
 # macOS (Apple Silicon)
-curl -L https://github.com/dejanradmanovic/event-spec/releases/latest/download/event-spec_darwin_arm64.tar.gz | tar xz
+curl -L https://github.com/dejanradmanovic/event-spec/releases/download/v@@VERSION@@/event-spec_v@@VERSION@@_darwin_arm64.tar.gz | tar xz
 sudo mv event-spec /usr/local/bin/
 
 # macOS (Intel)
-curl -L https://github.com/dejanradmanovic/event-spec/releases/latest/download/event-spec_darwin_amd64.tar.gz | tar xz
+curl -L https://github.com/dejanradmanovic/event-spec/releases/download/v@@VERSION@@/event-spec_v@@VERSION@@_darwin_amd64.tar.gz | tar xz
 sudo mv event-spec /usr/local/bin/
 
 # Linux (amd64)
-curl -L https://github.com/dejanradmanovic/event-spec/releases/latest/download/event-spec_linux_amd64.tar.gz | tar xz
+curl -L https://github.com/dejanradmanovic/event-spec/releases/download/v@@VERSION@@/event-spec_v@@VERSION@@_linux_amd64.tar.gz | tar xz
 sudo mv event-spec /usr/local/bin/
 ```
+
+Linux on ARM64 has a `linux_arm64` archive, and Windows a `windows_amd64.zip`. In GitHub Actions, use the [`setup` action](../ci-integrations/github-actions.md#setup) instead.
 
 Verify the installation:
 

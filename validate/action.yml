@@ -40,32 +40,8 @@ runs:
       env:
         GH_TOKEN: ${{ github.token }}
         INPUT_VERSION: ${{ inputs.version }}
-      run: |
-        set -euo pipefail
-        REPO="dejanradmanovic/event-spec"
-        VERSION="$INPUT_VERSION"
-
-        if [ "$VERSION" = "latest" ]; then
-          VERSION=$(curl -fsSL \
-            -H "Accept: application/vnd.github+json" \
-            -H "Authorization: Bearer $GH_TOKEN" \
-            "https://api.github.com/repos/${REPO}/releases/latest" \
-            | grep '"tag_name"' | sed 's/.*"v\([^"]*\)".*/\1/')
-        fi
-
-        OS=$(uname -s | tr '[:upper:]' '[:lower:]')
-        ARCH=$(uname -m)
-        case "$ARCH" in
-          x86_64)        ARCH="amd64" ;;
-          aarch64|arm64) ARCH="arm64" ;;
-        esac
-
-        URL="https://github.com/${REPO}/releases/download/v${VERSION}/event-spec_v${VERSION}_${OS}_${ARCH}.tar.gz"
-        echo "Installing event-spec v${VERSION} from ${URL}"
-        curl -fsSL "$URL" | tar -xz event-spec
-        chmod +x event-spec
-        sudo mv event-spec /usr/local/bin/event-spec
-        event-spec --version
+      # The setup action's install script, from the same checkout of this repository.
+      run: bash "$GITHUB_ACTION_PATH/../setup/install.sh" "$INPUT_VERSION"
 
     - name: Validate specs
       shell: bash
@@ -112,15 +88,16 @@ runs:
         OUTPUT=$(event-spec diff "${DIFF_ARGS[@]}" 2>&1 || true)
 
         if echo "$OUTPUT" | grep -q "^BREAKING"; then
-          BODY="## ⚠️ Breaking spec changes detected
-
-The following breaking changes were found in this pull request. Consumers of these event specs may need to update their implementations before this is merged.
-
-\`\`\`
-${OUTPUT}
-\`\`\`
-
----
-*Posted automatically by [event-spec/validate](https://github.com/dejanradmanovic/event-spec/tree/main/validate)*"
+          BODY=$(printf '%s\n' \
+            "## ⚠️ Breaking spec changes detected" \
+            "" \
+            "The following breaking changes were found in this pull request. Consumers of these event specs may need to update their implementations before this is merged." \
+            "" \
+            '```' \
+            "${OUTPUT}" \
+            '```' \
+            "" \
+            "---" \
+            "*Posted automatically by [event-spec/validate](https://github.com/dejanradmanovic/event-spec/tree/main/validate)*")
           gh pr comment "${{ github.event.pull_request.number }}" --body "$BODY"
         fi
