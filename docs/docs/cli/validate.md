@@ -16,7 +16,7 @@ event-spec validate [spec-dir] [flags]
 
 | Flag | Default | Description |
 |------|---------|-------------|
-| `--strict` | `false` | Exit 1 on warnings: a source that pins a deprecated or deleted version |
+| `--strict` | `false` | Exit 1 on warnings: a source that pins a deleted version |
 
 ## Behavior
 
@@ -43,13 +43,14 @@ event-spec validate ./specs/ecommerce
 
 Deprecated and deleted versions are part of a healthy plan: keep them rather than removing the files, since sources can pin them. On their own they produce no warning, so a plan that keeps them passes `--strict`.
 
-What `validate` checks is whether a source still uses one. Every entry in a source's `version_pinning` must name a version that exists:
+So is a source that stays on a deprecated version while it migrates. What `validate` checks is each entry in a source's `version_pinning`:
 
 | Pin | Result |
 |-----|--------|
 | An active version | ok |
-| A deprecated or deleted version | warning, which names the latest active version to move to; an error with `--strict` |
-| A version no spec defines | error: `generate` would leave the event out |
+| A deprecated version | a note naming the latest active version to move to; never fails |
+| A deleted version | a warning naming the latest active version; an error with `--strict` |
+| A version no spec defines | an error: `generate` would leave the event out |
 
 With a `spec-dir` argument there are no sources, so `--strict` has nothing extra to check.
 
@@ -62,11 +63,12 @@ With a `spec-dir` argument there are no sources, so `--strict` has nothing extra
 
 ## Output
 
-Errors and warnings are written to stderr, one per line:
+Errors, warnings and notes are written to stderr, one per line:
 
 ```
 error: specs/ecommerce/product_viewed/1-0-0.yaml: property "category" enum is empty
-warning: sources/web-app.yaml: pins auth/user_logged_out 1-0-0, which is deprecated; the latest active version is 2-0-0
+note: sources/web-app.yaml: pins ecommerce/product_viewed 1-0-0, which is deprecated; the latest active version is 1-1-0
+warning: sources/ios-app.yaml: pins auth/user_logged_out 1-0-0, which is deleted; the latest active version is 2-0-0
 ```
 
 On success:
@@ -77,7 +79,7 @@ validated 12 event spec(s), 3 source(s), 2 destination(s): ok
 ## CI usage
 
 ```bash
-# Fail on validation errors, or on a source that pins a deprecated or deleted version
+# Fail on validation errors, or on a source that pins a deleted version
 event-spec validate --strict
 ```
 

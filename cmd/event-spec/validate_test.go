@@ -512,26 +512,39 @@ func runValidate(t *testing.T, args ...string) (string, error) {
 	return stderr.String(), err
 }
 
-// TestValidateCmd_PinToRetiredVersionWarns — a source pinning a deprecated or
-// deleted version warns, names the latest active version, and fails --strict.
-func TestValidateCmd_PinToRetiredVersionWarns(t *testing.T) {
-	for _, status := range []string{"deprecated", "deleted"} {
-		t.Run(status, func(t *testing.T) {
-			pinWorkspace(t, status, "1-0-0")
+// TestValidateCmd_PinToDeprecatedVersionNotes — staying on a deprecated
+// version while migrating is normal: a note names the latest active version,
+// and --strict still passes.
+func TestValidateCmd_PinToDeprecatedVersionNotes(t *testing.T) {
+	pinWorkspace(t, "deprecated", "1-0-0")
 
-			stderr, err := runValidate(t)
-			if err != nil {
-				t.Fatalf("non-strict mode should pass, got: %v", err)
-			}
-			want := "pins test/pinned 1-0-0, which is " + status + "; the latest active version is 1-1-0"
-			if !strings.Contains(stderr, "warning:") || !strings.Contains(stderr, want) {
-				t.Errorf("expected warning %q, got: %s", want, stderr)
-			}
+	stderr, err := runValidate(t, "--strict")
+	if err != nil {
+		t.Fatalf("strict mode should pass on a pin to a deprecated version, got: %v", err)
+	}
+	if !strings.Contains(stderr, "note: ") || !strings.Contains(stderr, "pins test/pinned 1-0-0, which is deprecated; the latest active version is 1-1-0") {
+		t.Errorf("expected a note naming the latest active version, got: %s", stderr)
+	}
+	if strings.Contains(stderr, "warning:") {
+		t.Errorf("expected no warning, got: %s", stderr)
+	}
+}
 
-			if _, err := runValidate(t, "--strict"); err == nil {
-				t.Fatal("strict mode should fail on a pin to a " + status + " version")
-			}
-		})
+// TestValidateCmd_PinToDeletedVersionWarns — a source pinning a deleted
+// version warns, and --strict fails.
+func TestValidateCmd_PinToDeletedVersionWarns(t *testing.T) {
+	pinWorkspace(t, "deleted", "1-0-0")
+
+	stderr, err := runValidate(t)
+	if err != nil {
+		t.Fatalf("non-strict mode should pass, got: %v", err)
+	}
+	if !strings.Contains(stderr, "warning:") || !strings.Contains(stderr, "pins test/pinned 1-0-0, which is deleted; the latest active version is 1-1-0") {
+		t.Errorf("expected a warning naming the latest active version, got: %s", stderr)
+	}
+
+	if _, err := runValidate(t, "--strict"); err == nil {
+		t.Fatal("strict mode should fail on a pin to a deleted version")
 	}
 }
 

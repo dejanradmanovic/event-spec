@@ -83,10 +83,13 @@ func newValidateCmd() *cobra.Command {
 					errorCount++
 				}
 			}
-			pinErrs, pinWarns := checkPins(srcDefs, defs)
+			pinErrs, pinWarns, pinNotes := checkPins(srcDefs, defs)
 			for _, msg := range pinErrs {
 				report("error: %s", msg)
 				errorCount++
+			}
+			for _, msg := range pinNotes {
+				report("note: %s", msg)
 			}
 			for _, msg := range pinWarns {
 				report("warning: %s", msg)
@@ -126,7 +129,7 @@ func newValidateCmd() *cobra.Command {
 		},
 	}
 
-	cmd.Flags().BoolVar(&strict, "strict", false, "fail on warnings (a source pins a deprecated or deleted version)")
+	cmd.Flags().BoolVar(&strict, "strict", false, "fail on warnings (a source pins a deleted version)")
 	return cmd
 }
 
@@ -157,11 +160,12 @@ func validateEventSpecs(cmd *cobra.Command, specsDir string) error {
 }
 
 // checkPins checks every source's version_pinning against the specs. Keeping
-// deprecated and deleted versions in the plan is normal; a source still using
-// one is what needs attention. A pin to a version no spec defines is an error,
-// since generate would drop the event. A pin to a deprecated or deleted version
-// is a warning, which --strict turns into a failure.
-func checkPins(sources []*spec.SourceDef, defs []*spec.EventDef) (errs, warns []string) {
+// deprecated and deleted versions in the plan is normal lifecycle, and so is a
+// source staying on a deprecated version while it migrates: that gets a note
+// naming the version to move to, and never fails. A pin to a deleted version is
+// a warning, which --strict turns into a failure. A pin to a version no spec
+// defines is an error, since generate would drop the event.
+func checkPins(sources []*spec.SourceDef, defs []*spec.EventDef) (errs, warns, notes []string) {
 	versions := map[string]map[string]*spec.EventDef{}
 	for _, def := range defs {
 		key := def.Namespace + "/" + def.Name
@@ -189,11 +193,15 @@ func checkPins(sources []*spec.SourceDef, defs []*spec.EventDef) (errs, warns []
 				if latest := latestActive(versions[event]); latest != "" {
 					msg += "; the latest active version is " + latest
 				}
-				warns = append(warns, msg)
+				if def.Status == spec.StatusDeleted {
+					warns = append(warns, msg)
+				} else {
+					notes = append(notes, msg)
+				}
 			}
 		}
 	}
-	return errs, warns
+	return errs, warns, notes
 }
 
 // latestActive returns the highest active version among an event's versions,
