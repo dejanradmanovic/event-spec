@@ -135,7 +135,8 @@ const FEATURES = [
 
 const PROVIDERS = [
   { name: 'Amplitude', available: true },
-  { name: 'PostHog', available: false },
+  { name: 'PostHog', available: true },
+  { name: 'Generic HTTP', available: true },
   { name: 'Mixpanel', available: false },
   { name: 'Segment', available: false },
   { name: 'GA4', available: false },

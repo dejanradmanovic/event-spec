@@ -69,6 +69,19 @@ targets: [
 It sends with `URLSession` and adds no package dependency.
 
 </TabItem>
+<TabItem value="python" label="Python">
+
+Install `event-spec-posthog` from PyPI. It requires the `event-spec` runtime of the same version, which it installs too, and uses only the standard library:
+
+```bash
+# uv
+uv add event-spec-posthog
+
+# pip
+pip install event-spec-posthog
+```
+
+</TabItem>
 </Tabs>
 
 ## Basic setup
@@ -139,6 +152,24 @@ let posthog = try PostHogProvider(
 ```
 
 The initializer throws `PostHogError.invalidConfiguration` if the configuration is invalid.
+
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python
+from event_spec import SecretType
+from event_spec_posthog import EU_HOST, PostHogConfig, PostHogProvider
+
+posthog = PostHogProvider(
+    PostHogConfig(
+        api_key="${POSTHOG_API_KEY}",
+        secret_type=SecretType.ENV_VAR,
+        host=EU_HOST,  # for a project in PostHog's EU cloud
+    )
+)
+```
+
+The constructor raises `ConfigError`, a `ValueError`, if the configuration is invalid, and `SecretError` if the API key can't be read.
 
 </TabItem>
 </Tabs>
@@ -326,6 +357,49 @@ let posthog = try PostHogProvider(
             timeout: 30
         )
     ))
+```
+
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python
+from event_spec import (
+    OverflowPolicy,
+    ProviderConfig,
+    ProxyMode,
+    RateLimitConfig,
+    RetryConfig,
+    SecretType,
+)
+from event_spec_posthog import US_HOST, PostHogApi, PostHogConfig, PostHogProvider
+
+posthog = PostHogProvider(
+    PostHogConfig(
+        api_key="${POSTHOG_API_KEY}",
+        secret_type=SecretType.ENV_VAR,
+        # PostHog ingestion host: US_HOST, EU_HOST or your own PostHog's URL
+        host=US_HOST,
+        # PostHogApi.CAPTURE_V1, or PostHogApi.BATCH for an older self-hosted PostHog
+        api=PostHogApi.CAPTURE_V1,
+        # The group type that group calls identify
+        group_type="company",
+        provider_config=ProviderConfig(
+            # Proxy through your domain to bypass ad-blockers (default: direct)
+            proxy_url="https://analytics.yourcompany.com/ingest",
+            proxy_mode=ProxyMode.REVERSE_PROXY,
+            # Batching
+            batch_size=100,
+            flush_interval=10.0,
+            max_queue_size=10_000,
+            overflow_policy=OverflowPolicy.DROP_OLDEST,
+            # Retry
+            retry=RetryConfig(max_retries=3, initial_backoff=0.1, max_backoff=30.0),
+            # Rate limiting
+            rate_limit=RateLimitConfig(requests_per_second=30),
+            timeout=30.0,
+        ),
+    )
+)
 ```
 
 </TabItem>

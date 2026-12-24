@@ -267,8 +267,13 @@ class Transport:
         url: str,
         body: bytes | None = None,
         headers: Mapping[str, str] | None = None,
+        *,
+        attempt_headers: Callable[[], Mapping[str, str]] | None = None,
     ) -> HTTPResponse:
-        """Like :meth:`request`, but returns the final response's body too."""
+        """Like :meth:`request`, but returns the final response's body too.
+
+        ``attempt_headers``, when set, is called before each attempt and its headers are added
+        to that attempt only, for headers that change from one attempt to the next."""
         retry = self._config.retry
         backoff = retry.initial_backoff
         last = ""
@@ -282,6 +287,8 @@ class Transport:
             sent = dict(headers or {})
             if self._config.request_headers is not None:
                 sent = {**self._config.request_headers(), **sent}
+            if attempt_headers is not None:
+                sent.update(attempt_headers())
             req = urllib.request.Request(url, data=body, headers=sent, method=method)
             try:
                 with self._opener.open(req, timeout=self._config.timeout) as resp:
