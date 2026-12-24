@@ -492,7 +492,10 @@ A pin to a deleted version leaves the event out, and `generate` warns about it.
 ## Running codegen
 
 ```bash
-# With a source config
+# Every source in the workspace
+event-spec generate
+
+# One source
 event-spec generate web-app
 
 # Ad-hoc flags

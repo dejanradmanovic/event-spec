@@ -83,46 +83,29 @@ runs:
           WORKDIR="$(dirname "$(realpath "$INPUT_EVENT_SPEC_YAML")")"
         fi
 
-        # Resolve sources directory.
-        SOURCES_DIR="${INPUT_SOURCES_DIR:-}"
-        if [ -z "$SOURCES_DIR" ]; then
-          WORKSPACE_YAML="$WORKDIR/event-spec.yaml"
-          if [ -f "$WORKSPACE_YAML" ]; then
-            SOURCES_DIR=$(python3 -c "
-        import yaml, sys
-        with open('$WORKSPACE_YAML') as f:
-            cfg = yaml.safe_load(f) or {}
-        print(cfg.get('sources_dir', './sources'))
-        ")
-          else
-            SOURCES_DIR="./sources"
+        # Name the sources to generate when the sources input picks some, or when
+        # sources-dir points somewhere other than the workspace file's sources_dir.
+        # Otherwise `event-spec generate` with no arguments generates every source.
+        SOURCE_NAMES=()
+        if [ -n "$INPUT_SOURCES" ]; then
+          IFS=',' read -ra RAW <<< "$INPUT_SOURCES"
+          for src in "${RAW[@]}"; do
+            src="${src//[[:space:]]/}"
+            [ -n "$src" ] && SOURCE_NAMES+=("$src")
+          done
+        elif [ -n "$INPUT_SOURCES_DIR" ]; then
+          mapfile -t SOURCE_NAMES < <(
+            find "$WORKDIR/$INPUT_SOURCES_DIR" -maxdepth 1 -name '*.yaml' \
+              -exec basename {} .yaml \; 2>/dev/null | sort
+          )
+          if [ "${#SOURCE_NAMES[@]}" -eq 0 ]; then
+            echo "No sources found in ${INPUT_SOURCES_DIR}; nothing to generate."
+            exit 0
           fi
         fi
 
-        # Resolve source list: explicit CSV input or enumerate from sources dir.
-        if [ -n "$INPUT_SOURCES" ]; then
-          IFS=',' read -ra SOURCE_NAMES <<< "$INPUT_SOURCES"
-        else
-          # Enumerate all .yaml files in the sources directory.
-          mapfile -t SOURCE_NAMES < <(
-            find "$WORKDIR/$SOURCES_DIR" -maxdepth 1 -name '*.yaml' \
-              -exec basename {} .yaml \; 2>/dev/null | sort
-          )
-        fi
-
-        if [ "${#SOURCE_NAMES[@]}" -eq 0 ]; then
-          echo "No sources found in ${SOURCES_DIR}; nothing to generate."
-          exit 0
-        fi
-
-        # Run generate for each source.
         cd "$WORKDIR"
-        for src in "${SOURCE_NAMES[@]}"; do
-          src="${src//[[:space:]]/}"
-          [ -z "$src" ] && continue
-          echo "Generating for source: $src"
-          event-spec generate "$src"
-        done
+        event-spec generate "${SOURCE_NAMES[@]}"
 
         if [ -z "$(git status --short)" ]; then
           echo "changed=false" >> "$GITHUB_OUTPUT"
@@ -152,7 +135,7 @@ runs:
             --body "$(printf '%s\n' \
               "Automated SDK regeneration triggered by the \`event-spec/generate\` action." \
               "" \
-              "**Sources:** ${SOURCE_NAMES[*]}" \
+              "**Sources:** ${SOURCE_NAMES[*]:-all}" \
               "" \
               "---" \
               "*Opened automatically by [event-spec/generate](https://github.com/dejanradmanovic/event-spec/tree/main/generate)*")" \

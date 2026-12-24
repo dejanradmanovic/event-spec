@@ -65,6 +65,12 @@ version heading in a separate pull request just before the release is dispatched
 
 ### Added
 
+- **`event-spec generate` with no arguments generates every source**, each with its own
+  language, events, version pinning and output path. It prints one line per source and,
+  if any fail, still generates the rest and names each one that failed. It also takes
+  several source names (`event-spec generate web-app ios-app`). `--lang` with no source
+  generates every spec for that language, as before. The `generate` action now runs the
+  CLI once instead of once per source.
 - **Generated event catalog.** TypeScript, Kotlin, Swift and Python codegen writes a
   catalog of the source's track events (`catalog.ts`, `EventCatalog.kt`,
   `EventCatalog.swift`, `catalog.py`) with each event's schema, status,

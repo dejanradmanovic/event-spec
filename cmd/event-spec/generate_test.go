@@ -388,3 +388,127 @@ destinations_dir: destinations
 		t.Errorf("expected 'no event specs found', got: %v", err)
 	}
 }
+
+// --- No arguments: every source ---
+
+func TestGenerateCmd_NoArgs_GeneratesEverySource(t *testing.T) {
+	root := setupWorkspaceRoot(t, "go", "./gen/go")
+	writeSourceDef(t, filepath.Join(root, "sources"), "api", "typescript", "./gen/ts")
+	withWorkDir(t, root)
+
+	var stdout bytes.Buffer
+	cmd := newGenerateCmd()
+	cmd.SetOut(&stdout)
+	cmd.SetErr(&bytes.Buffer{})
+	cmd.SetArgs([]string{})
+	if err := cmd.Execute(); err != nil {
+		t.Fatalf("generate: %v", err)
+	}
+
+	for _, f := range []string{"gen/go/eventspec.go", "gen/ts/index.ts"} {
+		if _, err := os.Stat(filepath.Join(root, f)); err != nil {
+			t.Errorf("expected %s: %v", f, err)
+		}
+	}
+	want := "api: generated 1 event(s) to ./gen/ts (typescript)\nweb-app: generated 1 event(s) to ./gen/go (go)\n"
+	if stdout.String() != want {
+		t.Errorf("stdout = %q, want %q", stdout.String(), want)
+	}
+}
+
+func TestGenerateCmd_NoArgs_FailingSourceDoesNotStopTheRest(t *testing.T) {
+	root := setupWorkspaceRoot(t, "go", "./gen/go")
+	writeSourceDef(t, filepath.Join(root, "sources"), "broken", "cobol", "./gen/cobol")
+	withWorkDir(t, root)
+
+	var stderr bytes.Buffer
+	cmd := newGenerateCmd()
+	cmd.SetOut(&bytes.Buffer{})
+	cmd.SetErr(&stderr)
+	cmd.SetArgs([]string{})
+	err := cmd.Execute()
+	if err == nil || !strings.Contains(err.Error(), "1 of 2 source(s) failed to generate: broken") {
+		t.Fatalf("err = %v, want the failed source named", err)
+	}
+	if !strings.HasPrefix(stderr.String(), "broken: ") {
+		t.Errorf("stderr = %q, want the failure under the source's name", stderr.String())
+	}
+	if _, err := os.Stat(filepath.Join(root, "gen/go/eventspec.go")); err != nil {
+		t.Errorf("web-app should still generate: %v", err)
+	}
+}
+
+func TestGenerateCmd_NoArgs_OutNeedsSourceOrLang(t *testing.T) {
+	root := setupWorkspaceRoot(t, "go", "./gen/go")
+	withWorkDir(t, root)
+
+	cmd := newGenerateCmd()
+	cmd.SetOut(&bytes.Buffer{})
+	cmd.SetErr(&bytes.Buffer{})
+	cmd.SetArgs([]string{"--out", "x"})
+	err := cmd.Execute()
+	if err == nil || !strings.Contains(err.Error(), "--out needs a source or --lang") {
+		t.Fatalf("err = %v", err)
+	}
+}
+
+func TestGenerateCmd_NoArgs_NoSources(t *testing.T) {
+	root := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(root, "specs"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	writeSpec(t, filepath.Join(root, "specs"), "test_event.yaml", validSpecYAML)
+	writeWorkspaceConfig(t, root, "specs")
+	withWorkDir(t, root)
+
+	cmd := newGenerateCmd()
+	cmd.SetOut(&bytes.Buffer{})
+	cmd.SetErr(&bytes.Buffer{})
+	cmd.SetArgs([]string{})
+	err := cmd.Execute()
+	if err == nil || !strings.Contains(err.Error(), "name a source or pass --lang") {
+		t.Fatalf("err = %v", err)
+	}
+}
+
+func TestGenerateCmd_NoArgs_NoWorkspace(t *testing.T) {
+	withWorkDir(t, t.TempDir())
+
+	cmd := newGenerateCmd()
+	cmd.SetOut(&bytes.Buffer{})
+	cmd.SetErr(&bytes.Buffer{})
+	cmd.SetArgs([]string{})
+	err := cmd.Execute()
+	if err == nil || !strings.Contains(err.Error(), "name a source or pass --lang") {
+		t.Fatalf("err = %v", err)
+	}
+}
+
+func TestGenerateCmd_SeveralSources(t *testing.T) {
+	root := setupWorkspaceRoot(t, "go", "./gen/go")
+	writeSourceDef(t, filepath.Join(root, "sources"), "api", "typescript", "./gen/ts")
+	writeSourceDef(t, filepath.Join(root, "sources"), "ios", "swift", "./gen/swift")
+	withWorkDir(t, root)
+
+	cmd := newGenerateCmd()
+	cmd.SetOut(&bytes.Buffer{})
+	cmd.SetErr(&bytes.Buffer{})
+	cmd.SetArgs([]string{"web-app", "ios"})
+	if err := cmd.Execute(); err != nil {
+		t.Fatalf("generate: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(root, "gen/ts")); !os.IsNotExist(err) {
+		t.Errorf("api was not named and should not generate (stat err %v)", err)
+	}
+	if _, err := os.Stat(filepath.Join(root, "gen/swift/EventSpec.swift")); err != nil {
+		t.Errorf("expected ios output: %v", err)
+	}
+
+	cmd = newGenerateCmd()
+	cmd.SetOut(&bytes.Buffer{})
+	cmd.SetErr(&bytes.Buffer{})
+	cmd.SetArgs([]string{"web-app", "ios", "--out", "x"})
+	if err := cmd.Execute(); err == nil || !strings.Contains(err.Error(), "--out takes one source") {
+		t.Fatalf("err = %v", err)
+	}
+}
