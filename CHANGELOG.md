@@ -31,6 +31,14 @@ version heading in a separate pull request just before the release is dispatched
   To deprecate or delete a version, publish a new version with that status: a minor bump
   for `deprecated`, a major one for `deleted`.
 
+### Removed
+
+- **The source `client_validation` key.** It never had an effect. To validate events in the
+  app before they're sent, add the validation hook to the client, with the generated event
+  catalog's schema lookup (in Go, a lookup that reads specs from the registry).
+  `event-spec validate` now reports the key as unknown, so delete it from any source that
+  sets it. The admin UI no longer shows it.
+
 ### Fixed
 
 - **`admin audit` showed no entity type, entity ID or user**, and `admin keys list` and

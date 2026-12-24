@@ -1769,9 +1769,6 @@ events:
 output:
   path: ./src/analytics/generated
   package: "@my-company/analytics"
-
-# Optional: client-side validation before sending to server
-client_validation: true  # Validate against JSON Schema before POST
 ```
 
 **Codegen**:
@@ -1780,7 +1777,6 @@ event-spec generate web-app --client-mode server_proxied
 # Generates:
 # - TypeScript type-safe wrappers
 # - HTTP client that POSTs to runtime_endpoint
-# - Optional client-side JSON Schema validation
 # NOT generated:
 # - Provider implementations
 # - Hook chain executor (server-side only)
@@ -1797,11 +1793,6 @@ export class EventSpec {
     constructor(private readonly client: ServerProxiedClient) {}
 
     async productViewed(props: ProductViewedProperties, opts?: TrackOptions): Promise<void> {
-        // Optional client-side validation
-        if (this.client.config.clientValidation) {
-            validateProductViewedProperties(props); // JSON Schema check
-        }
-
         // POST to server endpoint
         return this.client.track({
             name: "Product Viewed",

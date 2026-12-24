@@ -264,8 +264,7 @@ func TestCreateSource_SnakeCaseJSON_StoresEveryField(t *testing.T) {
   "runtime_endpoint": "https://events.internal",
   "events": ["ecommerce/**"],
   "output": {"path": "Sources/App/Analytics"},
-  "version_pinning": {"ecommerce/product_viewed": "1-0-0"},
-  "client_validation": true
+  "version_pinning": {"ecommerce/product_viewed": "1-0-0"}
 }`
 	code, msg := postRaw(t, ts, http.MethodPost, "/v1/admin/sources", "admin-tok", "application/json", body)
 	if code != http.StatusCreated {
@@ -276,7 +275,7 @@ func TestCreateSource_SnakeCaseJSON_StoresEveryField(t *testing.T) {
 		t.Fatal("source not stored")
 	}
 	if got.RuntimeEndpoint != "https://events.internal" || got.VersionPinning["ecommerce/product_viewed"] != "1-0-0" ||
-		!got.ClientValidation || got.Output.Path != "Sources/App/Analytics" {
+		got.Output.Path != "Sources/App/Analytics" {
 		t.Errorf("snake_case fields not stored: %+v", got)
 	}
 }
@@ -286,7 +285,7 @@ func TestSourceAndDestination_UnknownKey_Rejected(t *testing.T) {
 		name, method, path, body, wantInError string
 	}{
 		{"create source", http.MethodPost, "/v1/admin/sources", `{"name":"ios-app","language":"swift","RuntimeEndpoint":"x"}`, "RuntimeEndpoint"},
-		{"update source", http.MethodPut, "/v1/admin/sources/web-app", `{"language":"typescript","clientValidation":true}`, "clientValidation"},
+		{"update source", http.MethodPut, "/v1/admin/sources/web-app", `{"language":"typescript","runtimeEndpoint":"x"}`, "runtimeEndpoint"},
 		{"create destination", http.MethodPost, "/v1/admin/destinations", `{"name":"amp","provider":"amplitude","settings":{}}`, "settings"},
 		{"update destination", http.MethodPut, "/v1/admin/destinations/amp", `{"provider":"amplitude","api_key":"x"}`, "api_key"},
 	}

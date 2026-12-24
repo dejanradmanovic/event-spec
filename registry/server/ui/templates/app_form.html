@@ -144,14 +144,6 @@
           </div>
         </div>
 
-        {{/* Client Validation */}}
-        <div class="es-visual-section" style="margin-top:.5rem">
-          <label style="display:flex;align-items:center;gap:.5rem;cursor:pointer">
-            <input id="v-client-validation" type="checkbox">
-            <span class="es-text-sm">Client Validation — validate events client-side before sending</span>
-          </label>
-        </div>
-
         {{/* Version Pinning */}}
         <div class="es-visual-section" style="margin-top:.75rem">
           <div class="es-flex es-flex-between es-flex-center" style="margin-bottom:.4rem">
@@ -236,7 +228,6 @@
               <dt><code class="es-code">output.path</code></dt><dd>Codegen output directory</dd>
               <dt><code class="es-code">output.package</code></dt><dd>Package name for generated SDK code</dd>
               <dt><code class="es-code">version_pinning</code></dt><dd>Map of event path → version, e.g. <code class="es-code">ecommerce/product_viewed: "1-0-0"</code></dd>
-              <dt><code class="es-code">client_validation</code></dt><dd><code class="es-code">true</code> to validate events client-side before sending to server</dd>
               <dt><code class="es-code">audit.path</code></dt><dd>Directory to scan with <code class="es-code">event-spec audit</code>. Default: <code class="es-code">.</code></dd>
               <dt><code class="es-code">audit.coverage_min</code></dt><dd>Minimum coverage percentage (0–100); <code class="es-code">0</code> disables the check</dd>
               <dt><code class="es-code">audit.report</code></dt><dd>Default audit report format: <code class="es-code">text</code> · <code class="es-code">json</code> · <code class="es-code">html</code></dd>
@@ -416,9 +407,6 @@ require(['vs/editor/editor.main'], function () {
       if (outPkg) doc.output['package'] = outPkg;
     }
 
-    var cv = document.getElementById('v-client-validation');
-    if (cv && cv.checked) doc.client_validation = true;
-
     var vp = buildVPFromVisual();
     if (Object.keys(vp).length) doc.version_pinning = vp;
 
@@ -466,9 +454,6 @@ require(['vs/editor/editor.main'], function () {
     var out = (doc.output && typeof doc.output === 'object') ? doc.output : {};
     sv('v-output-path',    out.path    || '');
     sv('v-output-package', out['package'] || '');
-
-    var cv = document.getElementById('v-client-validation');
-    if (cv) cv.checked = !!doc.client_validation;
 
     var vp = (doc.version_pinning && typeof doc.version_pinning === 'object') ? doc.version_pinning : {};
     rebuildVPTable(vp);
