@@ -1065,3 +1065,56 @@ func TestClient_RemoveWebhook(t *testing.T) {
 		t.Errorf("want 0 records after remove, got %d", len(st.webhookRecords))
 	}
 }
+
+// --- Admin responses, as the CLI's client reads them ---
+
+// decodeAs GETs path with the admin token and decodes the body into a value of type T.
+func decodeAs[T any](t *testing.T, ts *httptest.Server, path string) T {
+	t.Helper()
+	resp := get(t, ts, path, "admin-tok")
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("GET %s: want 200, got %d", path, resp.StatusCode)
+	}
+	var v T
+	if err := json.NewDecoder(resp.Body).Decode(&v); err != nil {
+		t.Fatalf("GET %s: decode: %v", path, err)
+	}
+	return v
+}
+
+func TestServer_AdminResponses_MatchTheClient(t *testing.T) {
+	ts, st := newTestSrv(t)
+	at := time.Date(2026, 12, 24, 4, 33, 29, 0, time.UTC)
+	expires := at.Add(30 * 24 * time.Hour)
+	st.audit = []server.AuditEntry{{ID: 7, Action: "create", EntityType: "event", EntityID: 18, UserID: "bootstrap", Timestamp: at, Details: `{"name":"x"}`}}
+	st.keysWithID = []server.APIKeyRecord{{ID: 3, Role: "viewer", Name: "examples", CreatedBy: "bootstrap", CreatedAt: at, ExpiresAt: &expires}}
+	st.webhookRecords = []server.WebhookRecord{{ID: 5, URL: "https://example.com/hook", CreatedBy: "alice", CreatedAt: at}}
+	st.settings = map[string]string{"hooks_enabled": "true"}
+
+	audit := decodeAs[[]client.AuditEntry](t, ts, "/v1/audit")
+	wantAudit := []client.AuditEntry{{ID: 7, Action: "create", EntityType: "event", EntityID: 18, UserID: "bootstrap", Timestamp: at, Details: `{"name":"x"}`}}
+	if fmt.Sprint(audit) != fmt.Sprint(wantAudit) {
+		t.Errorf("audit = %+v, want %+v", audit, wantAudit)
+	}
+
+	keys := decodeAs[[]client.APIKeyRecord](t, ts, "/v1/admin/keys")
+	if len(keys) != 1 || keys[0].Name != "examples" || keys[0].CreatedBy != "bootstrap" ||
+		!keys[0].CreatedAt.Equal(at) || keys[0].ExpiresAt == nil || !keys[0].ExpiresAt.Equal(expires) {
+		t.Errorf("keys = %+v", keys)
+	}
+
+	hooks := decodeAs[[]client.WebhookRecord](t, ts, "/v1/webhooks")
+	if len(hooks) != 1 || hooks[0].URL != "https://example.com/hook" || hooks[0].CreatedBy != "alice" || !hooks[0].CreatedAt.Equal(at) {
+		t.Errorf("webhooks = %+v", hooks)
+	}
+
+	settings := decodeAs[[]client.ServerSetting](t, ts, "/v1/admin/config")
+	found := false
+	for _, s := range settings {
+		found = found || (s.Key == "hooks_enabled" && s.Value == "true")
+	}
+	if !found {
+		t.Errorf("config = %+v, want hooks_enabled = true", settings)
+	}
+}

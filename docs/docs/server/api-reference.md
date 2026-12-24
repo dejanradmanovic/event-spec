@@ -376,6 +376,21 @@ The raw key is returned once and never stored.
 
 List all API keys. Requires `admin`. Raw key values are never returned.
 
+```json
+[
+  {
+    "id": 3,
+    "role": "viewer",
+    "name": "grafana",
+    "created_by": "bootstrap",
+    "created_at": "2026-12-24T04:33:27Z",
+    "expires_at": "2027-01-23T04:33:27Z"
+  }
+]
+```
+
+`name` and `expires_at` are left out when the key has none.
+
 ---
 
 ### DELETE /v1/admin/keys/\{id\}
@@ -490,6 +505,22 @@ Query the server audit log. Requires `admin`.
 | `user` | Filter by user/key ID |
 | `limit` | Max entries to return (default `50`) |
 
+**Response**, newest first:
+
+```json
+[
+  {
+    "id": 32,
+    "action": "create",
+    "entity_type": "event",
+    "entity_id": 18,
+    "user_id": "bootstrap",
+    "timestamp": "2026-12-24T04:33:29Z",
+    "details": "{\"namespace\":\"users\",\"name\":\"user_identified\",\"version\":\"1-0-0\"}"
+  }
+]
+```
+
 ---
 
 ## Webhooks
@@ -529,6 +560,17 @@ Register a webhook URL. Requires `admin`.
 
 List registered webhooks. Requires `admin`.
 
+```json
+[
+  {
+    "id": 1,
+    "url": "https://hooks.example.com/event-spec",
+    "created_by": "bootstrap",
+    "created_at": "2026-12-24T04:33:28Z"
+  }
+]
+```
+
 ---
 
 ### DELETE /v1/webhooks/\{id\}
@@ -542,6 +584,10 @@ Remove a webhook. Requires `admin`. Returns `204 No Content`.
 ### GET /v1/admin/config
 
 Get all server configuration settings. Requires `admin`.
+
+```json
+[{ "key": "hooks_enabled", "value": "true" }]
+```
 
 ---
 
