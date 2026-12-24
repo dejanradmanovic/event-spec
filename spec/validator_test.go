@@ -2,6 +2,7 @@ package spec
 
 import (
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -462,5 +463,18 @@ func TestValidateEventDef_aliasHasNoProperties(t *testing.T) {
 	def.Properties = map[string]PropertyDef{}
 	if containsField(ValidateEventDef(def), "properties") {
 		t.Error("an alias event with empty properties is valid")
+	}
+}
+
+func TestValidateSourceDef_auditBlock(t *testing.T) {
+	src := &SourceDef{Name: "web", Language: "go", Audit: AuditConfig{Path: "./src", CoverageMin: 80, Report: "html"}}
+	for _, e := range ValidateSourceDef(src) {
+		if strings.HasPrefix(e.Field, "audit") {
+			t.Errorf("valid audit block reported: %v", e)
+		}
+	}
+	src.Audit = AuditConfig{CoverageMin: 120, Report: "pdf"}
+	if !containsField(ValidateSourceDef(src), "audit.coverage_min") || !containsField(ValidateSourceDef(src), "audit.report") {
+		t.Error("want errors for audit.coverage_min and audit.report")
 	}
 }

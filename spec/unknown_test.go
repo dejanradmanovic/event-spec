@@ -85,7 +85,7 @@ sampling:
 	if err != nil {
 		t.Fatal(err)
 	}
-	src, err := LoadSourceDef(write("source.yaml", "name: s\nlanguage: go\noutput:\n  path: ./out\naudit:\n  coverage_min: 80\n"))
+	src, err := LoadSourceDef(write("source.yaml", "name: s\nlanguage: go\noutput:\n  path: ./out\naudit:\n  coverage_minimum: 80\n"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -105,7 +105,7 @@ sampling:
 		want string
 	}{
 		{"event", ValidateEventDef(ev), "sampling: unknown field (line 8); sampling goes under hooks: hooks.sampling"},
-		{"source", ValidateSourceDef(src), "audit: unknown field (line 5)"},
+		{"source", ValidateSourceDef(src), "audit.coverage_minimum: unknown field (line 6)"},
 		{"destination", ValidateDestinationDef(dst), "type: unknown field (line 2); name the provider with provider:"},
 		{"workspace", ValidateWorkspaceConfig(cfg, cfgPath), "registry.remte: unknown field (line 5)"},
 	}

@@ -174,6 +174,9 @@ type SourceDef struct {
 	Output           SourceOutput      `yaml:"output" json:"output"`
 	VersionPinning   map[string]string `yaml:"version_pinning,omitempty" json:"version_pinning,omitempty"`
 	ClientValidation bool              `yaml:"client_validation,omitempty" json:"client_validation,omitempty"`
+	// Audit holds this source's settings for event-spec audit; they take priority over
+	// the workspace file's audit block.
+	Audit AuditConfig `yaml:"audit,omitempty" json:"audit,omitempty"`
 
 	// SourcePath is populated by the loader, not present in YAML.
 	SourcePath string `yaml:"-" json:"-"`
@@ -227,8 +230,9 @@ type RegistryConfig struct {
 	APIKeySecretType string `yaml:"api_key_secret_type,omitempty"` // env_var | file | inline
 }
 
-// AuditConfig holds the workspace-level defaults for the audit command.
-// All fields are optional; the CLI falls back to these before applying built-in defaults.
+// AuditConfig holds settings for the audit command, in the workspace file or a source.
+// All fields are optional. A flag wins over a source's settings, and a source's over the
+// workspace file's; the CLI applies built-in defaults last.
 type AuditConfig struct {
 	Path        string  `yaml:"path,omitempty"`         // path to scan
 	CoverageMin float64 `yaml:"coverage_min,omitempty"` // minimum coverage % (0-100)

@@ -30,34 +30,10 @@ func newAuditCmd() *cobra.Command {
 			// Load workspace config (optional).
 			cfg, cfgErr := spec.LoadWorkspaceConfig("event-spec.yaml")
 
-			// Resolve defaults from workspace config → built-in fallback.
-			if cfgErr == nil {
-				if !pathSet && cfg.Audit.Path != "" {
-					scanPath = cfg.Audit.Path
-				}
-				if !coverageMinSet && cfg.Audit.CoverageMin > 0 {
-					coverageMin = cfg.Audit.CoverageMin
-				}
-				if !reportFmtSet && cfg.Audit.Report != "" {
-					reportFmt = cfg.Audit.Report
-				}
-			}
-			if scanPath == "" {
-				scanPath = "."
-			}
-			if reportFmt == "" {
-				reportFmt = "text"
-			}
-
-			switch reportFmt {
-			case "json", "text", "html":
-			default:
-				return fmt.Errorf("--report must be one of: json, text, html")
-			}
-
 			// Resolve all event defs and source language from the registry.
 			var sourceName, language string
 			var defs []*spec.EventDef
+			var src *spec.SourceDef
 
 			if len(args) > 0 {
 				if cfgErr != nil {
@@ -68,7 +44,8 @@ func newAuditCmd() *cobra.Command {
 				if sourcesDir == "" {
 					sourcesDir = "./sources"
 				}
-				src, err := spec.LoadSourceDef(filepath.Join(sourcesDir, sourceName+".yaml"))
+				var err error
+				src, err = spec.LoadSourceDef(filepath.Join(sourcesDir, sourceName+".yaml"))
 				if err != nil {
 					return fmt.Errorf("load source %q: %w", sourceName, err)
 				}
@@ -117,6 +94,38 @@ func newAuditCmd() *cobra.Command {
 				if language == "" {
 					language = "go" // default when not determinable
 				}
+			}
+
+			// Settings: a flag, then the source's audit block, then the workspace file's,
+			// then the built-in default.
+			var layers []spec.AuditConfig
+			if src != nil {
+				layers = append(layers, src.Audit)
+			}
+			if cfgErr == nil {
+				layers = append(layers, cfg.Audit)
+			}
+			for _, l := range layers {
+				if !pathSet && scanPath == "" {
+					scanPath = l.Path
+				}
+				if !coverageMinSet && coverageMin == 0 {
+					coverageMin = l.CoverageMin
+				}
+				if !reportFmtSet && reportFmt == "" {
+					reportFmt = l.Report
+				}
+			}
+			if scanPath == "" {
+				scanPath = "."
+			}
+			if reportFmt == "" {
+				reportFmt = "text"
+			}
+			switch reportFmt {
+			case "json", "text", "html":
+			default:
+				return fmt.Errorf("--report must be one of: json, text, html")
 			}
 
 			if len(defs) == 0 {
@@ -183,10 +192,10 @@ func newAuditCmd() *cobra.Command {
 		},
 	}
 
-	cmd.Flags().StringVar(&scanPath, "path", "", "path to scan (default: audit.path from event-spec.yaml, or current directory)")
+	cmd.Flags().StringVar(&scanPath, "path", "", "path to scan (default: the source's audit.path, then event-spec.yaml's, or the current directory)")
 	cmd.Flags().BoolVar(&strict, "strict", false, "fail if any required events are unused")
-	cmd.Flags().Float64Var(&coverageMin, "coverage-min", 0, "minimum coverage % required (default: audit.coverage_min from event-spec.yaml, or 0)")
-	cmd.Flags().StringVar(&reportFmt, "report", "", "output format: json | text | html (default: audit.report from event-spec.yaml, or text)")
+	cmd.Flags().Float64Var(&coverageMin, "coverage-min", 0, "minimum coverage % required (default: the source's audit.coverage_min, then event-spec.yaml's, or 0)")
+	cmd.Flags().StringVar(&reportFmt, "report", "", "output format: json | text | html (default: the source's audit.report, then event-spec.yaml's, or text)")
 
 	// Track which flags were explicitly provided on the command line.
 	cmd.PreRun = func(cmd *cobra.Command, args []string) {
