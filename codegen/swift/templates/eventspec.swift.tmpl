@@ -19,14 +19,18 @@ extension EventSpec {
         return draft
     }
 
-    /// The caller's options, with the spec's destinations and context properties for any the
-    /// caller didn't choose.
+    /// The caller's options, with the spec's destinations, context properties and property
+    /// priority for any the caller didn't choose.
     func scopedOptions(
-        _ options: TrackOptions?, destinations: [String]? = nil, contextProperties: [String]? = nil
+        _ options: TrackOptions?,
+        destinations: [String]? = nil,
+        contextProperties: [String]? = nil,
+        propertyPriority: PropertyPriority? = nil
     ) -> TrackOptions {
         var scoped = options ?? TrackOptions()
         if scoped.destinations == nil { scoped.destinations = destinations }
         if scoped.contextProperties == nil { scoped.contextProperties = contextProperties }
+        if scoped.propertyPriority == nil { scoped.propertyPriority = propertyPriority }
         return scoped
     }
 }

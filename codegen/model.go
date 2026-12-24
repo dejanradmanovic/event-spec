@@ -33,6 +33,9 @@ type EventTemplateData struct {
 	// ContextProperties is the spec's context_properties: the context attributes the event
 	// carries, each required. Empty means every attribute, none required.
 	ContextProperties []string
+	// PropertyPriority is the spec's property_priority when it isn't the default:
+	// "context_wins" or "merge"; "" for event_wins.
+	PropertyPriority string
 
 	// Hook settings from the spec's hooks block, for the generated event catalog.
 	HasSampling      bool    // hooks.sampling is set
@@ -41,9 +44,10 @@ type EventTemplateData struct {
 	ValidationMode   string  // "strict" | "warn"; strict when unset
 }
 
-// Scoped reports whether the spec narrows the call: it lists destinations or context properties.
+// Scoped reports whether the spec sets call options: destinations, context properties or a
+// property priority other than the default.
 func (e EventTemplateData) Scoped() bool {
-	return len(e.Destinations) > 0 || len(e.ContextProperties) > 0
+	return len(e.Destinations) > 0 || len(e.ContextProperties) > 0 || e.PropertyPriority != ""
 }
 
 // AllProps returns the required properties, then the optional ones.

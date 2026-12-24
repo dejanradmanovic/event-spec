@@ -1,6 +1,8 @@
 package server_test
 
 import (
+	"encoding/json"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"sync/atomic"
@@ -86,5 +88,41 @@ func TestRelay_ContextPropertiesAreRequired(t *testing.T) {
 	}
 	if got := track(map[string]any{"session_id": "s1"}); got != http.StatusAccepted {
 		t.Errorf("with session_id: want 202, got %d", got)
+	}
+}
+
+func TestRelay_PropertyPriorityResolvesCollisions(t *testing.T) {
+	var body []byte
+	sink := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, _ = io.ReadAll(r.Body)
+		_, _ = w.Write([]byte(`{"code":200}`))
+	}))
+	t.Cleanup(sink.Close)
+	ts, st := newTestSrvWithConfig(t, server.Config{HooksDisabled: true})
+	st.dests = map[string]*spec.DestinationDef{
+		"amp": {Name: "amp", Provider: "amplitude", Config: map[string]any{"api_key": "k", "proxy_url": sink.URL}},
+	}
+	st.sources["web-app"].Destinations = []string{"amp"}
+	st.events[0].PropertyPriority = spec.PriorityContextWins
+
+	resp := postJSON(t, ts, "/v1/track", "viewer-tok", map[string]any{
+		"source": "web-app", "event_name": st.events[0].EventName,
+		"properties": map[string]any{"plan": "event"},
+		"context":    map[string]any{"user_id": "u1", "attributes": map[string]any{"plan": "context"}},
+	})
+	resp.Body.Close()
+	resp = postJSON(t, ts, "/v1/flush", "viewer-tok", map[string]any{"source": "web-app"})
+	resp.Body.Close()
+
+	var batch struct {
+		Events []struct {
+			EventProperties map[string]any `json:"event_properties"`
+		} `json:"events"`
+	}
+	if err := json.Unmarshal(body, &batch); err != nil || len(batch.Events) != 1 {
+		t.Fatalf("batch %s: %v", body, err)
+	}
+	if got := batch.Events[0].EventProperties["plan"]; got != "context" {
+		t.Errorf("plan = %v, want the context's value under context_wins", got)
 	}
 }

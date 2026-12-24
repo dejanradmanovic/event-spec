@@ -13,6 +13,7 @@ type trackOptions struct {
 	status          string
 	destinations    map[string]bool // nil: every provider
 	contextProps    map[string]bool // nil: every context attribute
+	priority        string          // property_priority; "" means event_wins
 }
 
 // ClientOption configures a Client at construction time.
@@ -109,6 +110,26 @@ func WithContextProperties(names ...string) TrackOption {
 		for _, n := range names {
 			o.contextProps[n] = true
 		}
+	}
+}
+
+// Property priorities: which value providers get when an event property and a context
+// attribute share a name.
+const (
+	PropertyPriorityEventWins   = "event_wins"   // the event's value (the default)
+	PropertyPriorityContextWins = "context_wins" // the context's value
+	// PropertyPriorityMerge merges two objects key by key, recursively, the event's values
+	// winning on conflicts. When either value isn't an object, the event's value wins.
+	PropertyPriorityMerge = "merge"
+)
+
+// WithPropertyPriority sets how a property that is also a context attribute is resolved,
+// to one of the PropertyPriority constants. The resolved value is in the properties every
+// provider gets; hooks see the event's own properties. "" or an unknown value means
+// event_wins. Generated wrappers pass the event spec's property_priority.
+func WithPropertyPriority(priority string) TrackOption {
+	return func(o *trackOptions) {
+		o.priority = priority
 	}
 }
 

@@ -63,6 +63,14 @@ version heading in a separate pull request just before the release is dispatched
 
 ### Fixed
 
+- **An event spec's `property_priority` now decides which value providers get** when an
+  event property and a context attribute share a name: `event_wins` (the default) keeps the
+  event's value, `context_wins` takes the context's, and `merge` merges two objects key by
+  key, recursively, the event's values winning. Each SDK resolves the collision before
+  calling its providers, so every provider gets the same properties, and the registry
+  server's relay does the same for track events. Before, the field had no effect: the
+  Amplitude providers always kept the event's value, and other providers did as they liked.
+  Each SDK's track options take the priority (Go: `WithPropertyPriority`).
 - **An event spec's `context_properties` now decide which context attributes it carries,
   and require them.** Generated calls attach only the listed attributes (the user and
   anonymous IDs are always kept), and the validation hook reports a listed property the

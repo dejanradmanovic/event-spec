@@ -148,6 +148,9 @@ func eventImports(ev codegen.EventTemplateData) string {
 	if ev.IsDraft {
 		runtime = append(runtime, "EventStatus")
 	}
+	if ev.PropertyPriority != "" {
+		runtime = append(runtime, "PropertyPriority")
+	}
 	runtime = append(runtime, "TrackOptions")
 	if ev.IsDeprecated {
 		runtime = append(runtime, "deprecated")

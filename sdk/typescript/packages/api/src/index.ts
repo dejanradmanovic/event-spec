@@ -31,6 +31,7 @@ export type {
   TrackOptions,
   TransactionContext,
   ClientOptions,
+  PropertyPriority,
 } from './client';
 export {
   Client,
