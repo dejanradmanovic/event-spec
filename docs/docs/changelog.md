@@ -20,6 +20,12 @@ version heading in a separate pull request just before the release is dispatched
 
 ### Fixed
 
+- **`admin audit` showed no entity type, entity ID or user**, and `admin keys list` and
+  `admin webhooks list` showed no creator, creation time or key expiry. The server sent
+  the audit log, API keys, webhooks and settings with Go's field names (`EntityType`,
+  `CreatedBy`) instead of the API's keys (`entity_type`, `created_by`), which the CLI reads.
+  `GET /v1/audit`, `/v1/admin/keys`, `/v1/webhooks` and `/v1/admin/config` now return the
+  snake_case keys. A client that read the old names must switch to them.
 - **The relay docs sent a spec's `name` as `event_name`.** The relay looks specs up by
   their `event_name` (`Product Viewed`), so the examples' `product_viewed` matched no spec
   and was sent without validation or sampling. The relay page and the API reference now

@@ -45,36 +45,39 @@ type AuditFilter struct {
 }
 
 // AuditEntry is a single record from the audit log.
+//
+// The JSON tags are the API's keys, which the CLI's client reads: keep them in step with
+// registry/server/client.
 type AuditEntry struct {
-	ID         int64
-	Action     string
-	EntityType string
-	EntityID   int64
-	UserID     string
-	Timestamp  time.Time
-	Details    string
+	ID         int64     `json:"id"`
+	Action     string    `json:"action"`
+	EntityType string    `json:"entity_type"`
+	EntityID   int64     `json:"entity_id"`
+	UserID     string    `json:"user_id"`
+	Timestamp  time.Time `json:"timestamp"`
+	Details    string    `json:"details,omitempty"`
 }
 
 // APIKeyRecord is the public metadata for a stored API key (never includes the raw key).
 type APIKeyRecord struct {
-	ID        int64
-	Role      string
-	Name      string
-	CreatedBy string
-	CreatedAt time.Time
-	ExpiresAt *time.Time
+	ID        int64      `json:"id"`
+	Role      string     `json:"role"`
+	Name      string     `json:"name,omitempty"`
+	CreatedBy string     `json:"created_by"`
+	CreatedAt time.Time  `json:"created_at"`
+	ExpiresAt *time.Time `json:"expires_at,omitempty"`
 }
 
 // WebhookRecord is a registered webhook entry.
 type WebhookRecord struct {
-	ID        int64
-	URL       string
-	CreatedBy string
-	CreatedAt time.Time
+	ID        int64     `json:"id"`
+	URL       string    `json:"url"`
+	CreatedBy string    `json:"created_by"`
+	CreatedAt time.Time `json:"created_at"`
 }
 
 // ServerSetting is a runtime configuration key-value entry.
 type ServerSetting struct {
-	Key   string
-	Value string
+	Key   string `json:"key"`
+	Value string `json:"value"`
 }
