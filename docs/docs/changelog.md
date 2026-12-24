@@ -63,6 +63,12 @@ version heading in a separate pull request just before the release is dispatched
 
 ### Fixed
 
+- **Kotlin providers now get the call's context.** The Kotlin client sent every message
+  with an empty `MessageContext`. It now promotes the context's attributes as the other SDKs
+  do: `ip_address` (or `ip`), `user_agent`, `locale` and `timezone` to their fields, `library`,
+  `app`, `device`, `os`, `network` and `screen` to theirs, and every other attribute to
+  `extra`. The Amplitude provider, for one, now fills in the language, IP and session
+  attributes it was missing. `buildMessageContext` is public, as in Python.
 - **An event spec's `property_priority` now decides which value providers get** when an
   event property and a context attribute share a name: `event_wins` (the default) keeps the
   event's value, `context_wins` takes the context's, and `merge` merges two objects key by
