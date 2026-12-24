@@ -20,6 +20,16 @@ version heading in a separate pull request just before the release is dispatched
 
 ### Added
 
+- **`event-spec validate` checks destination names.** A name in a source's or an event
+  spec's `destinations` that matches nothing used to be dropped without a word. Now it's an
+  error:
+  - a source destination that no destination's `name` matches;
+  - an event destination that none of the sources sending the event lists;
+  - two destinations with the same `name`.
+
+  A destination file named differently from its `name` is a warning, which `--strict` turns
+  into a failure. The registry server applies the same reference checks when a source is
+  created or updated, from the API or the admin UI, and when an event spec is published.
 - **Named providers.** Register a provider under a destination name of your own, so two
   providers of the same type can be told apart: `WithNamedProvider` / `AddNamedProvider` in
   Go, `namedProviders` and `addNamedProvider` in TypeScript, `namedProviders` in Kotlin,
@@ -63,6 +73,9 @@ version heading in a separate pull request just before the release is dispatched
 
 ### Fixed
 
+- **The registry server's source pull matches event patterns as `generate` does.** It
+  ignored `**` on its own and globs such as `ecommerce/checkout_*`, so it could leave events
+  out of a source's pull.
 - **Kotlin providers now get the call's context.** The Kotlin client sent every message
   with an empty `MessageContext`. It now promotes the context's attributes as the other SDKs
   do: `ip_address` (or `ip`), `user_agent`, `locale` and `timezone` to their fields, `library`,

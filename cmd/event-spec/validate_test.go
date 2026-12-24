@@ -574,3 +574,70 @@ func TestValidateCmd_PinToMissingVersionFails(t *testing.T) {
 		t.Errorf("expected missing-pin error, got: %s", stderr)
 	}
 }
+
+// destWorkspace writes a workspace with one event, one source and the given destination
+// files (file name to destination name), with the source's and event's destinations.
+func destWorkspace(t *testing.T, dests map[string]string, srcDests, evDests string) {
+	t.Helper()
+	root := t.TempDir()
+	for _, d := range []string{"specs", "sources", "destinations"} {
+		if err := os.MkdirAll(filepath.Join(root, d), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	writeSpec(t, filepath.Join(root, "specs"), "1-0-0.yaml", validSpecYAML+"destinations: "+evDests+"\n")
+	writeSpec(t, filepath.Join(root, "sources"), "web-app.yaml", "name: web-app\nlanguage: typescript\nevents: [\"**\"]\ndestinations: "+srcDests+"\noutput:\n  path: ./out\n")
+	for file, name := range dests {
+		writeSpec(t, filepath.Join(root, "destinations"), file, "name: "+name+"\nprovider: noop\n")
+	}
+	writeWorkspaceConfig(t, root, "specs")
+	withWorkDir(t, root)
+}
+
+func TestValidateCmd_DestinationReferences(t *testing.T) {
+	both := map[string]string{"amplitude.yaml": "amplitude", "relay.yaml": "relay"}
+	tests := []struct {
+		name     string
+		dests    map[string]string
+		srcDests string
+		evDests  string
+		want     string // "" when validate passes
+	}{
+		{"every name resolves", both, "[amplitude, relay]", "[amplitude]", ""},
+		{"a source destination names no destination", both, "[amplitude, amplitdue]", "[]",
+			`destinations: no destination is named "amplitdue"`},
+		{"an event destination its source doesn't list", both, "[amplitude]", "[relay]",
+			`destinations: "relay" is not a destination of any source that sends this event (web-app)`},
+		{"two destinations share a name", map[string]string{"amplitude.yaml": "amplitude", "amplitude-eu.yaml": "amplitude"},
+			"[amplitude]", "[]", `name: destination "amplitude" is also defined in`},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			destWorkspace(t, tt.dests, tt.srcDests, tt.evDests)
+			stderr, err := runValidate(t, "--strict")
+			if tt.want == "" {
+				if err != nil {
+					t.Fatalf("unexpected error: %v (%s)", err, stderr)
+				}
+				return
+			}
+			if err == nil || !strings.Contains(stderr, "error: ") || !strings.Contains(stderr, tt.want) {
+				t.Fatalf("want an error containing %q, got err=%v, stderr: %s", tt.want, err, stderr)
+			}
+		})
+	}
+}
+
+func TestValidateCmd_DestinationFileNamedDifferentlyWarns(t *testing.T) {
+	destWorkspace(t, map[string]string{"amp.yaml": "amplitude"}, "[amplitude]", "[]")
+	stderr, err := runValidate(t)
+	if err != nil {
+		t.Fatalf("non-strict mode should pass, got: %v (%s)", err, stderr)
+	}
+	if !strings.Contains(stderr, `warning: `) || !strings.Contains(stderr, `name the file amplitude.yaml`) {
+		t.Errorf("expected a warning naming the file to use, got: %s", stderr)
+	}
+	if _, err := runValidate(t, "--strict"); err == nil {
+		t.Fatal("strict mode should fail on a destination file named differently")
+	}
+}

@@ -16,7 +16,7 @@ destinations/<destination_name>.yaml
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| `name` | string | Yes | Machine-readable destination name. Referenced in source `destinations` lists. |
+| `name` | string | Yes | Machine-readable destination name, unique in the workspace. Sources and event specs refer to the destination by it, and the file is named after it. `event-spec validate` reports a duplicate name, and warns when the file name differs. |
 | `provider` | string | Yes | Provider: `amplitude` \| `noop` \| (future providers) |
 | `config` | object | No | Provider-specific configuration. Keys depend on `provider`. |
 

@@ -16,7 +16,7 @@ event-spec validate [spec-dir] [flags]
 
 | Flag | Default | Description |
 |------|---------|-------------|
-| `--strict` | `false` | Exit 1 on warnings: a source that pins a deleted version |
+| `--strict` | `false` | Exit 1 on warnings: a source that pins a deleted version, or a destination file named differently from its destination |
 
 ## Behavior
 
@@ -31,6 +31,7 @@ Validates in order:
 2. All event spec YAML files under `specs_dir`
 3. All source definitions under `sources_dir`, including their `version_pinning` (see below)
 4. All destination definitions under `destinations_dir`
+5. Every destination name that sources and event specs refer to (see below)
 
 **With a `spec-dir` argument** — validates only event specs in that directory (backward-compatible mode):
 
@@ -52,7 +53,22 @@ So is a source that stays on a deprecated version while it migrates. What `valid
 | A deleted version | a warning naming the latest active version; an error with `--strict` |
 | A version no spec defines | an error: `generate` would leave the event out |
 
-With a `spec-dir` argument there are no sources, so `--strict` has nothing extra to check.
+## Destination names
+
+A destination is known by the `name` in its file. Sources and event specs refer to it by that name, so `validate` checks every reference:
+
+| Check | Result |
+|-------|--------|
+| A name in a source's `destinations` that no destination has | an error |
+| A name in an event spec's `destinations` that none of the sources sending the event lists | an error |
+| Two destinations with the same `name` | an error |
+| A destination file named differently from its `name`, such as `amp.yaml` with `name: amplitude` | a warning; an error with `--strict` |
+
+An event that no source sends, or whose sources list no destinations, is checked against every destination's `name` instead. A workspace with neither destinations nor source destination lists has nothing to check against.
+
+The registry server applies the same reference checks when a source is created or updated and when an event spec is published, against the sources and destinations it has.
+
+With a `spec-dir` argument there are no sources or destinations, so `--strict` has nothing extra to check.
 
 ## Exit codes
 
@@ -79,7 +95,7 @@ validated 12 event spec(s), 3 source(s), 2 destination(s): ok
 ## CI usage
 
 ```bash
-# Fail on validation errors, or on a source that pins a deleted version
+# Fail on validation errors, a source that pins a deleted version, or a misnamed destination file
 event-spec validate --strict
 ```
 

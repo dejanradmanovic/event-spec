@@ -117,6 +117,20 @@ func (h *Handler) submitEventForm(w http.ResponseWriter, r *http.Request, nsHint
 
 	// Every change is a new version, with a bump that covers its changes: the same rule
 	// as the REST API.
+	refErrs, err := registry.CheckEventDestinations(r.Context(), h.st, &ev)
+	if err != nil {
+		renderFormErr("Publish failed: " + err.Error())
+		return
+	}
+	if len(refErrs) > 0 {
+		msgs := make([]string, len(refErrs))
+		for i, e := range refErrs {
+			msgs[i] = e.Field + ": " + e.Message
+		}
+		renderFormErr("Validation errors:\n• " + strings.Join(msgs, "\n• "))
+		return
+	}
+
 	pc, err := registry.CheckPublish(r.Context(), h.st, &ev)
 	if err != nil {
 		renderFormErr("Publish failed: " + err.Error())

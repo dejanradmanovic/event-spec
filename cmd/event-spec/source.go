@@ -2,9 +2,7 @@ package main
 
 import (
 	"fmt"
-	"path"
 	"sort"
-	"strings"
 
 	"github.com/dejanradmanovic/event-spec/spec"
 )
@@ -18,7 +16,7 @@ func applySourceConfig(defs []*spec.EventDef, src *spec.SourceDef) []*spec.Event
 		filtered = nil
 		for _, def := range defs {
 			for _, pattern := range src.Events {
-				if matchesEventPattern(pattern, def.Namespace, def.Name) {
+				if spec.MatchesEventPattern(pattern, def.Namespace, def.Name) {
 					filtered = append(filtered, def)
 					break
 				}
@@ -31,31 +29,6 @@ func applySourceConfig(defs []*spec.EventDef, src *spec.SourceDef) []*spec.Event
 		pinning = src.VersionPinning
 	}
 	return selectVersions(filtered, pinning)
-}
-
-// matchesEventPattern reports whether an event identified by namespace/name
-// matches the given source event pattern. Supported forms:
-//
-//	"**"              — matches every event
-//	"ecommerce/**"    — matches any event whose namespace is "ecommerce"
-//	"ecommerce/*"     — single-level wildcard within the namespace segment
-//	"auth/user_login" — exact namespace/name match
-func matchesEventPattern(pattern, namespace, name string) bool {
-	if pattern == "**" {
-		return true
-	}
-	eventPath := namespace + "/" + name
-	if pattern == eventPath {
-		return true
-	}
-	// "ns/**" — match any event in that namespace (or nested namespace).
-	if strings.HasSuffix(pattern, "/**") {
-		prefix := strings.TrimSuffix(pattern, "/**")
-		return namespace == prefix || strings.HasPrefix(namespace, prefix+"/")
-	}
-	// Standard single-level glob via path.Match (uses forward-slash semantics).
-	ok, err := path.Match(pattern, eventPath)
-	return err == nil && ok
 }
 
 // selectVersions deduplicates defs to one EventDef per (namespace, name) pair, for

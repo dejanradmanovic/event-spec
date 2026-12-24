@@ -109,6 +109,25 @@ func newValidateCmd() *cobra.Command {
 				}
 			}
 
+			// Check the destination names, and every reference to them.
+			nameErrs, nameWarns := spec.CheckDestinationNames(dstDefs)
+			refErrs := nameErrs
+			names := spec.DestinationNameSet(dstDefs)
+			for _, src := range srcDefs {
+				refErrs = append(refErrs, spec.CheckSourceDestinations(src, names)...)
+			}
+			for _, def := range defs {
+				refErrs = append(refErrs, spec.CheckEventDestinations(def, srcDefs, names)...)
+			}
+			for _, verr := range refErrs {
+				report("error: %v", verr)
+				errorCount++
+			}
+			for _, verr := range nameWarns {
+				report("warning: %v", verr)
+				warnCount++
+			}
+
 			if errorCount > 0 {
 				return fmt.Errorf("%d error(s)", errorCount)
 			}
@@ -129,7 +148,7 @@ func newValidateCmd() *cobra.Command {
 		},
 	}
 
-	cmd.Flags().BoolVar(&strict, "strict", false, "fail on warnings (a source pins a deleted version)")
+	cmd.Flags().BoolVar(&strict, "strict", false, "fail on warnings (a source pins a deleted version, or a destination file is named differently from its destination)")
 	return cmd
 }
 

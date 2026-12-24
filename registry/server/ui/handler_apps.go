@@ -5,6 +5,7 @@ import (
 	"errors"
 	"html/template"
 	"net/http"
+	"strings"
 
 	"gopkg.in/yaml.v3"
 
@@ -182,6 +183,19 @@ func (h *Handler) submitAppForm(w http.ResponseWriter, r *http.Request, nameHint
 	}
 	if isEdit {
 		app.Name = nameHint
+	}
+	refErrs, err := registry.CheckSourceDestinations(r.Context(), h.st, &app)
+	if err != nil {
+		renderFormErr("Operation failed: " + err.Error())
+		return
+	}
+	if len(refErrs) > 0 {
+		msgs := make([]string, len(refErrs))
+		for i, e := range refErrs {
+			msgs[i] = e.Field + ": " + e.Message
+		}
+		renderFormErr(strings.Join(msgs, "; "))
+		return
 	}
 
 	userID, _ := r.Context().Value(ctxUserID).(string)
