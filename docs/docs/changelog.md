@@ -18,6 +18,14 @@ version heading in a separate pull request just before the release is dispatched
 
 ## [Unreleased]
 
+### Breaking
+
+- **The `generate` GitHub Action no longer commits by default.** It generates the code and
+  fails when a source does not generate, so it works as a check and leaves the files for
+  later steps. Set the new `commit` input to `true` for the old behavior: a pull request
+  with the generated files, or with `open-pr: false` a commit to the current branch. A new
+  `changed` output says whether generating changed any file.
+
 ### Added
 
 - **`setup` GitHub Action**, `dejanradmanovic/event-spec/setup`: installs the event-spec CLI

@@ -110,7 +110,14 @@ On a pull request the action comments with a report and updates the same comment
 |-------|---------|-------------|
 | `sources-dir` | _(from workspace)_ | Override sources location |
 | `sources` | _(all sources)_ | Comma-separated source names to generate |
-| `open-pr` | `true` | Open a PR for generated files instead of committing directly |
+| `commit` | `false` | Commit the generated files. When `false`, they are only generated in the workspace |
+| `open-pr` | `true` | With `commit`, open a PR for the generated files instead of committing directly to the current branch |
+
+| Output | Description |
+|--------|-------------|
+| `changed` | `true` when generating changed any file in the repository |
+
+By default `generate` only generates: the step fails when a source doesn't generate, and later steps in the job can build or test the generated code. To keep generated code in the repository, set `commit: true` and give the job `contents: write`, plus `pull-requests: write` for `open-pr`.
 
 ## `audit` inputs
 
@@ -160,8 +167,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dejanradmanovic/event-spec/generate@main
-        # with:
-        #   open-pr: true   # default — opens a PR for generated files
+        with:
+          commit: true    # open-pr: true is the default, so this opens a PR for generated files
 
   audit:
     runs-on: ubuntu-latest
@@ -203,7 +210,7 @@ jobs:
       - uses: dejanradmanovic/event-spec/generate@main
         with:
           sources: ios-app,android-app
-          open-pr: true
+          commit: true
 ```
 
 ### Specs in a separate repo (git registry mode)
