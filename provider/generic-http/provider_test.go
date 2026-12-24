@@ -199,20 +199,35 @@ func TestFlushSendsOneRequestPerOperation(t *testing.T) {
 	if err := p.Flush(ctx); err != nil {
 		t.Fatal(err)
 	}
-	reqs := rec.requests()
-	var summary []string
-	for _, r := range reqs {
+	// Filling a batch starts a background flush, which takes whatever is queued at that
+	// moment, so how the calls split into requests depends on timing. What holds every
+	// time: each request carries one operation and at most BatchSize events, and every
+	// event arrives once, in order. The exact grouping for one flush is pinned by the
+	// flush_several_operations case in wire_golden_test.go.
+	var tracks, identifies []string
+	for _, r := range rec.requests() {
 		batch := decode(t, r.Body)["batch"].([]any)
-		summary = append(summary, fmt.Sprintf("%s:%d", r.Path, len(batch)))
+		if len(batch) == 0 || len(batch) > cfg.BatchSize {
+			t.Errorf("%s request holds %d events, want 1 to %d", r.Path, len(batch), cfg.BatchSize)
+		}
 		for _, ev := range batch {
-			if typ := ev.(map[string]any)["type"]; "/"+typ.(string) != r.Path {
+			e := ev.(map[string]any)
+			if typ := e["type"]; "/"+typ.(string) != r.Path {
 				t.Errorf("event type %v sent to %s", typ, r.Path)
+			}
+			switch r.Path {
+			case "/track":
+				tracks = append(tracks, e["event_name"].(string))
+			case "/identify":
+				identifies = append(identifies, e["user_id"].(string))
 			}
 		}
 	}
-	// Tracks split by BatchSize; both identifies share one request.
-	if want := "[/track:2 /track:1 /identify:2]"; fmt.Sprint(summary) != want {
-		t.Errorf("requests = %v, want %s", summary, want)
+	if got, want := fmt.Sprint(tracks), "[A B C]"; got != want {
+		t.Errorf("tracks = %s, want %s", got, want)
+	}
+	if got, want := fmt.Sprint(identifies), "[u1 u2]"; got != want {
+		t.Errorf("identifies = %s, want %s", got, want)
 	}
 }
 
