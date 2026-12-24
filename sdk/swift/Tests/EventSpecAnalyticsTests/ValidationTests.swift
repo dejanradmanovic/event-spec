@@ -40,6 +40,25 @@ struct ValidationTests {
     #expect(warned.current == ["E"])
   }
 
+  @Test func warnModeReportsViolationsAndProceeds() async throws {
+    let schema = EventSchema(
+      eventName: "E", properties: ["x": PropertySchema(type: .string, required: true)], mode: .warn)
+    let warned = Box<[ValidationViolation]>([])
+    let hook = ValidationHook(
+      lookup: { _ in schema }, onWarn: { _, violations in warned.update { $0 += violations } })
+    let hc = HookContext(
+      operation: .track, eventName: "E", context: AnalyticsContext(),
+      message: EventEnvelope(eventName: "E", properties: ["x": 1]))
+    _ = try await hook.before(hc, hints: [:])
+    #expect(warned.current == [ValidationViolation(field: "x", message: "must be of type string")])
+  }
+
+  @Test func warnModeStillBlocksDeletedEvents() async {
+    await #expect(throws: DeletedEventError(eventName: "E")) {
+      try await run(EventSchema(eventName: "E", status: .deleted, mode: .warn))
+    }
+  }
+
   @Test func deprecatedEventStillValidates() async {
     let schema = EventSchema(
       eventName: "E", status: .deprecated,

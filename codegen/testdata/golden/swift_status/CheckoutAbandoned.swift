@@ -5,11 +5,14 @@ import EventSpecAnalytics
 
 public struct CheckoutAbandonedProperties {
     public let cartId: String
+    public let cartValue: Double?
 
     public init(
-        cartId: String
+        cartId: String,
+        cartValue: Double? = nil
     ) {
         self.cartId = cartId
+        self.cartValue = cartValue
     }
 }
 
@@ -24,6 +27,7 @@ public extension EventSpec {
                 name: "Checkout Abandoned",
                 properties: [
                     "cart_id": props.cartId,
+                    "cart_value": props.cartValue,
                 ]
             ),
             options: options

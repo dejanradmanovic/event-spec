@@ -373,13 +373,17 @@ func testProductViewedEvent() *spec.EventDef {
 		Namespace:   "ecommerce",
 		Type:        spec.TypeTrack,
 		Properties: map[string]spec.PropertyDef{
-			"product_id": {Type: spec.PropertyTypeString, Required: true},
+			"product_id": {Type: spec.PropertyTypeString, Required: true, Pattern: `^SKU-\d+$`},
 			"category": {
 				Type:     spec.PropertyTypeString,
 				Required: true,
 				Enum:     []string{"clothing", "electronics", "other"},
 			},
 			"currency": {Type: spec.PropertyTypeString, Required: false},
+		},
+		Hooks: &spec.HookConfig{
+			Sampling:   &spec.SamplingConfig{Strategy: spec.SamplingUserIDHash, Rate: 0.5},
+			Validation: &spec.ValidationConfig{Mode: spec.ValidationWarn},
 		},
 	}
 }
@@ -410,7 +414,8 @@ func testDeprecatedEvent() *spec.EventDef {
 		Namespace:   "ecommerce",
 		Type:        spec.TypeTrack,
 		Properties: map[string]spec.PropertyDef{
-			"cart_id": {Type: spec.PropertyTypeString, Required: true},
+			"cart_id":    {Type: spec.PropertyTypeString, Required: true},
+			"cart_value": {Type: spec.PropertyTypeNumber, Minimum: ptrFloat(0), Maximum: ptrFloat(10000)},
 		},
 	}
 }
@@ -515,3 +520,5 @@ func TestGenerate_EventTypes(t *testing.T) {
 		})
 	}
 }
+
+func ptrFloat(f float64) *float64 { return &f }

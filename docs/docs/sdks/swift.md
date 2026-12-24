@@ -204,19 +204,17 @@ let client = Client(providers: [amplitude], allowDraftDispatch: true)
 ```swift
 import EventSpecAnalytics
 
-let samplingHook = SamplingHook { eventName in
-    SamplingPolicy(strategy: .userIdHash, rate: 0.1)
-}
+let samplingHook = SamplingHook(lookup: EventCatalog.samplingLookup)
 
-let validationHook = ValidationHook(lookup: { eventName in
-    schemas[eventName]  // an EventSchema, or nil to skip validation for this event
-})
+let validationHook = ValidationHook(lookup: EventCatalog.schemaLookup)
 
 let client = Client(
     providers: [amplitude],
     hooks: [validationHook, samplingHook]
 )
 ```
+
+The lookups come from the [event catalog](../concepts/codegen.md#event-catalog) that `event-spec generate` writes, so each hook applies the spec's `hooks.sampling` and `hooks.validation` settings.
 
 The [logging hook](../hooks/logging.md) is a separate library, `EventSpecLogging`, behind the package's `SwiftLog` trait, and the [OpenTelemetry hook](../hooks/otel.md) is `EventSpecTracing`, behind the `DistributedTracing` trait.
 

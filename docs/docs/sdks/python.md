@@ -205,23 +205,16 @@ client = Client([amplitude], allow_draft_dispatch=True)
 ## Built-in hooks
 
 ```python
-from event_spec import (
-    EventSchema,
-    SamplingHook,
-    SamplingPolicy,
-    SamplingStrategy,
-    ValidationHook,
-)
+from event_spec import SamplingHook, ValidationHook
+from myapp.analytics import sampling_lookup, schema_lookup
 
-schemas: dict[str, EventSchema] = {}  # event name → schema
-
-sampling_hook = SamplingHook(lambda event_name: SamplingPolicy(SamplingStrategy.USER_ID_HASH, 0.1))
-
-# Returns None for events without a schema, which skips validation for them.
-validation_hook = ValidationHook(lambda event_name: schemas.get(event_name))
+sampling_hook = SamplingHook(sampling_lookup)
+validation_hook = ValidationHook(schema_lookup)
 
 client = Client([amplitude], hooks=[validation_hook, sampling_hook])
 ```
+
+The lookups come from the [event catalog](../concepts/codegen.md#event-catalog) that `event-spec generate` writes, so each hook applies the spec's `hooks.sampling` and `hooks.validation` settings.
 
 The [logging hook](../hooks/logging.md) is a separate package, `event-spec-logging`, and so is the [OpenTelemetry hook](../hooks/otel.md), `event-spec-otel`.
 

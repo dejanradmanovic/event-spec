@@ -8,6 +8,7 @@ properties go out under their spec names.
 from __future__ import annotations
 
 import importlib.util
+import logging
 import sys
 from pathlib import Path
 from types import ModuleType
@@ -15,7 +16,15 @@ from typing import Any
 
 import pytest
 
-from event_spec import AnalyticsContext, Client, TrackOptions
+from event_spec import (
+    AnalyticsContext,
+    Client,
+    SamplingHook,
+    TrackOptions,
+    ValidationError,
+    ValidationHook,
+)
+from event_spec.sampling import hash_keep
 from tests.conftest import CaptureProvider
 
 GOLDEN = Path(__file__).resolve().parents[3] / "codegen" / "testdata" / "golden"
@@ -132,3 +141,35 @@ def test_draft_page_event_is_dropped_by_default(capture: CaptureProvider) -> Non
     plan = load("python_types")
     plan.EventSpec(Client([capture])).page_viewed("Pricing", {"path": "/pricing"})
     assert capture.pages == []
+
+
+def test_catalog_drives_the_hooks_without_setup(
+    capture: CaptureProvider, caplog: pytest.LogCaptureFixture
+) -> None:
+    plan = load("python")
+    hooks = [SamplingHook(plan.sampling_lookup), ValidationHook(plan.schema_lookup)]
+    es = plan.EventSpec(Client([capture], hooks=hooks))
+
+    # product_viewed: hooks.validation.mode warn, so a bad product_id is logged and sent.
+    # A user ID that hashes into the kept half of hooks.sampling (user_id_hash, 0.5).
+    kept = next(f"u{i}" for i in range(100) if hash_keep(f"u{i}", 0.5))
+    opts = TrackOptions(context=AnalyticsContext(user_id=kept))
+    with caplog.at_level(logging.WARNING, logger="event_spec.validation"):
+        es.product_viewed({"category": "other", "product_id": "not-a-sku"}, opts)
+    assert len(capture.tracks) == 1
+    assert "product_id: must match pattern" in caplog.text
+
+    dropped = next(f"u{i}" for i in range(100) if not hash_keep(f"u{i}", 0.5))
+    es.product_viewed(
+        {"category": "other", "product_id": "SKU-1"},
+        TrackOptions(context=AnalyticsContext(user_id=dropped)),
+    )
+    assert len(capture.tracks) == 1
+
+
+def test_catalog_strict_event_is_dropped(capture: CaptureProvider) -> None:
+    plan = load("python_status")
+    es = plan.EventSpec(Client([capture], hooks=[ValidationHook(plan.schema_lookup)]))
+    with pytest.raises(ValidationError):
+        es.checkout_abandoned({"cart_id": "c1", "cart_value": -5})  # type: ignore[deprecated, unused-ignore]
+    assert capture.tracks == []

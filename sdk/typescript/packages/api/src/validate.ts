@@ -17,10 +17,18 @@ export interface PropertySchema {
   default?: unknown;
 }
 
+/**
+ * How the validation hook treats an event that fails validation: `strict` (the default) drops
+ * it with a `ValidationError`; `warn` logs the violations and sends it anyway. An event spec
+ * sets it with `hooks.validation.mode`.
+ */
+export type ValidationMode = 'strict' | 'warn';
+
 export interface EventSchema {
   eventName: string;
   status?: EventStatus;
   properties: Record<string, PropertySchema>;
+  mode?: ValidationMode;
 }
 
 export type SchemaLookup = (eventName: string) => EventSchema | undefined;
@@ -65,7 +73,8 @@ export class ValidationHook extends UnimplementedHook {
   // Cache compiled validators per event name to avoid recompiling on every call.
   private readonly cache = new Map<string, ReturnType<Ajv['compile']>>();
 
-  // logger is optional; if not provided, deprecation warnings are silently skipped.
+  // logger is optional; without it, deprecation warnings and the violations of warn-mode
+  // events are not reported.
   constructor(
     private readonly lookup: SchemaLookup,
     private readonly logger?: Logger,
@@ -95,6 +104,16 @@ export class ValidationHook extends UnimplementedHook {
       field: err.instancePath.replace(/^\//, '') || '',
       message: err.message ?? 'validation failed',
     }));
+    if (schema.mode === 'warn') {
+      this.logger?.warn(
+        'event failed schema validation; sending it anyway (validation mode warn)',
+        {
+          event: hc.eventName,
+          violations,
+        },
+      );
+      return null;
+    }
     throw new ValidationError(hc.eventName, violations);
   }
 

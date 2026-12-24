@@ -52,6 +52,7 @@ export type {
   PropertySchema,
   EventSchema,
   SchemaLookup,
+  ValidationMode,
   ValidationViolation,
   Logger,
 } from './validate';

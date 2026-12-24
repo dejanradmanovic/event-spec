@@ -2,6 +2,12 @@
 
 from event_spec import Client, TrackOptions
 
+from .catalog import (
+    EVENT_SCHEMAS,
+    SAMPLING_POLICIES,
+    sampling_lookup,
+    schema_lookup,
+)
 from .product_viewed import (
     ProductViewedCategory,
     ProductViewedProperties,
@@ -12,10 +18,14 @@ from .session_started import (
 )
 
 __all__ = [
+    "EVENT_SCHEMAS",
+    "SAMPLING_POLICIES",
     "EventSpec",
     "ProductViewedCategory",
     "ProductViewedProperties",
     "product_viewed",
+    "sampling_lookup",
+    "schema_lookup",
     "session_started",
 ]
 

@@ -140,7 +140,16 @@ hooks:
     rate: 0.5
 ```
 
-The hook reads this config from the event envelope and overrides the global default when present.
+The hook reads this config from the event's spec and overrides the global default when present. The Go hook looks the spec up in the registry. In the other languages, `event-spec generate` writes each event's policy to the generated catalog, so the hook needs only its lookup:
+
+| Language | Hook |
+|----------|------|
+| TypeScript | `new SamplingHook(samplingLookup)`, from the generated package |
+| Kotlin | `SamplingHook(EventCatalog.samplingLookup)` |
+| Swift | `SamplingHook(lookup: EventCatalog.samplingLookup)` |
+| Python | `SamplingHook(sampling_lookup)`, from the generated package |
+
+The catalog lists track events, which the hooks look up by event name. Identify, group, page and alias calls aren't sampled or validated from it.
 
 ## Rate values
 

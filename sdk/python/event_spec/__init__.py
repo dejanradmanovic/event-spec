@@ -76,6 +76,7 @@ from .validation import (
     PropertyType,
     ValidationError,
     ValidationHook,
+    ValidationMode,
     Violation,
 )
 
@@ -133,6 +134,7 @@ __all__ = [
     "UnsupportedOperationError",
     "ValidationError",
     "ValidationHook",
+    "ValidationMode",
     "Violation",
     "add_global_hooks",
     "add_global_provider",

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"go/format"
 	"os"
+	"strconv"
 	"strings"
 	"text/template"
 )
@@ -46,3 +47,17 @@ func renderFormatted(tmpl *template.Template, data any, path string, gofmt bool)
 	}
 	return nil
 }
+
+// FormatFloat formats f as a floating-point literal that always has a decimal point or an
+// exponent, such as "0.5", "100.0" or "1e-05", so it reads as a float in every target
+// language (Kotlin needs "100.0" for a Double).
+func FormatFloat(f float64) string {
+	s := strconv.FormatFloat(f, 'g', -1, 64)
+	if !strings.ContainsAny(s, ".eEn") {
+		s += ".0"
+	}
+	return s
+}
+
+// Deref returns the value p points to; templates call it after checking p is not nil.
+func Deref(p *float64) float64 { return *p }

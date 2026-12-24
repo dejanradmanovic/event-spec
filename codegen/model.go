@@ -29,6 +29,30 @@ type EventTemplateData struct {
 	HasProps       bool
 	RequiredProps  []PropTemplateData
 	OptionalProps  []PropTemplateData
+
+	// Hook settings from the spec's hooks block, for the generated event catalog.
+	HasSampling      bool    // hooks.sampling is set
+	SamplingStrategy string  // "user_id_hash" | "random" | "none"
+	SamplingRate     float64 // 0.0-1.0
+	ValidationMode   string  // "strict" | "warn"; strict when unset
+}
+
+// AllProps returns the required properties, then the optional ones.
+func (e EventTemplateData) AllProps() []PropTemplateData {
+	return append(append([]PropTemplateData{}, e.RequiredProps...), e.OptionalProps...)
+}
+
+// CatalogEvents returns the events the generated catalog lists: track events, which the
+// hooks look up by event name. Identify, group, page and alias calls share a call name
+// such as "$identify", so no single spec describes them.
+func (td TemplateData) CatalogEvents() []EventTemplateData {
+	var out []EventTemplateData
+	for _, ev := range td.Events {
+		if ev.Type == "track" {
+			out = append(out, ev)
+		}
+	}
+	return out
 }
 
 // PropTemplateData is the per-property data used in templates.
@@ -42,4 +66,20 @@ type PropTemplateData struct {
 	IsEnum       bool
 	EnumTypeName string // e.g. "ProductViewedCategory"
 	Description  string
+
+	// Schema constraints from the spec, for the generated event catalog.
+	SchemaType string   // spec type: "string" | "number" | "integer" | "boolean" | "object" | "array"
+	Pattern    string   // regex, string properties only
+	Minimum    *float64 // inclusive lower bound
+	Maximum    *float64 // inclusive upper bound
+}
+
+// AnySampling reports whether any of events sets hooks.sampling.
+func AnySampling(events []EventTemplateData) bool {
+	for _, ev := range events {
+		if ev.HasSampling {
+			return true
+		}
+	}
+	return false
 }

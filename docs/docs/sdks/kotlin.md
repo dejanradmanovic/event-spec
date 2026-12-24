@@ -173,25 +173,21 @@ es.productViewed(ProductViewedProperties(
 ## Built-in hooks
 
 ```kotlin
+import analytics.EventCatalog
 import io.eventspec.analytics.SamplingHook
-import io.eventspec.analytics.SamplingStrategy
-import io.eventspec.analytics.SamplingPolicy
-import io.eventspec.analytics.ValidationHook
+import io.eventspec.analytics.SchemaValidationHook
 
-val samplingHook = SamplingHook { eventName ->
-    SamplingPolicy(strategy = SamplingStrategy.USER_ID_HASH, rate = 0.1)
-}
+val samplingHook = SamplingHook(EventCatalog.samplingLookup)
 
-val validationHook = ValidationHook { eventName, properties ->
-    // return an error string, or null if valid
-    null
-}
+val validationHook = SchemaValidationHook(EventCatalog.schemaLookup)
 
 val client = Client(ClientOptions(
     providers = listOf(amp),
     hooks = listOf(validationHook, samplingHook),
 ))
 ```
+
+The lookups come from the [event catalog](../concepts/codegen.md#event-catalog) that `event-spec generate` writes, so each hook applies the spec's `hooks.sampling` and `hooks.validation` settings.
 
 ## Coroutines
 
