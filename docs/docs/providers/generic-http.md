@@ -69,6 +69,19 @@ targets: [
 It sends with `URLSession` and adds no package dependency.
 
 </TabItem>
+<TabItem value="python" label="Python">
+
+Install `event-spec-generic-http` from PyPI. It requires the `event-spec` runtime of the same version, which it installs too, and uses only the standard library:
+
+```bash
+# uv
+uv add event-spec-generic-http
+
+# pip
+pip install event-spec-generic-http
+```
+
+</TabItem>
 </Tabs>
 
 ## Basic setup
@@ -137,6 +150,20 @@ The initializer throws if the configuration is invalid.
 :::note Secrets in apps
 An API key, client secret or refresh token bundled into an iOS or macOS app can be read by anyone who has the app. Have your backend issue short-lived tokens instead, and fetch them in a [token source](#your-own-tokens).
 :::
+
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python
+from event_spec import Client
+from event_spec_generic_http import GenericHttpConfig, GenericHttpProvider
+
+collector = GenericHttpProvider(GenericHttpConfig(base_url="https://collector.internal/api"))
+
+client = Client(providers=[collector])
+```
+
+The constructor raises `ConfigError`, a `ValueError`, if the configuration is invalid, and `SecretError` if a secret can't be read. Calls are queued and return without waiting for the network; a background thread sends them.
 
 </TabItem>
 </Tabs>
@@ -350,6 +377,61 @@ let collector = try GenericHTTPProvider(config: GenericHTTPConfig(
 ```
 
 </TabItem>
+<TabItem value="python" label="Python">
+
+```python
+from event_spec import (
+    OverflowPolicy,
+    ProviderConfig,
+    RateLimitConfig,
+    RetryConfig,
+    SecretType,
+)
+from event_spec_generic_http import (
+    Endpoints,
+    GenericHttpConfig,
+    GenericHttpProvider,
+    OAuth2,
+)
+
+collector = GenericHttpProvider(
+    GenericHttpConfig(
+        base_url="https://collector.internal/api",
+        # Where each operation goes. Unset ones keep their default (/track, /identify, …).
+        endpoints=Endpoints(
+            track="/v1/track/custom",  # https://collector.internal/api/v1/track/custom
+            alias="https://identity.internal/merge",  # an absolute URL is used as is
+        ),
+        method="POST",  # or "PUT"
+        headers={"X-Tenant": "acme"},
+        # One event per request, as a bare JSON object, instead of a batch.
+        single_event=False,
+        # OAuth 2.0 access tokens, fetched and refreshed by the provider.
+        auth=OAuth2(
+            token_url="https://auth.internal/oauth/token",
+            client_id="analytics",
+            client_secret="COLLECTOR_CLIENT_SECRET",
+            scopes=("events:write",),
+        ),
+        # How api_key, auth.client_secret and auth.refresh_token are read.
+        secret_type=SecretType.ENV_VAR,
+        provider_config=ProviderConfig(
+            # Batching
+            batch_size=100,
+            flush_interval=10.0,
+            max_queue_size=10_000,
+            overflow_policy=OverflowPolicy.DROP_OLDEST,
+            # Retry on 429 and 5xx
+            retry=RetryConfig(max_retries=3, initial_backoff=0.1),
+            # Requests per second, for every endpoint together
+            rate_limit=RateLimitConfig(requests_per_second=30),
+            timeout=30.0,
+        ),
+    )
+)
+```
+
+</TabItem>
 </Tabs>
 
 ## Endpoints
@@ -457,6 +539,25 @@ let collector = try GenericHTTPProvider(config: GenericHTTPConfig(
     }
 ))
 ```
+
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python
+from event_spec_generic_http import GenericHttpConfig, GenericHttpProvider, Token
+
+
+def collector_token() -> Token:
+    token, expires_at = fetch_collector_token()  # your code
+    return Token(token, expires_at)
+
+
+collector = GenericHttpProvider(
+    GenericHttpConfig(base_url="https://collector.internal/api", token_source=collector_token)
+)
+```
+
+The token source is called from the thread that sends, so it may block.
 
 </TabItem>
 </Tabs>

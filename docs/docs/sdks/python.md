@@ -13,6 +13,7 @@ The Python SDK provides the analytics runtime for Python services, workers and s
 | `event-spec` | `event_spec` | Core runtime — `Client`, `Provider` and `Hook` protocols, context, event queue, [`NoopProvider`](../providers/noop.md) |
 | `event-spec-amplitude` | `event_spec_amplitude` | [Amplitude](../providers/amplitude.md) batch API adapter |
 | `event-spec-provider` | `event_spec_provider` | [event-spec server](../providers/event-spec.md) thin client |
+| `event-spec-generic-http` | `event_spec_generic_http` | [Generic HTTP provider](../providers/generic-http.md): JSON to endpoints you configure, with OAuth 2.0 tokens |
 | `event-spec-logging` | `event_spec_logging` | [Logging hook](../hooks/logging.md): structured `logging` lines for every call and provider outcome |
 | `event-spec-otel` | `event_spec_otel` | [OpenTelemetry hook](../hooks/otel.md): spans for every call and provider, and trace context on provider requests |
 

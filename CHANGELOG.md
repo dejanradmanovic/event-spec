@@ -13,6 +13,12 @@ version heading in a separate pull request just before the release is dispatched
 
 ### Added
 
+- **Generic HTTP provider (Python).** `event-spec-generic-http` sends the same requests as
+  the Go provider, bodies byte for byte: per-operation endpoints under a base URL, batches or
+  single events, `POST` or `PUT`, custom headers, an API key, OAuth 2.0 tokens and your own
+  token source, with secrets read inline, from the environment or from a file. It uses only
+  the standard library. `Transport` gains `send()`, which returns the response body too, and
+  a `follow_redirects` option.
 - **Generic HTTP provider (Swift).** The `EventSpecGenericHTTP` library sends the same
   requests as the Go provider: per-operation endpoints under a base URL, batches or single
   events, `POST` or `PUT`, custom headers, an API key, OAuth 2.0 tokens and your own token

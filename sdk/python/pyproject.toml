@@ -31,6 +31,7 @@ dev = [
     "ruff>=0.8",
     "mypy>=1.13",
     "event-spec-amplitude",
+    "event-spec-generic-http",
     "event-spec-provider",
     "event-spec-logging",
     "event-spec-otel",
@@ -44,6 +45,7 @@ members = ["packages/*"]
 
 [tool.uv.sources]
 event-spec-amplitude = { workspace = true }
+event-spec-generic-http = { workspace = true }
 event-spec-provider = { workspace = true }
 event-spec-logging = { workspace = true }
 event-spec-otel = { workspace = true }
