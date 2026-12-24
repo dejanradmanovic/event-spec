@@ -35,7 +35,8 @@ inputs:
   fail-on:
     description: >
       What fails the breaking-change check. errors: a version bump too small for its changes,
-      or a breaking edit to a published version. breaking: those, and any breaking change
+      or a breaking edit to a published version (a draft may be edited in place). breaking:
+      those, and any breaking change
       (such as a correct major bump, or a removed version) without the allow-label. never:
       report only.
     required: false

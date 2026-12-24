@@ -76,13 +76,22 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # Commit a breaking edit to a published version and a correct major bump on top of the
-      # checkout, then diff against the checkout.
+      # Commit a draft as the base, then on top of it a correct major bump, a breaking edit to
+      # a published version, and a breaking edit to the draft, which is allowed.
       - name: Make breaking changes
+        id: changes
         working-directory: .github/testdata/actions
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          draft=specs/shop/item_previewed
+          mkdir -p "$draft"
+          sed 's/^name: .*/name: item_previewed/; s/^event_name: .*/event_name: Item Previewed/; s/^status: .*/status: draft/' \
+            specs/shop/item_viewed/1-0-0.yaml > "$draft/1-0-0.yaml"
+          git add -A && git commit -q -m "a draft"
+          echo "base=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          sed -i 's/    type: string/    type: number/' "$draft/1-0-0.yaml"
+          git commit -q -am "a breaking edit to the draft"
           spec=specs/shop/item_viewed
           sed 's/^version: .*/version: 2-0-0/; s/    type: string/    type: integer/' "$spec/1-0-0.yaml" > "$spec/2-0-0.yaml"
           git add -A && git commit -q -m "a correct major bump"
@@ -93,11 +102,11 @@ jobs:
         id: report
         with:
           event-spec-yaml: .github/testdata/actions/event-spec.yaml
-          base: ${{ github.sha }}
+          base: ${{ steps.changes.outputs.base }}
           fail-on: never
           comment: 'false'
 
-      - name: Both changes are found
+      - name: Both changes are found, and the draft edit is not counted
         env:
           BREAKING: ${{ steps.report.outputs.breaking }}
           ERRORS: ${{ steps.report.outputs.errors }}
@@ -110,7 +119,7 @@ jobs:
         continue-on-error: true
         with:
           event-spec-yaml: .github/testdata/actions/event-spec.yaml
-          base: ${{ github.sha }}
+          base: ${{ steps.changes.outputs.base }}
           comment: 'false'
 
       - name: The default fail-on fails on the version error

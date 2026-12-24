@@ -5,7 +5,9 @@
 #   - a new version file is diffed against the latest earlier version of the same event, which
 #     checks that the declared SchemaVer bump covers the changes;
 #   - an edited version file is diffed against its base copy: a published version may change
-#     status or wording, but a breaking edit in place is an error;
+#     status or wording, but a breaking edit in place is an error. A version that is a draft
+#     at the base may be edited in any way, since nothing can rely on it yet; that includes
+#     the edit that makes it active;
 #   - a removed version file is reported as breaking, since sources can pin it.
 #
 # Run from the workspace directory. Used by the validate action.
@@ -85,6 +87,15 @@ while IFS=$'\t' read -r status path; do
     M*)
       git show "$base:./$path" > "$tmp/from.yaml"
       out="$(event-spec diff "$tmp/from.yaml" "$path" 2>&1 || true)"
+      # [[:space:]] also takes the \r of a file with CRLF line endings.
+      if grep -qE '^status:[[:space:]]*["'\'']?draft["'\'']?[[:space:]]*(#.*)?$' "$tmp/from.yaml"; then
+        # A draft isn't published to anyone yet: report the changes, but neither as an
+        # error nor as breaking.
+        out="$(grep -vE '^(Version:|Error: version must strictly increase)' <<< "$out" | sed '/^$/N;/^\n$/D' || true)
+A draft: allowed as an edit in place, breaking or not."
+        section "$path (draft, edited in place)" "$out"
+        continue
+      fi
       if grep -q '^BREAKING' <<< "$out"; then
         errors=$((errors + 1))
         out="$out

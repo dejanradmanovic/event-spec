@@ -18,6 +18,14 @@ version heading in a separate pull request just before the release is dispatched
 
 ## [Unreleased]
 
+### Changed
+
+- **The `validate` action allows any in-place edit to a draft.** A version that is `draft`
+  in the base may change in a breaking way without a new version file, since nothing can
+  rely on it yet, including the edit that makes it `active`. The report still lists the
+  changes, but they no longer count as errors or breaking changes. Edits to other versions
+  are checked as before.
+
 ### Fixed
 
 - **`admin audit` showed no entity type, entity ID or user**, and `admin keys list` and
