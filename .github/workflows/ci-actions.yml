@@ -8,7 +8,6 @@ on:
       - 'validate/**'
       - 'generate/**'
       - 'audit/**'
-      - 'diff/**'
       - '.github/workflows/ci-actions.yml'
       - '.github/testdata/actions/**'
   pull_request:
@@ -18,7 +17,6 @@ on:
       - 'validate/**'
       - 'generate/**'
       - 'audit/**'
-      - 'diff/**'
       - '.github/workflows/ci-actions.yml'
       - '.github/testdata/actions/**'
 
@@ -72,8 +70,8 @@ jobs:
         with:
           event-spec-yaml: .github/testdata/actions/event-spec.yaml
 
-  diff:
-    name: diff action
+  breaking:
+    name: validate action, breaking changes
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -91,7 +89,7 @@ jobs:
           sed -i 's/    type: string/    type: boolean/' "$spec/1-0-0.yaml"
           git commit -q -am "a breaking edit in place"
 
-      - uses: ./diff
+      - uses: ./validate
         id: report
         with:
           event-spec-yaml: .github/testdata/actions/event-spec.yaml
@@ -107,7 +105,7 @@ jobs:
           echo "breaking=$BREAKING errors=$ERRORS"
           [ "$BREAKING" = 2 ] && [ "$ERRORS" = 1 ]
 
-      - uses: ./diff
+      - uses: ./validate
         id: gate
         continue-on-error: true
         with:
@@ -115,5 +113,5 @@ jobs:
           base: ${{ github.sha }}
           comment: 'false'
 
-      - name: The default fail-on fails
+      - name: The default fail-on fails on the version error
         run: '[ "${{ steps.gate.outcome }}" = failure ]'

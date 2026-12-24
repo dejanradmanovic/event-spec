@@ -8,15 +8,15 @@
 #     status or wording, but a breaking edit in place is an error;
 #   - a removed version file is reported as breaking, since sources can pin it.
 #
-# Run from the workspace directory. Used by the diff and validate actions.
+# Run from the workspace directory. Used by the validate action.
 #
 # Env:
 #   BASE        base commit or ref to compare with. Empty: the pull request's base branch
 #               (BASE_REF), or on a push the commit before it (BEFORE)
 #   SPECS_DIR   specs directory, relative to the workspace (default: specs_dir from
 #               event-spec.yaml, or ./specs)
-#   FAIL_ON     breaking (default): fail on errors and on unapproved breaking changes;
-#               errors: fail only on errors; never: report only
+#   FAIL_ON     breaking: fail on errors and on unapproved breaking changes;
+#               errors (default): fail only on errors; never: report only
 #   APPROVED    true when the breaking changes are approved (the allow label is set)
 #   COMMENT     true to comment on the pull request PR in REPO, with GH_TOKEN
 set -euo pipefail
@@ -125,7 +125,7 @@ fi
 # Comments, updating this action's earlier comment rather than adding one per push. A token
 # that can't comment (a fork's pull request, or no pull-requests: write) only warns.
 comment() {
-  local marker='<!-- event-spec/diff -->' existing
+  local marker='<!-- event-spec/validate breaking changes -->' existing
   existing=$(gh api "repos/$REPO/issues/$PR/comments" --paginate \
     --jq ".[] | select(.body | contains(\"$marker\")) | .id" | tail -n 1) || return 1
   if [ "$errors" -ne 0 ] || [ "$breaking" -ne 0 ] || [ -n "$existing" ]; then
@@ -137,7 +137,7 @@ comment() {
       echo
       cat "$report"
       echo "---"
-      echo "*Posted by [event-spec/diff](https://github.com/dejanradmanovic/event-spec/tree/main/diff)*"
+      echo "*Posted by [event-spec/validate](https://github.com/dejanradmanovic/event-spec/tree/main/validate)*"
     } > "$tmp/comment.md"
     if [ -n "$existing" ]; then
       gh api -X PATCH "repos/$REPO/issues/comments/$existing" -F "body=@$tmp/comment.md" > /dev/null
@@ -150,7 +150,7 @@ if [ "${COMMENT:-false}" = true ] && [ -n "${PR:-}" ]; then
   comment || echo "::warning::Could not comment on the pull request; the report is in this job's log."
 fi
 
-case "${FAIL_ON:-breaking}" in
+case "${FAIL_ON:-errors}" in
   never) exit 0 ;;
   errors | breaking) ;;
   *) echo "::error::fail-on must be breaking, errors or never, got '${FAIL_ON}'"; exit 1 ;;
@@ -159,7 +159,7 @@ if [ "$errors" -ne 0 ]; then
   echo "::error::$errors spec change(s) need a different version."
   exit 1
 fi
-if [ "${FAIL_ON:-breaking}" = breaking ] && [ "$breaking" -ne 0 ] && [ "${APPROVED:-false}" != true ]; then
+if [ "${FAIL_ON:-errors}" = breaking ] && [ "$breaking" -ne 0 ] && [ "${APPROVED:-false}" != true ]; then
   echo "::error::$breaking breaking spec change(s) not approved."
   exit 1
 fi

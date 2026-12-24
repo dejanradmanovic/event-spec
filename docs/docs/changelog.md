@@ -20,12 +20,6 @@ version heading in a separate pull request just before the release is dispatched
 
 ### Added
 
-- **`diff` GitHub Action**, `dejanradmanovic/event-spec/diff`: compares the spec version
-  files a pull request adds, edits or removes with the base branch. It fails when a new
-  version's bump is too small for its changes, when a published version is changed in a
-  breaking way, and on other breaking changes unless the pull request has the
-  `breaking-change` label. It comments on the pull request with a report and updates that
-  comment on later pushes.
 - **`setup` GitHub Action**, `dejanradmanovic/event-spec/setup`: installs the event-spec CLI
   (a given version or the latest) and adds it to `PATH`, so a workflow can run any
   `event-spec` command, such as `diff`, `docs`, `pull` or `publish`. It works on Linux, macOS
@@ -34,10 +28,13 @@ version heading in a separate pull request just before the release is dispatched
 
 ### Fixed
 
-- **The `validate` action's breaking-change comment never appeared.** It ran
-  `event-spec diff` without anything to compare with. It now compares the pull request's
-  changed spec version files with the base branch, as the `diff` action does, and
-  comments when a change is breaking or needs a different version.
+- **The `validate` action's breaking-change check never ran.** It called `event-spec diff`
+  with nothing to compare, so it never found a change. It now compares every spec version
+  file a pull request adds, edits or removes with the base branch, and fails on a version
+  bump too small for its changes or a breaking edit to a published version. New inputs:
+  `fail-on` (`errors`, the default; `breaking`, to fail on any breaking change without the
+  `allow-label` label; or `never`), `allow-label`, `base`, `comment` and `token`. It
+  comments on the pull request with a report and updates that comment on later pushes.
 - **The `validate` and `generate` GitHub Actions failed to load.** Lines of their pull
   request comment and pull request body text started at the first column inside a `run:`
   script, so `action.yml` was not valid YAML and GitHub refused to run either action.
