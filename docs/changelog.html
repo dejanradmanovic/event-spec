@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="generator" content="Docusaurus v3.10.2">
 <title data-rh="true">Changelog | event-spec</title><meta data-rh="true" name="viewport" content="width=device-width,initial-scale=1"><meta data-rh="true" name="twitter:card" content="summary_large_image"><meta data-rh="true" property="og:image" content="https://event-spec.io/img/social-card.png"><meta data-rh="true" name="twitter:image" content="https://event-spec.io/img/social-card.png"><meta data-rh="true" property="og:url" content="https://event-spec.io/docs/changelog"><meta data-rh="true" property="og:locale" content="en"><meta data-rh="true" name="docusaurus_locale" content="en"><meta data-rh="true" name="docsearch:language" content="en"><meta data-rh="true" name="docusaurus_version" content="current"><meta data-rh="true" name="docusaurus_tag" content="docs-default-current"><meta data-rh="true" name="docsearch:version" content="current"><meta data-rh="true" name="docsearch:docusaurus_tag" content="docs-default-current"><meta data-rh="true" property="og:title" content="Changelog | event-spec"><meta data-rh="true" name="description" content="All notable changes to event-spec are recorded here."><meta data-rh="true" property="og:description" content="All notable changes to event-spec are recorded here."><link data-rh="true" rel="icon" href="/img/favicon.svg"><link data-rh="true" rel="canonical" href="https://event-spec.io/docs/changelog"><link data-rh="true" rel="alternate" href="https://event-spec.io/docs/changelog" hreflang="en"><link data-rh="true" rel="alternate" href="https://event-spec.io/docs/changelog" hreflang="x-default"><script data-rh="true" type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Changelog","item":"https://event-spec.io/docs/changelog"}]}</script><link rel="stylesheet" href="/assets/css/styles.4bce94fc.css">
-<script src="/assets/js/runtime~main.f19a9a89.js" defer="defer"></script>
+<script src="/assets/js/runtime~main.056df262.js" defer="defer"></script>
 <script src="/assets/js/main.e62d52e1.js" defer="defer"></script>
 </head>
 <body>
@@ -67,6 +67,21 @@ sets it. The admin UI no longer shows it.</li>
 </ul>
 <h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="fixed">Fixed<a href="#fixed" class="hash-link" aria-label="Direct link to Fixed" title="Direct link to Fixed" translate="no">​</a></h3>
 <ul>
+<li class=""><strong>An event spec&#x27;s <code>property_priority</code> now decides which value providers get</strong> when an
+event property and a context attribute share a name: <code>event_wins</code> (the default) keeps the
+event&#x27;s value, <code>context_wins</code> takes the context&#x27;s, and <code>merge</code> merges two objects key by
+key, recursively, the event&#x27;s values winning. Each SDK resolves the collision before
+calling its providers, so every provider gets the same properties, and the registry
+server&#x27;s relay does the same for track events. Before, the field had no effect: the
+Amplitude providers always kept the event&#x27;s value, and other providers did as they liked.
+Each SDK&#x27;s track options take the priority (Go: <code>WithPropertyPriority</code>).</li>
+<li class=""><strong>An event spec&#x27;s <code>context_properties</code> now decide which context attributes it carries,
+and require them.</strong> Generated calls attach only the listed attributes (the user and
+anonymous IDs are always kept), and the validation hook reports a listed property the
+context doesn&#x27;t carry, following <code>hooks.validation.mode</code>. The registry server&#x27;s relay
+does both for track events. Before, the list had no effect. An event with no list still
+carries every attribute. Each SDK&#x27;s track options take <code>context_properties</code> (Go:
+<code>WithContextProperties</code>), and the generated catalogs&#x27; schemas carry the list.</li>
 <li class=""><strong>An event spec&#x27;s <code>destinations</code> now decide where it&#x27;s sent.</strong> Generated calls send the
 event only to the providers registered under the listed names, and the registry server&#x27;s
 relay sends a track event only to those of the source&#x27;s destinations. Before, every event
