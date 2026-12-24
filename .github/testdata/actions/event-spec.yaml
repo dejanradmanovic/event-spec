@@ -1,0 +1,9 @@
+# A small workspace for testing the GitHub Actions in ci-actions.yml. One version per event,
+# so the validate action's breaking-change step finds nothing to comment on.
+version: 1
+workspace: actions-test
+registry:
+  mode: local
+specs_dir: ./specs
+sources_dir: ./sources
+destinations_dir: ./destinations

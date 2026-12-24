@@ -9,6 +9,7 @@ on:
       - 'generate/**'
       - 'audit/**'
       - '.github/workflows/ci-actions.yml'
+      - '.github/testdata/actions/**'
   pull_request:
     branches: [main]
     paths:
@@ -17,6 +18,7 @@ on:
       - 'generate/**'
       - 'audit/**'
       - '.github/workflows/ci-actions.yml'
+      - '.github/testdata/actions/**'
 
 permissions:
   contents: read
@@ -50,7 +52,7 @@ jobs:
 
       - name: Run a command
         shell: bash
-        working-directory: spec/testdata
+        working-directory: .github/testdata/actions
         run: event-spec validate
 
       # A second install in the same job reuses the binary from the tool cache.
@@ -66,4 +68,4 @@ jobs:
 
       - uses: ./validate
         with:
-          event-spec-yaml: spec/testdata/event-spec.yaml
+          event-spec-yaml: .github/testdata/actions/event-spec.yaml

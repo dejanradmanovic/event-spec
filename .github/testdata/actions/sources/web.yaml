@@ -1,0 +1,6 @@
+name: web
+language: typescript
+events:
+  - shop/**
+output:
+  path: ./generated
