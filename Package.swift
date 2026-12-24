@@ -18,6 +18,7 @@ let package = Package(
     .library(name: "EventSpecAmplitude", targets: ["EventSpecAmplitude"]),
     .library(name: "EventSpecServerProvider", targets: ["EventSpecServerProvider"]),
     .library(name: "EventSpecGenericHTTP", targets: ["EventSpecGenericHTTP"]),
+    .library(name: "EventSpecPostHog", targets: ["EventSpecPostHog"]),
     .library(name: "EventSpecLogging", targets: ["EventSpecLogging"]),
     .library(name: "EventSpecTracing", targets: ["EventSpecTracing"]),
   ],
@@ -68,6 +69,11 @@ let package = Package(
       path: "sdk/swift/Sources/EventSpecGenericHTTP"
     ),
     .target(
+      name: "EventSpecPostHog",
+      dependencies: ["EventSpecAnalytics", "EventSpecHTTP"],
+      path: "sdk/swift/Sources/EventSpecPostHog"
+    ),
+    .target(
       name: "EventSpecLogging",
       dependencies: [
         "EventSpecAnalytics",
@@ -109,6 +115,11 @@ let package = Package(
       name: "EventSpecGenericHTTPTests",
       dependencies: ["EventSpecGenericHTTP", "EventSpecAnalytics"],
       path: "sdk/swift/Tests/EventSpecGenericHTTPTests"
+    ),
+    .testTarget(
+      name: "EventSpecPostHogTests",
+      dependencies: ["EventSpecPostHog", "EventSpecAnalytics"],
+      path: "sdk/swift/Tests/EventSpecPostHogTests"
     ),
     .testTarget(
       name: "EventSpecLoggingTests",

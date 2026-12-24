@@ -29,6 +29,7 @@ application code never depends on a vendor SDK directly.
 | [PostHog](./posthog.md)              | Go         |   ✅   |    ✅     |   ✅   |  ✅   |   ✅   | Available |
 | [PostHog](./posthog.md)              | TypeScript |   ✅   |    ✅     |   ✅   |  ✅   |   ✅   | Available |
 | [PostHog](./posthog.md)              | Kotlin     |   ✅   |    ✅     |   ✅   |  ✅   |   ✅   | Available |
+| [PostHog](./posthog.md)              | Swift      |   ✅   |    ✅     |   ✅   |  ✅   |   ✅   | Available |
 | [Noop](./noop.md)                    | Go         |   ✅   |    ✅     |   ✅   |  ✅   |   ✅   | Available |
 | [Noop](./noop.md)                    | TypeScript |   ✅   |    ✅     |   ✅   |  ✅   |   ✅   | Available |
 | [Noop](./noop.md)                    | Kotlin     |   ✅   |    ✅     |   ✅   |  ✅   |   ✅   | Available |

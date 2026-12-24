@@ -51,7 +51,12 @@ package struct HTTPSender: Sendable {
   /// Sends `request` as it is, without this sender's headers, retrying network errors and
   /// retryable statuses with the same request. Returns the first response with any other status,
   /// whatever it is, and throws `HTTPDeliveryError` when the retries run out.
-  package func send(_ request: HTTPRequest) async throws -> HTTPResponse {
+  ///
+  /// `attemptHeaders`, when set, is called before each attempt and its headers are added to that
+  /// attempt only, for headers that change from one attempt to the next.
+  package func send(
+    _ request: HTTPRequest, attemptHeaders: (@Sendable () -> [String: String])? = nil
+  ) async throws -> HTTPResponse {
     var backoff = min(retry.initialBackoff, retry.maxBackoff)
     var lastError = HTTPDeliveryError.requestFailed("no attempt made")
     for attempt in 0...max(0, retry.maxRetries) {
@@ -61,9 +66,13 @@ package struct HTTPSender: Sendable {
       }
       // Every attempt takes a token, retries included, so retrying a 429 cannot exceed the rate.
       try await limiter?.acquire()
+      var attemptRequest = request
+      if let attemptHeaders {
+        attemptRequest.headers.merge(attemptHeaders()) { _, new in new }
+      }
       let response: HTTPResponse
       do {
-        response = try await transport.send(request)
+        response = try await transport.send(attemptRequest)
       } catch {
         try Task.checkCancellation()
         lastError = .requestFailed(String(describing: error))
