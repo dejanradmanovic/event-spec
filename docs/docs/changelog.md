@@ -18,6 +18,19 @@ version heading in a separate pull request just before the release is dispatched
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-24
+
+Brings the CLI, SDKs and registry server in line with their docs. `validate` now reports
+keys that nothing reads, and an event's sampling and validation settings move under `hooks`,
+where the reference documents them. The TypeScript, Kotlin, Swift and Python hooks apply
+those settings through a generated event catalog, and every SDK's validation hook gains a
+`warn` mode. Identify, group, page and alias specs generate calls of their own type.
+`event-spec generate` with no arguments generates every source. A new `setup` GitHub Action
+installs the CLI, and the `generate` action no longer commits by default. This release also
+fixes a set of gaps between the docs and the CLI, SDKs and registry server: Kotlin draft
+events, per-source audit settings, the relay's destination settings, and draft and
+deprecated events in `generate`, `audit` and `docs`.
+
 ### Breaking
 
 - **`validate` reports unknown keys.** A key that no field reads, at any depth of an event
