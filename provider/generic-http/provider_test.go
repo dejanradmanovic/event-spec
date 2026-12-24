@@ -257,7 +257,7 @@ func TestMethodHeadersAndAPIKey(t *testing.T) {
 		t.Errorf("method = %s, want PUT", r.Method)
 	}
 	for k, want := range map[string]string{
-		"Authorization": "Bearer s3cret", "X-Tenant": "acme", "Content-Type": "application/json",
+		"Authorization": "s3cret", "X-Tenant": "acme", "Content-Type": "application/json",
 	} {
 		if got := r.Header.Get(k); got != want {
 			t.Errorf("%s = %q, want %q", k, got, want)

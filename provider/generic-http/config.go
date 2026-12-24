@@ -43,7 +43,9 @@ type Config struct {
 	Method string
 
 	// Headers are extra request headers. Content-Type is always application/json, and
-	// Authorization comes from APIKey, Auth or TokenSource when one is set.
+	// Authorization comes from APIKey, Auth or TokenSource when one is set. APIKey is the
+	// Authorization header's whole value, sent as is: include a scheme such as "Bearer "
+	// if the receiver expects one.
 	Headers map[string]string
 
 	// SingleEvent sends each event in its own request, as a bare JSON object, instead of

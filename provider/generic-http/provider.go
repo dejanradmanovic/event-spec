@@ -362,7 +362,7 @@ func (p *Provider) send(ctx context.Context, op string, payload any) error {
 		case token != "":
 			req.Header.Set("Authorization", "Bearer "+token)
 		case p.apiKey != "":
-			req.Header.Set("Authorization", "Bearer "+p.apiKey)
+			req.Header.Set("Authorization", p.apiKey)
 		}
 
 		resp, err := p.transport.Do(ctx, req, body)

@@ -17,7 +17,7 @@ version heading in a separate pull request just before the release is dispatched
   endpoints you configure: a base URL, with each operation's endpoint (`/track`, `/identify`,
   …) overridable by a path or an absolute URL. It batches one operation per request, or sends
   one event per request in single-event mode, and supports `POST` or `PUT`, custom headers, an
-  API key, OAuth 2.0 access tokens (client credentials or refresh token, refreshed before they
+  API key (sent as the `Authorization` value as is), OAuth 2.0 access tokens (client credentials or refresh token, refreshed before they
   expire and after a 401) and your own token source. Redirects aren't followed. On the registry
   server, `provider: generic-http` destinations work, with nested `endpoints`, `headers` and
   `auth` maps whose `${VAR}` references are resolved, and the destination form sets nested keys

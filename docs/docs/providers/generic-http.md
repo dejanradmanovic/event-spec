@@ -141,7 +141,7 @@ Use at most one of these. With none, requests carry no `Authorization` header.
 
 ### API key
 
-`APIKey` is sent as `Authorization: Bearer <key>`. `SecretType` decides what the field holds, as it does for [Amplitude](./amplitude.md#api-key): the key itself, an environment variable, or a file path. For any other static scheme, set the header yourself in `Headers`, such as `Authorization: Basic …`.
+`APIKey` is sent as the `Authorization` header's value, exactly as given: `Authorization: <key>`. If your receiver expects a scheme, include it in the key, such as `Bearer abc123` or `Basic dXNlcjpwYXNz`. `SecretType` decides what the field holds, as it does for [Amplitude](./amplitude.md#api-key): the key itself, an environment variable, or a file path.
 
 ### OAuth 2.0
 
@@ -185,7 +185,7 @@ collector, err := generichttp.New(generichttp.Config{
 | `Method` | `POST` | `POST` or `PUT`, for every endpoint |
 | `Headers` | none | Extra request headers. `Content-Type` is always `application/json`, and `Authorization` can't be set together with an API key, `Auth` or a token source |
 | `SingleEvent` | `false` | Send each event in its own request as a bare JSON object |
-| `APIKey` | none | Sent as `Authorization: Bearer <key>` |
+| `APIKey` | none | Sent as the `Authorization` header's value, as is; include a scheme such as `Bearer` if your receiver expects one |
 | `Auth` | none | OAuth 2.0 tokens; see [OAuth 2.0](#oauth-20) |
 | `TokenSource` | none | Your own tokens; see [Your own tokens](#your-own-tokens) |
 | `BatchSize` | 100 | Most events in one request |

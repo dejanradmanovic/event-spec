@@ -167,7 +167,7 @@
       "method": "PUT",
       "url": "/track",
       "headers": {
-        "Authorization": "Bearer wire-key",
+        "Authorization": "wire-key",
         "Content-Type": "application/json",
         "X-Source": "web",
         "X-Tenant": "acme"
