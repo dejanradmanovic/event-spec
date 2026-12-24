@@ -91,8 +91,8 @@ while IFS=$'\t' read -r status path; do
 A published version was changed in a breaking way. Add a new version file instead."
       else
         # The CLI asks for a bump for any change, but a published version may be edited in
-        # place when nothing breaks, so drop its verdict line.
-        out="$(grep -v '^Version:' <<< "$out" || true)
+        # place when nothing breaks, so drop its version verdict and error.
+        out="$(grep -vE '^(Version:|Error: version must strictly increase)' <<< "$out" | sed '/^$/N;/^\n$/D' || true)
 Not breaking: allowed as an edit to a published version."
       fi
       section "$path (edited in place)" "$out"
