@@ -59,14 +59,14 @@ func TestLoadEventDef_valid(t *testing.T) {
 		t.Errorf("price.Minimum = %v, want 0", price.Minimum)
 	}
 
-	if def.Sampling == nil {
+	if def.SamplingPolicy() == nil {
 		t.Fatal("Sampling is nil")
 	}
-	if def.Sampling.Strategy != SamplingUserIDHash {
-		t.Errorf("Sampling.Strategy = %q, want %q", def.Sampling.Strategy, SamplingUserIDHash)
+	if def.SamplingPolicy().Strategy != SamplingUserIDHash {
+		t.Errorf("Sampling.Strategy = %q, want %q", def.SamplingPolicy().Strategy, SamplingUserIDHash)
 	}
-	if def.Sampling.Rate != 0.1 {
-		t.Errorf("Sampling.Rate = %g, want 0.1", def.Sampling.Rate)
+	if def.SamplingPolicy().Rate != 0.1 {
+		t.Errorf("Sampling.Rate = %g, want 0.1", def.SamplingPolicy().Rate)
 	}
 	if def.PropertyPriority != PriorityEventWins {
 		t.Errorf("PropertyPriority = %q, want %q", def.PropertyPriority, PriorityEventWins)

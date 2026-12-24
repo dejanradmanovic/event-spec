@@ -30,6 +30,7 @@ func ValidateEventDef(def *EventDef) []ValidationError {
 	add := func(field, msg string) {
 		errs = append(errs, ValidationError{File: def.SourcePath, Field: field, Message: msg})
 	}
+	errs = append(errs, unknownFieldErrors(def.SourcePath, def.UnknownFields, eventFieldHints)...)
 
 	if def.Name == "" {
 		add("name", "required")
@@ -79,14 +80,21 @@ func ValidateEventDef(def *EventDef) []ValidationError {
 		}
 	}
 
-	if def.Sampling != nil {
-		switch def.Sampling.Strategy {
+	if sampling := def.SamplingPolicy(); sampling != nil {
+		switch sampling.Strategy {
 		case SamplingUserIDHash, SamplingRandom, SamplingNone:
 		default:
-			add("sampling.strategy", fmt.Sprintf("invalid value %q; must be one of: user_id_hash, random, none", def.Sampling.Strategy))
+			add("hooks.sampling.strategy", fmt.Sprintf("invalid value %q; must be one of: user_id_hash, random, none", sampling.Strategy))
 		}
-		if def.Sampling.Rate < 0 || def.Sampling.Rate > 1 {
-			add("sampling.rate", fmt.Sprintf("must be between 0.0 and 1.0, got %g", def.Sampling.Rate))
+		if sampling.Rate < 0 || sampling.Rate > 1 {
+			add("hooks.sampling.rate", fmt.Sprintf("must be between 0.0 and 1.0, got %g", sampling.Rate))
+		}
+	}
+	if def.Hooks != nil && def.Hooks.Validation != nil {
+		switch def.Hooks.Validation.Mode {
+		case ValidationStrict, ValidationWarn:
+		default:
+			add("hooks.validation.mode", fmt.Sprintf("invalid value %q; must be one of: strict, warn", def.Hooks.Validation.Mode))
 		}
 	}
 
@@ -192,6 +200,7 @@ func ValidateWorkspaceConfig(cfg *WorkspaceConfig, path string) []ValidationErro
 	add := func(field, msg string) {
 		errs = append(errs, ValidationError{File: path, Field: field, Message: msg})
 	}
+	errs = append(errs, unknownFieldErrors(path, cfg.UnknownFields, nil)...)
 
 	if cfg.Version == 0 {
 		add("version", "required; must be >= 1")
@@ -241,6 +250,7 @@ func ValidateSourceDef(def *SourceDef) []ValidationError {
 	add := func(field, msg string) {
 		errs = append(errs, ValidationError{File: def.SourcePath, Field: field, Message: msg})
 	}
+	errs = append(errs, unknownFieldErrors(def.SourcePath, def.UnknownFields, nil)...)
 
 	if def.Name == "" {
 		add("name", "required")
@@ -258,9 +268,6 @@ func ValidateSourceDef(def *SourceDef) []ValidationError {
 				def.Language,
 			))
 		}
-	}
-	if def.Output.Path == "" {
-		add("output.path", "required")
 	}
 	if def.Mode != "" {
 		switch def.Mode {
@@ -282,6 +289,7 @@ func ValidateDestinationDef(def *DestinationDef) []ValidationError {
 	add := func(field, msg string) {
 		errs = append(errs, ValidationError{File: def.SourcePath, Field: field, Message: msg})
 	}
+	errs = append(errs, unknownFieldErrors(def.SourcePath, def.UnknownFields, destinationFieldHints)...)
 
 	if def.Name == "" {
 		add("name", "required")

@@ -23,10 +23,15 @@ sources/<source_name>.yaml
 | `destinations` | list[string] | No | Destination names this source sends to. Informational. |
 | `output.path` | string | No | Output directory for generated files. Default: `./generated`. |
 | `output.package` | string | No | Package / module name for generated files (TypeScript: npm scope, Go: module path). |
-| `version_pinning` | map | No | Pin specific events to a version: `namespace/name: "1-0-0"`. |
+| `version_pinning` | map | No | Pin specific events to a version: `namespace/name: "1-0-0"`. `validate` fails on a pin to a version that doesn't exist. |
 | `audit.path` | string | No | Directory to scan with `event-spec audit`. Default: `.`. |
 | `audit.coverage_min` | number | No | Minimum coverage percentage (0 = disabled). |
 | `audit.report` | string | No | Default audit report format: `text` \| `json` \| `html`. |
+| `mode` | string | No | How the app sends events: `embedded` \| `server_proxied` \| `hybrid`. |
+| `runtime_endpoint` | string | Conditional | The registry server's relay URL. Required when `mode` is `server_proxied`. |
+| `client_validation` | bool | No | Validate events in the client before sending. |
+
+Any other key is an error in `event-spec validate`.
 
 ## Event patterns
 

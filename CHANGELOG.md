@@ -13,6 +13,29 @@ version heading in a separate pull request just before the release is dispatched
 
 ### Breaking
 
+- **`validate` reports unknown keys.** A key that no field reads, at any depth of an event
+  spec, source, destination or the workspace file, is an error with its path and line, such
+  as `properties.price.requried: unknown field (line 9)`. These keys were ignored, so a typo
+  or a key from outdated docs dropped a setting without a word. Keys under `properties`,
+  `version_pinning` and a destination's `config` are names, not fields, and are not checked.
+- **An event's sampling moves under `hooks`.** The spec reference documented
+  `hooks.sampling` and `hooks.validation`, but the CLI read a top-level `sampling:` block
+  and had no validation setting. Event specs now use the documented shape:
+
+  ```yaml
+  hooks:
+    sampling:
+      strategy: user_id_hash
+      rate: 0.5
+    validation:
+      mode: warn    # strict (default) | warn
+  ```
+
+  Move a top-level `sampling:` block under `hooks:`. `validate` reports one left at the
+  top level and says where it goes. `hooks.validation.mode: warn` makes the validation hook
+  log a failing event and send it instead of dropping it, on the registry server's relay and
+  in the Go hook. In Go, `EventDef.Sampling` becomes `EventDef.Hooks`, read with
+  `SamplingPolicy()` and `ValidationPolicy()`.
 - **`validate` fails on a source that pins a version no spec defines.** `generate` left
   such an event out without a word; now `validate` reports
   `pins <event> <version>, which no spec defines` as an error.
@@ -32,6 +55,18 @@ version heading in a separate pull request just before the release is dispatched
 
 ### Fixed
 
+- **`${VAR}` in an API key was sent as written.** The workspace file's `registry.api_key`
+  without `registry.api_key_secret_type`, and a destination's `config.api_key` on the
+  registry server, are now read from the environment when written as `${VAR}`, as the docs
+  show. Any other value is still the key itself, and `api_key_secret_type: inline` keeps a
+  `${VAR}`-shaped value as written.
+- **`validate` required a source's `output.path`**, which the source reference documents as
+  optional with a default of `./generated`. It is optional again.
+- **Spec reference gaps.** The destination reference and the Amplitude page now name the
+  provider with `provider:`, as the CLI and the other pages do. The event, source and
+  workspace references now document every field the CLI reads, including `owner`,
+  `changelog`, `required`, `context_properties`, `provider_overrides`, `destinations` and
+  `property_priority`. The `new` page shows the file `new` writes.
 - **`validate --strict` failed every plan that keeps deprecated or deleted versions.** A
   deprecated or deleted spec is no longer a warning by itself, so a plan that keeps its old
   versions, as the docs recommend, passes strict validation. A source that pins a deleted

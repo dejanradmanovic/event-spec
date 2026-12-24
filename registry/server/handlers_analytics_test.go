@@ -254,7 +254,7 @@ func TestServer_Flush_UnknownSource_Returns400(t *testing.T) {
 func TestServer_Track_HooksEnabled_SampledOut_Returns202(t *testing.T) {
 	ts, st := newTestSrvWithConfig(t, server.Config{})
 	// Rate 0 → rand.Float64() < 0 is always false → always dropped.
-	st.events[0].Sampling = &spec.SamplingConfig{Strategy: spec.SamplingRandom, Rate: 0}
+	st.events[0].Hooks = &spec.HookConfig{Sampling: &spec.SamplingConfig{Strategy: spec.SamplingRandom, Rate: 0}}
 
 	resp := postJSON(t, ts, "/v1/track", "viewer-tok", map[string]any{
 		"source":     "web-app",
@@ -270,7 +270,7 @@ func TestServer_Track_HooksEnabled_SampledOut_Returns202(t *testing.T) {
 // forwards the event (rand.Float64() < 1 is always true).
 func TestServer_Track_HooksEnabled_FullySampled_Returns202(t *testing.T) {
 	ts, st := newTestSrvWithConfig(t, server.Config{})
-	st.events[0].Sampling = &spec.SamplingConfig{Strategy: spec.SamplingRandom, Rate: 1.0}
+	st.events[0].Hooks = &spec.HookConfig{Sampling: &spec.SamplingConfig{Strategy: spec.SamplingRandom, Rate: 1.0}}
 
 	resp := postJSON(t, ts, "/v1/track", "viewer-tok", map[string]any{
 		"source":     "web-app",
@@ -286,7 +286,7 @@ func TestServer_Track_HooksEnabled_FullySampled_Returns202(t *testing.T) {
 // user_id_hash sampling: rate=0 means no user ever passes the bucket check.
 func TestServer_Track_HooksEnabled_UserIDHash_RateZero_Drops(t *testing.T) {
 	ts, st := newTestSrvWithConfig(t, server.Config{})
-	st.events[0].Sampling = &spec.SamplingConfig{Strategy: spec.SamplingUserIDHash, Rate: 0}
+	st.events[0].Hooks = &spec.HookConfig{Sampling: &spec.SamplingConfig{Strategy: spec.SamplingUserIDHash, Rate: 0}}
 
 	resp := postJSON(t, ts, "/v1/track", "viewer-tok", map[string]any{
 		"source":     "web-app",
@@ -303,7 +303,7 @@ func TestServer_Track_HooksEnabled_UserIDHash_RateZero_Drops(t *testing.T) {
 // keeps every user's event (hash(u)/2^32 < 1.0 is always true).
 func TestServer_Track_HooksEnabled_UserIDHash_RateOne_Forwards(t *testing.T) {
 	ts, st := newTestSrvWithConfig(t, server.Config{})
-	st.events[0].Sampling = &spec.SamplingConfig{Strategy: spec.SamplingUserIDHash, Rate: 1.0}
+	st.events[0].Hooks = &spec.HookConfig{Sampling: &spec.SamplingConfig{Strategy: spec.SamplingUserIDHash, Rate: 1.0}}
 
 	resp := postJSON(t, ts, "/v1/track", "viewer-tok", map[string]any{
 		"source":     "web-app",
@@ -320,7 +320,7 @@ func TestServer_Track_HooksEnabled_UserIDHash_RateOne_Forwards(t *testing.T) {
 // strategy=none skips sampling entirely regardless of any rate value.
 func TestServer_Track_HooksEnabled_SamplingNone_AlwaysForwards(t *testing.T) {
 	ts, st := newTestSrvWithConfig(t, server.Config{})
-	st.events[0].Sampling = &spec.SamplingConfig{Strategy: spec.SamplingNone}
+	st.events[0].Hooks = &spec.HookConfig{Sampling: &spec.SamplingConfig{Strategy: spec.SamplingNone}}
 
 	resp := postJSON(t, ts, "/v1/track", "viewer-tok", map[string]any{
 		"source":     "web-app",
@@ -383,7 +383,7 @@ func TestServer_Track_HooksEnabled_UnknownEvent_PassesThrough(t *testing.T) {
 func TestServer_Batch_HooksEnabled_SampledItemContinues(t *testing.T) {
 	ts, st := newTestSrvWithConfig(t, server.Config{})
 	// Product Viewed always sampled out; Order Completed has no sampling → passes through.
-	st.events[0].Sampling = &spec.SamplingConfig{Strategy: spec.SamplingRandom, Rate: 0}
+	st.events[0].Hooks = &spec.HookConfig{Sampling: &spec.SamplingConfig{Strategy: spec.SamplingRandom, Rate: 0}}
 
 	resp := postJSON(t, ts, "/v1/batch", "viewer-tok", map[string]any{
 		"source": "web-app",

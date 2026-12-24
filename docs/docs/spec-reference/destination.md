@@ -17,14 +17,14 @@ destinations/<destination_name>.yaml
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
 | `name` | string | Yes | Machine-readable destination name. Referenced in source `destinations` lists. |
-| `type` | string | Yes | Provider type: `amplitude` \| `noop` \| (future providers) |
-| `config` | object | No | Provider-specific configuration. Keys depend on `type`. |
+| `provider` | string | Yes | Provider: `amplitude` \| `noop` \| (future providers) |
+| `config` | object | No | Provider-specific configuration. Keys depend on `provider`. |
 
 ## Amplitude config
 
 ```yaml title="destinations/amplitude.yaml"
 name: amplitude
-type: amplitude
+provider: amplitude
 config:
   api_key: "${AMPLITUDE_API_KEY}"
   batch_size: 100

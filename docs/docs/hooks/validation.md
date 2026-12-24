@@ -146,6 +146,18 @@ A violation raises `ValidationError` from the call, listing every failing field 
 | `status: deprecated` event | Warning logged, event passes |
 | `status: deleted` event | Dropped |
 
+### Per-event mode
+
+An event spec can let failing events through with a warning instead of dropping them:
+
+```yaml title="specs/ecommerce/product_viewed/1-0-0.yaml"
+hooks:
+  validation:
+    mode: warn    # strict (default) | warn
+```
+
+With `warn`, a missing property or a wrong type is logged and the event is sent. A `deleted` event is still dropped.
+
 ## What gets validated
 
 - Required properties are present and non-null

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 
 	"gopkg.in/yaml.v3"
@@ -15,12 +16,7 @@ func LoadEventDef(path string) (*EventDef, error) {
 	if err != nil {
 		return nil, fmt.Errorf("read %s: %w", path, err)
 	}
-	var def EventDef
-	if err := yaml.Unmarshal(data, &def); err != nil {
-		return nil, fmt.Errorf("parse %s: %w", path, err)
-	}
-	def.SourcePath = path
-	return &def, nil
+	return ParseEventDefBytes(data, path)
 }
 
 // LoadSourceDef parses a source YAML file.
@@ -34,6 +30,7 @@ func LoadSourceDef(path string) (*SourceDef, error) {
 		return nil, fmt.Errorf("parse %s: %w", path, err)
 	}
 	def.SourcePath = path
+	def.UnknownFields = unknownFields(data, reflect.TypeOf(def))
 	return &def, nil
 }
 
@@ -48,6 +45,7 @@ func LoadDestinationDef(path string) (*DestinationDef, error) {
 		return nil, fmt.Errorf("parse %s: %w", path, err)
 	}
 	def.SourcePath = path
+	def.UnknownFields = unknownFields(data, reflect.TypeOf(def))
 	return &def, nil
 }
 
@@ -61,6 +59,7 @@ func LoadWorkspaceConfig(path string) (*WorkspaceConfig, error) {
 	if err := yaml.Unmarshal(data, &cfg); err != nil {
 		return nil, fmt.Errorf("parse %s: %w", path, err)
 	}
+	cfg.UnknownFields = unknownFields(data, reflect.TypeOf(cfg))
 	return &cfg, nil
 }
 
@@ -162,6 +161,7 @@ func ParseEventDefBytes(data []byte, sourcePath string) (*EventDef, error) {
 		return nil, fmt.Errorf("parse %s: %w", sourcePath, err)
 	}
 	def.SourcePath = sourcePath
+	def.UnknownFields = unknownFields(data, reflect.TypeOf(def))
 	return &def, nil
 }
 

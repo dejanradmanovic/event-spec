@@ -69,7 +69,9 @@ func New(lookup LookupFunc, logger *slog.Logger) *Hook {
 //   - draft      → passes through (runtime draft behaviour handled separately)
 //   - active     → normal schema validation
 //
-// Returns a *ValidationError (cancelling dispatch) on schema violations.
+// Returns a *ValidationError (cancelling dispatch) on schema violations, unless
+// the spec sets hooks.validation.mode to warn: then the violations are logged
+// (if logger is set) and the event proceeds.
 // Returns (nil, nil) when the event has no registered spec or when the
 // message carries no extractable properties.
 func (h *Hook) Before(_ context.Context, hc hooks.HookContext, _ hooks.HookHints) (*hooks.EventEnvelope, error) {
@@ -95,7 +97,16 @@ func (h *Hook) Before(_ context.Context, hc hooks.HookContext, _ hooks.HookHints
 	if len(errs) == 0 {
 		return nil, nil
 	}
-	return nil, &ValidationError{EventName: hc.EventName, Violations: errs}
+	verr := &ValidationError{EventName: hc.EventName, Violations: errs}
+	if def.ValidationPolicy() == spec.ValidationWarn {
+		// hooks.validation.mode: warn — report the violations and send the event.
+		if h.logger != nil {
+			h.logger.Warn("event failed schema validation; sending it anyway (validation mode warn)",
+				"event", hc.EventName, "error", verr.Error())
+		}
+		return nil, nil
+	}
+	return nil, verr
 }
 
 // extractProperties retrieves the properties map from the hook message.

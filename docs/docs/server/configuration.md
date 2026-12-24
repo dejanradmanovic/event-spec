@@ -81,4 +81,4 @@ config:
   api_key: "${AMPLITUDE_API_KEY}"
 ```
 
-The variable is expanded when the destination is loaded from the database, using the server process's environment.
+The variable is read from the server process's environment when the relay sends to the destination. A value that isn't written as `${VAR}` is used as the key itself.

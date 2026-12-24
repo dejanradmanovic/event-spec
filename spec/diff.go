@@ -24,6 +24,7 @@ const (
 	// Event-level — MINOR
 	ChangeStatusChanged             ChangeKind = "status_changed"
 	ChangeSamplingModified          ChangeKind = "sampling_modified"
+	ChangeValidationModeChanged     ChangeKind = "validation_mode_changed"
 	ChangeContextPropsModified      ChangeKind = "context_props_modified"
 	ChangeProviderOverridesModified ChangeKind = "provider_overrides_modified"
 	// Property-level — MINOR
@@ -87,13 +88,24 @@ func Diff(from, to *EventDef) []Change {
 	}
 
 	// Sampling config added, removed, or modified.
-	if !samplingEqual(from.Sampling, to.Sampling) {
+	if !samplingEqual(from.SamplingPolicy(), to.SamplingPolicy()) {
 		changes = append(changes, Change{
 			Kind:     ChangeSamplingModified,
-			Property: "sampling",
+			Property: "hooks.sampling",
 			Breaking: false,
-			From:     samplingStr(from.Sampling),
-			To:       samplingStr(to.Sampling),
+			From:     samplingStr(from.SamplingPolicy()),
+			To:       samplingStr(to.SamplingPolicy()),
+		})
+	}
+
+	// Validation mode changed (an unset mode is strict).
+	if from.ValidationPolicy() != to.ValidationPolicy() {
+		changes = append(changes, Change{
+			Kind:     ChangeValidationModeChanged,
+			Property: "hooks.validation.mode",
+			Breaking: false,
+			From:     string(from.ValidationPolicy()),
+			To:       string(to.ValidationPolicy()),
 		})
 	}
 

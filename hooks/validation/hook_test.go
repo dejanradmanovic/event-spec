@@ -354,3 +354,28 @@ func productViewedDef() *spec.EventDef {
 		},
 	}
 }
+
+// hooks.validation.mode: warn — a failing event is logged and sent, not blocked.
+func TestValidationHook_Before_warnMode_logsAndPassesThrough(t *testing.T) {
+	def := productViewedDef()
+	def.Hooks = &spec.HookConfig{Validation: &spec.ValidationConfig{Mode: spec.ValidationWarn}}
+	var logs bytes.Buffer
+	h := validation.New(lookupFor(def), slog.New(slog.NewTextHandler(&logs, nil)))
+	hc := trackHC("Product Viewed", map[string]any{
+		"product_id":   "SKU-123",
+		"product_name": "Widget",
+		"category":     "electronics",
+		"price":        "not-a-number",
+	})
+
+	got, err := h.Before(context.Background(), hc, nil)
+	if err != nil {
+		t.Fatalf("warn mode must not block the event, got: %v", err)
+	}
+	if got != nil {
+		t.Errorf("expected nil envelope (no modification), got %+v", got)
+	}
+	if !strings.Contains(logs.String(), "failed schema validation") || !strings.Contains(logs.String(), "price") {
+		t.Errorf("expected a warning naming the violation, got: %s", logs.String())
+	}
+}

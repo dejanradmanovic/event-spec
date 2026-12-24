@@ -52,23 +52,24 @@ event-spec new ecommerce/product_viewed \
 
 ## Generated output
 
+For `event-spec new ecommerce/product_viewed --owner growth-team --description "Fired when a user views a product detail page"`:
+
 ```yaml title="specs/ecommerce/product_viewed/1-0-0.yaml"
-$schema: "https://event-spec.io/schemas/event/v1"
+$schema: https://event-spec.io/schemas/event/v1
 name: product_viewed
-display_name: "Product Viewed"
-version: "1-0-0"
+display_name: Product Viewed
+description: Fired when a user views a product detail page
+version: 1-0-0
+changelog: Initial version
 status: draft
 namespace: ecommerce
+owner: growth-team
 type: track
-event_name: "Product Viewed"
-description: ""
-
-properties:
-  example_property:
-    type: string
-    required: true
-    description: ""
+event_name: Product Viewed
+properties: {}
 ```
+
+`description` and `owner` are left out when their flags aren't given. Add properties under `properties`; see the [event reference](../spec-reference/event.md).
 
 Status is `draft` by default. Change to `active` when the spec is finalized and you're ready to enforce it in CI.
 

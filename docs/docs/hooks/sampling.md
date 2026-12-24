@@ -134,9 +134,10 @@ hook = SamplingHook(lambda event_name: SamplingPolicy(SamplingStrategy.RANDOM, 0
 You can declare sampling config inside the event YAML so it is enforced automatically by the hook:
 
 ```yaml title="specs/ecommerce/product_viewed/1-0-0.yaml"
-sampling:
-  strategy: user_id_hash
-  rate: 0.5
+hooks:
+  sampling:
+    strategy: user_id_hash
+    rate: 0.5
 ```
 
 The hook reads this config from the event envelope and overrides the global default when present.

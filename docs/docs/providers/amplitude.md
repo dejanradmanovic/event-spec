@@ -438,7 +438,7 @@ When using the server registry, declare destination config in YAML:
 
 ```yaml title="destinations/amplitude.yaml"
 name: amplitude
-type: amplitude
+provider: amplitude
 config:
   api_key: "${AMPLITUDE_API_KEY}"
   batch_size: 100
