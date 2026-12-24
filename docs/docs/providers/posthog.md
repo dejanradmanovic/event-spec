@@ -30,6 +30,23 @@ npm install @dejanradmanovic/event-spec-provider-posthog
 It needs `@dejanradmanovic/event-spec-api` and sends with `fetch`, in Node and in browsers.
 
 </TabItem>
+<TabItem value="kotlin" label="Kotlin">
+
+Add to `gradle/libs.versions.toml`:
+```toml
+[libraries]
+event-spec-provider-posthog = { module = "io.event-spec:kotlin-provider-posthog", version = "@@VERSION@@" }
+```
+
+```kotlin title="build.gradle.kts"
+dependencies {
+    implementation(libs.event.spec.provider.posthog)
+}
+```
+
+It needs `io.event-spec:kotlin-api` and uses no PostHog SDK.
+
+</TabItem>
 </Tabs>
 
 ## Basic setup
@@ -69,6 +86,21 @@ const posthog = new PostHogProvider({
 ```
 
 The constructor throws if the configuration is invalid.
+
+</TabItem>
+<TabItem value="kotlin" label="Kotlin">
+
+```kotlin
+import io.eventspec.analytics.posthog.PostHogConfig
+import io.eventspec.analytics.posthog.PostHogProvider
+
+val posthog = PostHogProvider(PostHogConfig(
+    apiKey = "phc_YOUR_PROJECT_API_KEY",
+    host = PostHogConfig.EU_HOST, // for a project in PostHog's EU cloud
+))
+```
+
+The constructor throws `IllegalArgumentException` if the configuration is invalid.
 
 </TabItem>
 </Tabs>
@@ -167,6 +199,53 @@ const posthog = new PostHogProvider({
 
   timeoutMs: 30_000,
 });
+```
+
+</TabItem>
+<TabItem value="kotlin" label="Kotlin">
+
+```kotlin
+import io.eventspec.analytics.OverflowPolicy
+import io.eventspec.analytics.ProviderConfig
+import io.eventspec.analytics.ProxyMode
+import io.eventspec.analytics.RateLimitConfig
+import io.eventspec.analytics.RetryConfig
+import io.eventspec.analytics.posthog.PostHogApi
+import io.eventspec.analytics.posthog.PostHogConfig
+import io.eventspec.analytics.posthog.PostHogProvider
+
+val posthog = PostHogProvider(PostHogConfig(
+    apiKey = "phc_YOUR_PROJECT_API_KEY",
+
+    // PostHog ingestion host: PostHogConfig.US_HOST, PostHogConfig.EU_HOST or your own PostHog's URL
+    host = PostHogConfig.US_HOST,
+
+    // PostHogApi.CAPTURE_V1, or PostHogApi.BATCH for an older self-hosted PostHog
+    api = PostHogApi.CAPTURE_V1,
+
+    // The group type that group calls identify
+    groupType = "company",
+
+    timeoutMs = 30_000,
+
+    providerConfig = ProviderConfig(
+        // Proxy through your domain to bypass ad-blockers (default: direct)
+        proxyUrl = "https://analytics.yourcompany.com/ingest",
+        proxyMode = ProxyMode.REVERSE_PROXY,
+
+        // Batching
+        batchSize = 100,
+        flushIntervalMs = 10_000,
+        maxQueueSize = 10_000,
+        overflowPolicy = OverflowPolicy.DROP_OLDEST,
+
+        // Retry
+        retryConfig = RetryConfig(maxRetries = 3, initialBackoffMs = 100, maxBackoffMs = 30_000),
+
+        // Rate limiting
+        rateLimitConfig = RateLimitConfig(requestsPerSecond = 30),
+    ),
+))
 ```
 
 </TabItem>
