@@ -141,7 +141,7 @@ func eventWithSampling(strategy spec.SamplingStrategy, rate float64) *spec.Event
 		Version:   "1-0-0",
 		Status:    spec.StatusActive,
 		Type:      spec.TypeTrack,
-		Sampling:  &spec.SamplingConfig{Strategy: strategy, Rate: rate},
+		Hooks:     &spec.HookConfig{Sampling: &spec.SamplingConfig{Strategy: strategy, Rate: rate}},
 	}
 }
 

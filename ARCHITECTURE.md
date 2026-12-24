@@ -254,9 +254,12 @@ destinations: [ ]
 # Sampling: declares a default policy for this event.
 # Sources can override via sampling_overrides in source config (e.g. backend at 100%, mobile at 25%).
 # user_id_hash: deterministic per user; random: probabilistic A/B-style
-sampling:
-  strategy: user_id_hash  # user_id_hash | random | none
-  rate: 0.1               # 10% sample rate
+hooks:
+  sampling:
+    strategy: user_id_hash  # user_id_hash | random | none
+    rate: 0.1               # 10% sample rate
+  validation:
+    mode: strict            # strict | warn
 
 # Property collision resolution: context properties vs event properties.
 # This is a default; sources can override via property_priority_override in source config.

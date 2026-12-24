@@ -38,7 +38,7 @@ func (h *Hook) Before(_ context.Context, hc hooks.HookContext, _ hooks.HookHints
 		return nil, nil
 	}
 
-	cfg := def.Sampling
+	cfg := def.SamplingPolicy()
 	if cfg == nil || cfg.Strategy == spec.SamplingNone || cfg.Strategy == "" {
 		return nil, nil
 	}

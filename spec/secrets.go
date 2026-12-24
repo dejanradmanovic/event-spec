@@ -12,10 +12,16 @@ import (
 //	"env_var"  — value is an env var name or "${VAR}" reference; reads from the environment.
 //	"file"     — value is a file path; reads and trims the file contents.
 //	"inline"   — value is the literal secret (dev only).
-//	""         — treated as "inline".
+//	""         — a "${VAR}" reference is read from the environment, as with
+//	             "env_var"; any other value is the literal secret.
 func ResolveSecret(value, secretType string) (string, error) {
 	switch secretType {
-	case "", "inline":
+	case "":
+		if strings.HasPrefix(value, "${") && strings.HasSuffix(value, "}") {
+			return ResolveSecret(value, "env_var")
+		}
+		return value, nil
+	case "inline":
 		return value, nil
 	case "env_var":
 		name := value

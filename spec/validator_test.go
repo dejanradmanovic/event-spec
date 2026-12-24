@@ -98,18 +98,18 @@ func TestValidateEventDef_invalidSchemaVer(t *testing.T) {
 
 func TestValidateEventDef_samplingOutOfRange(t *testing.T) {
 	def := validProductViewedDef()
-	def.Sampling = &SamplingConfig{Strategy: SamplingRandom, Rate: 1.5}
+	def.Hooks = &HookConfig{Sampling: &SamplingConfig{Strategy: SamplingRandom, Rate: 1.5}}
 	errs := ValidateEventDef(def)
-	if !containsField(errs, "sampling.rate") {
-		t.Error("expected validation error for sampling.rate > 1")
+	if !containsField(errs, "hooks.sampling.rate") {
+		t.Error("expected validation error for hooks.sampling.rate > 1")
 	}
 }
 
 func TestValidateEventDef_invalidSamplingStrategy(t *testing.T) {
 	def := validProductViewedDef()
-	def.Sampling = &SamplingConfig{Strategy: "deterministic", Rate: 0.5}
+	def.Hooks = &HookConfig{Sampling: &SamplingConfig{Strategy: "deterministic", Rate: 0.5}}
 	errs := ValidateEventDef(def)
-	if !containsField(errs, "sampling.strategy") {
+	if !containsField(errs, "hooks.sampling.strategy") {
 		t.Error("expected validation error for invalid sampling strategy")
 	}
 }
@@ -359,10 +359,11 @@ func TestValidateSourceDef_missingNameAndLanguage(t *testing.T) {
 	}
 }
 
-func TestValidateSourceDef_missingOutputPath(t *testing.T) {
+// output.path is optional: generate writes to ./generated without it.
+func TestValidateSourceDef_outputPathOptional(t *testing.T) {
 	def := &SourceDef{Name: "a", Language: "go", SourcePath: "f"}
-	if !containsField(ValidateSourceDef(def), "output.path") {
-		t.Error("expected error for missing output.path")
+	if containsField(ValidateSourceDef(def), "output.path") {
+		t.Error("output.path should be optional")
 	}
 }
 
@@ -438,4 +439,16 @@ func containsField(errs []ValidationError, field string) bool {
 		}
 	}
 	return false
+}
+
+func TestValidateEventDef_invalidValidationMode(t *testing.T) {
+	def := validProductViewedDef()
+	def.Hooks = &HookConfig{Validation: &ValidationConfig{Mode: "loose"}}
+	if !containsField(ValidateEventDef(def), "hooks.validation.mode") {
+		t.Error("expected validation error for hooks.validation.mode")
+	}
+	def.Hooks.Validation.Mode = ValidationWarn
+	if containsField(ValidateEventDef(def), "hooks.validation.mode") {
+		t.Error("warn is a valid hooks.validation.mode")
+	}
 }

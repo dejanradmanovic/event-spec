@@ -54,8 +54,9 @@ provider_overrides:
 
 destinations: []
 
-sampling:
-  strategy: user_id_hash
-  rate: 0.1
+hooks:
+  sampling:
+    strategy: user_id_hash
+    rate: 0.1
 
 property_priority: event_wins

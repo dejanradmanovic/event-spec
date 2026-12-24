@@ -131,15 +131,16 @@ hook = SamplingHook(lambda event_name: SamplingPolicy(SamplingStrategy.RANDOM, 0
 
 ## Per-event config in the spec
 
-You can declare sampling config inside the event YAML so it is enforced automatically by the hook:
+An event spec can declare its sampling policy under `hooks`:
 
 ```yaml title="specs/ecommerce/product_viewed/1-0-0.yaml"
-sampling:
-  strategy: user_id_hash
-  rate: 0.5
+hooks:
+  sampling:
+    strategy: user_id_hash
+    rate: 0.5
 ```
 
-The hook reads this config from the event envelope and overrides the global default when present.
+The [registry server's relay](../server/relay.md) applies it, as does the Go hook when its lookup returns the event's spec. Generated code does not carry it to the other SDKs' hooks, which take their policy from the configuration shown above.
 
 ## Rate values
 

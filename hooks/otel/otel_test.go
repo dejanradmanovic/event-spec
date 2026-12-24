@@ -192,7 +192,7 @@ func sampledOut(string) (*spec.EventDef, bool) {
 	return &spec.EventDef{
 		Name: "clicked", EventName: "Clicked", Version: "1-0-0",
 		Status: spec.StatusActive, Type: spec.TypeTrack,
-		Sampling: &spec.SamplingConfig{Strategy: spec.SamplingRandom, Rate: 0},
+		Hooks: &spec.HookConfig{Sampling: &spec.SamplingConfig{Strategy: spec.SamplingRandom, Rate: 0}},
 	}, true
 }
 

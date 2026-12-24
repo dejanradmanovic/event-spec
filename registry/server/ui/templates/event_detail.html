@@ -129,12 +129,12 @@
 </div>
 
 {{/* ── Advanced section — only rendered when at least one field is set ───── */}}
-{{if or .Event.Destinations .Event.ContextProperties .Event.Sampling .Event.PropertyPriority .Event.ProviderOverrides}}
+{{if or .Event.Destinations .Event.ContextProperties .Event.Hooks .Event.PropertyPriority .Event.ProviderOverrides}}
 <div style="margin-top:1.5rem">
   <p class="es-text-muted es-text-sm" style="margin:0 0 .75rem;font-weight:600;text-transform:uppercase;letter-spacing:.06em;font-size:.7rem">Advanced</p>
 
   {{/* Compact info cards — auto-fill so they wrap naturally */}}
-  {{if or .Event.Destinations .Event.ContextProperties .Event.Sampling .Event.PropertyPriority}}
+  {{if or .Event.Destinations .Event.ContextProperties .Event.Hooks .Event.PropertyPriority}}
   <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:1rem;margin-bottom:1rem">
 
     {{if .Event.Destinations}}
@@ -159,7 +159,7 @@
     </div>
     {{end}}
 
-    {{if or .Event.Sampling .Event.PropertyPriority}}
+    {{if or .Event.Hooks .Event.PropertyPriority}}
     <div class="es-card">
       <div class="es-card-header"><h3 class="es-card-title">Delivery Config</h3></div>
       <div class="es-card-body">
@@ -168,12 +168,16 @@
           <dt>Priority</dt>
           <dd><code class="es-code">{{.Event.PropertyPriority}}</code></dd>
           {{end}}
-          {{if .Event.Sampling}}
-          <dt>Strategy</dt>
-          <dd><code class="es-code">{{.Event.Sampling.Strategy}}</code></dd>
+          {{with .Event.SamplingPolicy}}
+          <dt>Sampling</dt>
+          <dd><code class="es-code">{{.Strategy}}</code></dd>
           <dt>Rate</dt>
-          <dd>{{.Event.Sampling.Rate}}</dd>
+          <dd>{{.Rate}}</dd>
           {{end}}
+          {{if .Event.Hooks}}{{if .Event.Hooks.Validation}}
+          <dt>Validation</dt>
+          <dd><code class="es-code">{{.Event.ValidationPolicy}}</code></dd>
+          {{end}}{{end}}
         </dl>
       </div>
     </div>

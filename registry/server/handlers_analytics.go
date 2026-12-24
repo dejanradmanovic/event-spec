@@ -138,7 +138,12 @@ func buildProvider(dest *spec.DestinationDef) (provider.Provider, error) {
 		cfg := provider.ProviderConfig{SecretType: provider.SecretInline}
 		if dest.Config != nil {
 			if v, ok := dest.Config["api_key"].(string); ok {
-				cfg.APIKey = v
+				// A "${VAR}" reference is read from the server's environment.
+				key, err := spec.ResolveSecret(v, "")
+				if err != nil {
+					return nil, fmt.Errorf("destination %q: api_key: %w", dest.Name, err)
+				}
+				cfg.APIKey = key
 			}
 		}
 		return amplitude.New(amplitude.Config{ProviderConfig: cfg})

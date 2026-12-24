@@ -54,7 +54,7 @@ const snakeCaseEventJSON = `{
   "provider_overrides": {
     "amplitude": {"event_name": "cart_viewed", "property_map": {"qty": "quantity"}}
   },
-  "sampling": {"strategy": "random", "rate": 0.5},
+  "hooks": {"sampling": {"strategy": "random", "rate": 0.5}, "validation": {"mode": "warn"}},
   "property_priority": "event_wins"
 }`
 
@@ -87,9 +87,12 @@ provider_overrides:
     event_name: cart_viewed
     property_map:
       qty: quantity
-sampling:
-  strategy: random
-  rate: 0.5
+hooks:
+  sampling:
+    strategy: random
+    rate: 0.5
+  validation:
+    mode: warn
 property_priority: event_wins
 `
 	code, msg := postRaw(t, ts, http.MethodPost, "/v1/events", "publish-tok", "application/yaml", body)
@@ -112,7 +115,8 @@ func assertCartViewedStored(t *testing.T, got spec.EventDef) {
 		{"properties.qty", got.Properties["qty"].Type == spec.PropertyTypeInteger && got.Properties["qty"].Required},
 		{"provider_overrides.amplitude.event_name", got.ProviderOverrides["amplitude"].EventName == "cart_viewed"},
 		{"provider_overrides.amplitude.property_map", got.ProviderOverrides["amplitude"].PropertyMap["qty"] == "quantity"},
-		{"sampling", got.Sampling != nil && got.Sampling.Strategy == spec.SamplingRandom && got.Sampling.Rate == 0.5},
+		{"hooks.sampling", got.SamplingPolicy() != nil && got.SamplingPolicy().Strategy == spec.SamplingRandom && got.SamplingPolicy().Rate == 0.5},
+		{"hooks.validation", got.ValidationPolicy() == spec.ValidationWarn},
 		{"property_priority", got.PropertyPriority == spec.PriorityEventWins},
 	}
 	for _, c := range checks {

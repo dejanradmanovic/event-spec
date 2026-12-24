@@ -46,6 +46,16 @@ const (
 	SamplingNone       SamplingStrategy = "none"
 )
 
+// ValidationMode decides what the validation hook does with an event that
+// fails its spec.
+type ValidationMode string
+
+// Valid ValidationMode values.
+const (
+	ValidationStrict ValidationMode = "strict" // block the event (the default)
+	ValidationWarn   ValidationMode = "warn"   // log the violations and send the event
+)
+
 // PropertyPriority controls context vs event property collision resolution.
 type PropertyPriority string
 
@@ -90,6 +100,17 @@ type SamplingConfig struct {
 	Rate     float64          `yaml:"rate" json:"rate"`
 }
 
+// ValidationConfig declares how the validation hook treats an event.
+type ValidationConfig struct {
+	Mode ValidationMode `yaml:"mode" json:"mode"`
+}
+
+// HookConfig holds an event's settings for the runtime hooks.
+type HookConfig struct {
+	Sampling   *SamplingConfig   `yaml:"sampling,omitempty" json:"sampling,omitempty"`
+	Validation *ValidationConfig `yaml:"validation,omitempty" json:"validation,omitempty"`
+}
+
 // EventDef is the parsed representation of an event spec YAML file.
 type EventDef struct {
 	Schema            string                      `yaml:"$schema" json:"$schema"`
@@ -109,11 +130,30 @@ type EventDef struct {
 	ContextProperties []string                    `yaml:"context_properties,omitempty" json:"context_properties,omitempty"`
 	ProviderOverrides map[string]ProviderOverride `yaml:"provider_overrides,omitempty" json:"provider_overrides,omitempty"`
 	Destinations      []string                    `yaml:"destinations,omitempty" json:"destinations,omitempty"`
-	Sampling          *SamplingConfig             `yaml:"sampling,omitempty" json:"sampling,omitempty"`
+	Hooks             *HookConfig                 `yaml:"hooks,omitempty" json:"hooks,omitempty"`
 	PropertyPriority  PropertyPriority            `yaml:"property_priority,omitempty" json:"property_priority,omitempty"`
 
 	// SourcePath is populated by the loader, not present in YAML.
 	SourcePath string `yaml:"-" json:"-"`
+	// UnknownFields lists the keys the loader ignored; the validator reports them.
+	UnknownFields []UnknownField `yaml:"-" json:"-"`
+}
+
+// SamplingPolicy returns the event's hooks.sampling config, or nil.
+func (d *EventDef) SamplingPolicy() *SamplingConfig {
+	if d.Hooks == nil {
+		return nil
+	}
+	return d.Hooks.Sampling
+}
+
+// ValidationPolicy returns the event's hooks.validation.mode, or
+// ValidationStrict when none is set.
+func (d *EventDef) ValidationPolicy() ValidationMode {
+	if d.Hooks == nil || d.Hooks.Validation == nil || d.Hooks.Validation.Mode == "" {
+		return ValidationStrict
+	}
+	return d.Hooks.Validation.Mode
 }
 
 // SourceOutput is the codegen output configuration for a source.
@@ -137,6 +177,8 @@ type SourceDef struct {
 
 	// SourcePath is populated by the loader, not present in YAML.
 	SourcePath string `yaml:"-" json:"-"`
+	// UnknownFields lists the keys the loader ignored; the validator reports them.
+	UnknownFields []UnknownField `yaml:"-" json:"-"`
 }
 
 // DestinationDef is the parsed representation of a destination YAML file.
@@ -147,6 +189,8 @@ type DestinationDef struct {
 
 	// SourcePath is populated by the loader, not present in YAML.
 	SourcePath string `yaml:"-" json:"-"`
+	// UnknownFields lists the keys the loader ignored; the validator reports them.
+	UnknownFields []UnknownField `yaml:"-" json:"-"`
 }
 
 // Registry mode constants.
@@ -208,4 +252,7 @@ type WorkspaceConfig struct {
 	DestinationsDir string         `yaml:"destinations_dir"` // always local to the consuming repo
 	Audit           AuditConfig    `yaml:"audit,omitempty"`  // defaults for event-spec audit
 	Docs            DocsConfig     `yaml:"docs,omitempty"`   // defaults for event-spec docs
+
+	// UnknownFields lists the keys the loader ignored; the validator reports them.
+	UnknownFields []UnknownField `yaml:"-"`
 }

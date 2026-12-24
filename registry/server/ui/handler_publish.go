@@ -162,9 +162,12 @@ properties:
     description: "An example property"
 
 # property_priority: event_wins   # event_wins | context_wins | merge
-# sampling:
-#   strategy: none                 # none | user_id_hash | random
-#   rate: 1.0
+# hooks:
+#   sampling:
+#     strategy: none               # none | user_id_hash | random
+#     rate: 1.0
+#   validation:
+#     mode: strict                 # strict | warn
 `
 }
 

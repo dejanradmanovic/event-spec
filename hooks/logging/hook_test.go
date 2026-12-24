@@ -287,7 +287,7 @@ func TestOperations(t *testing.T) {
 
 func samplingDropAll() *sampling.Hook {
 	return sampling.New(func(string) (*spec.EventDef, bool) {
-		return &spec.EventDef{Sampling: &spec.SamplingConfig{Strategy: spec.SamplingRandom, Rate: 0}}, true
+		return &spec.EventDef{Hooks: &spec.HookConfig{Sampling: &spec.SamplingConfig{Strategy: spec.SamplingRandom, Rate: 0}}}, true
 	})
 }
 
