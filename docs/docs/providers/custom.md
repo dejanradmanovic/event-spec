@@ -6,6 +6,8 @@ sidebar_position: 5
 
 Implement the `Provider` interface to send events to any backend — internal databases, custom HTTP APIs, or analytics platforms not yet supported natively.
 
+To send events as JSON to an HTTP endpoint, you don't need a custom provider: the [generic HTTP provider](./generic-http.md) does that, with per-operation endpoints, batching, retries and OAuth 2.0 tokens. Write your own when the receiver needs a payload in a different shape.
+
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 

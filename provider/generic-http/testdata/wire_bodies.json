@@ -1,0 +1,226 @@
+{
+  "alias": [
+    {
+      "method": "POST",
+      "url": "/alias",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": "{\"batch\":[{\"type\":\"alias\",\"message_id\":\"msg-7\",\"timestamp\":\"2026-01-01T12:00:00.123Z\",\"user_id\":\"user-new\",\"previous_id\":\"anon-old\",\"context\":{\"locale\":\"de-DE\"}}]}"
+    }
+  ],
+  "endpoints_overridden": [
+    {
+      "method": "POST",
+      "url": "/api/v1/track/custom?tenant=acme",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": "{\"batch\":[{\"type\":\"track\",\"message_id\":\"msg-2\",\"timestamp\":\"2026-01-01T12:00:00.123Z\",\"event_name\":\"Session Started\",\"anonymous_id\":\"anon-1\",\"properties\":{},\"context\":{}}]}"
+    },
+    {
+      "method": "POST",
+      "url": "/api/identify?tenant=acme",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": "{\"batch\":[{\"type\":\"identify\",\"message_id\":\"msg-10\",\"timestamp\":\"2026-01-01T12:00:00.123Z\",\"user_id\":\"u1\",\"traits\":{},\"context\":{}}]}"
+    },
+    {
+      "method": "POST",
+      "url": "/elsewhere/merge?v=2",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": "{\"batch\":[{\"type\":\"alias\",\"message_id\":\"msg-11\",\"timestamp\":\"2026-01-01T12:00:00.123Z\",\"user_id\":\"u2\",\"previous_id\":\"u1\",\"context\":{}}]}"
+    }
+  ],
+  "flush_several_operations": [
+    {
+      "method": "POST",
+      "url": "/track",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": "{\"batch\":[{\"type\":\"track\",\"message_id\":\"msg-2\",\"timestamp\":\"2026-01-01T12:00:00.123Z\",\"event_name\":\"Session Started\",\"anonymous_id\":\"anon-1\",\"properties\":{},\"context\":{}}]}"
+    },
+    {
+      "method": "POST",
+      "url": "/identify",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": "{\"batch\":[{\"type\":\"identify\",\"message_id\":\"msg-9\",\"timestamp\":\"2026-01-01T12:00:00.123Z\",\"user_id\":\"u2\",\"traits\":{},\"context\":{}}]}"
+    },
+    {
+      "method": "POST",
+      "url": "/alias",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": "{\"batch\":[{\"type\":\"alias\",\"message_id\":\"msg-8\",\"timestamp\":\"2026-01-01T12:00:00.123Z\",\"user_id\":\"u2\",\"previous_id\":\"u1\",\"context\":{}}]}"
+    }
+  ],
+  "group": [
+    {
+      "method": "POST",
+      "url": "/group",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": "{\"batch\":[{\"type\":\"group\",\"message_id\":\"msg-5\",\"timestamp\":\"2026-01-01T12:00:00.123Z\",\"user_id\":\"user-42\",\"group_id\":\"acme-corp\",\"traits\":{\"employees\":250,\"industry\":\"retail\"},\"context\":{}}]}"
+    }
+  ],
+  "identify": [
+    {
+      "method": "POST",
+      "url": "/identify",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": "{\"batch\":[{\"type\":\"identify\",\"message_id\":\"msg-3\",\"timestamp\":\"2026-01-01T12:00:00.123Z\",\"user_id\":\"user-42\",\"anonymous_id\":\"anon-99\",\"traits\":{\"plan\":\"pro\",\"seats\":5},\"context\":{\"app\":{\"build\":\"42\",\"name\":\"Shop\"},\"device\":{\"model\":\"Pixel 9\"},\"flags\":{\"dark\":true},\"ip\":\"1.2.3.4\",\"library\":{\"name\":\"event-spec\",\"version\":\"1.0.0\"},\"locale\":\"en-US\",\"network\":{\"wifi\":true},\"os\":{\"name\":\"Android\",\"version\":\"15\"},\"screen\":{\"height\":2400,\"width\":1080},\"session_id\":\"sess-abc\",\"timezone\":\"Europe/Belgrade\",\"user_agent\":\"UA/1.0\"}}]}"
+    }
+  ],
+  "identify_no_traits": [
+    {
+      "method": "POST",
+      "url": "/identify",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": "{\"batch\":[{\"type\":\"identify\",\"message_id\":\"msg-4\",\"timestamp\":\"2026-01-01T12:00:00.123Z\",\"user_id\":\"user-42\",\"traits\":{},\"context\":{}}]}"
+    }
+  ],
+  "oauth2_client_credentials": [
+    {
+      "method": "POST",
+      "url": "/oauth/token",
+      "headers": {
+        "Accept": "application/json",
+        "Authorization": "Basic Y2xpZW50LTE6c2VjcmV0LTE=",
+        "Content-Type": "application/x-www-form-urlencoded"
+      },
+      "body": "audience=collector&grant_type=client_credentials&scope=events%3Awrite"
+    },
+    {
+      "method": "POST",
+      "url": "/track",
+      "headers": {
+        "Authorization": "Bearer access-1",
+        "Content-Type": "application/json"
+      },
+      "body": "{\"batch\":[{\"type\":\"track\",\"message_id\":\"msg-2\",\"timestamp\":\"2026-01-01T12:00:00.123Z\",\"event_name\":\"Session Started\",\"anonymous_id\":\"anon-1\",\"properties\":{},\"context\":{}}]}"
+    }
+  ],
+  "oauth2_client_credentials_post": [
+    {
+      "method": "POST",
+      "url": "/oauth/token",
+      "headers": {
+        "Accept": "application/json",
+        "Content-Type": "application/x-www-form-urlencoded"
+      },
+      "body": "client_id=client-1&client_secret=secret-1&grant_type=client_credentials"
+    },
+    {
+      "method": "POST",
+      "url": "/track",
+      "headers": {
+        "Authorization": "Bearer access-1",
+        "Content-Type": "application/json"
+      },
+      "body": "{\"batch\":[{\"type\":\"track\",\"message_id\":\"msg-2\",\"timestamp\":\"2026-01-01T12:00:00.123Z\",\"event_name\":\"Session Started\",\"anonymous_id\":\"anon-1\",\"properties\":{},\"context\":{}}]}"
+    }
+  ],
+  "oauth2_refresh_token": [
+    {
+      "method": "POST",
+      "url": "/oauth/token",
+      "headers": {
+        "Accept": "application/json",
+        "Content-Type": "application/x-www-form-urlencoded"
+      },
+      "body": "client_id=client-1&grant_type=refresh_token&refresh_token=refresh-1"
+    },
+    {
+      "method": "POST",
+      "url": "/track",
+      "headers": {
+        "Authorization": "Bearer access-1",
+        "Content-Type": "application/json"
+      },
+      "body": "{\"batch\":[{\"type\":\"track\",\"message_id\":\"msg-2\",\"timestamp\":\"2026-01-01T12:00:00.123Z\",\"event_name\":\"Session Started\",\"anonymous_id\":\"anon-1\",\"properties\":{},\"context\":{}}]}"
+    }
+  ],
+  "page": [
+    {
+      "method": "POST",
+      "url": "/page",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": "{\"batch\":[{\"type\":\"page\",\"message_id\":\"msg-6\",\"timestamp\":\"2026-01-01T12:00:00.123Z\",\"name\":\"Pricing\",\"anonymous_id\":\"anon-99\",\"properties\":{\"path\":\"/pricing\"},\"context\":{}}]}"
+    }
+  ],
+  "put_headers_api_key": [
+    {
+      "method": "PUT",
+      "url": "/track",
+      "headers": {
+        "Authorization": "wire-key",
+        "Content-Type": "application/json",
+        "X-Source": "web",
+        "X-Tenant": "acme"
+      },
+      "body": "{\"batch\":[{\"type\":\"track\",\"message_id\":\"msg-2\",\"timestamp\":\"2026-01-01T12:00:00.123Z\",\"event_name\":\"Session Started\",\"anonymous_id\":\"anon-1\",\"properties\":{},\"context\":{}}]}"
+    }
+  ],
+  "single_event": [
+    {
+      "method": "POST",
+      "url": "/track",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": "{\"type\":\"track\",\"message_id\":\"msg-2\",\"timestamp\":\"2026-01-01T12:00:00.123Z\",\"event_name\":\"Session Started\",\"anonymous_id\":\"anon-1\",\"properties\":{},\"context\":{}}"
+    },
+    {
+      "method": "POST",
+      "url": "/track",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": "{\"type\":\"track\",\"message_id\":\"msg-12\",\"timestamp\":\"2026-01-01T12:00:00.123Z\",\"event_name\":\"Second\",\"user_id\":\"u1\",\"properties\":{},\"context\":{}}"
+    }
+  ],
+  "track_all_types": [
+    {
+      "method": "POST",
+      "url": "/track",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": "{\"batch\":[{\"type\":\"track\",\"message_id\":\"msg-1\",\"timestamp\":\"2026-01-01T12:00:00.123Z\",\"event_name\":\"Product Viewed\",\"user_id\":\"user-42\",\"anonymous_id\":\"anon-99\",\"properties\":{\"big\":9007199254740993,\"controls\":\"tab\\tnl\\ncr\\r\\u0001\\u001f\\u2028\\u2029\",\"empty\":{},\"false\":false,\"fraction\":9.5,\"html\":\"<a href=\\\"x\\\">&</a>\",\"huge\":1e+21,\"int\":3,\"list\":[\"x\",1,2.5,false,null],\"negzero\":-0,\"nested\":{\"a\":[],\"z\":{\"deep\":\"b\"}},\"none\":null,\"string\":\"signup\",\"tenth\":0.1,\"tiny\":1e-7,\"true\":true,\"unicode\":\"é😀\",\"whole\":3},\"context\":{\"app\":{\"build\":\"42\",\"name\":\"Shop\"},\"device\":{\"model\":\"Pixel 9\"},\"flags\":{\"dark\":true},\"ip\":\"1.2.3.4\",\"library\":{\"name\":\"event-spec\",\"version\":\"1.0.0\"},\"locale\":\"en-US\",\"network\":{\"wifi\":true},\"os\":{\"name\":\"Android\",\"version\":\"15\"},\"screen\":{\"height\":2400,\"width\":1080},\"session_id\":\"sess-abc\",\"timezone\":\"Europe/Belgrade\",\"user_agent\":\"UA/1.0\"}}]}"
+    }
+  ],
+  "track_batch": [
+    {
+      "method": "POST",
+      "url": "/track",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": "{\"batch\":[{\"type\":\"track\",\"message_id\":\"batch-First\",\"timestamp\":\"2026-01-01T12:00:00.123Z\",\"event_name\":\"First\",\"user_id\":\"user-1\",\"properties\":{\"index\":0},\"context\":{}},{\"type\":\"track\",\"message_id\":\"batch-Second\",\"timestamp\":\"2026-01-01T12:00:00.124Z\",\"event_name\":\"Second\",\"user_id\":\"user-1\",\"properties\":{\"index\":1},\"context\":{}},{\"type\":\"track\",\"message_id\":\"batch-Third\",\"timestamp\":\"2026-01-01T12:00:00.125Z\",\"event_name\":\"Third\",\"user_id\":\"user-1\",\"properties\":{\"index\":2},\"context\":{}}]}"
+    }
+  ],
+  "track_minimal": [
+    {
+      "method": "POST",
+      "url": "/track",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": "{\"batch\":[{\"type\":\"track\",\"message_id\":\"msg-2\",\"timestamp\":\"2026-01-01T12:00:00.123Z\",\"event_name\":\"Session Started\",\"anonymous_id\":\"anon-1\",\"properties\":{},\"context\":{}}]}"
+    }
+  ]
+}

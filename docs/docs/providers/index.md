@@ -16,6 +16,7 @@ application code never depends on a vendor SDK directly.
 | [Amplitude](./amplitude.md)          | Kotlin     |   ✅   |    ✅     |   ✅   |  ❌   |   ✅   | Available |
 | [Amplitude](./amplitude.md)          | Swift      |   ✅   |    ✅     |   ✅   |  ❌   |   ✅   | Available |
 | [Amplitude](./amplitude.md)          | Python     |   ✅   |    ✅     |   ✅   |  ❌   |   ✅   | Available |
+| [Generic HTTP](./generic-http.md)    | Go         |   ✅   |    ✅     |   ✅   |  ✅   |   ✅   | Available |
 | [event-spec server](./event-spec.md) | Go         |   ✅   |    ✅     |   ✅   |  ✅   |   ✅   | Available |
 | [event-spec server](./event-spec.md) | TypeScript |   ✅   |    ✅     |   ✅   |  ✅   |   ✅   | Available |
 | [event-spec server](./event-spec.md) | Kotlin     |   ✅   |    ✅     |   ✅   |  ✅   |   ✅   | Available |
