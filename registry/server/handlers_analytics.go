@@ -5,9 +5,13 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net"
 	"net/http"
+	"net/url"
+	"strconv"
 	"strings"
+	"time"
 
 	"github.com/dejanradmanovic/event-spec/analytics"
 	"github.com/dejanradmanovic/event-spec/hooks/sampling"
@@ -48,10 +52,14 @@ func (s *Server) clientForSource(ctx context.Context, sourceName string) (*analy
 	for _, destName := range src.Destinations {
 		dest, err := s.st.GetDestination(ctx, destName)
 		if err != nil {
+			slog.WarnContext(ctx, "source destination not found; its events are not sent there",
+				"source", sourceName, "destination", destName, "error", err)
 			continue
 		}
 		p, err := buildProvider(dest)
 		if err != nil {
+			slog.WarnContext(ctx, "destination config is invalid; its events are not sent there",
+				"source", sourceName, "destination", destName, "error", err)
 			continue
 		}
 		ps = append(ps, p)
@@ -135,23 +143,136 @@ func (s *Server) pingDestination(ctx context.Context, dest spec.DestinationDef) 
 func buildProvider(dest *spec.DestinationDef) (provider.Provider, error) {
 	switch dest.Provider {
 	case "amplitude":
-		cfg := provider.ProviderConfig{SecretType: provider.SecretInline}
-		if dest.Config != nil {
-			if v, ok := dest.Config["api_key"].(string); ok {
-				// A "${VAR}" reference is read from the server's environment.
-				key, err := spec.ResolveSecret(v, "")
-				if err != nil {
-					return nil, fmt.Errorf("destination %q: api_key: %w", dest.Name, err)
-				}
-				cfg.APIKey = key
-			}
+		cfg, err := amplitudeConfig(dest)
+		if err != nil {
+			return nil, err
 		}
-		return amplitude.New(amplitude.Config{ProviderConfig: cfg})
+		return amplitude.New(cfg)
 	case "noop":
 		return noop.New(), nil
 	default:
 		return noop.New(), nil
 	}
+}
+
+// amplitudeConfig maps an Amplitude destination's config to the provider's, as the
+// destination reference documents it: api_key, batch_size, flush_interval (a duration
+// such as "5s"), max_queue_size and proxy_url. A string value of the form "${VAR}" is
+// read from the server's environment. A proxy_url sends requests through that reverse
+// proxy, keeping Amplitude's path under the proxy's path. Unset keys keep the
+// provider's defaults.
+func amplitudeConfig(dest *spec.DestinationDef) (amplitude.Config, error) {
+	cfg := provider.ProviderConfig{SecretType: provider.SecretInline}
+	c := destConfig{dest: dest}
+	var err error
+	if cfg.APIKey, err = c.str("api_key"); err != nil {
+		return amplitude.Config{}, err
+	}
+	if cfg.BatchSize, err = c.positiveInt("batch_size"); err != nil {
+		return amplitude.Config{}, err
+	}
+	if cfg.MaxQueueSize, err = c.positiveInt("max_queue_size"); err != nil {
+		return amplitude.Config{}, err
+	}
+	if cfg.FlushInterval, err = c.duration("flush_interval"); err != nil {
+		return amplitude.Config{}, err
+	}
+	if cfg.ProxyURL, err = c.str("proxy_url"); err != nil {
+		return amplitude.Config{}, err
+	}
+	if cfg.ProxyURL != "" {
+		u, perr := url.Parse(cfg.ProxyURL)
+		if perr != nil || u.Scheme == "" || u.Host == "" {
+			return amplitude.Config{}, c.errorf("proxy_url", "want an absolute URL such as https://analytics.example.com/amp, got %q", cfg.ProxyURL)
+		}
+		cfg.ProxyMode = provider.ProxyReverseProxy
+	}
+	return amplitude.Config{ProviderConfig: cfg}, nil
+}
+
+// destConfig reads typed values from a destination's config map.
+type destConfig struct{ dest *spec.DestinationDef }
+
+func (c destConfig) errorf(key, format string, args ...any) error {
+	return fmt.Errorf("destination %q: config.%s: %s", c.dest.Name, key, fmt.Sprintf(format, args...))
+}
+
+// raw returns the key's value with a "${VAR}" string resolved from the environment.
+func (c destConfig) raw(key string) (value any, set bool, err error) {
+	value, set = c.dest.Config[key]
+	if !set || value == nil {
+		return nil, false, nil
+	}
+	if s, isStr := value.(string); isStr {
+		resolved, rerr := spec.ResolveSecret(s, "")
+		if rerr != nil {
+			return nil, false, fmt.Errorf("destination %q: config.%s: %w", c.dest.Name, key, rerr)
+		}
+		return resolved, true, nil
+	}
+	return value, true, nil
+}
+
+func (c destConfig) str(key string) (string, error) {
+	v, ok, err := c.raw(key)
+	if err != nil || !ok {
+		return "", err
+	}
+	s, isStr := v.(string)
+	if !isStr {
+		return "", c.errorf(key, "want a string, got %v", v)
+	}
+	return s, nil
+}
+
+// positiveInt accepts a YAML integer, or a string such as "${BATCH_SIZE}" holding one.
+func (c destConfig) positiveInt(key string) (int, error) {
+	v, ok, err := c.raw(key)
+	if err != nil || !ok {
+		return 0, err
+	}
+	var n int
+	switch x := v.(type) {
+	case int:
+		n = x
+	case int64:
+		n = int(x)
+	case uint64:
+		n = int(x)
+	case float64:
+		if x != float64(int(x)) {
+			return 0, c.errorf(key, "want a whole number, got %v", x)
+		}
+		n = int(x)
+	case string:
+		n, err = strconv.Atoi(strings.TrimSpace(x))
+		if err != nil {
+			return 0, c.errorf(key, "want a whole number, got %q", x)
+		}
+	default:
+		return 0, c.errorf(key, "want a whole number, got %v", v)
+	}
+	if n <= 0 {
+		return 0, c.errorf(key, "want a number above 0, got %d", n)
+	}
+	return n, nil
+}
+
+// duration accepts a Go duration string such as "5s" or "500ms".
+func (c destConfig) duration(key string) (time.Duration, error) {
+	v, ok, err := c.raw(key)
+	if err != nil || !ok {
+		return 0, err
+	}
+	s, isStr := v.(string)
+	if !isStr {
+		return 0, c.errorf(key, `want a duration such as "5s", got %v`, v)
+	}
+	d, err := time.ParseDuration(strings.TrimSpace(s))
+	if err != nil || d <= 0 {
+		return 0, c.errorf(key, `want a duration such as "5s", got %q`, s)
+	}
+	return d, nil
 }
 
 // mergeEventContext combines a batch-level context with a per-item context.

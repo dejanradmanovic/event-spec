@@ -37,9 +37,11 @@ config:
 |-----------|------|-------------|
 | `api_key` | string | Amplitude API key or `${ENV_VAR}` reference |
 | `batch_size` | integer | Max events per batch HTTP request |
-| `flush_interval` | duration | How often to flush the event queue |
+| `flush_interval` | duration | How often to flush the event queue, such as `"5s"` or `"500ms"` |
 | `max_queue_size` | integer | Max buffered events before overflow policy kicks in |
-| `proxy_url` | string | Optional reverse proxy URL |
+| `proxy_url` | string | Optional reverse proxy URL. Requests go to the proxy, with Amplitude's path under the proxy's: `https://analytics.yourcompany.com/amp/batch` for the example above |
+
+Keys you leave out keep the provider's defaults. A value of the wrong type, such as `batch_size: lots`, makes the destination invalid: the registry server logs the destination and key, and doesn't send that source's events to it.
 
 ## Environment variable expansion
 
