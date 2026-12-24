@@ -47,6 +47,28 @@ dependencies {
 ```
 
 </TabItem>
+<TabItem value="swift" label="Swift">
+
+Add the event-spec package and the `EventSpecGenericHTTP` library to your target. In Xcode: **File → Add Package Dependencies…**, enter `https://github.com/dejanradmanovic/event-spec`, and pick `EventSpecGenericHTTP`. Or in `Package.swift`:
+
+```swift title="Package.swift"
+dependencies: [
+    .package(url: "https://github.com/dejanradmanovic/event-spec", from: "@@VERSION@@"),
+],
+targets: [
+    .target(
+        name: "MyApp",
+        dependencies: [
+            .product(name: "EventSpecAnalytics", package: "event-spec"),
+            .product(name: "EventSpecGenericHTTP", package: "event-spec"),
+        ]
+    ),
+]
+```
+
+It sends with `URLSession` and adds no package dependency.
+
+</TabItem>
 </Tabs>
 
 ## Basic setup
@@ -96,6 +118,25 @@ val collector = GenericHttpProvider(GenericHttpConfig(baseUrl = "https://collect
 
 val client = Client(ClientOptions(providers = listOf(collector)))
 ```
+
+</TabItem>
+<TabItem value="swift" label="Swift">
+
+```swift
+import EventSpecAnalytics
+import EventSpecGenericHTTP
+
+let collector = try GenericHTTPProvider(
+    config: GenericHTTPConfig(baseURL: "https://collector.internal/api"))
+
+let client = Client(providers: [collector])
+```
+
+The initializer throws if the configuration is invalid.
+
+:::note Secrets in apps
+An API key, client secret or refresh token bundled into an iOS or macOS app can be read by anyone who has the app. Have your backend issue short-lived tokens instead, and fetch them in a [token source](#your-own-tokens).
+:::
 
 </TabItem>
 </Tabs>
@@ -261,6 +302,54 @@ val collector = GenericHttpProvider(GenericHttpConfig(
 ```
 
 </TabItem>
+<TabItem value="swift" label="Swift">
+
+```swift
+import EventSpecAnalytics
+import EventSpecGenericHTTP
+
+let collector = try GenericHTTPProvider(config: GenericHTTPConfig(
+    baseURL: "https://collector.internal/api",
+
+    // Where each operation goes. Unset ones keep their default (/track, /identify, …).
+    endpoints: GenericHTTPEndpoints(
+        track: "/v1/track/custom",                 // https://collector.internal/api/v1/track/custom
+        alias: "https://identity.internal/merge"   // an absolute URL is used as is
+    ),
+
+    method: "POST", // or "PUT"
+    headers: ["X-Tenant": "acme"],
+
+    // One event per request, as a bare JSON object, instead of a batch.
+    singleEvent: false,
+
+    // OAuth 2.0 access tokens, fetched and refreshed by the provider.
+    auth: OAuth2Config(
+        tokenURL: "https://auth.internal/oauth/token",
+        clientId: "analytics",
+        clientSecret: collectorClientSecret, // from your keychain or configuration
+        scopes: ["events:write"]
+    ),
+
+    providerConfig: ProviderConfig(
+        // Batching
+        batchSize: 100,
+        flushInterval: 10,
+        maxQueueSize: 10_000,
+        overflowPolicy: .dropOldest,
+
+        // Retry on 429 and 5xx
+        retry: RetryConfig(maxRetries: 3, initialBackoff: 0.1),
+
+        // Requests per second, for every endpoint together
+        rateLimit: RateLimitConfig(requestsPerSecond: 30),
+
+        timeout: 30
+    )
+))
+```
+
+</TabItem>
 </Tabs>
 
 ## Endpoints
@@ -353,6 +442,19 @@ val collector = GenericHttpProvider(GenericHttpConfig(
         val (token, expiresAt) = fetchCollectorToken() // your code
         Token(accessToken = token, expiresAt = expiresAt)
     },
+))
+```
+
+</TabItem>
+<TabItem value="swift" label="Swift">
+
+```swift
+let collector = try GenericHTTPProvider(config: GenericHTTPConfig(
+    baseURL: "https://collector.internal/api",
+    tokenSource: {
+        let (token, expiresAt) = try await fetchCollectorToken() // your code
+        return GenericHTTPToken(accessToken: token, expiresAt: expiresAt)
+    }
 ))
 ```
 

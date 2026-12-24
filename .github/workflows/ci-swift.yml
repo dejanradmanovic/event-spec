@@ -8,12 +8,14 @@ on:
     paths:
       - 'sdk/swift/**'
       - 'Package.swift'
+      - 'provider/generic-http/testdata/**'
       - '.github/workflows/ci-swift.yml'
   pull_request:
     branches: [main]
     paths:
       - 'sdk/swift/**'
       - 'Package.swift'
+      - 'provider/generic-http/testdata/**'
       - '.github/workflows/ci-swift.yml'
 
 permissions:

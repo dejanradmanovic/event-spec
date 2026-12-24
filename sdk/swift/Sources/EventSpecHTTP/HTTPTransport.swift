@@ -20,9 +20,13 @@ public struct HTTPRequest: Sendable {
 
 public struct HTTPResponse: Sendable {
   public var statusCode: Int
+  /// The response body. Only some providers read it, such as the generic HTTP provider's token
+  /// requests; a transport may leave it empty for the others.
+  public var body: Data
 
-  public init(statusCode: Int) {
+  public init(statusCode: Int, body: Data = Data()) {
     self.statusCode = statusCode
+    self.body = body
   }
 }
 
@@ -38,10 +42,14 @@ public protocol HTTPTransport: Sendable {
 public struct URLSessionTransport: HTTPTransport {
   private let session: URLSession
 
-  public init(timeout: Double = 30) {
+  /// With `followRedirects` false, a 3xx response is returned as it is instead of being
+  /// followed, so the request's headers, credentials included, never go to the address it names.
+  public init(timeout: Double = 30, followRedirects: Bool = true) {
     let configuration = URLSessionConfiguration.ephemeral
     configuration.timeoutIntervalForRequest = timeout
-    self.session = URLSession(configuration: configuration)
+    self.session = URLSession(
+      configuration: configuration, delegate: followRedirects ? nil : RefuseRedirects(),
+      delegateQueue: nil)
   }
 
   public init(session: URLSession) {
@@ -58,11 +66,12 @@ public struct URLSessionTransport: HTTPTransport {
     let pending = PendingTask()
     return try await withTaskCancellationHandler {
       try await withCheckedThrowingContinuation { continuation in
-        let task = session.dataTask(with: urlRequest) { _, response, error in
+        let task = session.dataTask(with: urlRequest) { data, response, error in
           if let error {
             continuation.resume(throwing: error)
           } else if let http = response as? HTTPURLResponse {
-            continuation.resume(returning: HTTPResponse(statusCode: http.statusCode))
+            continuation.resume(
+              returning: HTTPResponse(statusCode: http.statusCode, body: data ?? Data()))
           } else {
             continuation.resume(throwing: URLError(.badServerResponse))
           }
@@ -72,6 +81,17 @@ public struct URLSessionTransport: HTTPTransport {
     } onCancel: {
       pending.cancel()
     }
+  }
+}
+
+/// Answers every redirect with "don't follow", so the 3xx response is the task's result.
+private final class RefuseRedirects: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
+  func urlSession(
+    _ session: URLSession, task: URLSessionTask,
+    willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest,
+    completionHandler: @escaping @Sendable (URLRequest?) -> Void
+  ) {
+    completionHandler(nil)
   }
 }
 
