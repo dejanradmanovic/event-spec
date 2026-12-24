@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="generator" content="Docusaurus v3.10.2">
 <title data-rh="true">Changelog | event-spec</title><meta data-rh="true" name="viewport" content="width=device-width,initial-scale=1"><meta data-rh="true" name="twitter:card" content="summary_large_image"><meta data-rh="true" property="og:image" content="https://event-spec.io/img/social-card.png"><meta data-rh="true" name="twitter:image" content="https://event-spec.io/img/social-card.png"><meta data-rh="true" property="og:url" content="https://event-spec.io/docs/changelog"><meta data-rh="true" property="og:locale" content="en"><meta data-rh="true" name="docusaurus_locale" content="en"><meta data-rh="true" name="docsearch:language" content="en"><meta data-rh="true" name="docusaurus_version" content="current"><meta data-rh="true" name="docusaurus_tag" content="docs-default-current"><meta data-rh="true" name="docsearch:version" content="current"><meta data-rh="true" name="docsearch:docusaurus_tag" content="docs-default-current"><meta data-rh="true" property="og:title" content="Changelog | event-spec"><meta data-rh="true" name="description" content="All notable changes to event-spec are recorded here."><meta data-rh="true" property="og:description" content="All notable changes to event-spec are recorded here."><link data-rh="true" rel="icon" href="/img/favicon.svg"><link data-rh="true" rel="canonical" href="https://event-spec.io/docs/changelog"><link data-rh="true" rel="alternate" href="https://event-spec.io/docs/changelog" hreflang="en"><link data-rh="true" rel="alternate" href="https://event-spec.io/docs/changelog" hreflang="x-default"><script data-rh="true" type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Changelog","item":"https://event-spec.io/docs/changelog"}]}</script><link rel="stylesheet" href="/assets/css/styles.4bce94fc.css">
-<script src="/assets/js/runtime~main.765902a8.js" defer="defer"></script>
+<script src="/assets/js/runtime~main.b6807bdc.js" defer="defer"></script>
 <script src="/assets/js/main.a09297f9.js" defer="defer"></script>
 </head>
 <body>
@@ -69,6 +69,19 @@ to empty, so each source&#x27;s <code>audit.coverage_min</code> applies, then th
 <h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="added">Added<a href="#added" class="hash-link" aria-label="Direct link to Added" title="Direct link to Added" translate="no">​</a></h3>
 <ul>
 <li class="">
+<p><strong>Generated event catalog.</strong> TypeScript, Kotlin, Swift and Python codegen writes a
+catalog of the source&#x27;s track events (<code>catalog.ts</code>, <code>EventCatalog.kt</code>,
+<code>EventCatalog.swift</code>, <code>catalog.py</code>) with each event&#x27;s schema, status,
+<code>hooks.validation.mode</code> and <code>hooks.sampling</code> policy, and a schema and a sampling lookup
+to pass to the validation and sampling hooks.</p>
+</li>
+<li class="">
+<p><strong>Kotlin <code>SchemaValidationHook</code>.</strong> Validates properties against an <code>EventSchema</code> (type,
+required, enum, pattern, minimum, maximum), blocks deleted events and reports deprecated
+ones, as the other SDKs&#x27; validation hooks do. <code>ValidationHook</code>, which takes a validator
+function, is unchanged.</p>
+</li>
+<li class="">
 <p><strong><code>setup</code> GitHub Action</strong>, <code>dejanradmanovic/event-spec/setup</code>: installs the event-spec CLI
 (a given version or the latest) and adds it to <code>PATH</code>, so a workflow can run any
 <code>event-spec</code> command, such as <code>diff</code>, <code>docs</code>, <code>pull</code> or <code>publish</code>. It works on Linux, macOS
@@ -84,6 +97,12 @@ draft events of these types set it.</p>
 </ul>
 <h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="fixed">Fixed<a href="#fixed" class="hash-link" aria-label="Direct link to Fixed" title="Direct link to Fixed" translate="no">​</a></h3>
 <ul>
+<li class=""><strong>The TypeScript, Kotlin, Swift and Python hooks ignored an event&#x27;s <code>hooks.sampling</code> and
+<code>hooks.validation.mode</code>.</strong> They had no way to read the spec, so sampling and validation
+needed hand-written policies and schemas. They now get both from the generated catalog,
+and each SDK&#x27;s validation hook has a <code>warn</code> mode: the violations are reported (to the
+logger in TypeScript and Python, to an <code>onWarn</code> handler in Kotlin and Swift) and the event
+is sent. A deleted event is still dropped.</li>
 <li class=""><strong>Kotlin sent draft events.</strong> The Kotlin SDK had no draft handling, so a <code>status: draft</code>
 event reached every provider. Generated wrappers for draft events now mark the call as
 draft, and the client drops it unless it was created with
