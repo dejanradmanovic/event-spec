@@ -12,6 +12,9 @@ export interface RetryConfig {
 
 export interface RateLimitConfig {
   requestsPerSecond?: number;
+  // burstSize is how many requests may go at once before the rate applies, for providers
+  // that limit with a token bucket. Defaults to twice requestsPerSecond.
+  burstSize?: number;
 }
 
 // ProviderConfig holds construction settings common to all provider implementations.

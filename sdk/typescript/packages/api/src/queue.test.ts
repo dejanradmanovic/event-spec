@@ -159,3 +159,27 @@ describe('EventQueue', () => {
     expect(q.size).toBe(0);
   });
 });
+
+describe('background flushes', () => {
+  it('drop a failed flush instead of leaving an unhandled rejection', async () => {
+    const q = new EventQueue<number>(
+      async () => {
+        throw new Error('boom');
+      },
+      { batchSize: 1, flushIntervalMs: 0 },
+    );
+    // Vitest fails the run on an unhandled rejection, so this test fails if one escapes.
+    q.enqueue(1);
+    await new Promise((r) => setTimeout(r, 20));
+
+    // An explicit flush still reports the failure.
+    const waited = new EventQueue<number>(
+      async () => {
+        throw new Error('boom');
+      },
+      { batchSize: 10, flushIntervalMs: 0 },
+    );
+    waited.enqueue(1);
+    await expect(waited.flushAll()).rejects.toThrow('boom');
+  });
+});

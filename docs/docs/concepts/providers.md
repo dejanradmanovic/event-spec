@@ -458,7 +458,7 @@ The registry server's relay registers each of a source's destinations under its 
 | Provider | Language | Status |
 |----------|----------|--------|
 | [Amplitude](../providers/amplitude.md) | Go, TypeScript, Kotlin, Swift, Python | ✅ Available |
-| [Generic HTTP](../providers/generic-http.md) | Go | ✅ Available |
+| [Generic HTTP](../providers/generic-http.md) | Go, TypeScript | ✅ Available |
 | [event-spec server](../providers/event-spec.md) | Go, TypeScript, Kotlin, Swift, Python | ✅ Available |
 | [Noop](../providers/noop.md) | Go, TypeScript, Kotlin, Swift, Python | ✅ Available |
 | PostHog | Go | ❌ Planned |

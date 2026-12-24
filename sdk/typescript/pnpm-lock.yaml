@@ -24,6 +24,9 @@ catalogs:
     '@opentelemetry/sdk-trace':
       specifier: ^3.2.0
       version: 3.2.0
+    '@types/node':
+      specifier: ^22.0.0
+      version: 22.20.8
     '@vitest/coverage-v8':
       specifier: ^5.1.2
       version: 5.1.2
@@ -73,7 +76,7 @@ importers:
         version: 0.18.6
       '@microsoft/api-extractor':
         specifier: 'catalog:'
-        version: 7.61.2
+        version: 7.61.2(@types/node@22.20.8)
       '@vitest/coverage-v8':
         specifier: 'catalog:'
         version: 5.1.2(vitest@5.1.2)
@@ -97,13 +100,13 @@ importers:
         version: 8.76.0(eslint@10.17.0)(typescript@6.0.3)
       vite:
         specifier: 'catalog:'
-        version: 8.4.4
+        version: 8.4.4(@types/node@22.20.8)
       vite-plugin-dts:
         specifier: 'catalog:'
-        version: 5.1.2(@microsoft/api-extractor@7.61.2)(rolldown@1.5.1)(typescript@6.0.3)(vite@8.4.4)
+        version: 5.1.2(@microsoft/api-extractor@7.61.2(@types/node@22.20.8))(rolldown@1.5.1)(typescript@6.0.3)(vite@8.4.4(@types/node@22.20.8))
       vitest:
         specifier: 'catalog:'
-        version: 5.1.2(@opentelemetry/api@1.10.0)(@vitest/coverage-v8@5.1.2)(vite@8.4.4)
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@22.20.8)(@vitest/coverage-v8@5.1.2)(vite@8.4.4(@types/node@22.20.8))
 
   packages/hooks-logging:
     devDependencies:
@@ -115,7 +118,7 @@ importers:
         version: link:../api
       '@microsoft/api-extractor':
         specifier: 'catalog:'
-        version: 7.61.2
+        version: 7.61.2(@types/node@22.20.8)
       '@vitest/coverage-v8':
         specifier: 'catalog:'
         version: 5.1.2(vitest@5.1.2)
@@ -139,13 +142,13 @@ importers:
         version: 8.76.0(eslint@10.17.0)(typescript@6.0.3)
       vite:
         specifier: 'catalog:'
-        version: 8.4.4
+        version: 8.4.4(@types/node@22.20.8)
       vite-plugin-dts:
         specifier: 'catalog:'
-        version: 5.1.2(@microsoft/api-extractor@7.61.2)(rolldown@1.5.1)(typescript@6.0.3)(vite@8.4.4)
+        version: 5.1.2(@microsoft/api-extractor@7.61.2(@types/node@22.20.8))(rolldown@1.5.1)(typescript@6.0.3)(vite@8.4.4(@types/node@22.20.8))
       vitest:
         specifier: 'catalog:'
-        version: 5.1.2(@opentelemetry/api@1.10.0)(@vitest/coverage-v8@5.1.2)(vite@8.4.4)
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@22.20.8)(@vitest/coverage-v8@5.1.2)(vite@8.4.4(@types/node@22.20.8))
 
   packages/hooks-otel:
     devDependencies:
@@ -160,7 +163,7 @@ importers:
         version: link:../provider-event-spec
       '@microsoft/api-extractor':
         specifier: 'catalog:'
-        version: 7.61.2
+        version: 7.61.2(@types/node@22.20.8)
       '@opentelemetry/api':
         specifier: 'catalog:'
         version: 1.10.0
@@ -196,13 +199,13 @@ importers:
         version: 8.76.0(eslint@10.17.0)(typescript@6.0.3)
       vite:
         specifier: 'catalog:'
-        version: 8.4.4
+        version: 8.4.4(@types/node@22.20.8)
       vite-plugin-dts:
         specifier: 'catalog:'
-        version: 5.1.2(@microsoft/api-extractor@7.61.2)(rolldown@1.5.1)(typescript@6.0.3)(vite@8.4.4)
+        version: 5.1.2(@microsoft/api-extractor@7.61.2(@types/node@22.20.8))(rolldown@1.5.1)(typescript@6.0.3)(vite@8.4.4(@types/node@22.20.8))
       vitest:
         specifier: 'catalog:'
-        version: 5.1.2(@opentelemetry/api@1.10.0)(@vitest/coverage-v8@5.1.2)(vite@8.4.4)
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@22.20.8)(@vitest/coverage-v8@5.1.2)(vite@8.4.4(@types/node@22.20.8))
 
   packages/provider-amplitude:
     devDependencies:
@@ -214,7 +217,7 @@ importers:
         version: link:../api
       '@microsoft/api-extractor':
         specifier: 'catalog:'
-        version: 7.61.2
+        version: 7.61.2(@types/node@22.20.8)
       '@vitest/coverage-v8':
         specifier: 'catalog:'
         version: 5.1.2(vitest@5.1.2)
@@ -238,13 +241,13 @@ importers:
         version: 8.76.0(eslint@10.17.0)(typescript@6.0.3)
       vite:
         specifier: 'catalog:'
-        version: 8.4.4
+        version: 8.4.4(@types/node@22.20.8)
       vite-plugin-dts:
         specifier: 'catalog:'
-        version: 5.1.2(@microsoft/api-extractor@7.61.2)(rolldown@1.5.1)(typescript@6.0.3)(vite@8.4.4)
+        version: 5.1.2(@microsoft/api-extractor@7.61.2(@types/node@22.20.8))(rolldown@1.5.1)(typescript@6.0.3)(vite@8.4.4(@types/node@22.20.8))
       vitest:
         specifier: 'catalog:'
-        version: 5.1.2(@opentelemetry/api@1.10.0)(@vitest/coverage-v8@5.1.2)(vite@8.4.4)
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@22.20.8)(@vitest/coverage-v8@5.1.2)(vite@8.4.4(@types/node@22.20.8))
 
   packages/provider-event-spec:
     devDependencies:
@@ -256,7 +259,7 @@ importers:
         version: link:../api
       '@microsoft/api-extractor':
         specifier: 'catalog:'
-        version: 7.61.2
+        version: 7.61.2(@types/node@22.20.8)
       '@vitest/coverage-v8':
         specifier: 'catalog:'
         version: 5.1.2(vitest@5.1.2)
@@ -280,13 +283,58 @@ importers:
         version: 8.76.0(eslint@10.17.0)(typescript@6.0.3)
       vite:
         specifier: 'catalog:'
-        version: 8.4.4
+        version: 8.4.4(@types/node@22.20.8)
       vite-plugin-dts:
         specifier: 'catalog:'
-        version: 5.1.2(@microsoft/api-extractor@7.61.2)(rolldown@1.5.1)(typescript@6.0.3)(vite@8.4.4)
+        version: 5.1.2(@microsoft/api-extractor@7.61.2(@types/node@22.20.8))(rolldown@1.5.1)(typescript@6.0.3)(vite@8.4.4(@types/node@22.20.8))
       vitest:
         specifier: 'catalog:'
-        version: 5.1.2(@opentelemetry/api@1.10.0)(@vitest/coverage-v8@5.1.2)(vite@8.4.4)
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@22.20.8)(@vitest/coverage-v8@5.1.2)(vite@8.4.4(@types/node@22.20.8))
+
+  packages/provider-generic-http:
+    devDependencies:
+      '@arethetypeswrong/cli':
+        specifier: 'catalog:'
+        version: 0.18.6
+      '@dejanradmanovic/event-spec-api':
+        specifier: workspace:*
+        version: link:../api
+      '@microsoft/api-extractor':
+        specifier: 'catalog:'
+        version: 7.61.2(@types/node@22.20.8)
+      '@types/node':
+        specifier: 'catalog:'
+        version: 22.20.8
+      '@vitest/coverage-v8':
+        specifier: 'catalog:'
+        version: 5.1.2(vitest@5.1.2)
+      eslint:
+        specifier: 'catalog:'
+        version: 10.17.0
+      eslint-config-prettier:
+        specifier: 'catalog:'
+        version: 10.2.0(eslint@10.17.0)
+      prettier:
+        specifier: 'catalog:'
+        version: 3.10.3
+      publint:
+        specifier: 'catalog:'
+        version: 0.3.25
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+      typescript-eslint:
+        specifier: 'catalog:'
+        version: 8.76.0(eslint@10.17.0)(typescript@6.0.3)
+      vite:
+        specifier: 'catalog:'
+        version: 8.4.4(@types/node@22.20.8)
+      vite-plugin-dts:
+        specifier: 'catalog:'
+        version: 5.1.2(@microsoft/api-extractor@7.61.2(@types/node@22.20.8))(rolldown@1.5.1)(typescript@6.0.3)(vite@8.4.4(@types/node@22.20.8))
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@22.20.8)(@vitest/coverage-v8@5.1.2)(vite@8.4.4(@types/node@22.20.8))
 
 packages:
 
@@ -636,6 +684,9 @@ packages:
 
   '@types/json-schema@7.0.15':
     resolution: {integrity: sha512-5+fP8P8MFNC+AyZCDxrB2pkZFPGzqQWUzpSeuuVLvm8VMcorNYavBqoFcxK8bQz4Qsbn4oUEEem4wDLfcysGHA==}
+
+  '@types/node@22.20.8':
+    resolution: {integrity: sha512-HIbu2jGjtyPQptTmB/D/rtGXwdz5ZRxQ9AkMJCT/t7jNNg/+91X+pOBGV9/PC1Qt78QXrnptUfkssoDQyWgsAA==}
 
   '@typescript-eslint/eslint-plugin@8.76.0':
     resolution: {integrity: sha512-zZlTnZBaPtAuFcbFsFjUU5DcAj47rn4YH6I1gmIt9KqWYwsSjVDM6Sw/HlahpynfX/a2tTu3ybRCqUeuLMWS2g==}
@@ -1483,6 +1534,9 @@ packages:
   ufo@1.6.4:
     resolution: {integrity: sha512-JFNbkD1Svwe0KvGi8GOeLcP4kAWQ609twvCdcHxq1oSL8svv39ZuSvajcD8B+5D0eL4+s1Is2D/O6KN3qcTeRA==}
 
+  undici-types@6.21.0:
+    resolution: {integrity: sha512-iwDZqg0QAGrg9Rav5H4n0M64c3mkR59cJ6wQp+7C4nI0gsmExaedaYLNO44eT4AtBBwjbTiGPMlt2Md0T9H9JQ==}
+
   unicode-emoji-modifier-base@1.0.0:
     resolution: {integrity: sha512-yLSH4py7oFH3oG/9K+XWrz1pSi3dfUrWEnInbxMfArOfc1+33BlGPQtLsOYwvdMy11AwUBetYuaRxSPqgkq+8g==}
     engines: {node: '>=4'}
@@ -1800,23 +1854,23 @@ snapshots:
 
   '@loaderkit/resolve@1.0.7': {}
 
-  '@microsoft/api-extractor-model@7.33.20':
+  '@microsoft/api-extractor-model@7.33.20(@types/node@22.20.8)':
     dependencies:
       '@microsoft/tsdoc': 0.17.1
       '@microsoft/tsdoc-config': 0.18.3
-      '@rushstack/node-core-library': 5.26.0
+      '@rushstack/node-core-library': 5.26.0(@types/node@22.20.8)
     transitivePeerDependencies:
       - '@types/node'
 
-  '@microsoft/api-extractor@7.61.2':
+  '@microsoft/api-extractor@7.61.2(@types/node@22.20.8)':
     dependencies:
-      '@microsoft/api-extractor-model': 7.33.20
+      '@microsoft/api-extractor-model': 7.33.20(@types/node@22.20.8)
       '@microsoft/tsdoc': 0.17.1
       '@microsoft/tsdoc-config': 0.18.3
-      '@rushstack/node-core-library': 5.26.0
+      '@rushstack/node-core-library': 5.26.0(@types/node@22.20.8)
       '@rushstack/rig-package': 0.7.4
-      '@rushstack/terminal': 0.24.12
-      '@rushstack/ts-command-line': 5.3.22
+      '@rushstack/terminal': 0.24.12(@types/node@22.20.8)
+      '@rushstack/ts-command-line': 5.3.22(@types/node@22.20.8)
       diff: 8.0.4
       minimatch: 11.0.15
       resolve: 1.22.14
@@ -1925,7 +1979,7 @@ snapshots:
       estree-walker: 2.0.2
       picomatch: 4.0.7
 
-  '@rushstack/node-core-library@5.26.0':
+  '@rushstack/node-core-library@5.26.0(@types/node@22.20.8)':
     dependencies:
       ajv: 8.20.0
       ajv-draft-04: 1.0.0(ajv@8.20.0)
@@ -1934,23 +1988,29 @@ snapshots:
       jju: 1.4.0
       resolve: 1.22.14
       semver: 7.7.4
+    optionalDependencies:
+      '@types/node': 22.20.8
 
-  '@rushstack/problem-matcher@0.2.1': {}
+  '@rushstack/problem-matcher@0.2.1(@types/node@22.20.8)':
+    optionalDependencies:
+      '@types/node': 22.20.8
 
   '@rushstack/rig-package@0.7.4':
     dependencies:
       jju: 1.4.0
       resolve: 1.22.14
 
-  '@rushstack/terminal@0.24.12':
+  '@rushstack/terminal@0.24.12(@types/node@22.20.8)':
     dependencies:
-      '@rushstack/node-core-library': 5.26.0
-      '@rushstack/problem-matcher': 0.2.1
+      '@rushstack/node-core-library': 5.26.0(@types/node@22.20.8)
+      '@rushstack/problem-matcher': 0.2.1(@types/node@22.20.8)
       supports-color: 8.1.1
+    optionalDependencies:
+      '@types/node': 22.20.8
 
-  '@rushstack/ts-command-line@5.3.22':
+  '@rushstack/ts-command-line@5.3.22(@types/node@22.20.8)':
     dependencies:
-      '@rushstack/terminal': 0.24.12
+      '@rushstack/terminal': 0.24.12(@types/node@22.20.8)
       '@types/argparse': 1.0.38
       argparse: 1.0.10
       string-argv: 0.3.2
@@ -1971,6 +2031,10 @@ snapshots:
   '@types/estree@1.0.9': {}
 
   '@types/json-schema@7.0.15': {}
+
+  '@types/node@22.20.8':
+    dependencies:
+      undici-types: 6.21.0
 
   '@typescript-eslint/eslint-plugin@8.76.0(@typescript-eslint/parser@8.76.0(eslint@10.17.0)(typescript@6.0.3))(eslint@10.17.0)(typescript@6.0.3)':
     dependencies:
@@ -2081,7 +2145,7 @@ snapshots:
       obug: 3.0.0
       std-env: 4.3.0
       tinyrainbow: 3.2.1
-      vitest: 5.1.2(@opentelemetry/api@1.10.0)(@vitest/coverage-v8@5.1.2)(vite@8.4.4)
+      vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@22.20.8)(@vitest/coverage-v8@5.1.2)(vite@8.4.4(@types/node@22.20.8))
 
   '@vitest/istanbul-lib-coverage@2.2.0': {}
 
@@ -2089,14 +2153,14 @@ snapshots:
     dependencies:
       '@vitest/istanbul-lib-coverage': 2.2.0
 
-  '@vitest/mocker@5.1.2(vite@8.4.4)':
+  '@vitest/mocker@5.1.2(vite@8.4.4(@types/node@22.20.8))':
     dependencies:
       '@jridgewell/trace-mapping': 0.3.31
       '@vitest/spy': 5.1.2
       estree-walker: 3.0.3
       magic-string: 1.5.1
     optionalDependencies:
-      vite: 8.4.4
+      vite: 8.4.4(@types/node@22.20.8)
 
   '@vitest/spy@5.1.2': {}
 
@@ -2778,9 +2842,11 @@ snapshots:
 
   ufo@1.6.4: {}
 
+  undici-types@6.21.0: {}
+
   unicode-emoji-modifier-base@1.0.0: {}
 
-  unplugin-dts@1.1.2(@microsoft/api-extractor@7.61.2)(rolldown@1.5.1)(typescript@6.0.3)(vite@8.4.4):
+  unplugin-dts@1.1.2(@microsoft/api-extractor@7.61.2(@types/node@22.20.8))(rolldown@1.5.1)(typescript@6.0.3)(vite@8.4.4(@types/node@22.20.8)):
     dependencies:
       '@rollup/pluginutils': 5.3.0
       '@volar/typescript': 2.4.28
@@ -2793,9 +2859,9 @@ snapshots:
       typescript: 6.0.3
       unplugin: 2.3.11
     optionalDependencies:
-      '@microsoft/api-extractor': 7.61.2
+      '@microsoft/api-extractor': 7.61.2(@types/node@22.20.8)
       rolldown: 1.5.1
-      vite: 8.4.4
+      vite: 8.4.4(@types/node@22.20.8)
     transitivePeerDependencies:
       - supports-color
 
@@ -2812,12 +2878,12 @@ snapshots:
 
   validate-npm-package-name@5.0.1: {}
 
-  vite-plugin-dts@5.1.2(@microsoft/api-extractor@7.61.2)(rolldown@1.5.1)(typescript@6.0.3)(vite@8.4.4):
+  vite-plugin-dts@5.1.2(@microsoft/api-extractor@7.61.2(@types/node@22.20.8))(rolldown@1.5.1)(typescript@6.0.3)(vite@8.4.4(@types/node@22.20.8)):
     dependencies:
-      unplugin-dts: 1.1.2(@microsoft/api-extractor@7.61.2)(rolldown@1.5.1)(typescript@6.0.3)(vite@8.4.4)
+      unplugin-dts: 1.1.2(@microsoft/api-extractor@7.61.2(@types/node@22.20.8))(rolldown@1.5.1)(typescript@6.0.3)(vite@8.4.4(@types/node@22.20.8))
     optionalDependencies:
-      '@microsoft/api-extractor': 7.61.2
-      vite: 8.4.4
+      '@microsoft/api-extractor': 7.61.2(@types/node@22.20.8)
+      vite: 8.4.4(@types/node@22.20.8)
     transitivePeerDependencies:
       - '@rspack/core'
       - '@vue/language-core'
@@ -2827,7 +2893,7 @@ snapshots:
       - typescript
       - webpack
 
-  vite@8.4.4:
+  vite@8.4.4(@types/node@22.20.8):
     dependencies:
       lightningcss: 1.33.0
       picomatch: 4.0.7
@@ -2835,13 +2901,14 @@ snapshots:
       rolldown: 1.5.1
       tinyglobby: 0.2.17
     optionalDependencies:
+      '@types/node': 22.20.8
       fsevents: 2.3.3
       napi-windows-process-start-time: 0.1.0
 
-  vitest@5.1.2(@opentelemetry/api@1.10.0)(@vitest/coverage-v8@5.1.2)(vite@8.4.4):
+  vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@22.20.8)(@vitest/coverage-v8@5.1.2)(vite@8.4.4(@types/node@22.20.8)):
     dependencies:
       '@types/chai': 5.2.3
-      '@vitest/mocker': 5.1.2(vite@8.4.4)
+      '@vitest/mocker': 5.1.2(vite@8.4.4(@types/node@22.20.8))
       chai: 6.3.0
       es-module-lexer: 2.3.2
       expect-type: 1.4.0
@@ -2852,10 +2919,11 @@ snapshots:
       tinybench: 6.2.5
       tinyexec: 1.5.1
       tinyglobby: 0.2.17
-      vite: 8.4.4
+      vite: 8.4.4(@types/node@22.20.8)
       why-is-node-running: 3.2.1
     optionalDependencies:
       '@opentelemetry/api': 1.10.0
+      '@types/node': 22.20.8
       '@vitest/coverage-v8': 5.1.2(vitest@5.1.2)
     transitivePeerDependencies:
       - msw

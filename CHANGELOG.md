@@ -13,6 +13,11 @@ version heading in a separate pull request just before the release is dispatched
 
 ### Added
 
+- **Generic HTTP provider (TypeScript).** `@dejanradmanovic/event-spec-provider-generic-http`
+  sends the same requests as the Go provider: per-operation endpoints under a base URL, batches
+  or single events, `POST` or `PUT`, custom headers, an API key, OAuth 2.0 tokens and your own
+  token source. It uses `fetch`, so it runs in Node 18+ and in browsers. The shared
+  `RateLimitConfig` gains an optional `burstSize`.
 - **Generic HTTP provider (Go).** `provider/generic-http` sends analytics calls as JSON to
   endpoints you configure: a base URL, with each operation's endpoint (`/track`, `/identify`,
   …) overridable by a path or an absolute URL. It batches one operation per request, or sends
@@ -95,6 +100,10 @@ version heading in a separate pull request just before the release is dispatched
 
 ### Fixed
 
+- **A failed background flush no longer ends a Node process (TypeScript).** When a provider's
+  queue flushed on its own, because a batch filled or the flush interval passed, a failed
+  request became an unhandled promise rejection, which stops Node by default. The failure is
+  now dropped, as the Go queue does; `flush()` and `shutdown()` still report it.
 - **The registry server's source pull matches event patterns as `generate` does.** It
   ignored `**` on its own and globs such as `ecommerce/checkout_*`, so it could leave events
   out of a source's pull.
