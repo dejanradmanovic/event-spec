@@ -140,6 +140,7 @@ const sidebars: SidebarsConfig = {
       items: [
         'providers/index',
         'providers/amplitude',
+        'providers/generic-http',
         'providers/event-spec',
         'providers/noop',
         'providers/custom',
