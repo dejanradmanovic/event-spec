@@ -90,7 +90,9 @@ while IFS=$'\t' read -r status path; do
         out="$out
 A published version was changed in a breaking way. Add a new version file instead."
       else
-        out="$out
+        # The CLI asks for a bump for any change, but a published version may be edited in
+        # place when nothing breaks, so drop its verdict line.
+        out="$(grep -v '^Version:' <<< "$out" || true)
 Not breaking: allowed as an edit to a published version."
       fi
       section "$path (edited in place)" "$out"
