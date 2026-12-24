@@ -24,9 +24,9 @@ sidebar_position: 4
 | `specs_dir` | string | No | `./specs` | Path to event spec YAML directory tree. |
 | `sources_dir` | string | No | `./sources` | Path to source definition directory. |
 | `destinations_dir` | string | No | `./destinations` | Path to destination definition directory. |
-| `audit.path` | string | No | `.` | Default scan path for `event-spec audit`. |
-| `audit.coverage_min` | number | No | `0` | Default minimum coverage percentage. |
-| `audit.report` | string | No | `text` | Default audit report format. |
+| `audit.path` | string | No | `.` | Default scan path for `event-spec audit`, for a source that doesn't set its own. |
+| `audit.coverage_min` | number | No | `0` | Default minimum coverage percentage, for a source that doesn't set its own. |
+| `audit.report` | string | No | `text` | Default audit report format, for a source that doesn't set its own. |
 | `docs.format` | string | No | `html` | Default `event-spec docs` format: `html` \| `markdown`. |
 | `docs.out` | string | No | `./docs` | Default `event-spec docs` output directory. |
 

@@ -24,9 +24,9 @@ sources/<source_name>.yaml
 | `output.path` | string | No | Output directory for generated files. Default: `./generated`. |
 | `output.package` | string | No | Package / module name for generated files (TypeScript: npm scope, Go: module path). |
 | `version_pinning` | map | No | Pin specific events to a version: `namespace/name: "1-0-0"`. `validate` fails on a pin to a version that doesn't exist. |
-| `audit.path` | string | No | Directory to scan with `event-spec audit`. Default: `.`. |
-| `audit.coverage_min` | number | No | Minimum coverage percentage (0 = disabled). |
-| `audit.report` | string | No | Default audit report format: `text` \| `json` \| `html`. |
+| `audit.path` | string | No | Directory to scan with `event-spec audit <source>`, relative to where you run it. Default: the workspace file's `audit.path`, or `.`. |
+| `audit.coverage_min` | number | No | Minimum coverage percentage (0 = disabled). Default: the workspace file's `audit.coverage_min`, or 0. |
+| `audit.report` | string | No | Audit report format: `text` \| `json` \| `html`. Default: the workspace file's `audit.report`, or `text`. |
 | `mode` | string | No | How the app sends events: `embedded` \| `server_proxied` \| `hybrid`. |
 | `runtime_endpoint` | string | Conditional | The registry server's relay URL. Required when `mode` is `server_proxied`. |
 | `client_validation` | bool | No | Validate events in the client before sending. |

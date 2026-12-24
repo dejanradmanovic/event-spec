@@ -226,16 +226,7 @@ func ValidateWorkspaceConfig(cfg *WorkspaceConfig, path string) []ValidationErro
 		add("registry.url", `required when registry.mode is "server"`)
 	}
 
-	if cfg.Audit.Report != "" {
-		switch cfg.Audit.Report {
-		case "json", "text", "html":
-		default:
-			add("audit.report", fmt.Sprintf("invalid value %q; must be one of: json, text, html", cfg.Audit.Report))
-		}
-	}
-	if cfg.Audit.CoverageMin < 0 || cfg.Audit.CoverageMin > 100 {
-		add("audit.coverage_min", fmt.Sprintf("must be between 0 and 100, got %g", cfg.Audit.CoverageMin))
-	}
+	validateAuditConfig(cfg.Audit, add)
 
 	if cfg.Docs.Format != "" {
 		switch cfg.Docs.Format {
@@ -255,6 +246,7 @@ func ValidateSourceDef(def *SourceDef) []ValidationError {
 		errs = append(errs, ValidationError{File: def.SourcePath, Field: field, Message: msg})
 	}
 	errs = append(errs, unknownFieldErrors(def.SourcePath, def.UnknownFields, nil)...)
+	validateAuditConfig(def.Audit, add)
 
 	if def.Name == "" {
 		add("name", "required")
@@ -326,4 +318,18 @@ func buildPropertySchema(prop PropertyDef) map[string]any {
 		s["default"] = prop.Default
 	}
 	return s
+}
+
+// validateAuditConfig checks an audit block, from the workspace file or a source.
+func validateAuditConfig(a AuditConfig, add func(field, msg string)) {
+	if a.Report != "" {
+		switch a.Report {
+		case "json", "text", "html":
+		default:
+			add("audit.report", fmt.Sprintf("invalid value %q; must be one of: json, text, html", a.Report))
+		}
+	}
+	if a.CoverageMin < 0 || a.CoverageMin > 100 {
+		add("audit.coverage_min", fmt.Sprintf("must be between 0 and 100, got %g", a.CoverageMin))
+	}
 }

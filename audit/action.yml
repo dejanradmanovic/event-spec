@@ -34,9 +34,11 @@ inputs:
     required: false
     default: ''
   coverage-min:
-    description: Minimum coverage percentage required.
+    description: >
+      Minimum coverage percentage required, for every source audited. Leave it empty to use
+      each source's audit.coverage_min, then the workspace file's, or no minimum.
     required: false
-    default: '80'
+    default: ''
   strict:
     description: Fail if any required event is unused.
     required: false
@@ -109,7 +111,9 @@ runs:
           [ -z "$src" ] && continue
           echo "Auditing source: $src"
 
-          AUDIT_ARGS=("$src" --report json --coverage-min "$INPUT_COVERAGE_MIN")
+          # Each source's own audit settings apply; the coverage-min input overrides them.
+          AUDIT_ARGS=("$src" --report json)
+          [ -n "$INPUT_COVERAGE_MIN" ] && AUDIT_ARGS+=(--coverage-min "$INPUT_COVERAGE_MIN")
           [ "$INPUT_STRICT" = "true" ] && AUDIT_ARGS+=(--strict)
 
           REPORT=$(event-spec audit "${AUDIT_ARGS[@]}" 2>&1) || AUDIT_EXIT=$?

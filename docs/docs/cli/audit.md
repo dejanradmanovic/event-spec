@@ -16,10 +16,12 @@ event-spec audit [source] [flags]
 
 | Flag | Default | Description |
 |------|---------|-------------|
-| `--path` | `.` | Directory to scan. Falls back to `audit.path` in `event-spec.yaml`. |
+| `--path` | `.` | Directory to scan |
 | `--strict` | `false` | Exit 1 if any required events are unused |
 | `--coverage-min` | `0` | Minimum coverage percentage required (0 = disabled) |
 | `--report` | `text` | Output format: `text` \| `json` \| `html` |
+
+`--path`, `--coverage-min` and `--report` fall back to the source's `audit` settings, then to the workspace file's (see [Audit settings](#audit-settings)), and only then to the defaults above.
 
 ## Supported languages
 
@@ -81,9 +83,19 @@ Coverage: 75.0% (3/4 events used)
 }
 ```
 
-## Workspace config
+## Audit settings
 
-Audit defaults can be set in `event-spec.yaml`:
+A source can set its own audit settings, for example where its app's code lives:
+
+```yaml title="sources/web-app.yaml"
+# ... other config ...
+audit:
+  path: ./apps/web/src
+  coverage_min: 80
+  report: text
+```
+
+The workspace file can set defaults for every source, and for `event-spec audit` run without a source:
 
 ```yaml title="event-spec.yaml"
 # ... other config ...
@@ -93,7 +105,7 @@ audit:
   report: json
 ```
 
-CLI flags override workspace config values.
+Each setting is taken from the first place that sets it: the CLI flag, then the source's `audit` block (when you name a source), then the workspace file's. Paths are relative to the directory you run `event-spec` in.
 
 ## CI usage
 

@@ -125,7 +125,7 @@ By default `generate` only generates: the step fails when a source doesn't gener
 |-------|---------|-------------|
 | `sources-dir` | _(from workspace)_ | Override sources location |
 | `sources` | _(all sources)_ | Comma-separated source names to audit |
-| `coverage-min` | `80` | Minimum coverage percentage |
+| `coverage-min` | _(from each source)_ | Minimum coverage percentage for every source audited. Empty uses each source's `audit.coverage_min`, then the workspace file's, or no minimum |
 | `strict` | `false` | Fail on any unused required event |
 
 The audit action emits GitHub Actions annotations for uncovered events directly in the pull request diff.
@@ -179,7 +179,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: dejanradmanovic/event-spec/audit@main
         # with:
-        #   coverage-min: 80   # default
+        #   coverage-min: 80   # default: each source's audit.coverage_min
         #   strict: true
 ```
 

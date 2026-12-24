@@ -52,6 +52,10 @@ version heading in a separate pull request just before the release is dispatched
   wrappers passes the ID first. `validate` rejects properties on an alias event, since an
   alias call carries none.
 
+- **The `audit` GitHub Action's `coverage-min` no longer defaults to 80.** It now defaults
+  to empty, so each source's `audit.coverage_min` applies, then the workspace file's. Set
+  `coverage-min: 80` to keep the old minimum for every source.
+
 ### Added
 
 - **`setup` GitHub Action**, `dejanradmanovic/event-spec/setup`: installs the event-spec CLI
@@ -67,6 +71,11 @@ version heading in a separate pull request just before the release is dispatched
 
 ### Fixed
 
+- **A source's `audit` settings were ignored.** `event-spec audit <source>` read only the
+  workspace file's `audit` block, and `validate` rejected a source's as an unknown key.
+  A source's `audit.path`, `audit.coverage_min` and `audit.report` now apply: a CLI flag
+  wins over them, and they win over the workspace file's. The `audit` action uses each
+  source's settings when it audits several sources.
 - **The registry server ignored a destination's batching and proxy settings.** Its relay
   read only `api_key` from an Amplitude destination's `config`, so `batch_size`,
   `flush_interval`, `max_queue_size` and `proxy_url` had no effect. They are now applied as
