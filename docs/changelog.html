@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="generator" content="Docusaurus v3.10.2">
 <title data-rh="true">Changelog | event-spec</title><meta data-rh="true" name="viewport" content="width=device-width,initial-scale=1"><meta data-rh="true" name="twitter:card" content="summary_large_image"><meta data-rh="true" property="og:image" content="https://event-spec.io/img/social-card.png"><meta data-rh="true" name="twitter:image" content="https://event-spec.io/img/social-card.png"><meta data-rh="true" property="og:url" content="https://event-spec.io/docs/changelog"><meta data-rh="true" property="og:locale" content="en"><meta data-rh="true" name="docusaurus_locale" content="en"><meta data-rh="true" name="docsearch:language" content="en"><meta data-rh="true" name="docusaurus_version" content="current"><meta data-rh="true" name="docusaurus_tag" content="docs-default-current"><meta data-rh="true" name="docsearch:version" content="current"><meta data-rh="true" name="docsearch:docusaurus_tag" content="docs-default-current"><meta data-rh="true" property="og:title" content="Changelog | event-spec"><meta data-rh="true" name="description" content="All notable changes to event-spec are recorded here."><meta data-rh="true" property="og:description" content="All notable changes to event-spec are recorded here."><link data-rh="true" rel="icon" href="/img/favicon.svg"><link data-rh="true" rel="canonical" href="https://event-spec.io/docs/changelog"><link data-rh="true" rel="alternate" href="https://event-spec.io/docs/changelog" hreflang="en"><link data-rh="true" rel="alternate" href="https://event-spec.io/docs/changelog" hreflang="x-default"><script data-rh="true" type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Changelog","item":"https://event-spec.io/docs/changelog"}]}</script><link rel="stylesheet" href="/assets/css/styles.4bce94fc.css">
-<script src="/assets/js/runtime~main.4b3d4e80.js" defer="defer"></script>
+<script src="/assets/js/runtime~main.55238b5e.js" defer="defer"></script>
 <script src="/assets/js/main.e62d52e1.js" defer="defer"></script>
 </head>
 <body>
@@ -27,6 +27,11 @@ the audit log, API keys, webhooks and settings with Go&#x27;s field names (<code
 <code>CreatedBy</code>) instead of the API&#x27;s keys (<code>entity_type</code>, <code>created_by</code>), which the CLI reads.
 <code>GET /v1/audit</code>, <code>/v1/admin/keys</code>, <code>/v1/webhooks</code> and <code>/v1/admin/config</code> now return the
 snake_case keys. A client that read the old names must switch to them.</li>
+<li class=""><strong>The relay docs sent a spec&#x27;s <code>name</code> as <code>event_name</code>.</strong> The relay looks specs up by
+their <code>event_name</code> (<code>Product Viewed</code>), so the examples&#x27; <code>product_viewed</code> matched no spec
+and was sent without validation or sampling. The relay page and the API reference now
+use <code>event_name</code>, and the server logs a warning the first time each source sends a track
+event whose name matches no spec.</li>
 </ul>
 <h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="0100---2026-12-24">[0.10.0] - 2026-12-24<a href="#0100---2026-12-24" class="hash-link" aria-label="Direct link to [0.10.0] - 2026-12-24" title="Direct link to [0.10.0] - 2026-12-24" translate="no">​</a></h2>
 <p>Brings the CLI, SDKs and registry server in line with their docs. <code>validate</code> now reports
