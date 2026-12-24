@@ -4,8 +4,8 @@
 <meta charset="UTF-8">
 <meta name="generator" content="Docusaurus v3.10.2">
 <title data-rh="true">Changelog | event-spec</title><meta data-rh="true" name="viewport" content="width=device-width,initial-scale=1"><meta data-rh="true" name="twitter:card" content="summary_large_image"><meta data-rh="true" property="og:image" content="https://event-spec.io/img/social-card.png"><meta data-rh="true" name="twitter:image" content="https://event-spec.io/img/social-card.png"><meta data-rh="true" property="og:url" content="https://event-spec.io/docs/changelog"><meta data-rh="true" property="og:locale" content="en"><meta data-rh="true" name="docusaurus_locale" content="en"><meta data-rh="true" name="docsearch:language" content="en"><meta data-rh="true" name="docusaurus_version" content="current"><meta data-rh="true" name="docusaurus_tag" content="docs-default-current"><meta data-rh="true" name="docsearch:version" content="current"><meta data-rh="true" name="docsearch:docusaurus_tag" content="docs-default-current"><meta data-rh="true" property="og:title" content="Changelog | event-spec"><meta data-rh="true" name="description" content="All notable changes to event-spec are recorded here."><meta data-rh="true" property="og:description" content="All notable changes to event-spec are recorded here."><link data-rh="true" rel="icon" href="/img/favicon.svg"><link data-rh="true" rel="canonical" href="https://event-spec.io/docs/changelog"><link data-rh="true" rel="alternate" href="https://event-spec.io/docs/changelog" hreflang="en"><link data-rh="true" rel="alternate" href="https://event-spec.io/docs/changelog" hreflang="x-default"><script data-rh="true" type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Changelog","item":"https://event-spec.io/docs/changelog"}]}</script><link rel="stylesheet" href="/assets/css/styles.4bce94fc.css">
-<script src="/assets/js/runtime~main.219a3a2c.js" defer="defer"></script>
-<script src="/assets/js/main.e62d52e1.js" defer="defer"></script>
+<script src="/assets/js/runtime~main.7556d0c2.js" defer="defer"></script>
+<script src="/assets/js/main.5d654034.js" defer="defer"></script>
 </head>
 <body>
 <svg style="display: none;"><defs>
@@ -21,6 +21,17 @@ version heading in a separate pull request just before the release is dispatched
 <h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="unreleased">[Unreleased]<a href="#unreleased" class="hash-link" aria-label="Direct link to [Unreleased]" title="Direct link to [Unreleased]" translate="no">​</a></h2>
 <h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="added">Added<a href="#added" class="hash-link" aria-label="Direct link to Added" title="Direct link to Added" translate="no">​</a></h3>
 <ul>
+<li class="">
+<p><strong>Generic HTTP provider (Go).</strong> <code>provider/generic-http</code> sends analytics calls as JSON to
+endpoints you configure: a base URL, with each operation&#x27;s endpoint (<code>/track</code>, <code>/identify</code>,
+…) overridable by a path or an absolute URL. It batches one operation per request, or sends
+one event per request in single-event mode, and supports <code>POST</code> or <code>PUT</code>, custom headers, an
+API key (sent as the <code>Authorization</code> value as is), OAuth 2.0 access tokens (client credentials or refresh token, refreshed before they
+expire and after a 401) and your own token source. Redirects aren&#x27;t followed. On the registry
+server, <code>provider: generic-http</code> destinations work, with nested <code>endpoints</code>, <code>headers</code> and
+<code>auth</code> maps whose <code>${VAR}</code> references are resolved, and the destination form sets nested keys
+as dotted keys such as <code>endpoints.track</code>.</p>
+</li>
 <li class="">
 <p><strong>A client warns once about a destination no provider is registered under.</strong> When a
 call&#x27;s destinations name a provider that isn&#x27;t registered, the event isn&#x27;t sent there; now
