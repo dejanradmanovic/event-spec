@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="generator" content="Docusaurus v3.10.2">
 <title data-rh="true">Changelog | event-spec</title><meta data-rh="true" name="viewport" content="width=device-width,initial-scale=1"><meta data-rh="true" name="twitter:card" content="summary_large_image"><meta data-rh="true" property="og:image" content="https://event-spec.io/img/social-card.png"><meta data-rh="true" name="twitter:image" content="https://event-spec.io/img/social-card.png"><meta data-rh="true" property="og:url" content="https://event-spec.io/docs/changelog"><meta data-rh="true" property="og:locale" content="en"><meta data-rh="true" name="docusaurus_locale" content="en"><meta data-rh="true" name="docsearch:language" content="en"><meta data-rh="true" name="docusaurus_version" content="current"><meta data-rh="true" name="docusaurus_tag" content="docs-default-current"><meta data-rh="true" name="docsearch:version" content="current"><meta data-rh="true" name="docsearch:docusaurus_tag" content="docs-default-current"><meta data-rh="true" property="og:title" content="Changelog | event-spec"><meta data-rh="true" name="description" content="All notable changes to event-spec are recorded here."><meta data-rh="true" property="og:description" content="All notable changes to event-spec are recorded here."><link data-rh="true" rel="icon" href="/img/favicon.svg"><link data-rh="true" rel="canonical" href="https://event-spec.io/docs/changelog"><link data-rh="true" rel="alternate" href="https://event-spec.io/docs/changelog" hreflang="en"><link data-rh="true" rel="alternate" href="https://event-spec.io/docs/changelog" hreflang="x-default"><script data-rh="true" type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Changelog","item":"https://event-spec.io/docs/changelog"}]}</script><link rel="stylesheet" href="/assets/css/styles.4bce94fc.css">
-<script src="/assets/js/runtime~main.ab57bee0.js" defer="defer"></script>
+<script src="/assets/js/runtime~main.c6fe65c2.js" defer="defer"></script>
 <script src="/assets/js/main.e62d52e1.js" defer="defer"></script>
 </head>
 <body>
@@ -21,13 +21,28 @@ version heading in a separate pull request just before the release is dispatched
 <h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="unreleased">[Unreleased]<a href="#unreleased" class="hash-link" aria-label="Direct link to [Unreleased]" title="Direct link to [Unreleased]" translate="no">​</a></h2>
 <h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="added">Added<a href="#added" class="hash-link" aria-label="Direct link to Added" title="Direct link to Added" translate="no">​</a></h3>
 <ul>
-<li class=""><strong>Named providers.</strong> Register a provider under a destination name of your own, so two
+<li class="">
+<p><strong><code>event-spec validate</code> checks destination names.</strong> A name in a source&#x27;s or an event
+spec&#x27;s <code>destinations</code> that matches nothing used to be dropped without a word. Now it&#x27;s an
+error:</p>
+<ul>
+<li class="">a source destination that no destination&#x27;s <code>name</code> matches;</li>
+<li class="">an event destination that none of the sources sending the event lists;</li>
+<li class="">two destinations with the same <code>name</code>.</li>
+</ul>
+<p>A destination file named differently from its <code>name</code> is a warning, which <code>--strict</code> turns
+into a failure. The registry server applies the same reference checks when a source is
+created or updated, from the API or the admin UI, and when an event spec is published.</p>
+</li>
+<li class="">
+<p><strong>Named providers.</strong> Register a provider under a destination name of your own, so two
 providers of the same type can be told apart: <code>WithNamedProvider</code> / <code>AddNamedProvider</code> in
 Go, <code>namedProviders</code> and <code>addNamedProvider</code> in TypeScript, <code>namedProviders</code> in Kotlin,
 <code>namedProviders:</code> and <code>addNamedProvider</code> in Swift, and <code>named_providers</code> and
 <code>add_named_provider</code> in Python. A provider registered without one is matched by its type
 name, such as <code>amplitude</code>. Each SDK&#x27;s track options take <code>destinations</code> (Go:
-<code>WithDestinations</code>) to send one call only to the providers named.</li>
+<code>WithDestinations</code>) to send one call only to the providers named.</p>
+</li>
 </ul>
 <h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="changed">Changed<a href="#changed" class="hash-link" aria-label="Direct link to Changed" title="Direct link to Changed" translate="no">​</a></h3>
 <ul>
@@ -67,6 +82,9 @@ sets it. The admin UI no longer shows it.</li>
 </ul>
 <h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="fixed">Fixed<a href="#fixed" class="hash-link" aria-label="Direct link to Fixed" title="Direct link to Fixed" translate="no">​</a></h3>
 <ul>
+<li class=""><strong>The registry server&#x27;s source pull matches event patterns as <code>generate</code> does.</strong> It
+ignored <code>**</code> on its own and globs such as <code>ecommerce/checkout_*</code>, so it could leave events
+out of a source&#x27;s pull.</li>
 <li class=""><strong>Kotlin providers now get the call&#x27;s context.</strong> The Kotlin client sent every message
 with an empty <code>MessageContext</code>. It now promotes the context&#x27;s attributes as the other SDKs
 do: <code>ip_address</code> (or <code>ip</code>), <code>user_agent</code>, <code>locale</code> and <code>timezone</code> to their fields, <code>library</code>,
