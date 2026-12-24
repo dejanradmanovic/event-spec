@@ -13,6 +13,9 @@ version heading in a separate pull request just before the release is dispatched
 
 ### Breaking
 
+- **`validate` fails on a source that pins a version no spec defines.** `generate` left
+  such an event out without a word; now `validate` reports
+  `pins <event> <version>, which no spec defines` as an error.
 - **The `generate` GitHub Action no longer commits by default.** It generates the code and
   fails when a source does not generate, so it works as a check and leaves the files for
   later steps. Set the new `commit` input to `true` for the old behavior: a pull request
@@ -29,6 +32,12 @@ version heading in a separate pull request just before the release is dispatched
 
 ### Fixed
 
+- **`validate --strict` failed every plan that keeps deprecated or deleted versions.** A
+  deprecated or deleted spec is no longer a warning by itself, so a plan that keeps its old
+  versions, as the docs recommend, passes strict validation. A source that pins a deleted
+  version now gets a warning, which `--strict` turns into a failure. A source that pins a
+  deprecated version, as during a gradual migration, gets a note naming the latest active
+  version and never fails.
 - **The `validate` action's breaking-change check never ran.** It called `event-spec diff`
   with nothing to compare, so it never found a change. It now compares every spec version
   file a pull request adds, edits or removes with the base branch, and fails on a version

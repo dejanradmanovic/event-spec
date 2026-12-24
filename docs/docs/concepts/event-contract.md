@@ -92,7 +92,7 @@ See [CLI — diff](../cli/diff.md) for the full command reference.
 |--------|---------|
 | `draft` | Work in progress. Not validated in CI by default. |
 | `active` | In production use. Validated strictly. |
-| `deprecated` | Being phased out. `validate --strict` emits a warning. |
+| `deprecated` | Being phased out. A source that pins it gets a `validate` note naming the version to move to. |
 | `deleted` | No longer used. Retained for historical audit purposes. |
 
 The validation hook uses status to decide behavior: `active` events are fully validated; `deprecated` events emit warnings; `deleted` events are skipped.

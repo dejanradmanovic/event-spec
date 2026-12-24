@@ -74,7 +74,7 @@ Expected output:
 validated 1 event spec(s): ok
 ```
 
-Run with `--strict` to fail on deprecated or deleted events (useful in CI):
+Run with `--strict` to also fail when a source pins a deleted version (useful in CI):
 
 ```bash
 event-spec validate --strict
