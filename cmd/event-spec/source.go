@@ -1,14 +1,16 @@
 package main
 
 import (
+	"fmt"
 	"path"
+	"sort"
 	"strings"
 
 	"github.com/dejanradmanovic/event-spec/spec"
 )
 
 // applySourceConfig filters defs by the event glob patterns declared in src,
-// then deduplicates to one version per event (pinned or latest active).
+// then deduplicates to one version per event (see selectVersions).
 // When src is nil (no source arg given), only deduplication is applied.
 func applySourceConfig(defs []*spec.EventDef, src *spec.SourceDef) []*spec.EventDef {
 	filtered := defs
@@ -56,10 +58,45 @@ func matchesEventPattern(pattern, namespace, name string) bool {
 	return err == nil && ok
 }
 
-// selectVersions deduplicates defs to one EventDef per (namespace, name) pair.
-// When pinning maps "namespace/name" to a version string, that exact version is
-// used. Otherwise the highest active SchemaVer is selected.
+// selectVersions deduplicates defs to one EventDef per (namespace, name) pair, for
+// generate and audit. When pinning maps "namespace/name" to a version string, that
+// exact version is used, unless it is deleted: a deleted event is never generated or
+// audited, so the event is left out (see deletedPins). Otherwise the version is picked
+// by status, active over deprecated over draft, and then by the highest SchemaVer, so a
+// draft of the next version does not replace the active one. Deleted versions are never
+// picked.
 func selectVersions(defs []*spec.EventDef, pinning map[string]string) []*spec.EventDef {
+	return pickVersions(defs, pinning, codegenRank)
+}
+
+// catalogVersions deduplicates defs to one EventDef per event for the docs catalog. It
+// picks as selectVersions does, but an event with only deleted versions keeps its latest
+// one, so the catalog lists it with its deleted badge.
+func catalogVersions(defs []*spec.EventDef) []*spec.EventDef {
+	return pickVersions(defs, nil, func(s spec.EventStatus) int {
+		if s == spec.StatusDeleted {
+			return 1
+		}
+		return codegenRank(s) + 1
+	})
+}
+
+// codegenRank orders the statuses selectVersions picks from, best first; 0 is never picked.
+func codegenRank(s spec.EventStatus) int {
+	switch s {
+	case spec.StatusActive:
+		return 3
+	case spec.StatusDeprecated:
+		return 2
+	case spec.StatusDraft:
+		return 1
+	case spec.StatusDeleted:
+		return 0
+	}
+	return 0
+}
+
+func pickVersions(defs []*spec.EventDef, pinning map[string]string, rank func(spec.EventStatus) int) []*spec.EventDef {
 	type key struct{ ns, name string }
 	groups := map[key][]*spec.EventDef{}
 	// Preserve input order for deterministic output.
@@ -79,7 +116,7 @@ func selectVersions(defs []*spec.EventDef, pinning map[string]string) []*spec.Ev
 
 		if pinnedVer, ok := pinning[eventKey]; ok {
 			for _, def := range versions {
-				if def.Version == pinnedVer {
+				if def.Version == pinnedVer && def.Status != spec.StatusDeleted {
 					out = append(out, def)
 					break
 				}
@@ -87,20 +124,20 @@ func selectVersions(defs []*spec.EventDef, pinning map[string]string) []*spec.Ev
 			continue
 		}
 
-		// No pin: pick the highest active version.
 		var best *spec.EventDef
 		var bestVer spec.SchemaVer
+		bestRank := 0
 		for _, def := range versions {
-			if def.Status != spec.StatusActive {
+			r := rank(def.Status)
+			if r <= 0 {
 				continue
 			}
 			sv, err := spec.ParseSchemaVer(def.Version)
 			if err != nil {
 				continue
 			}
-			if best == nil || spec.CompareSchemaVer(sv, bestVer) > 0 {
-				best = def
-				bestVer = sv
+			if best == nil || r > bestRank || (r == bestRank && spec.CompareSchemaVer(sv, bestVer) > 0) {
+				best, bestVer, bestRank = def, sv, r
 			}
 		}
 		if best != nil {
@@ -108,4 +145,24 @@ func selectVersions(defs []*spec.EventDef, pinning map[string]string) []*spec.Ev
 		}
 	}
 	return out
+}
+
+// deletedPins returns a warning for each event src pins to a deleted version, which
+// selectVersions leaves out.
+func deletedPins(defs []*spec.EventDef, src *spec.SourceDef) []string {
+	if src == nil {
+		return nil
+	}
+	var warns []string
+	for _, def := range defs {
+		if def.Status != spec.StatusDeleted {
+			continue
+		}
+		event := def.Namespace + "/" + def.Name
+		if src.VersionPinning[event] == def.Version {
+			warns = append(warns, fmt.Sprintf("source %s pins %s %s, which is deleted; it is left out", src.Name, event, def.Version))
+		}
+	}
+	sort.Strings(warns)
+	return warns
 }

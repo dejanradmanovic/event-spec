@@ -74,6 +74,15 @@ version heading in a separate pull request just before the release is dispatched
 
 ### Fixed
 
+- **`generate`, `audit` and `docs` dropped draft and deprecated events.** They used only an
+  event's highest active version, so an event that was all drafts, or had just been
+  deprecated, got no generated wrapper, no audit coverage and no catalog page. Now an event
+  with no active version uses its highest deprecated version, then its highest draft, with
+  its draft and deprecation handling. A draft of the next version still doesn't replace the
+  active one. A source that pins a deleted version no longer generates it: the event is
+  left out, with a warning. The catalog lists each event once, deleted events included
+  with their status. Before, `docs` with a specs directory wrote a page per version over
+  the same file, and listed every version in the index.
 - **Generated Kotlin code did not compile or recursed.** The event files did not import
   `Event` and `TrackOptions`, and each `EventSpec` property called itself, so calling an
   event through `EventSpec` threw `StackOverflowError`. `EventSpec` now holds only the

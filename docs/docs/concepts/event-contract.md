@@ -141,7 +141,7 @@ specs/
         └── 2-0-0.yaml   # newer version
 ```
 
-Multiple versions of the same event can coexist. The registry keeps all versions; codegen defaults to the latest active version.
+Multiple versions of the same event can coexist. The registry keeps all versions; codegen defaults to the highest active version (see [Version selection](./codegen.md#version-selection)).
 
 ## Full field reference
 

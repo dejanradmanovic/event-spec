@@ -87,6 +87,8 @@ stateDiagram-v2
 | `deprecated` | Validated; a source that pins it gets a note | Included | Included |
 | `deleted` | Validated; a source that pins it gets a warning, an error with `--strict` | Excluded | Excluded |
 
+When an event has several versions, `generate` and `audit` use one of them: the version the source pins, or else the highest active version. An event with no active version uses its highest deprecated version, then its highest draft. So a draft of the next version doesn't replace the active one until you make it active. A deleted version is never used: an event pinned to one is left out, with a warning. The [docs catalog](../cli/docs.md) shows the same version, and an event whose versions are all deleted with its deleted status.
+
 ## Hook config
 
 Per-event hook overrides — these override the hook's global defaults for this specific event:
