@@ -73,6 +73,15 @@ func (s *Server) handlePublishEvent(w http.ResponseWriter, r *http.Request) {
 		jsonError(w, "invalid event spec: "+strings.Join(msgs, "; "), http.StatusBadRequest)
 		return
 	}
+	refErrs, err := registry.CheckEventDestinations(r.Context(), s.st, &event)
+	if err != nil {
+		jsonError(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	if len(refErrs) > 0 {
+		jsonError(w, "invalid event spec: "+joinValidationErrs(refErrs), http.StatusBadRequest)
+		return
+	}
 	pc, err := registry.CheckPublish(r.Context(), s.st, &event)
 	if err != nil {
 		jsonError(w, err.Error(), http.StatusInternalServerError)
@@ -166,7 +175,7 @@ func (s *Server) handleSourcePull(w http.ResponseWriter, r *http.Request) {
 	var buf bytes.Buffer
 	zw := zip.NewWriter(&buf)
 	for _, ev := range all {
-		if !sourceIncludesEvent(src.Events, ev.Namespace, ev.Name) {
+		if !spec.SourceSendsEvent(src, ev.Namespace, ev.Name) {
 			continue
 		}
 		fileName := ev.Namespace + "/" + ev.Name + "/" + ev.Version + ".yaml"
@@ -191,23 +200,11 @@ func (s *Server) handleSourcePull(w http.ResponseWriter, r *http.Request) {
 	w.Write(buf.Bytes()) //nolint:errcheck // response write errors are not actionable
 }
 
-// sourceIncludesEvent reports whether namespace/name matches any of the source's event patterns.
-func sourceIncludesEvent(patterns []string, namespace, name string) bool {
-	target := namespace + "/" + name
-	for _, p := range patterns {
-		if matchGlob(p, target) {
-			return true
-		}
+// joinValidationErrs joins errors as "field: message; field: message".
+func joinValidationErrs(verrs []spec.ValidationError) string {
+	msgs := make([]string, len(verrs))
+	for i, e := range verrs {
+		msgs[i] = e.Field + ": " + e.Message
 	}
-	return false
-}
-
-// matchGlob matches target against a simple glob pattern.
-// Supports ** at the end of a path segment as a wildcard for any sub-path.
-func matchGlob(pattern, target string) bool {
-	if strings.HasSuffix(pattern, "/**") {
-		prefix := strings.TrimSuffix(pattern, "/**")
-		return strings.HasPrefix(target, prefix+"/") || target == prefix
-	}
-	return pattern == target
+	return strings.Join(msgs, "; ")
 }

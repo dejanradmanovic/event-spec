@@ -197,6 +197,13 @@ func (s *Server) PublishEvent(ctx context.Context, event spec.EventDef) error {
 	if event.Status == "" {
 		event.Status = spec.StatusDraft
 	}
+	refErrs, err := registry.CheckEventDestinations(ctx, s.st, &event)
+	if err != nil {
+		return err
+	}
+	if len(refErrs) > 0 {
+		return fmt.Errorf("invalid event spec: %s", joinValidationErrs(refErrs))
+	}
 	pc, err := registry.CheckPublish(ctx, s.st, &event)
 	if err != nil {
 		return err

@@ -41,6 +41,9 @@ func (s *Server) handleCreateSource(w http.ResponseWriter, r *http.Request) {
 		jsonError(w, "name and language are required", http.StatusBadRequest)
 		return
 	}
+	if s.rejectSourceDestinations(w, r, &src) {
+		return
+	}
 	userID, _ := r.Context().Value(ctxUserID).(string)
 	if err := s.st.CreateSource(r.Context(), src, userID); err != nil {
 		jsonError(w, err.Error(), http.StatusInternalServerError)
@@ -61,6 +64,9 @@ func (s *Server) handleUpdateSource(w http.ResponseWriter, r *http.Request) {
 	src.Name = name
 	if src.Language == "" {
 		jsonError(w, "language is required", http.StatusBadRequest)
+		return
+	}
+	if s.rejectSourceDestinations(w, r, &src) {
 		return
 	}
 	userID, _ := r.Context().Value(ctxUserID).(string)
@@ -87,4 +93,19 @@ func (s *Server) handleDeleteSource(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+// rejectSourceDestinations writes an error and reports true when the source names a
+// destination the server doesn't have.
+func (s *Server) rejectSourceDestinations(w http.ResponseWriter, r *http.Request, src *spec.SourceDef) bool {
+	verrs, err := registry.CheckSourceDestinations(r.Context(), s.st, src)
+	if err != nil {
+		jsonError(w, err.Error(), http.StatusInternalServerError)
+		return true
+	}
+	if len(verrs) > 0 {
+		jsonError(w, "invalid source: "+joinValidationErrs(verrs), http.StatusBadRequest)
+		return true
+	}
+	return false
 }

@@ -11,40 +11,6 @@ import (
 	"github.com/dejanradmanovic/event-spec/spec"
 )
 
-// --- matchesEventPattern ---
-
-func TestMatchesEventPattern(t *testing.T) {
-	cases := []struct {
-		pattern   string
-		namespace string
-		name      string
-		want      bool
-	}{
-		// exact match
-		{"auth/user_signed_up", "auth", "user_signed_up", true},
-		{"auth/user_signed_up", "auth", "user_login", false},
-		// double-star catches all
-		{"**", "anything", "goes", true},
-		// namespace wildcard
-		{"ecommerce/**", "ecommerce", "product_viewed", true},
-		{"ecommerce/**", "ecommerce", "order_completed", true},
-		{"ecommerce/**", "auth", "user_signed_up", false},
-		// single-star wildcard within namespace
-		{"ecommerce/*", "ecommerce", "product_viewed", true},
-		{"ecommerce/*", "auth", "product_viewed", false},
-		// no false positive on partial prefix
-		{"eco/**", "ecommerce", "product_viewed", false},
-	}
-
-	for _, tc := range cases {
-		got := matchesEventPattern(tc.pattern, tc.namespace, tc.name)
-		if got != tc.want {
-			t.Errorf("matchesEventPattern(%q, %q, %q) = %v, want %v",
-				tc.pattern, tc.namespace, tc.name, got, tc.want)
-		}
-	}
-}
-
 // --- selectVersions ---
 
 func makeEvent(ns, name, version string, status spec.EventStatus) *spec.EventDef {

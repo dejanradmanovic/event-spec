@@ -11,6 +11,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"sort"
 	"strings"
 	"testing"
 	"time"
@@ -131,7 +132,12 @@ func (m *mockStore) GetDestination(_ context.Context, name string) (*spec.Destin
 }
 
 func (m *mockStore) ListDestinations(_ context.Context) ([]string, error) {
-	return nil, nil
+	names := make([]string, 0, len(m.dests))
+	for n := range m.dests {
+		names = append(names, n)
+	}
+	sort.Strings(names)
+	return names, nil
 }
 
 func (m *mockStore) ListDestinationsFull(_ context.Context) ([]spec.DestinationDef, error) {
