@@ -52,19 +52,11 @@ class ContextPropertiesTest {
 
   @Test
   fun `contextProperties attaches only the listed attributes and the identity`() = runTest {
-    val seen = mutableListOf<AnalyticsContext>()
-    val observer =
-        object : Hook {
-          override suspend fun before(hc: HookContext, hints: HookHints): EventEnvelope? {
-            seen += hc.context
-            return null
-          }
-        }
+    val p = CaptureProvider()
     val client =
         Client(
             ClientOptions(
-                providers = listOf(CaptureProvider()),
-                hooks = listOf(observer),
+                providers = listOf(p),
                 context =
                     AnalyticsContext(
                         userId = "u1",
@@ -75,9 +67,10 @@ class ContextPropertiesTest {
         )
     client.track(Event("A"), TrackOptions(contextProperties = listOf("session_id", "user_id")))
     client.track(Event("B"))
-    val (narrowed, all) = seen
+    val (narrowed, all) = p.tracked
     assertEquals("u1" to "a1", narrowed.userId to narrowed.anonymousId)
-    assertEquals(mapOf<String, Any?>("session_id" to "s1"), narrowed.attributes)
-    assertEquals(setOf("session_id", "locale", "plan"), all.attributes.keys)
+    assertEquals(MessageContext(extra = mapOf("session_id" to "s1")), narrowed.context)
+    assertEquals("en", all.context.locale)
+    assertEquals(mapOf("session_id" to "s1", "plan" to "pro"), all.context.extra)
   }
 }

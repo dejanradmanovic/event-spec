@@ -186,6 +186,7 @@ class Client(private var options: ClientOptions = ClientOptions()) {
                 properties = env.properties,
                 userId = env.context.userId,
                 anonymousId = env.context.anonymousId,
+                context = buildMessageContext(env.context),
             ),
         )
       }
@@ -210,6 +211,7 @@ class Client(private var options: ClientOptions = ClientOptions()) {
                   userId = userId,
                   anonymousId = env.context.anonymousId,
                   traits = env.properties,
+                  context = buildMessageContext(env.context),
               ),
           )
         }
@@ -230,6 +232,7 @@ class Client(private var options: ClientOptions = ClientOptions()) {
                   anonymousId = env.context.anonymousId,
                   groupId = groupId,
                   traits = env.properties,
+                  context = buildMessageContext(env.context),
               ),
           )
         }
@@ -250,6 +253,7 @@ class Client(private var options: ClientOptions = ClientOptions()) {
                   anonymousId = env.context.anonymousId,
                   name = name,
                   properties = env.properties,
+                  context = buildMessageContext(env.context),
               ),
           )
         }
@@ -265,13 +269,14 @@ class Client(private var options: ClientOptions = ClientOptions()) {
             emptyMap(),
             opts,
             identity = userId,
-        ) { p, _ ->
+        ) { p, env ->
           p.alias(
               AliasMessage(
                   messageId = UUID.randomUUID().toString(),
                   timestamp = Instant.now(),
                   userId = userId,
                   previousId = previousId,
+                  context = buildMessageContext(env.context),
               ),
           )
         }
@@ -409,4 +414,44 @@ class Client(private var options: ClientOptions = ClientOptions()) {
   suspend fun flush() {
     coroutineScope { activeProviders().map { (_, p) -> async { p.flush() } }.awaitAll() }
   }
+}
+
+private val stringFields = setOf("ip_address", "ip", "user_agent", "locale", "timezone")
+private val mapFields = setOf("library", "app", "device", "os", "network", "screen")
+
+/**
+ * Promotes a context's attributes to the typed [MessageContext] fields, as the other SDKs do:
+ * `ip_address` (or `ip`), `user_agent`, `locale` and `timezone` when they are strings, and
+ * `library`, `app`, `device`, `os`, `network` and `screen` when they are maps with string keys.
+ * Every other attribute, and a known one with another type, goes to [MessageContext.extra]. Null
+ * values are left out, since [MessageContext] holds none.
+ */
+fun buildMessageContext(ctx: AnalyticsContext): MessageContext {
+  if (ctx.attributes.isEmpty()) return MessageContext()
+  val strings = mutableMapOf<String, String>()
+  val maps = mutableMapOf<String, Map<String, Any>>()
+  val extra = mutableMapOf<String, Any>()
+  for ((key, value) in ctx.attributes) {
+    when {
+      value == null -> {}
+      key in stringFields && value is String ->
+          strings[if (key == "ip") "ip_address" else key] = value
+      key in mapFields && value is Map<*, *> && value.keys.all { it is String } ->
+          maps[key] = value.entries.mapNotNull { (k, v) -> v?.let { k as String to it } }.toMap()
+      else -> extra[key] = value
+    }
+  }
+  return MessageContext(
+      ipAddress = strings["ip_address"],
+      userAgent = strings["user_agent"],
+      locale = strings["locale"],
+      timezone = strings["timezone"],
+      library = maps["library"],
+      app = maps["app"],
+      device = maps["device"],
+      os = maps["os"],
+      network = maps["network"],
+      screen = maps["screen"],
+      extra = extra.ifEmpty { null },
+  )
 }
