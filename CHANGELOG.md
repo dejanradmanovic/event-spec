@@ -13,6 +13,10 @@ version heading in a separate pull request just before the release is dispatched
 
 ### Added
 
+- **Generic HTTP provider (Kotlin).** `io.event-spec:kotlin-provider-generic-http` sends the
+  same requests as the Go provider: per-operation endpoints under a base URL, batches or single
+  events, `POST` or `PUT`, custom headers, an API key, OAuth 2.0 tokens and your own token
+  source. The shared `RateLimitConfig` gains an optional `burstSize`.
 - **Generic HTTP provider (TypeScript).** `@dejanradmanovic/event-spec-provider-generic-http`
   sends the same requests as the Go provider: per-operation endpoints under a base URL, batches
   or single events, `POST` or `PUT`, custom headers, an API key, OAuth 2.0 tokens and your own
@@ -100,6 +104,10 @@ version heading in a separate pull request just before the release is dispatched
 
 ### Fixed
 
+- **A failed timed flush no longer stops a Kotlin provider's flushing.** When a queue's
+  flush interval passed and the flush failed, the exception ended the timer, so queued events
+  were sent only by the next full batch, `flush()` or `shutdown()`. The failure is now
+  dropped, as the Go queue does; `flush()` and `shutdown()` still report it.
 - **A failed background flush no longer ends a Node process (TypeScript).** When a provider's
   queue flushed on its own, because a batch filled or the flush interval passed, a failed
   request became an unhandled promise rejection, which stops Node by default. The failure is

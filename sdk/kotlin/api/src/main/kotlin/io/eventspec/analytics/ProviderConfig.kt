@@ -18,7 +18,11 @@ data class RetryConfig(
 
 // RateLimitConfig enforces a per-provider request rate limit.
 data class RateLimitConfig(
-    val requestsPerSecond: Int = 0, // 0 = unlimited
+    // 0 = the provider's default: unlimited for Amplitude and event-spec, 30 for generic HTTP.
+    val requestsPerSecond: Int = 0,
+    // How many requests may go at once before the rate applies, for providers that limit with
+    // a token bucket. 0 = twice requestsPerSecond.
+    val burstSize: Int = 0,
 )
 
 // ProviderConfig holds construction settings common to all provider implementations.

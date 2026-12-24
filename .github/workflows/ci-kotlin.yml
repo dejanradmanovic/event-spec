@@ -6,12 +6,14 @@ on:
     paths:
       - 'sdk/kotlin/**'
       - 'provider/event-spec/testdata/**'
+      - 'provider/generic-http/testdata/**'
       - '.github/workflows/ci-kotlin.yml'
   pull_request:
     branches: [main]
     paths:
       - 'sdk/kotlin/**'
       - 'provider/event-spec/testdata/**'
+      - 'provider/generic-http/testdata/**'
       - '.github/workflows/ci-kotlin.yml'
 
 permissions:
