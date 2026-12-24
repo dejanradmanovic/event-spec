@@ -512,3 +512,31 @@ func TestGenerateCmd_SeveralSources(t *testing.T) {
 		t.Fatalf("err = %v", err)
 	}
 }
+
+func TestGenerateCmd_Source_DeclaresItsDestinations(t *testing.T) {
+	root := setupWorkspaceRoot(t, "go", "./out")
+	src := filepath.Join(root, "sources", "web-app.yaml")
+	data, err := os.ReadFile(src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(src, append(data, []byte("destinations: [amplitude-eu]\n")...), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	withWorkDir(t, root)
+
+	cmd := newGenerateCmd()
+	cmd.SetOut(&bytes.Buffer{})
+	cmd.SetErr(&bytes.Buffer{})
+	cmd.SetArgs([]string{"web-app"})
+	if err := cmd.Execute(); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	out, err := os.ReadFile(filepath.Join(root, "out", "eventspec.go"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(out), `DestinationAmplitudeEu = "amplitude-eu"`) {
+		t.Errorf("expected the source's destination in eventspec.go, got:\n%s", out)
+	}
+}

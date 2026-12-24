@@ -176,6 +176,9 @@ func exports(ev codegen.EventTemplateData) []string {
 // with type names before function names, as ruff's RUF022 sorts them.
 func allExports(td codegen.TemplateData) []string {
 	types := []string{"EventSpec"}
+	if len(td.Destinations) > 0 {
+		types = append(types, "Destination", "Destinations")
+	}
 	var funcs []string
 	for _, ev := range td.Events {
 		for _, name := range exports(ev) {

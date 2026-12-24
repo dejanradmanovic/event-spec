@@ -10,6 +10,37 @@ public struct EventSpec {
     }
 }
 
+/// The destinations of source test-source, by name: the names its events' destinations use.
+public enum Destination {
+    public static let amplitude = "amplitude"
+    public static let warehouse = "warehouse"
+}
+
+/// A provider for each destination of source test-source.
+public struct Destinations: Sendable {
+    /// Destination "amplitude".
+    public var amplitude: any Provider
+    /// Destination "warehouse".
+    public var warehouse: any Provider
+
+    public init(
+        amplitude: any Provider,
+        warehouse: any Provider
+    ) {
+        self.amplitude = amplitude
+        self.warehouse = warehouse
+    }
+
+    /// The providers as `Client(namedProviders:)`, each under its destination's name, which is
+    /// what an event's destinations refer to.
+    public var namedProviders: [String: any Provider] {
+        [
+            Destination.amplitude: amplitude,
+            Destination.warehouse: warehouse,
+        ]
+    }
+}
+
 extension EventSpec {
     /// The caller's options with the draft status set, so a draft identify, group, page or
     /// alias call is dropped unless the client enables draft dispatch.

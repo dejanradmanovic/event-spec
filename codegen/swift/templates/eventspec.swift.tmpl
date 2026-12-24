@@ -9,6 +9,43 @@ public struct EventSpec {
         self.client = client
     }
 }
+{{- if .Destinations}}
+
+/// The destinations of source {{.Source}}, by name: the names its events' destinations use.
+public enum Destination {
+{{- range .Destinations}}
+    public static let {{.Field}} = {{swiftStr .Name}}
+{{- end}}
+}
+
+/// A provider for each destination of source {{.Source}}.
+public struct Destinations: Sendable {
+{{- range .Destinations}}
+    /// Destination {{swiftStr .Name}}.
+    public var {{.Field}}: any Provider
+{{- end}}
+
+    public init(
+{{- range $i, $d := .Destinations}}{{if $i}},{{end}}
+        {{$d.Field}}: any Provider
+{{- end}}
+    ) {
+{{- range .Destinations}}
+        self.{{.Field}} = {{.Field}}
+{{- end}}
+    }
+
+    /// The providers as `Client(namedProviders:)`, each under its destination's name, which is
+    /// what an event's destinations refer to.
+    public var namedProviders: [String: any Provider] {
+        [
+{{- range $i, $d := .Destinations}}{{if $i}},{{end}}
+            Destination.{{$d.Field}}: {{$d.Field}}
+{{- end}},
+        ]
+    }
+}
+{{- end}}
 
 extension EventSpec {
     /// The caller's options with the draft status set, so a draft identify, group, page or

@@ -10,6 +10,18 @@ type TemplateData struct {
 	GeneratedAt time.Time
 	Events      []EventTemplateData
 	Lang        LangConfig
+	// Destinations are the source's destinations, sorted by name; none when generating
+	// without a source, or for a source that lists none.
+	Destinations []DestinationTemplateData
+}
+
+// DestinationTemplateData is one of a source's destinations, with the identifiers the
+// generated code declares for it.
+type DestinationTemplateData struct {
+	Name       string // the destination's name, as events refer to it: "amplitude-eu"
+	Field      string // the language's field name for its provider: "amplitudeEu"
+	Pascal     string // "AmplitudeEu"
+	UpperSnake string // "AMPLITUDE_EU"
 }
 
 // EventTemplateData is the per-event data passed to per-event templates.

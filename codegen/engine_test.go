@@ -17,12 +17,15 @@ import (
 	"github.com/dejanradmanovic/event-spec/spec"
 )
 
+// testDestinations are the destinations of the source the main goldens are generated for.
+var testDestinations = []string{"warehouse", "amplitude"}
+
 var update = flag.Bool("update", false, "update golden files instead of comparing")
 
 func TestGenerate_Go(t *testing.T) {
 	events := testEvents()
 	outDir := t.TempDir()
-	if err := codegen.Run(events, "go", outDir, "test-workspace", "test-source", ""); err != nil {
+	if err := codegen.Run(events, "go", outDir, "test-workspace", "test-source", "", testDestinations); err != nil {
 		t.Fatalf("Run: %v", err)
 	}
 	compareOrUpdate(t, outDir, filepath.Join("testdata", "golden", "go"))
@@ -31,7 +34,7 @@ func TestGenerate_Go(t *testing.T) {
 func TestGenerate_TypeScript(t *testing.T) {
 	events := testEvents()
 	outDir := t.TempDir()
-	if err := codegen.Run(events, "typescript", outDir, "test-workspace", "test-source", ""); err != nil {
+	if err := codegen.Run(events, "typescript", outDir, "test-workspace", "test-source", "", testDestinations); err != nil {
 		t.Fatalf("Run: %v", err)
 	}
 	compareOrUpdate(t, outDir, filepath.Join("testdata", "golden", "typescript"))
@@ -40,7 +43,7 @@ func TestGenerate_TypeScript(t *testing.T) {
 func TestGenerate_NoPropsEventGoHasFile(t *testing.T) {
 	events := []*spec.EventDef{testSessionStartedEvent()}
 	outDir := t.TempDir()
-	if err := codegen.Run(events, "go", outDir, "", "", ""); err != nil {
+	if err := codegen.Run(events, "go", outDir, "", "", "", nil); err != nil {
 		t.Fatalf("Run: %v", err)
 	}
 	if _, err := os.Stat(filepath.Join(outDir, "session_started.go")); err != nil {
@@ -51,7 +54,7 @@ func TestGenerate_NoPropsEventGoHasFile(t *testing.T) {
 func TestGenerate_NoPropsEventTSHasFile(t *testing.T) {
 	events := []*spec.EventDef{testSessionStartedEvent()}
 	outDir := t.TempDir()
-	if err := codegen.Run(events, "typescript", outDir, "", "", ""); err != nil {
+	if err := codegen.Run(events, "typescript", outDir, "", "", "", nil); err != nil {
 		t.Fatalf("Run: %v", err)
 	}
 	if _, err := os.Stat(filepath.Join(outDir, "session_started.ts")); err != nil {
@@ -62,7 +65,7 @@ func TestGenerate_NoPropsEventTSHasFile(t *testing.T) {
 func TestGenerate_Kotlin(t *testing.T) {
 	events := testEvents()
 	outDir := t.TempDir()
-	if err := codegen.Run(events, "kotlin", outDir, "test-workspace", "test-source", ""); err != nil {
+	if err := codegen.Run(events, "kotlin", outDir, "test-workspace", "test-source", "", testDestinations); err != nil {
 		t.Fatalf("Run: %v", err)
 	}
 	compareOrUpdate(t, outDir, filepath.Join("testdata", "golden", "kotlin"))
@@ -71,7 +74,7 @@ func TestGenerate_Kotlin(t *testing.T) {
 func TestGenerate_Kotlin_StatusAware(t *testing.T) {
 	events := testStatusEvents()
 	outDir := t.TempDir()
-	if err := codegen.Run(events, "kotlin", outDir, "test-workspace", "test-source", ""); err != nil {
+	if err := codegen.Run(events, "kotlin", outDir, "test-workspace", "test-source", "", nil); err != nil {
 		t.Fatalf("Run: %v", err)
 	}
 	compareOrUpdate(t, outDir, filepath.Join("testdata", "golden", "kotlin_status"))
@@ -80,7 +83,7 @@ func TestGenerate_Kotlin_StatusAware(t *testing.T) {
 func TestGenerate_DeletedEventAbsent_Kotlin(t *testing.T) {
 	events := []*spec.EventDef{testDeletedEvent()}
 	outDir := t.TempDir()
-	if err := codegen.Run(events, "kotlin", outDir, "", "", ""); err != nil {
+	if err := codegen.Run(events, "kotlin", outDir, "", "", "", nil); err != nil {
 		t.Fatalf("Run: %v", err)
 	}
 	if _, err := os.Stat(filepath.Join(outDir, "LegacyPageview.kt")); !os.IsNotExist(err) {
@@ -91,7 +94,7 @@ func TestGenerate_DeletedEventAbsent_Kotlin(t *testing.T) {
 func TestGenerate_Swift(t *testing.T) {
 	events := testEvents()
 	outDir := t.TempDir()
-	if err := codegen.Run(events, "swift", outDir, "test-workspace", "test-source", ""); err != nil {
+	if err := codegen.Run(events, "swift", outDir, "test-workspace", "test-source", "", testDestinations); err != nil {
 		t.Fatalf("Run: %v", err)
 	}
 	compareOrUpdate(t, outDir, filepath.Join("testdata", "golden", "swift"))
@@ -100,7 +103,7 @@ func TestGenerate_Swift(t *testing.T) {
 func TestGenerate_Swift_StatusAware(t *testing.T) {
 	events := testStatusEvents()
 	outDir := t.TempDir()
-	if err := codegen.Run(events, "swift", outDir, "test-workspace", "test-source", ""); err != nil {
+	if err := codegen.Run(events, "swift", outDir, "test-workspace", "test-source", "", nil); err != nil {
 		t.Fatalf("Run: %v", err)
 	}
 	compareOrUpdate(t, outDir, filepath.Join("testdata", "golden", "swift_status"))
@@ -109,7 +112,7 @@ func TestGenerate_Swift_StatusAware(t *testing.T) {
 func TestGenerate_NoPropsEventSwiftHasFile(t *testing.T) {
 	events := []*spec.EventDef{testSessionStartedEvent()}
 	outDir := t.TempDir()
-	if err := codegen.Run(events, "swift", outDir, "", "", ""); err != nil {
+	if err := codegen.Run(events, "swift", outDir, "", "", "", nil); err != nil {
 		t.Fatalf("Run: %v", err)
 	}
 	if _, err := os.Stat(filepath.Join(outDir, "SessionStarted.swift")); err != nil {
@@ -120,7 +123,7 @@ func TestGenerate_NoPropsEventSwiftHasFile(t *testing.T) {
 func TestGenerate_DeletedEventAbsent_Swift(t *testing.T) {
 	events := []*spec.EventDef{testDeletedEvent()}
 	outDir := t.TempDir()
-	if err := codegen.Run(events, "swift", outDir, "", "", ""); err != nil {
+	if err := codegen.Run(events, "swift", outDir, "", "", "", nil); err != nil {
 		t.Fatalf("Run: %v", err)
 	}
 	if _, err := os.Stat(filepath.Join(outDir, "LegacyPageview.swift")); !os.IsNotExist(err) {
@@ -131,7 +134,7 @@ func TestGenerate_DeletedEventAbsent_Swift(t *testing.T) {
 func TestGenerate_Python(t *testing.T) {
 	events := testEvents()
 	outDir := t.TempDir()
-	if err := codegen.Run(events, "python", outDir, "test-workspace", "test-source", ""); err != nil {
+	if err := codegen.Run(events, "python", outDir, "test-workspace", "test-source", "", testDestinations); err != nil {
 		t.Fatalf("Run: %v", err)
 	}
 	compareOrUpdate(t, outDir, filepath.Join("testdata", "golden", "python"))
@@ -140,7 +143,7 @@ func TestGenerate_Python(t *testing.T) {
 func TestGenerate_Python_StatusAware(t *testing.T) {
 	events := testStatusEvents()
 	outDir := t.TempDir()
-	if err := codegen.Run(events, "python", outDir, "test-workspace", "test-source", ""); err != nil {
+	if err := codegen.Run(events, "python", outDir, "test-workspace", "test-source", "", nil); err != nil {
 		t.Fatalf("Run: %v", err)
 	}
 	compareOrUpdate(t, outDir, filepath.Join("testdata", "golden", "python_status"))
@@ -151,7 +154,7 @@ func TestGenerate_Python_StatusAware(t *testing.T) {
 func TestGenerate_Python_Keywords(t *testing.T) {
 	events := []*spec.EventDef{testKeywordEvent()}
 	outDir := t.TempDir()
-	if err := codegen.Run(events, "python", outDir, "test-workspace", "test-source", ""); err != nil {
+	if err := codegen.Run(events, "python", outDir, "test-workspace", "test-source", "", nil); err != nil {
 		t.Fatalf("Run: %v", err)
 	}
 	compareOrUpdate(t, outDir, filepath.Join("testdata", "golden", "python_keywords"))
@@ -160,7 +163,7 @@ func TestGenerate_Python_Keywords(t *testing.T) {
 func TestGenerate_NoPropsEventPythonHasFile(t *testing.T) {
 	events := []*spec.EventDef{testSessionStartedEvent()}
 	outDir := t.TempDir()
-	if err := codegen.Run(events, "python", outDir, "", "", ""); err != nil {
+	if err := codegen.Run(events, "python", outDir, "", "", "", nil); err != nil {
 		t.Fatalf("Run: %v", err)
 	}
 	if _, err := os.Stat(filepath.Join(outDir, "session_started.py")); err != nil {
@@ -171,7 +174,7 @@ func TestGenerate_NoPropsEventPythonHasFile(t *testing.T) {
 func TestGenerate_DeletedEventAbsent_Python(t *testing.T) {
 	events := []*spec.EventDef{testDeletedEvent()}
 	outDir := t.TempDir()
-	if err := codegen.Run(events, "python", outDir, "", "", ""); err != nil {
+	if err := codegen.Run(events, "python", outDir, "", "", "", nil); err != nil {
 		t.Fatalf("Run: %v", err)
 	}
 	if _, err := os.Stat(filepath.Join(outDir, "legacy_pageview.py")); !os.IsNotExist(err) {
@@ -203,7 +206,7 @@ func TestLookupLang_Swift(t *testing.T) {
 }
 
 func TestGenerate_UnsupportedLang(t *testing.T) {
-	if err := codegen.Run(nil, "cobol", t.TempDir(), "", "", ""); err == nil {
+	if err := codegen.Run(nil, "cobol", t.TempDir(), "", "", "", nil); err == nil {
 		t.Error("expected error for unsupported language")
 	}
 }
@@ -242,7 +245,7 @@ func TestRegisteredLangs_SortedAndComplete(t *testing.T) {
 func TestGenerate_Go_StatusAware(t *testing.T) {
 	events := testStatusEvents()
 	outDir := t.TempDir()
-	if err := codegen.Run(events, "go", outDir, "test-workspace", "test-source", ""); err != nil {
+	if err := codegen.Run(events, "go", outDir, "test-workspace", "test-source", "", nil); err != nil {
 		t.Fatalf("Run: %v", err)
 	}
 	compareOrUpdate(t, outDir, filepath.Join("testdata", "golden", "go_status"))
@@ -251,7 +254,7 @@ func TestGenerate_Go_StatusAware(t *testing.T) {
 func TestGenerate_TypeScript_StatusAware(t *testing.T) {
 	events := testStatusEvents()
 	outDir := t.TempDir()
-	if err := codegen.Run(events, "typescript", outDir, "test-workspace", "test-source", ""); err != nil {
+	if err := codegen.Run(events, "typescript", outDir, "test-workspace", "test-source", "", nil); err != nil {
 		t.Fatalf("Run: %v", err)
 	}
 	compareOrUpdate(t, outDir, filepath.Join("testdata", "golden", "typescript_status"))
@@ -260,7 +263,7 @@ func TestGenerate_TypeScript_StatusAware(t *testing.T) {
 func TestGenerate_DeletedEventAbsent_Go(t *testing.T) {
 	events := []*spec.EventDef{testDeletedEvent()}
 	outDir := t.TempDir()
-	if err := codegen.Run(events, "go", outDir, "", "", ""); err != nil {
+	if err := codegen.Run(events, "go", outDir, "", "", "", nil); err != nil {
 		t.Fatalf("Run: %v", err)
 	}
 	if _, err := os.Stat(filepath.Join(outDir, "legacy_pageview.go")); !os.IsNotExist(err) {
@@ -271,7 +274,7 @@ func TestGenerate_DeletedEventAbsent_Go(t *testing.T) {
 func TestGenerate_DeletedEventAbsent_TypeScript(t *testing.T) {
 	events := []*spec.EventDef{testDeletedEvent()}
 	outDir := t.TempDir()
-	if err := codegen.Run(events, "typescript", outDir, "", "", ""); err != nil {
+	if err := codegen.Run(events, "typescript", outDir, "", "", "", nil); err != nil {
 		t.Fatalf("Run: %v", err)
 	}
 	if _, err := os.Stat(filepath.Join(outDir, "legacy_pageview.ts")); !os.IsNotExist(err) {
@@ -519,7 +522,7 @@ func TestGenerate_EventTypes(t *testing.T) {
 	for _, lang := range []string{"go", "typescript", "kotlin", "swift", "python"} {
 		t.Run(lang, func(t *testing.T) {
 			outDir := t.TempDir()
-			if err := codegen.Run(testTypeEvents(), lang, outDir, "test-workspace", "test-source", ""); err != nil {
+			if err := codegen.Run(testTypeEvents(), lang, outDir, "test-workspace", "test-source", "", nil); err != nil {
 				t.Fatalf("Run: %v", err)
 			}
 			compareOrUpdate(t, outDir, filepath.Join("testdata", "golden", lang+"_types"))

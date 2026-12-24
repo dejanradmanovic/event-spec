@@ -2,7 +2,16 @@
 
 package analytics
 
-import core "github.com/dejanradmanovic/event-spec/analytics"
+import (
+{{- if .Destinations}}
+	"errors"
+	"strings"
+
+{{end}}	core "github.com/dejanradmanovic/event-spec/analytics"
+{{- if .Destinations}}
+	"github.com/dejanradmanovic/event-spec/provider"
+{{- end}}
+)
 
 type EventSpec struct {
 	client *core.Client
@@ -11,3 +20,38 @@ type EventSpec struct {
 func New(client *core.Client) *EventSpec {
 	return &EventSpec{client: client}
 }
+{{- if .Destinations}}
+
+// The destinations of source {{.Source}}, by name: the names its events' destinations use.
+const (
+{{- range .Destinations}}
+	Destination{{.Pascal}} = {{goStr .Name}}
+{{- end}}
+)
+
+// Destinations has a provider for each destination of source {{.Source}}.
+type Destinations struct {
+{{- range .Destinations}}
+	{{.Pascal}} provider.Provider // destination {{goStr .Name}}
+{{- end}}
+}
+
+// ClientOptions registers each provider under its destination's name, which is what an
+// event's destinations refer to. It fails when a destination has no provider.
+func (d Destinations) ClientOptions() ([]core.ClientOption, error) {
+	var missing []string
+{{- range .Destinations}}
+	if d.{{.Pascal}} == nil {
+		missing = append(missing, Destination{{.Pascal}})
+	}
+{{- end}}
+	if len(missing) > 0 {
+		return nil, errors.New("no provider for destination " + strings.Join(missing, ", "))
+	}
+	return []core.ClientOption{
+{{- range .Destinations}}
+		core.WithNamedProvider(Destination{{.Pascal}}, d.{{.Pascal}}),
+{{- end}}
+	}, nil
+}
+{{- end}}

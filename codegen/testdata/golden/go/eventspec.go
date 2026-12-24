@@ -2,7 +2,13 @@
 
 package analytics
 
-import core "github.com/dejanradmanovic/event-spec/analytics"
+import (
+	"errors"
+	"strings"
+
+	core "github.com/dejanradmanovic/event-spec/analytics"
+	"github.com/dejanradmanovic/event-spec/provider"
+)
 
 type EventSpec struct {
 	client *core.Client
@@ -10,4 +16,35 @@ type EventSpec struct {
 
 func New(client *core.Client) *EventSpec {
 	return &EventSpec{client: client}
+}
+
+// The destinations of source test-source, by name: the names its events' destinations use.
+const (
+	DestinationAmplitude = "amplitude"
+	DestinationWarehouse = "warehouse"
+)
+
+// Destinations has a provider for each destination of source test-source.
+type Destinations struct {
+	Amplitude provider.Provider // destination "amplitude"
+	Warehouse provider.Provider // destination "warehouse"
+}
+
+// ClientOptions registers each provider under its destination's name, which is what an
+// event's destinations refer to. It fails when a destination has no provider.
+func (d Destinations) ClientOptions() ([]core.ClientOption, error) {
+	var missing []string
+	if d.Amplitude == nil {
+		missing = append(missing, DestinationAmplitude)
+	}
+	if d.Warehouse == nil {
+		missing = append(missing, DestinationWarehouse)
+	}
+	if len(missing) > 0 {
+		return nil, errors.New("no provider for destination " + strings.Join(missing, ", "))
+	}
+	return []core.ClientOption{
+		core.WithNamedProvider(DestinationAmplitude, d.Amplitude),
+		core.WithNamedProvider(DestinationWarehouse, d.Warehouse),
+	}, nil
 }

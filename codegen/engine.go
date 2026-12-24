@@ -15,14 +15,21 @@ type Engine interface {
 
 // Run resolves the engine for lang, builds template data, and generates output files into outDir.
 // workspace, source, and pkg are metadata embedded in generated file headers and import paths.
-func Run(events []*spec.EventDef, lang, outDir, workspace, source, pkg string) error {
+// destinations are the source's destinations: the generated code declares their names and a
+// way to register one provider per destination.
+func Run(events []*spec.EventDef, lang, outDir, workspace, source, pkg string, destinations []string) error {
 	entry, ok := registry[lang]
 	if !ok {
 		return fmt.Errorf("unsupported language: %q", lang)
+	}
+	dests, err := buildDestinations(destinations, entry.config.Namer)
+	if err != nil {
+		return err
 	}
 	if err := os.MkdirAll(outDir, 0o755); err != nil {
 		return fmt.Errorf("create output dir: %w", err)
 	}
 	td := buildTemplateData(events, entry.config, workspace, source, pkg)
+	td.Destinations = dests
 	return entry.engine.Generate(td, outDir)
 }

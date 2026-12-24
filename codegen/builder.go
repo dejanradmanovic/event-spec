@@ -1,8 +1,11 @@
 package codegen
 
 import (
+	"fmt"
 	"sort"
+	"strings"
 	"time"
+	"unicode"
 
 	"github.com/dejanradmanovic/event-spec/spec"
 )
@@ -125,4 +128,36 @@ func eventType(t spec.EventType) string {
 		return string(spec.TypeTrack)
 	}
 	return string(t)
+}
+
+// buildDestinations returns the template data for a source's destinations, sorted by name.
+// It fails on a name that makes no identifier, and on two names that make the same one.
+func buildDestinations(names []string, namer Namer) ([]DestinationTemplateData, error) {
+	sorted := append([]string(nil), names...)
+	sort.Strings(sorted)
+	out := make([]DestinationTemplateData, 0, len(sorted))
+	seen := map[string]string{}
+	for _, name := range sorted {
+		pascal := ToPascalCase(name)
+		if pascal == "" || !unicode.IsLetter(rune(pascal[0])) {
+			return nil, fmt.Errorf("destination %q: the name must start with a letter to make an identifier", name)
+		}
+		if other, ok := seen[pascal]; ok {
+			if other == name {
+				continue
+			}
+			return nil, fmt.Errorf("destinations %q and %q make the same identifier, %s", other, name, pascal)
+		}
+		seen[pascal] = name
+		out = append(out, DestinationTemplateData{
+			Name:       name,
+			Field:      namer.FieldName(name),
+			Pascal:     pascal,
+			UpperSnake: strings.ToUpper(ToSnakeCase(name)),
+		})
+	}
+	if len(out) == 0 {
+		return nil, nil
+	}
+	return out, nil
 }

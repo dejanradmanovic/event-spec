@@ -355,6 +355,80 @@ es.product_viewed(props, TrackOptions(destinations=["amplitude-us"]))
 </TabItem>
 </Tabs>
 
+### Registering a source's destinations
+
+When you generate code for a source that lists [`destinations`](../spec-reference/source.md), the generated code declares each destination's name and a `Destinations` type with one provider per destination. Registering through it puts each provider under its destination's name, the same name the relay uses. A misnamed destination is a compile error; so is a missing one, except in Go, where `ClientOptions` returns an error naming it.
+
+For a source with destinations `amplitude` and `warehouse`:
+
+<Tabs>
+<TabItem value="go" label="Go">
+
+```go
+opts, err := events.Destinations{
+    Amplitude: amplitudeProvider,
+    Warehouse: warehouseProvider,
+}.ClientOptions()
+if err != nil {
+    return err // no provider for destination ...
+}
+client := analytics.NewClient(opts...)
+es := events.New(client)
+```
+
+</TabItem>
+<TabItem value="ts" label="TypeScript">
+
+```typescript
+import { destinationProviders, EventSpec } from './analytics/generated';
+
+const client = new Client({
+  namedProviders: destinationProviders({ amplitude: amplitudeProvider, warehouse: warehouseProvider }),
+});
+const es = new EventSpec(client);
+```
+
+</TabItem>
+<TabItem value="kotlin" label="Kotlin">
+
+```kotlin
+val client = Client(ClientOptions(
+    namedProviders = Destinations(amplitude = amplitudeProvider, warehouse = warehouseProvider)
+        .namedProviders(),
+))
+val es = EventSpec(client)
+```
+
+</TabItem>
+<TabItem value="swift" label="Swift">
+
+```swift
+let client = Client(
+    namedProviders: Destinations(amplitude: amplitudeProvider, warehouse: warehouseProvider)
+        .namedProviders
+)
+let es = EventSpec(client: client)
+```
+
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python
+from shop.analytics.generated import Destinations, EventSpec
+
+client = Client(
+    named_providers=Destinations(
+        amplitude=amplitude_provider, warehouse=warehouse_provider
+    ).named_providers()
+)
+es = EventSpec(client)
+```
+
+</TabItem>
+</Tabs>
+
+The names are declared too, as `events.DestinationAmplitude` in Go, `Destination.Amplitude` in TypeScript, `Destination.AMPLITUDE` in Kotlin and Python, and `Destination.amplitude` in Swift. Each field is named after its destination in the language's style: `amplitude-eu` becomes `AmplitudeEu` in Go, `amplitudeEu` in TypeScript, Kotlin and Swift, and `amplitude_eu` in Python. Code generated without a source, or for a source with no destinations, declares neither.
+
 A name in the list that no provider is registered under is skipped, and an event none of whose destinations is registered isn't sent to any provider. The before hooks, such as validation and sampling, run first and see every event; the list then picks the providers.
 
 The registry server's relay registers each of a source's destinations under its destination name. A track event that lists `destinations` goes only to those of the source's destinations, whether or not the server's hooks are enabled. Identify, group, page and alias calls sent to the relay name no event spec, so they go to all of the source's destinations.

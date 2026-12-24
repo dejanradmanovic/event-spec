@@ -3,6 +3,36 @@
 package analytics
 
 import io.eventspec.analytics.Client
+{{- if .Destinations}}
+import io.eventspec.analytics.Provider
+{{- end}}
 
 // Each event is an extension function on EventSpec, declared in the event's own file.
 class EventSpec(internal val client: Client)
+{{- if .Destinations}}
+
+/** The destinations of source {{.Source}}, by name: the names its events' destinations use. */
+object Destination {
+{{- range .Destinations}}
+    const val {{.UpperSnake}} = {{ktStr .Name}}
+{{- end}}
+}
+
+/** A provider for each destination of source {{.Source}}. */
+data class Destinations(
+{{- range .Destinations}}
+    /** Destination {{ktStr .Name}}. */
+    val {{.Field}}: Provider,
+{{- end}}
+) {
+    /**
+     * The providers as `ClientOptions.namedProviders`, each under its destination's name,
+     * which is what an event's destinations refer to.
+     */
+    fun namedProviders(): Map<String, Provider> = mapOf(
+{{- range .Destinations}}
+        Destination.{{.UpperSnake}} to {{.Field}},
+{{- end}}
+    )
+}
+{{- end}}
