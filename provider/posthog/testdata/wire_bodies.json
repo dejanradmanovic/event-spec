@@ -1,0 +1,235 @@
+{
+  "alias": [
+    {
+      "method": "POST",
+      "url": "/i/v1/analytics/events",
+      "headers": {
+        "Authorization": "Bearer phc_wire",
+        "Content-Type": "application/json",
+        "PostHog-Attempt": "1",
+        "PostHog-Request-Id": "<uuid>",
+        "PostHog-Request-Timestamp": "2026-01-01T12:00:05.000Z",
+        "PostHog-Sdk-Info": "<sdk>",
+        "User-Agent": "<sdk>"
+      },
+      "body": "{\"created_at\":\"2026-01-01T12:00:05.000Z\",\"batch\":[{\"event\":\"$create_alias\",\"uuid\":\"4969951e-3d20-583c-b831-bd12bf40ce47\",\"distinct_id\":\"user-new\",\"timestamp\":\"2026-01-01T12:00:00.123Z\",\"properties\":{\"$locale\":\"de-DE\",\"alias\":\"anon-old\"}}]}"
+    }
+  ],
+  "batch_size": [
+    {
+      "method": "POST",
+      "url": "/i/v1/analytics/events",
+      "headers": {
+        "Authorization": "Bearer phc_wire",
+        "Content-Type": "application/json",
+        "PostHog-Attempt": "1",
+        "PostHog-Request-Id": "<uuid>",
+        "PostHog-Request-Timestamp": "2026-01-01T12:00:05.000Z",
+        "PostHog-Sdk-Info": "<sdk>",
+        "User-Agent": "<sdk>"
+      },
+      "body": "{\"created_at\":\"2026-01-01T12:00:05.000Z\",\"batch\":[{\"event\":\"First\",\"uuid\":\"1b7b73b2-13e1-5174-8c01-96f8eb18b707\",\"distinct_id\":\"user-1\",\"timestamp\":\"2026-01-01T12:00:00.123Z\",\"properties\":{\"index\":0}},{\"event\":\"Second\",\"uuid\":\"e2b4fb5d-9390-5e7e-9c59-20e79ff0f43c\",\"distinct_id\":\"user-1\",\"timestamp\":\"2026-01-01T12:00:00.124Z\",\"properties\":{\"index\":1}}]}"
+    },
+    {
+      "method": "POST",
+      "url": "/i/v1/analytics/events",
+      "headers": {
+        "Authorization": "Bearer phc_wire",
+        "Content-Type": "application/json",
+        "PostHog-Attempt": "1",
+        "PostHog-Request-Id": "<uuid>",
+        "PostHog-Request-Timestamp": "2026-01-01T12:00:05.000Z",
+        "PostHog-Sdk-Info": "<sdk>",
+        "User-Agent": "<sdk>"
+      },
+      "body": "{\"created_at\":\"2026-01-01T12:00:05.000Z\",\"batch\":[{\"event\":\"Third\",\"uuid\":\"cd73475d-8e57-5b90-806e-404178ec6e71\",\"distinct_id\":\"user-1\",\"timestamp\":\"2026-01-01T12:00:00.125Z\",\"properties\":{\"index\":2}}]}"
+    }
+  ],
+  "calls_in_order": [
+    {
+      "method": "POST",
+      "url": "/i/v1/analytics/events",
+      "headers": {
+        "Authorization": "Bearer phc_wire",
+        "Content-Type": "application/json",
+        "PostHog-Attempt": "1",
+        "PostHog-Request-Id": "<uuid>",
+        "PostHog-Request-Timestamp": "2026-01-01T12:00:05.000Z",
+        "PostHog-Sdk-Info": "<sdk>",
+        "User-Agent": "<sdk>"
+      },
+      "body": "{\"created_at\":\"2026-01-01T12:00:05.000Z\",\"batch\":[{\"event\":\"$create_alias\",\"uuid\":\"cc71ac43-9039-5fb9-887a-30eaa0e3d9c6\",\"distinct_id\":\"u2\",\"timestamp\":\"2026-01-01T12:00:00.123Z\",\"properties\":{\"alias\":\"u1\"}},{\"event\":\"Session Started\",\"uuid\":\"06956ed3-54e9-530d-978f-926a5912748f\",\"distinct_id\":\"anon-1\",\"timestamp\":\"2026-01-01T12:00:00.123Z\",\"properties\":{}},{\"event\":\"$identify\",\"uuid\":\"f1fc8c20-4110-523b-911b-62634fb88282\",\"distinct_id\":\"u2\",\"timestamp\":\"2026-01-01T12:00:00.123Z\",\"properties\":{\"$set\":{}}}]}"
+    }
+  ],
+  "group": [
+    {
+      "method": "POST",
+      "url": "/i/v1/analytics/events",
+      "headers": {
+        "Authorization": "Bearer phc_wire",
+        "Content-Type": "application/json",
+        "PostHog-Attempt": "1",
+        "PostHog-Request-Id": "<uuid>",
+        "PostHog-Request-Timestamp": "2026-01-01T12:00:05.000Z",
+        "PostHog-Sdk-Info": "<sdk>",
+        "User-Agent": "<sdk>"
+      },
+      "body": "{\"created_at\":\"2026-01-01T12:00:05.000Z\",\"batch\":[{\"event\":\"$groupidentify\",\"uuid\":\"ac0c3165-1e9f-54af-9755-1c7a3d53e8ea\",\"distinct_id\":\"user-42\",\"timestamp\":\"2026-01-01T12:00:00.123Z\",\"properties\":{\"$group_key\":\"acme-corp\",\"$group_set\":{\"employees\":250,\"industry\":\"retail\"},\"$group_type\":\"company\"}}]}"
+    }
+  ],
+  "group_without_user": [
+    {
+      "method": "POST",
+      "url": "/i/v1/analytics/events",
+      "headers": {
+        "Authorization": "Bearer phc_wire",
+        "Content-Type": "application/json",
+        "PostHog-Attempt": "1",
+        "PostHog-Request-Id": "<uuid>",
+        "PostHog-Request-Timestamp": "2026-01-01T12:00:05.000Z",
+        "PostHog-Sdk-Info": "<sdk>",
+        "User-Agent": "<sdk>"
+      },
+      "body": "{\"created_at\":\"2026-01-01T12:00:05.000Z\",\"batch\":[{\"event\":\"$groupidentify\",\"uuid\":\"cbd4e695-1679-5a4d-b6bf-40ffedf31e85\",\"distinct_id\":\"$team_blue\",\"timestamp\":\"2026-01-01T12:00:00.123Z\",\"properties\":{\"$group_key\":\"blue\",\"$group_set\":{},\"$group_type\":\"team\"}}]}"
+    }
+  ],
+  "host_with_path": [
+    {
+      "method": "POST",
+      "url": "/ingest/i/v1/analytics/events",
+      "headers": {
+        "Authorization": "Bearer phc_wire",
+        "Content-Type": "application/json",
+        "PostHog-Attempt": "1",
+        "PostHog-Request-Id": "<uuid>",
+        "PostHog-Request-Timestamp": "2026-01-01T12:00:05.000Z",
+        "PostHog-Sdk-Info": "<sdk>",
+        "User-Agent": "<sdk>"
+      },
+      "body": "{\"created_at\":\"2026-01-01T12:00:05.000Z\",\"batch\":[{\"event\":\"Session Started\",\"uuid\":\"06956ed3-54e9-530d-978f-926a5912748f\",\"distinct_id\":\"anon-1\",\"timestamp\":\"2026-01-01T12:00:00.123Z\",\"properties\":{}}]}"
+    }
+  ],
+  "identify": [
+    {
+      "method": "POST",
+      "url": "/i/v1/analytics/events",
+      "headers": {
+        "Authorization": "Bearer phc_wire",
+        "Content-Type": "application/json",
+        "PostHog-Attempt": "1",
+        "PostHog-Request-Id": "<uuid>",
+        "PostHog-Request-Timestamp": "2026-01-01T12:00:05.000Z",
+        "PostHog-Sdk-Info": "<sdk>",
+        "User-Agent": "<sdk>"
+      },
+      "body": "{\"created_at\":\"2026-01-01T12:00:05.000Z\",\"batch\":[{\"event\":\"$identify\",\"uuid\":\"189c3f9e-3600-57b5-9315-b9eda3ab4d7c\",\"distinct_id\":\"user-42\",\"timestamp\":\"2026-01-01T12:00:00.123Z\",\"properties\":{\"$anon_distinct_id\":\"anon-99\",\"$app_build\":\"42\",\"$app_name\":\"Shop\",\"$app_namespace\":\"com.example.shop\",\"$app_version\":\"2.1.0\",\"$device_manufacturer\":\"Google\",\"$device_model\":\"Pixel 9\",\"$device_name\":\"pixel\",\"$device_type\":\"Mobile\",\"$ip\":\"1.2.3.4\",\"$lib\":\"event-spec\",\"$lib_version\":\"1.0.0\",\"$locale\":\"en-US\",\"$network_carrier\":\"Carrier\",\"$network_cellular\":false,\"$network_wifi\":true,\"$os_name\":\"Android\",\"$os_version\":\"15\",\"$raw_user_agent\":\"UA/1.0\",\"$screen_height\":2400,\"$screen_width\":1080,\"$set\":{\"plan\":\"pro\",\"seats\":5},\"$timezone\":\"Europe/Belgrade\",\"flags\":{\"dark\":true},\"session_id\":\"sess-abc\",\"string\":\"context must not override a property\"}}]}"
+    }
+  ],
+  "identify_no_traits": [
+    {
+      "method": "POST",
+      "url": "/i/v1/analytics/events",
+      "headers": {
+        "Authorization": "Bearer phc_wire",
+        "Content-Type": "application/json",
+        "PostHog-Attempt": "1",
+        "PostHog-Request-Id": "<uuid>",
+        "PostHog-Request-Timestamp": "2026-01-01T12:00:05.000Z",
+        "PostHog-Sdk-Info": "<sdk>",
+        "User-Agent": "<sdk>"
+      },
+      "body": "{\"created_at\":\"2026-01-01T12:00:05.000Z\",\"batch\":[{\"event\":\"$identify\",\"uuid\":\"496d70f1-e191-56cb-b097-6f98f71b8c4e\",\"distinct_id\":\"user-42\",\"timestamp\":\"2026-01-01T12:00:00.123Z\",\"properties\":{\"$set\":{}}}]}"
+    }
+  ],
+  "legacy_batch": [
+    {
+      "method": "POST",
+      "url": "/batch/",
+      "headers": {
+        "Content-Type": "application/json",
+        "User-Agent": "<sdk>"
+      },
+      "body": "{\"api_key\":\"phc_wire\",\"batch\":[{\"event\":\"Session Started\",\"uuid\":\"06956ed3-54e9-530d-978f-926a5912748f\",\"distinct_id\":\"anon-1\",\"timestamp\":\"2026-01-01T12:00:00.123Z\",\"properties\":{}},{\"event\":\"$identify\",\"uuid\":\"cb9c9d9f-7b91-5aa5-8757-efc064ea0e91\",\"distinct_id\":\"u1\",\"timestamp\":\"2026-01-01T12:00:00.123Z\",\"properties\":{\"$set\":{\"plan\":\"pro\"}}}]}"
+    }
+  ],
+  "page": [
+    {
+      "method": "POST",
+      "url": "/i/v1/analytics/events",
+      "headers": {
+        "Authorization": "Bearer phc_wire",
+        "Content-Type": "application/json",
+        "PostHog-Attempt": "1",
+        "PostHog-Request-Id": "<uuid>",
+        "PostHog-Request-Timestamp": "2026-01-01T12:00:05.000Z",
+        "PostHog-Sdk-Info": "<sdk>",
+        "User-Agent": "<sdk>"
+      },
+      "body": "{\"created_at\":\"2026-01-01T12:00:05.000Z\",\"batch\":[{\"event\":\"$pageview\",\"uuid\":\"b332a708-ae7f-537a-80cb-4ca4cbeeef43\",\"distinct_id\":\"anon-99\",\"timestamp\":\"2026-01-01T12:00:00.123Z\",\"properties\":{\"$current_url\":\"https://shop.example/pricing?plan=pro\",\"$pathname\":\"/pricing\",\"name\":\"Pricing\",\"path\":\"/pricing\",\"title\":\"Pricing\",\"url\":\"https://shop.example/pricing?plan=pro\"}}]}"
+    }
+  ],
+  "track_all_types": [
+    {
+      "method": "POST",
+      "url": "/i/v1/analytics/events",
+      "headers": {
+        "Authorization": "Bearer phc_wire",
+        "Content-Type": "application/json",
+        "PostHog-Attempt": "1",
+        "PostHog-Request-Id": "<uuid>",
+        "PostHog-Request-Timestamp": "2026-01-01T12:00:05.000Z",
+        "PostHog-Sdk-Info": "<sdk>",
+        "User-Agent": "<sdk>"
+      },
+      "body": "{\"created_at\":\"2026-01-01T12:00:05.000Z\",\"batch\":[{\"event\":\"Product Viewed\",\"uuid\":\"688f4877-4ce3-5a23-9833-f56cc57e134a\",\"distinct_id\":\"user-42\",\"timestamp\":\"2026-01-01T12:00:00.123Z\",\"properties\":{\"$app_build\":\"42\",\"$app_name\":\"Shop\",\"$app_namespace\":\"com.example.shop\",\"$app_version\":\"2.1.0\",\"$device_manufacturer\":\"Google\",\"$device_model\":\"Pixel 9\",\"$device_name\":\"pixel\",\"$device_type\":\"Mobile\",\"$ip\":\"9.9.9.9\",\"$lib\":\"event-spec\",\"$lib_version\":\"1.0.0\",\"$locale\":\"en-US\",\"$network_carrier\":\"Carrier\",\"$network_cellular\":false,\"$network_wifi\":true,\"$os_name\":\"Android\",\"$os_version\":\"15\",\"$raw_user_agent\":\"UA/1.0\",\"$screen_height\":2400,\"$screen_width\":1080,\"$timezone\":\"Europe/Belgrade\",\"big\":9007199254740993,\"controls\":\"tab\\tnl\\ncr\\r\\u0001\\u001f\\u2028\\u2029\",\"empty\":{},\"false\":false,\"flags\":{\"dark\":true},\"fraction\":9.5,\"html\":\"<a href=\\\"x\\\">&</a>\",\"huge\":1e+21,\"int\":3,\"list\":[\"x\",1,2.5,false,null],\"negzero\":-0,\"nested\":{\"a\":[],\"z\":{\"deep\":\"b\"}},\"none\":null,\"session_id\":\"sess-abc\",\"string\":\"signup\",\"tenth\":0.1,\"tiny\":1e-7,\"true\":true,\"unicode\":\"é😀\",\"whole\":3}}]}"
+    }
+  ],
+  "track_batch": [
+    {
+      "method": "POST",
+      "url": "/i/v1/analytics/events",
+      "headers": {
+        "Authorization": "Bearer phc_wire",
+        "Content-Type": "application/json",
+        "PostHog-Attempt": "1",
+        "PostHog-Request-Id": "<uuid>",
+        "PostHog-Request-Timestamp": "2026-01-01T12:00:05.000Z",
+        "PostHog-Sdk-Info": "<sdk>",
+        "User-Agent": "<sdk>"
+      },
+      "body": "{\"created_at\":\"2026-01-01T12:00:05.000Z\",\"batch\":[{\"event\":\"First\",\"uuid\":\"1b7b73b2-13e1-5174-8c01-96f8eb18b707\",\"distinct_id\":\"user-1\",\"timestamp\":\"2026-01-01T12:00:00.123Z\",\"properties\":{\"index\":0}},{\"event\":\"Second\",\"uuid\":\"e2b4fb5d-9390-5e7e-9c59-20e79ff0f43c\",\"distinct_id\":\"user-1\",\"timestamp\":\"2026-01-01T12:00:00.124Z\",\"properties\":{\"index\":1}},{\"event\":\"Third\",\"uuid\":\"cd73475d-8e57-5b90-806e-404178ec6e71\",\"distinct_id\":\"user-1\",\"timestamp\":\"2026-01-01T12:00:00.125Z\",\"properties\":{\"index\":2}}]}"
+    }
+  ],
+  "track_minimal": [
+    {
+      "method": "POST",
+      "url": "/i/v1/analytics/events",
+      "headers": {
+        "Authorization": "Bearer phc_wire",
+        "Content-Type": "application/json",
+        "PostHog-Attempt": "1",
+        "PostHog-Request-Id": "<uuid>",
+        "PostHog-Request-Timestamp": "2026-01-01T12:00:05.000Z",
+        "PostHog-Sdk-Info": "<sdk>",
+        "User-Agent": "<sdk>"
+      },
+      "body": "{\"created_at\":\"2026-01-01T12:00:05.000Z\",\"batch\":[{\"event\":\"Session Started\",\"uuid\":\"06956ed3-54e9-530d-978f-926a5912748f\",\"distinct_id\":\"anon-1\",\"timestamp\":\"2026-01-01T12:00:00.123Z\",\"properties\":{}}]}"
+    }
+  ],
+  "track_uuid_message_id": [
+    {
+      "method": "POST",
+      "url": "/i/v1/analytics/events",
+      "headers": {
+        "Authorization": "Bearer phc_wire",
+        "Content-Type": "application/json",
+        "PostHog-Attempt": "1",
+        "PostHog-Request-Id": "<uuid>",
+        "PostHog-Request-Timestamp": "2026-01-01T12:00:05.000Z",
+        "PostHog-Sdk-Info": "<sdk>",
+        "User-Agent": "<sdk>"
+      },
+      "body": "{\"created_at\":\"2026-01-01T12:00:05.000Z\",\"batch\":[{\"event\":\"Signed Up\",\"uuid\":\"0190f2a4-5b6c-4d7e-8f90-a1b2c3d4e5f6\",\"distinct_id\":\"user-1\",\"timestamp\":\"2026-01-01T12:00:00.123Z\",\"properties\":{}}]}"
+    }
+  ]
+}

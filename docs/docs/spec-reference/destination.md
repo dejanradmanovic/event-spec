@@ -17,7 +17,7 @@ destinations/<destination_name>.yaml
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
 | `name` | string | Yes | Machine-readable destination name, unique in the workspace. Sources and event specs refer to the destination by it, and the file is named after it. `event-spec validate` reports a duplicate name, and warns when the file name differs. |
-| `provider` | string | Yes | Provider: `amplitude` \| `generic-http` \| `noop` \| (future providers) |
+| `provider` | string | Yes | Provider: `amplitude` \| `generic-http` \| `posthog` \| `noop` \| (future providers) |
 | `config` | object | No | Provider-specific configuration. Keys depend on `provider`. |
 
 ## Amplitude config
@@ -62,6 +62,19 @@ config:
 ```
 
 `endpoints`, `headers` and `auth` are nested maps. The [generic HTTP provider](../providers/generic-http.md#destination-config-yaml) page lists every key. A key that isn't one of those in `endpoints` or `auth` makes the destination invalid, so a misspelled key isn't silently ignored.
+
+## PostHog config
+
+```yaml title="destinations/product-analytics.yaml"
+name: product-analytics
+provider: posthog
+config:
+  api_key: "${POSTHOG_API_KEY}"
+  host: https://eu.i.posthog.com
+  group_type: company
+```
+
+The [PostHog provider](../providers/posthog.md#destination-config-yaml) page lists every key.
 
 ## Environment variable expansion
 

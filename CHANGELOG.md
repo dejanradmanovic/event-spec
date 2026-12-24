@@ -11,6 +11,17 @@ version heading in a separate pull request just before the release is dispatched
 
 ## [Unreleased]
 
+### Added
+
+- **PostHog provider (Go).** `provider/posthog` sends every call to PostHog: `track` as the
+  event, `identify` as `$identify`, `group` as `$groupidentify` for a configured group type
+  (default `company`), `page` as `$pageview` and `alias` as `$create_alias`, with the call's
+  context under PostHog's standard properties. It sends to capture v1 by default, resending
+  only the events PostHog asks to retry and reporting dropped ones, or to the legacy
+  `/batch/` endpoint for an older self-hosted PostHog. The host is PostHog US, EU or your
+  own. The registry server delivers to `provider: posthog` destinations.
+  `provider/posthog/testdata/wire_bodies.json` records its requests for the other SDKs.
+
 ## [0.11.0] - 2026-12-24
 
 Adds the generic HTTP provider, in every SDK and on the registry server: analytics calls as

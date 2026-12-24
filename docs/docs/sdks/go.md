@@ -203,6 +203,8 @@ mock := testutil.NewMockProvider("test",
 | `analytics` | Client, global API, context, dispatch |
 | `provider` | Provider interface, message types, config |
 | `provider/amplitude` | Amplitude HTTP batch API provider |
+| `provider/generic-http` | Generic HTTP provider: JSON to endpoints you configure |
+| `provider/posthog` | PostHog capture API provider |
 | `provider/noop` | No-op provider |
 | `hooks` | Hook interface, chain executor, UnimplementedHook |
 | `hooks/sampling` | Sampling hook |
