@@ -19,6 +19,11 @@ version heading in a separate pull request just before the release is dispatched
   `CreatedBy`) instead of the API's keys (`entity_type`, `created_by`), which the CLI reads.
   `GET /v1/audit`, `/v1/admin/keys`, `/v1/webhooks` and `/v1/admin/config` now return the
   snake_case keys. A client that read the old names must switch to them.
+- **The relay docs sent a spec's `name` as `event_name`.** The relay looks specs up by
+  their `event_name` (`Product Viewed`), so the examples' `product_viewed` matched no spec
+  and was sent without validation or sampling. The relay page and the API reference now
+  use `event_name`, and the server logs a warning the first time each source sends a track
+  event whose name matches no spec.
 
 ## [0.10.0] - 2026-12-24
 

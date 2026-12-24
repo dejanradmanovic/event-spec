@@ -79,11 +79,13 @@ Content-Type: application/json
 
 {
   "source": "web-app",
-  "event_name": "product_viewed",
+  "event_name": "Product Viewed",
   "properties": { "product_id": "SKU-123", "price": 49.99 },
   "context": { "user_id": "user-456" }
 }
 ```
+
+`event_name` is the spec's `event_name` (`Product Viewed`), not its `name` (`product_viewed`): it is the name the event is sent under, and the one the relay looks specs up by.
 
 See [API Reference — Analytics relay](./api-reference.md#analytics-relay) for full endpoint and request schema documentation.
 
@@ -112,9 +114,11 @@ Client-supplied values always win over server-extracted values. Thin clients (br
 
 Two hooks run on every inbound event before it reaches providers:
 
-**Validation** — checks the event name and properties against the registered event spec. Events with missing required fields, wrong types, or `status: deleted` are rejected with `400 Bad Request`. Unknown event names pass through by default.
+**Validation** — finds the spec whose `event_name` matches the request's, and checks the properties against it. Events with missing required fields, wrong types, or `status: deleted` are rejected with `400 Bad Request`.
 
-**Sampling** — applies the per-event `sampling` config from the spec. Sampled-out events return `202 Accepted` and are silently discarded without reaching providers.
+**Sampling** — applies the spec's `hooks.sampling` policy. Sampled-out events return `202 Accepted` and are silently discarded without reaching providers.
+
+An event whose name matches no spec's `event_name` passes through both hooks unchecked and is sent. The server logs a warning the first time each source sends such a name, so a misspelled name, or a spec's `name` sent instead of its `event_name`, shows in the server log.
 
 Both hooks are toggled by the [`hooks_enabled`](./configuration.md#hooks_enabled) config flag.
 

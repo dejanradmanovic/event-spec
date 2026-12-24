@@ -3,7 +3,9 @@ package server_test
 import (
 	"bytes"
 	"encoding/json"
+	"log/slog"
 	"net/http"
+	"strings"
 	"testing"
 
 	"github.com/dejanradmanovic/event-spec/registry/server"
@@ -563,5 +565,57 @@ func TestServer_EnrichFromRequest_ClientWins(t *testing.T) {
 	resp.Body.Close()
 	if resp.StatusCode != http.StatusAccepted {
 		t.Errorf("want 202, got %d", resp.StatusCode)
+	}
+}
+
+// TestServer_Track_UnknownEventName_WarnsOnce verifies that a track event matching no
+// spec's event_name, such as a spec's name sent by mistake, is logged once per source
+// and name, and that a known event_name is not.
+func TestServer_Track_UnknownEventName_WarnsOnce(t *testing.T) {
+	var logs bytes.Buffer
+	prev := slog.Default()
+	slog.SetDefault(slog.New(slog.NewTextHandler(&logs, nil)))
+	t.Cleanup(func() { slog.SetDefault(prev) })
+
+	ts, _ := newTestSrvWithConfig(t, server.Config{})
+	for _, name := range []string{"product_viewed", "product_viewed", "Product Viewed"} {
+		resp := postJSON(t, ts, "/v1/track", "viewer-tok", map[string]any{"source": "web-app", "event_name": name})
+		resp.Body.Close()
+		if resp.StatusCode != http.StatusAccepted {
+			t.Fatalf("%s: want 202, got %d", name, resp.StatusCode)
+		}
+	}
+	resp := postJSON(t, ts, "/v1/batch", "viewer-tok", map[string]any{
+		"source": "web-app",
+		"events": []map[string]any{{"type": "track", "event_name": "checkout_started"}},
+	})
+	resp.Body.Close()
+
+	out := logs.String()
+	const msg = "relay event matches no spec's event_name"
+	if got := strings.Count(out, msg); got != 2 {
+		t.Errorf("want 2 warnings (product_viewed once, checkout_started once), got %d:\n%s", got, out)
+	}
+	if !strings.Contains(out, "event_name=product_viewed") || !strings.Contains(out, "event_name=checkout_started") {
+		t.Errorf("warnings should name the event:\n%s", out)
+	}
+	if strings.Contains(out, `event_name="Product Viewed"`) {
+		t.Errorf("a known event_name should not warn:\n%s", out)
+	}
+}
+
+// TestServer_Track_HooksDisabled_NoUnknownEventWarning verifies that with hooks off,
+// when nothing is validated anyway, unknown names are not logged.
+func TestServer_Track_HooksDisabled_NoUnknownEventWarning(t *testing.T) {
+	var logs bytes.Buffer
+	prev := slog.Default()
+	slog.SetDefault(slog.New(slog.NewTextHandler(&logs, nil)))
+	t.Cleanup(func() { slog.SetDefault(prev) })
+
+	ts, _ := newTestSrvWithConfig(t, server.Config{HooksDisabled: true})
+	resp := postJSON(t, ts, "/v1/track", "viewer-tok", map[string]any{"source": "web-app", "event_name": "product_viewed"})
+	resp.Body.Close()
+	if strings.Contains(logs.String(), "matches no spec") {
+		t.Errorf("want no warning with hooks disabled:\n%s", logs.String())
 	}
 }
