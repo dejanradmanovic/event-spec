@@ -26,6 +26,8 @@ type ProductViewedProperties struct {
 func (es *EventSpec) ProductViewed(ctx context.Context, props ProductViewedProperties, opts ...core.TrackOption) error {
 	// Sent only to these destinations.
 	opts = append([]core.TrackOption{core.WithDestinations("amplitude", "warehouse")}, opts...)
+	// A property that is also a context attribute: merge.
+	opts = append([]core.TrackOption{core.WithPropertyPriority("merge")}, opts...)
 	return es.client.Track(ctx, core.Event{
 		Name: "Product Viewed",
 		Properties: map[string]any{

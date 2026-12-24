@@ -243,6 +243,26 @@ With no `context_properties`, every attribute is attached and none is required.
 
 A call can pass its own list in its track options (`WithContextProperties` in Go, `contextProperties` in TypeScript, Kotlin and Swift, `context_properties` in Python), which replaces the spec's. The registry server's relay applies a track event's list too, whether or not its hooks are enabled. It reports missing properties only while they are.
 
+## Property priority
+
+When an event property and a context attribute share a name, the event spec's [`property_priority`](../spec-reference/event.md) decides which value providers get:
+
+| `property_priority` | The property providers get |
+|---------------------|----------------------------|
+| `event_wins` (default) | The event's value. |
+| `context_wins` | The context's value. |
+| `merge` | Two objects merged key by key, recursively, the event's values winning where both set a key. When either value isn't an object, the event's value wins. |
+
+```yaml title="specs/ecommerce/product_viewed/1-0-0.yaml"
+property_priority: merge
+```
+
+With `merge`, an event property `device: {model: "Pixel 8"}` and a context attribute `device: {model: "unknown", os: "android"}` reach providers as `device: {model: "Pixel 8", os: "android"}`.
+
+The client resolves collisions after the before hooks and before calling the providers, so every provider gets the same properties. Hooks, validation among them, see the event's own properties. The context attribute itself is unchanged.
+
+A call can pass its own priority in its track options (`WithPropertyPriority` in Go, `propertyPriority` in TypeScript, Kotlin and Swift, `property_priority` in Python), which replaces the spec's. The registry server's relay applies a track event's priority too.
+
 ## MessageContext
 
 When an event is dispatched, `AnalyticsContext.Attributes` are promoted into a typed `MessageContext` struct. Well-known keys map to specific fields:

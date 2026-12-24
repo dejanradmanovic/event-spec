@@ -30,7 +30,7 @@ public struct {{.ParamsTypeName}} {
 {{end}}{{range .OptionalProps}}                "{{.NameRaw}}": props.{{.NameField}}{{if .IsEnum}}?.rawValue{{end}},
 {{end}}            ]{{else}}[:]{{end}}{{end}}
 {{- define "draftOpts"}}{{if .IsDraft}}draftOptions(options){{else}}options{{end}}{{end}}
-{{- define "scopeArgs"}}{{if .Destinations}}, destinations: [{{stringList .Destinations}}]{{end}}{{if .ContextProperties}}, contextProperties: [{{stringList .ContextProperties}}]{{end}}{{end}}
+{{- define "scopeArgs"}}{{if .Destinations}}, destinations: [{{stringList .Destinations}}]{{end}}{{if .ContextProperties}}, contextProperties: [{{stringList .ContextProperties}}]{{end}}{{if .PropertyPriority}}, propertyPriority: .{{swiftCase .PropertyPriority}}{{end}}{{end}}
 {{- define "options"}}{{if .Scoped}}scopedOptions({{template "draftOpts" .}}{{template "scopeArgs" .}}){{else}}{{template "draftOpts" .}}{{end}}{{end}}
 {{- define "trackOptions"}}{{if .Scoped}}scopedOptions(options{{template "scopeArgs" .}}){{else}}options{{end}}{{end}}
 {{- define "propsParam"}}{{if .HasProps}}

@@ -385,7 +385,8 @@ func testProductViewedEvent() *spec.EventDef {
 			Sampling:   &spec.SamplingConfig{Strategy: spec.SamplingUserIDHash, Rate: 0.5},
 			Validation: &spec.ValidationConfig{Mode: spec.ValidationWarn},
 		},
-		Destinations: []string{"amplitude", "warehouse"},
+		Destinations:     []string{"amplitude", "warehouse"},
+		PropertyPriority: spec.PriorityMerge,
 	}
 }
 

@@ -91,7 +91,9 @@ fun AliasMessage.toAmplitudeEvent(): AmplitudeEvent {
 }
 
 // applyMessageContext maps standard MessageContext fields to their Amplitude
-// equivalents and merges Extra attributes into eventProperties.
+// equivalents and merges Extra attributes into eventProperties. A key that is also an event
+// property keeps the property's value: the client has already resolved it by the event's
+// property_priority.
 private fun applyMessageContext(ev: AmplitudeEvent, mc: MessageContext): AmplitudeEvent {
   val ip = mc.ipAddress?.takeIf { it.isNotEmpty() }
   val language = mc.locale?.takeIf { it.isNotEmpty() }

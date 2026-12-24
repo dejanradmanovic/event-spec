@@ -24,7 +24,11 @@ data class {{.ParamsTypeName}}(
 {{range .RequiredProps}}            "{{.NameRaw}}" to {{if .IsEnum}}props.{{.NameField}}.value{{else}}props.{{.NameField}}{{end}},
 {{end}}{{range .OptionalProps}}            "{{.NameRaw}}" to props.{{.NameField}},
 {{end}}        ){{else}}emptyMap(){{end}}{{end}}
-{{- define "dest"}}.let { it.copy({{if .Destinations}}destinations = it.destinations ?: listOf({{kotlinStringList .Destinations}}){{end}}{{if and .Destinations .ContextProperties}}, {{end}}{{if .ContextProperties}}contextProperties = it.contextProperties ?: listOf({{kotlinStringList .ContextProperties}}){{end}}) }{{end}}
+{{- define "dest"}}
+{{- if .Destinations}}.let { it.copy(destinations = it.destinations ?: listOf({{kotlinStringList .Destinations}})) }{{end}}
+{{- if .ContextProperties}}.let { it.copy(contextProperties = it.contextProperties ?: listOf({{kotlinStringList .ContextProperties}})) }{{end}}
+{{- if .PropertyPriority}}.let { it.copy(propertyPriority = it.propertyPriority ?: io.eventspec.analytics.PropertyPriority.{{upper .PropertyPriority}}) }{{end}}
+{{- end}}
 {{- define "opts"}}{{if or .IsDraft .Scoped}}(opts ?: TrackOptions()){{if .Scoped}}{{template "dest" .}}{{end}}{{if .IsDraft}}.copy(status = EventStatus.DRAFT){{end}}{{else}}opts{{end}}{{end}}
 {{- define "trackOpts"}}{{if .Scoped}}(opts ?: TrackOptions()){{template "dest" .}}{{else}}opts{{end}}{{end}}
 {{- if .IsDraft}}// Draft: dropped unless the client has allowDraftDispatch = true.

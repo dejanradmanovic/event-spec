@@ -48,7 +48,52 @@ data class TrackOptions(
      * `context_properties` when the caller hasn't.
      */
     val contextProperties: List<String>? = null,
+    /**
+     * How a property that is also a context attribute is resolved, for the properties every
+     * provider gets. Null means [PropertyPriority.EVENT_WINS]. Hooks see the event's own
+     * properties. Generated wrappers set it from the event spec's `property_priority`.
+     */
+    val propertyPriority: PropertyPriority? = null,
 )
+
+/** Which value providers get when an event property and a context attribute share a name. */
+enum class PropertyPriority {
+  /** The event's value (the default). */
+  EVENT_WINS,
+  /** The context's value. */
+  CONTEXT_WINS,
+  /**
+   * Two objects merged key by key, recursively, the event's values winning on conflicts. When
+   * either value isn't an object, the event's value wins.
+   */
+  MERGE,
+}
+
+// resolveCollisions returns props with each key that is also a context attribute set to the value
+// priority picks.
+internal fun resolveCollisions(
+    props: Map<String, Any?>,
+    attrs: Map<String, Any?>,
+    priority: PropertyPriority,
+): Map<String, Any?> {
+  if (priority == PropertyPriority.EVENT_WINS) return props
+  return props.mapValues { (k, v) ->
+    when {
+      k !in attrs -> v
+      priority == PropertyPriority.CONTEXT_WINS -> attrs[k]
+      else -> deepMerge(attrs[k], v)
+    }
+  }
+}
+
+// deepMerge merges two maps key by key, recursively, top winning on conflicts. When either isn't
+// a map, top wins.
+private fun deepMerge(base: Any?, top: Any?): Any? {
+  if (base !is Map<*, *> || top !is Map<*, *>) return top
+  val out = LinkedHashMap<Any?, Any?>(base)
+  for ((k, v) in top) out[k] = if (k in out) deepMerge(out[k], v) else v
+  return out
+}
 
 data class ProviderResult(
     val providerName: String,
@@ -289,7 +334,12 @@ class Client(private var options: ClientOptions = ClientOptions()) {
     // hook.
     suspend fun runFrom(i: Int): DispatchResult {
       if (i == hooks.size) {
-        val result = dispatchProviders(providers, hooks, chain, hc, env, send)
+        val priority = opts?.propertyPriority ?: PropertyPriority.EVENT_WINS
+        val sent =
+            env.copy(
+                properties = resolveCollisions(env.properties, env.context.attributes, priority),
+            )
+        val result = dispatchProviders(providers, hooks, chain, hc, sent, send)
         complete(hc, null)
         return result
       }

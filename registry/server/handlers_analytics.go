@@ -91,7 +91,8 @@ func (s *Server) eventLookup(eventName string) (*spec.EventDef, bool) {
 }
 
 // specOptions returns the options a track event's spec sets: send it only to the
-// destinations it lists, and attach only the context attributes in its context_properties.
+// destinations it lists, attach only the context attributes in its context_properties, and
+// resolve a property that is also a context attribute by its property_priority.
 // With no spec, or a spec that lists none, the event goes to all of the source's
 // destinations with every attribute. Unlike the hooks, they apply whether hooks are
 // enabled or not.
@@ -103,6 +104,7 @@ func (s *Server) specOptions(eventName string) []analytics.TrackOption {
 	return []analytics.TrackOption{
 		analytics.WithDestinations(def.Destinations...),
 		analytics.WithContextProperties(def.ContextProperties...),
+		analytics.WithPropertyPriority(string(def.PropertyPriority)),
 	}
 }
 
