@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="generator" content="Docusaurus v3.10.2">
 <title data-rh="true">Changelog | event-spec</title><meta data-rh="true" name="viewport" content="width=device-width,initial-scale=1"><meta data-rh="true" name="twitter:card" content="summary_large_image"><meta data-rh="true" property="og:image" content="https://event-spec.io/img/social-card.png"><meta data-rh="true" name="twitter:image" content="https://event-spec.io/img/social-card.png"><meta data-rh="true" property="og:url" content="https://event-spec.io/docs/changelog"><meta data-rh="true" property="og:locale" content="en"><meta data-rh="true" name="docusaurus_locale" content="en"><meta data-rh="true" name="docsearch:language" content="en"><meta data-rh="true" name="docusaurus_version" content="current"><meta data-rh="true" name="docusaurus_tag" content="docs-default-current"><meta data-rh="true" name="docsearch:version" content="current"><meta data-rh="true" name="docsearch:docusaurus_tag" content="docs-default-current"><meta data-rh="true" property="og:title" content="Changelog | event-spec"><meta data-rh="true" name="description" content="All notable changes to event-spec are recorded here."><meta data-rh="true" property="og:description" content="All notable changes to event-spec are recorded here."><link data-rh="true" rel="icon" href="/img/favicon.svg"><link data-rh="true" rel="canonical" href="https://event-spec.io/docs/changelog"><link data-rh="true" rel="alternate" href="https://event-spec.io/docs/changelog" hreflang="en"><link data-rh="true" rel="alternate" href="https://event-spec.io/docs/changelog" hreflang="x-default"><script data-rh="true" type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Changelog","item":"https://event-spec.io/docs/changelog"}]}</script><link rel="stylesheet" href="/assets/css/styles.4bce94fc.css">
-<script src="/assets/js/runtime~main.71e39d8d.js" defer="defer"></script>
+<script src="/assets/js/runtime~main.afee7a9c.js" defer="defer"></script>
 <script src="/assets/js/main.a09297f9.js" defer="defer"></script>
 </head>
 <body>
@@ -51,17 +51,38 @@ later steps. Set the new <code>commit</code> input to <code>true</code> for the 
 with the generated files, or with <code>open-pr: false</code> a commit to the current branch. A new
 <code>changed</code> output says whether generating changed any file.</p>
 </li>
+<li class="">
+<p><strong>Identify, group, page and alias events generate calls of their own type.</strong> Every event
+generated a <code>track</code> wrapper, so a <code>type: identify</code> spec sent a track event named, for
+example, &quot;User Identified&quot; instead of identifying the user. Now an <code>identify</code> wrapper
+takes the user ID and sends the properties as traits, <code>group</code> takes the group ID, <code>page</code>
+the page name, and <code>alias</code> the user ID and the previous ID. Code that called one of these
+wrappers passes the ID first. <code>validate</code> rejects properties on an alias event, since an
+alias call carries none.</p>
+</li>
 </ul>
 <h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="added">Added<a href="#added" class="hash-link" aria-label="Direct link to Added" title="Direct link to Added" translate="no">​</a></h3>
 <ul>
-<li class=""><strong><code>setup</code> GitHub Action</strong>, <code>dejanradmanovic/event-spec/setup</code>: installs the event-spec CLI
+<li class="">
+<p><strong><code>setup</code> GitHub Action</strong>, <code>dejanradmanovic/event-spec/setup</code>: installs the event-spec CLI
 (a given version or the latest) and adds it to <code>PATH</code>, so a workflow can run any
 <code>event-spec</code> command, such as <code>diff</code>, <code>docs</code>, <code>pull</code> or <code>publish</code>. It works on Linux, macOS
 and Windows runners, and keeps the binary in the runner&#x27;s tool cache. The <code>validate</code>,
-<code>generate</code> and <code>audit</code> actions now install the CLI with the same script, without <code>sudo</code>.</li>
+<code>generate</code> and <code>audit</code> actions now install the CLI with the same script, without <code>sudo</code>.</p>
+</li>
+<li class="">
+<p><strong>A <code>status</code> option for identify, group, page and alias calls</strong>: <code>WithStatus</code> in Go, and
+<code>status</code> in the <code>TrackOptions</code> of TypeScript, Swift and Python. A draft call is dropped
+unless the client allows draft dispatch, as a draft <code>track</code> is. Generated wrappers for
+draft events of these types set it.</p>
+</li>
 </ul>
 <h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="fixed">Fixed<a href="#fixed" class="hash-link" aria-label="Direct link to Fixed" title="Direct link to Fixed" translate="no">​</a></h3>
 <ul>
+<li class=""><strong>Generated Kotlin code did not compile or recursed.</strong> The event files did not import
+<code>Event</code> and <code>TrackOptions</code>, and each <code>EventSpec</code> property called itself, so calling an
+event through <code>EventSpec</code> threw <code>StackOverflowError</code>. <code>EventSpec</code> now holds only the
+client, as the code generation docs show, and each event is an extension function on it.</li>
 <li class=""><strong><code>${VAR}</code> in an API key was sent as written.</strong> The workspace file&#x27;s <code>registry.api_key</code>
 without <code>registry.api_key_secret_type</code>, and a destination&#x27;s <code>config.api_key</code> on the
 registry server, are now read from the environment when written as <code>${VAR}</code>, as the docs
