@@ -18,6 +18,16 @@ version heading in a separate pull request just before the release is dispatched
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-24
+
+Adds the PostHog provider, in every SDK and on the registry server. It sends every call to
+PostHog Cloud (US or EU) or your own PostHog: `track` as the event, `identify`, `group`,
+`page` and `alias` as PostHog's own events, with the call's context under PostHog's standard
+properties. It uses the capture v1 API by default, resending only the events PostHog asks to
+retry and reporting the ones it drops, or the legacy `/batch/` endpoint for an older
+self-hosted PostHog. Every SDK sends the same requests as the Go provider, and none adds a
+vendor dependency.
+
 ### Added
 
 - **PostHog provider (Python).** `event-spec-posthog` sends the same requests as the Go
