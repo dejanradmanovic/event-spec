@@ -5,15 +5,17 @@ on:
     branches: [main]
     paths:
       - 'sdk/typescript/**'
-      # The Go provider's recorded requests, which the generic HTTP provider's tests match.
+      # The Go providers' recorded requests, which the TypeScript providers' tests match.
       - 'provider/generic-http/testdata/**'
+      - 'provider/posthog/testdata/**'
       - '.github/workflows/ci-typescript.yml'
   pull_request:
     branches: [main]
     paths:
       - 'sdk/typescript/**'
-      # The Go provider's recorded requests, which the generic HTTP provider's tests match.
+      # The Go providers' recorded requests, which the TypeScript providers' tests match.
       - 'provider/generic-http/testdata/**'
+      - 'provider/posthog/testdata/**'
       - '.github/workflows/ci-typescript.yml'
 
 permissions:

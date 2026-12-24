@@ -13,6 +13,11 @@ version heading in a separate pull request just before the release is dispatched
 
 ### Added
 
+- **PostHog provider (TypeScript).** `@dejanradmanovic/event-spec-provider-posthog` sends the
+  same requests as the Go provider: capture v1 by default, resending only the events PostHog
+  asks to retry and reporting dropped ones, or the legacy `/batch/` endpoint, to PostHog US,
+  EU or your own host. It sends with `fetch`, in Node and in browsers, and depends only on
+  `@dejanradmanovic/event-spec-api`.
 - **PostHog provider (Go).** `provider/posthog` sends every call to PostHog: `track` as the
   event, `identify` as `$identify`, `group` as `$groupidentify` for a configured group type
   (default `company`), `page` as `$pageview` and `alias` as `$create_alias`, with the call's
