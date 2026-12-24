@@ -1,8 +1,9 @@
 name: 'event-spec · validate'
 description: >
-  Validate event specs against JSON Schema. When run on a pull request, runs
-  event-spec diff --breaking and posts a PR comment if any breaking changes are
-  detected.
+  Validate event specs against JSON Schema, and compare the spec version files a pull
+  request adds, edits or removes with the base branch: fail on a version bump too small for
+  its changes or a breaking edit to a published version, optionally on any breaking change
+  without an approval label, and comment on the pull request with a report.
 author: dejanradmanovic
 
 branding:
@@ -31,6 +32,44 @@ inputs:
     description: Treat warnings as errors.
     required: false
     default: 'false'
+  fail-on:
+    description: >
+      What fails the breaking-change check. errors: a version bump too small for its changes,
+      or a breaking edit to a published version. breaking: those, and any breaking change
+      (such as a correct major bump, or a removed version) without the allow-label. never:
+      report only.
+    required: false
+    default: errors
+  allow-label:
+    description: >
+      Pull request label that approves breaking changes when fail-on is breaking. Empty
+      disables approval by label.
+    required: false
+    default: breaking-change
+  base:
+    description: >
+      Commit or ref to compare with. Defaults to the pull request's base branch, or on a push
+      to the commit before the push.
+    required: false
+    default: ''
+  comment:
+    description: >
+      Comment on the pull request when it has breaking changes or version errors (needs
+      pull-requests: write). The comment is updated on later pushes.
+    required: false
+    default: 'true'
+  token:
+    description: Token for fetching the base, the latest-release lookup and the comment.
+    required: false
+    default: ${{ github.token }}
+
+outputs:
+  breaking:
+    description: Number of breaking changes found.
+    value: ${{ steps.breaking.outputs.breaking }}
+  errors:
+    description: Number of version errors found.
+    value: ${{ steps.breaking.outputs.errors }}
 
 runs:
   using: composite
@@ -38,7 +77,7 @@ runs:
     - name: Install event-spec CLI
       shell: bash
       env:
-        GH_TOKEN: ${{ github.token }}
+        GH_TOKEN: ${{ inputs.token }}
         INPUT_VERSION: ${{ inputs.version }}
       # The setup action's install script, from the same checkout of this repository.
       run: bash "$GITHUB_ACTION_PATH/../setup/install.sh" "$INPUT_VERSION"
@@ -68,36 +107,21 @@ runs:
         fi
 
     - name: Check for breaking changes
-      if: ${{ github.event_name == 'pull_request' }}
+      id: breaking
+      if: ${{ github.event_name == 'pull_request' || github.event_name == 'push' || inputs.base != '' }}
       shell: bash
       env:
-        GH_TOKEN: ${{ github.token }}
-        INPUT_SPECS_DIR: ${{ inputs.specs-dir }}
+        GH_TOKEN: ${{ inputs.token }}
+        REPO: ${{ github.repository }}
+        PR: ${{ github.event.pull_request.number }}
+        BASE: ${{ inputs.base }}
+        BASE_REF: ${{ github.base_ref }}
+        BEFORE: ${{ github.event.before }}
+        SPECS_DIR: ${{ inputs.specs-dir }}
+        FAIL_ON: ${{ inputs.fail-on }}
+        COMMENT: ${{ inputs.comment }}
+        APPROVED: ${{ inputs.allow-label != '' && contains(github.event.pull_request.labels.*.name, inputs.allow-label) }}
         INPUT_EVENT_SPEC_YAML: ${{ inputs.event-spec-yaml }}
       run: |
-        set -euo pipefail
-
-        if [ -n "$INPUT_EVENT_SPEC_YAML" ]; then
-          cd "$(dirname "$INPUT_EVENT_SPEC_YAML")"
-        fi
-
-        DIFF_ARGS=(--breaking --format text)
-
-        # Run the diff; a non-zero exit from the CLI means version inconsistency,
-        # not a script error — capture output and decide below.
-        OUTPUT=$(event-spec diff "${DIFF_ARGS[@]}" 2>&1 || true)
-
-        if echo "$OUTPUT" | grep -q "^BREAKING"; then
-          BODY=$(printf '%s\n' \
-            "## ⚠️ Breaking spec changes detected" \
-            "" \
-            "The following breaking changes were found in this pull request. Consumers of these event specs may need to update their implementations before this is merged." \
-            "" \
-            '```' \
-            "${OUTPUT}" \
-            '```' \
-            "" \
-            "---" \
-            "*Posted automatically by [event-spec/validate](https://github.com/dejanradmanovic/event-spec/tree/main/validate)*")
-          gh pr comment "${{ github.event.pull_request.number }}" --body "$BODY"
-        fi
+        if [ -n "$INPUT_EVENT_SPEC_YAML" ]; then cd "$(dirname "$INPUT_EVENT_SPEC_YAML")"; fi
+        bash "$GITHUB_ACTION_PATH/breaking.sh"

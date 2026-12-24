@@ -21,6 +21,13 @@ version heading in a separate pull request just before the release is dispatched
 
 ### Fixed
 
+- **The `validate` action's breaking-change check never ran.** It called `event-spec diff`
+  with nothing to compare, so it never found a change. It now compares every spec version
+  file a pull request adds, edits or removes with the base branch, and fails on a version
+  bump too small for its changes or a breaking edit to a published version. New inputs:
+  `fail-on` (`errors`, the default; `breaking`, to fail on any breaking change without the
+  `allow-label` label; or `never`), `allow-label`, `base`, `comment` and `token`. It
+  comments on the pull request with a report and updates that comment on later pushes.
 - **The `validate` and `generate` GitHub Actions failed to load.** Lines of their pull
   request comment and pull request body text started at the first column inside a `run:`
   script, so `action.yml` was not valid YAML and GitHub refused to run either action.

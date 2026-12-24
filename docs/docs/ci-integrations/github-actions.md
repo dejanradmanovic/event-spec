@@ -62,8 +62,47 @@ Every action auto-discovers `event-spec.yaml` from the repository root and reads
 |-------|---------|-------------|
 | `specs-dir` | _(from workspace)_ | Override specs location |
 | `strict` | `false` | Treat warnings as errors |
+| `fail-on` | `errors` | What fails the breaking-change check: `errors`, `breaking` or `never` (see below) |
+| `allow-label` | `breaking-change` | Pull request label that approves breaking changes when `fail-on` is `breaking`; empty disables approval by label |
+| `base` | _(pull request base, or the commit before a push)_ | Commit or ref to compare with |
+| `comment` | `true` | Comment on the pull request when there are breaking changes or version errors |
+| `token` | `github.token` | Token for the comment and the latest-release lookup |
 
-The validate action also runs `event-spec diff --breaking` on pull requests and posts a PR comment when breaking spec changes are detected.
+| Output | Description |
+|--------|-------------|
+| `breaking` | Number of breaking changes |
+| `errors` | Number of version errors |
+
+### Breaking changes
+
+Besides validating every spec, `validate` compares each spec version file a pull request (or push) adds, edits or removes with the base, using `event-spec diff`:
+
+- **A new version** is compared with the latest earlier version of the same event. It's an error when the declared [SchemaVer](../cli/diff.md) bump is too small for the changes, such as a minor bump for a removed property.
+- **An edited version** is compared with its copy in the base. A published version may change its status, descriptions or other wording, but a breaking edit in place is an error: add a new version instead.
+- **A removed version** is breaking, since sources can pin it. Set its status to `deleted` instead.
+
+With the default `fail-on: errors`, the check fails on errors, and breaking changes behind a correct major bump only appear in the comment. With `fail-on: breaking`, they fail too, unless the pull request has the `breaking-change` label, so someone confirms that consumers are ready:
+
+```yaml
+on:
+  pull_request:
+    # Rerun when the label is added or removed.
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write   # for the comment
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dejanradmanovic/event-spec/validate@v@@VERSION@@
+        with:
+          fail-on: breaking
+```
+
+On a pull request the action comments with a report and updates the same comment on later pushes. It fetches the history it needs, so `actions/checkout` needs no `fetch-depth`. When the token can't comment, as on a pull request from a fork, the action warns and the report stays in the job log.
 
 ## `generate` inputs
 
@@ -104,7 +143,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      pull-requests: write   # needed to post breaking-change PR comment
+      pull-requests: write   # for the breaking-change comment
     steps:
       - uses: actions/checkout@v4
       - uses: dejanradmanovic/event-spec/validate@main
@@ -238,17 +277,21 @@ Or pin the CLI version independently of the action ref:
 
 ### Breaking-change PR comment
 
-When `validate` runs on a pull request and `event-spec diff --breaking` detects regressions, it posts a comment automatically:
+When `validate` finds a breaking change or a version error on a pull request, it comments with a report like this:
+
+````
+## Spec changes
+
+**Some changes need a different version.** Fix the versions below before merging.
+
+### specs/ecommerce/order_completed/1-1-0.yaml (new version, compared with specs/ecommerce/order_completed/1-0-0.yaml)
 
 ```
-## ⚠️ Breaking spec changes detected
-
-The following breaking changes were found in this pull request...
-
 BREAKING    remove_prop             product_id
 BREAKING    type_changed            price (number → string)
 
 Version: declared 1-1-0, required 2-0-0 — ERROR
 ```
+````
 
-No extra configuration is needed — just ensure the job has `pull-requests: write` permission.
+The job needs the `pull-requests: write` permission.
