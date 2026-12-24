@@ -32,6 +32,21 @@ npm install @dejanradmanovic/event-spec-api @dejanradmanovic/event-spec-provider
 It sends with `fetch`, and has no dependency besides `@dejanradmanovic/event-spec-api`. It works in Node 18 and later, and in browsers: see [In a browser](#in-a-browser).
 
 </TabItem>
+<TabItem value="kotlin" label="Kotlin">
+
+Add to `gradle/libs.versions.toml`:
+```toml
+[libraries]
+event-spec-provider-generic-http = { module = "io.event-spec:kotlin-provider-generic-http", version = "@@VERSION@@" }
+```
+
+```kotlin title="build.gradle.kts"
+dependencies {
+    implementation(libs.event.spec.provider.generic.http)
+}
+```
+
+</TabItem>
 </Tabs>
 
 ## Basic setup
@@ -66,6 +81,20 @@ import { GenericHttpProvider } from '@dejanradmanovic/event-spec-provider-generi
 const collector = new GenericHttpProvider({ baseUrl: 'https://collector.internal/api' });
 
 const client = new Client({ providers: [collector] });
+```
+
+</TabItem>
+<TabItem value="kotlin" label="Kotlin">
+
+```kotlin
+import io.eventspec.analytics.Client
+import io.eventspec.analytics.ClientOptions
+import io.eventspec.analytics.generichttp.GenericHttpConfig
+import io.eventspec.analytics.generichttp.GenericHttpProvider
+
+val collector = GenericHttpProvider(GenericHttpConfig(baseUrl = "https://collector.internal/api"))
+
+val client = Client(ClientOptions(providers = listOf(collector)))
 ```
 
 </TabItem>
@@ -178,6 +207,60 @@ const collector = new GenericHttpProvider({
 ```
 
 </TabItem>
+<TabItem value="kotlin" label="Kotlin">
+
+```kotlin
+import io.eventspec.analytics.OverflowPolicy
+import io.eventspec.analytics.ProviderConfig
+import io.eventspec.analytics.RateLimitConfig
+import io.eventspec.analytics.RetryConfig
+import io.eventspec.analytics.generichttp.Endpoints
+import io.eventspec.analytics.generichttp.GenericHttpConfig
+import io.eventspec.analytics.generichttp.GenericHttpProvider
+import io.eventspec.analytics.generichttp.OAuth2Config
+
+val collector = GenericHttpProvider(GenericHttpConfig(
+    baseUrl = "https://collector.internal/api",
+
+    // Where each operation goes. Unset ones keep their default (/track, /identify, …).
+    endpoints = Endpoints(
+        track = "/v1/track/custom",                // https://collector.internal/api/v1/track/custom
+        alias = "https://identity.internal/merge", // an absolute URL is used as is
+    ),
+
+    method = "POST", // or "PUT"
+    headers = mapOf("X-Tenant" to "acme"),
+
+    // One event per request, as a bare JSON object, instead of a batch.
+    singleEvent = false,
+
+    // OAuth 2.0 access tokens, fetched and refreshed by the provider.
+    auth = OAuth2Config(
+        tokenUrl = "https://auth.internal/oauth/token",
+        clientId = "analytics",
+        clientSecret = System.getenv("COLLECTOR_CLIENT_SECRET"),
+        scopes = listOf("events:write"),
+    ),
+
+    timeoutMs = 30_000,
+
+    providerConfig = ProviderConfig(
+        // Batching
+        batchSize = 100,
+        flushIntervalMs = 10_000,
+        maxQueueSize = 10_000,
+        overflowPolicy = OverflowPolicy.DROP_OLDEST,
+
+        // Retry on 429 and 5xx
+        retryConfig = RetryConfig(maxRetries = 3, initialBackoffMs = 100),
+
+        // Requests per second, for every endpoint together
+        rateLimitConfig = RateLimitConfig(requestsPerSecond = 30),
+    ),
+))
+```
+
+</TabItem>
 </Tabs>
 
 ## Endpoints
@@ -256,6 +339,21 @@ const collector = new GenericHttpProvider({
     return { accessToken: token, expiresAt };
   },
 });
+```
+
+</TabItem>
+<TabItem value="kotlin" label="Kotlin">
+
+```kotlin
+import io.eventspec.analytics.generichttp.Token
+
+val collector = GenericHttpProvider(GenericHttpConfig(
+    baseUrl = "https://collector.internal/api",
+    tokenSource = {
+        val (token, expiresAt) = fetchCollectorToken() // your code
+        Token(accessToken = token, expiresAt = expiresAt)
+    },
+))
 ```
 
 </TabItem>

@@ -31,7 +31,13 @@ class EventQueue<T>(
       timer = scope.launch {
         while (isActive) {
           delay(opts.flushIntervalMs)
-          flushAll()
+          // A failed timed flush is dropped, as the batch is: thrown here, it would end the
+          // timer, so nothing would flush on its own again. flush() and flushAll() still throw.
+          try {
+            flushAll()
+          } catch (e: CancellationException) {
+            throw e
+          } catch (_: Exception) {}
         }
       }
     }

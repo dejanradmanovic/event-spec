@@ -13,6 +13,7 @@ The Kotlin SDK provides the analytics runtime for JVM and Android applications.
 | `api` | `io.event-spec:kotlin-api` | Core runtime — Client, Provider interface, Hook system, context, [`NoopProvider`](../providers/noop.md) |
 | `provider-amplitude` | `io.event-spec:kotlin-provider-amplitude` | Amplitude HTTP API adapter |
 | `provider-event-spec` | `io.event-spec:kotlin-provider-event-spec` | Forwards events to an event-spec runtime server |
+| `provider-generic-http` | `io.event-spec:kotlin-provider-generic-http` | [Generic HTTP provider](../providers/generic-http.md): JSON to endpoints you configure, with OAuth 2.0 tokens |
 | `hooks-logging` | `io.event-spec:kotlin-hooks-logging` | [Logging hook](../hooks/logging.md): SLF4J lines for every call and provider outcome |
 | `hooks-otel` | `io.event-spec:kotlin-hooks-otel` | [OpenTelemetry hook](../hooks/otel.md): spans for every call and provider, and trace context on provider requests |
 
