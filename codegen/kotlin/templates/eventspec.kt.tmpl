@@ -3,16 +3,6 @@
 package analytics
 
 import io.eventspec.analytics.Client
-import io.eventspec.analytics.Event
-import io.eventspec.analytics.TrackOptions
-{{range .Events}}{{if .HasProps}}import analytics.{{.ParamsTypeName}}
-{{end}}{{end}}
-class EventSpec(internal val client: Client) {
-{{range .Events}}{{if .IsDeprecated}}
-    @Deprecated("{{.Description}}"){{end}}{{if .HasProps}}
-    val {{.MethodName}}: suspend ({{.ParamsTypeName}}, TrackOptions?) -> Unit =
-        { props, opts -> this.{{.MethodName}}(props, opts) }
-{{else}}
-    val {{.MethodName}}: suspend (TrackOptions?) -> Unit =
-        { opts -> this.{{.MethodName}}(opts) }
-{{end}}{{end}}}
+
+// Each event is an extension function on EventSpec, declared in the event's own file.
+class EventSpec(internal val client: Client)

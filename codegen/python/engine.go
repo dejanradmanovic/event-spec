@@ -123,7 +123,10 @@ func eventImports(ev codegen.EventTemplateData) string {
 	if len(lines) > 0 {
 		lines = append(lines, "")
 	}
-	runtime := []string{"Client", "Event"}
+	runtime := []string{"Client"}
+	if ev.Type == "track" {
+		runtime = append(runtime, "Event")
+	}
 	if ev.IsDraft {
 		runtime = append(runtime, "EventStatus")
 	}

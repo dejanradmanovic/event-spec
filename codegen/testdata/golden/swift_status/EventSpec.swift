@@ -9,3 +9,13 @@ public struct EventSpec {
         self.client = client
     }
 }
+
+extension EventSpec {
+    /// The caller's options with the draft status set, so a draft identify, group, page or
+    /// alias call is dropped unless the client enables draft dispatch.
+    func draftOptions(_ options: TrackOptions?) -> TrackOptions {
+        var draft = options ?? TrackOptions()
+        draft.status = .draft
+        return draft
+    }
+}

@@ -10,6 +10,7 @@ type trackOptions struct {
 	contextOverride *AnalyticsContext
 	hints           hooks.HookHints
 	noop            bool
+	status          string
 }
 
 // ClientOption configures a Client at construction time.
@@ -52,6 +53,17 @@ func WithContextOverride(ac AnalyticsContext) TrackOption {
 func WithNoop() TrackOption {
 	return func(o *trackOptions) {
 		o.noop = true
+	}
+}
+
+// WithStatus sets the event's lifecycle status for a call that has no Event to carry it:
+// Identify, Group, Page and Alias. A draft call is dropped unless the client has
+// WithDraftDispatch(true), as a draft Track is. Generated wrappers for draft identify,
+// group, page and alias events pass WithStatus(EventStatusDraft). Track takes the
+// status from Event.Status instead.
+func WithStatus(status string) TrackOption {
+	return func(o *trackOptions) {
+		o.status = status
 	}
 }
 

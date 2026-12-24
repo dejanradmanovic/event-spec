@@ -677,3 +677,42 @@ func TestTrack_withNoop_alwaysNoop(t *testing.T) {
 		t.Errorf("expected 1 noop notification, got %d", cap.NoopCalls)
 	}
 }
+
+// WithStatus(EventStatusDraft) gates identify, group, page and alias like a draft Track:
+// dropped by default, delivered with WithDraftDispatch(true).
+func TestWithStatus_draftGatesEveryCall(t *testing.T) {
+	ctx := context.Background()
+	draft := analytics.WithStatus(analytics.EventStatusDraft)
+	calls := func(c *analytics.Client) []error {
+		return []error{
+			c.Identify(ctx, "u1", map[string]any{"plan": "pro"}, draft),
+			c.Group(ctx, "g1", nil, draft),
+			c.Page(ctx, "Pricing", nil, draft),
+			c.Alias(ctx, "u1", "anon-1", draft),
+		}
+	}
+
+	cap := testutil.NewCaptureProvider("cap")
+	for _, err := range calls(analytics.NewClient(analytics.WithProviders(cap))) {
+		if err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+	}
+	if n := len(cap.Identifies) + len(cap.Groups) + len(cap.Pages) + len(cap.Aliases); n != 0 {
+		t.Errorf("draft calls reached the provider %d time(s), want 0", n)
+	}
+	if cap.NoopCalls != 4 {
+		t.Errorf("NoopCalls: got %d, want 4", cap.NoopCalls)
+	}
+
+	cap = testutil.NewCaptureProvider("cap")
+	for _, err := range calls(analytics.NewClient(analytics.WithProviders(cap), analytics.WithDraftDispatch(true))) {
+		if err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+	}
+	if len(cap.Identifies) != 1 || len(cap.Groups) != 1 || len(cap.Pages) != 1 || len(cap.Aliases) != 1 {
+		t.Errorf("with WithDraftDispatch(true) want one of each call, got identify=%d group=%d page=%d alias=%d",
+			len(cap.Identifies), len(cap.Groups), len(cap.Pages), len(cap.Aliases))
+	}
+}

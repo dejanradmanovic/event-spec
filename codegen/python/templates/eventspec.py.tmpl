@@ -24,10 +24,20 @@ class EventSpec:
 {{if .IsDeprecated}}    @deprecated({{pyStr .Description}})
 {{end}}    def {{.MethodName}}(
         self,
+{{- if eq .Type "identify"}}
+        user_id: str,
+{{- else if eq .Type "group"}}
+        group_id: str,
+{{- else if eq .Type "page"}}
+        name: str,
+{{- else if eq .Type "alias"}}
+        user_id: str,
+        previous_id: str,
+{{- end}}
 {{- if .HasProps}}
         props: {{.ParamsTypeName}},
 {{- end}}
         options: TrackOptions | None = None,
     ) -> None:
-        {{.MethodName}}(self._client, {{if .HasProps}}props, {{end}}options)
+        {{.MethodName}}(self._client, {{if eq .Type "identify"}}user_id, {{else if eq .Type "group"}}group_id, {{else if eq .Type "page"}}name, {{else if eq .Type "alias"}}user_id, previous_id, {{end}}{{if .HasProps}}props, {{end}}options)
 {{- end}}

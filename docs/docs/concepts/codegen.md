@@ -181,6 +181,9 @@ class EventSpec(internal val client: Client)
 
 package analytics
 
+import io.eventspec.analytics.Event
+import io.eventspec.analytics.TrackOptions
+
 enum class ProductViewedCategory(val value: String) {
     CLOTHING("clothing"),
     ELECTRONICS("electronics"),
@@ -399,6 +402,47 @@ product_viewed(client, {"category": "other", "product_id": "SKU-456", "currency"
 The properties are plain dicts at runtime; mypy, pyright and editors check them against the `TypedDict`, so a misspelled key, a missing required property or a value outside the enum is reported before the code runs. The generated code passes `mypy --strict` and `ruff`.
 
 Draft events are generated with `status=EventStatus.DRAFT` and as no-ops, so they are sent only when the client was created with `allow_draft_dispatch=True`. Deprecated events are marked with `@deprecated(...)`, which type checkers and editors report where the event is called.
+
+## Event types
+
+An event's [`type`](../spec-reference/event.md#what-each-type-generates) decides which client call its wrapper makes. A `track` event generates the wrappers shown above. The other types take the ID the call needs before the properties:
+
+| `type` | Wrapper calls | Arguments before the properties |
+|--------|---------------|---------------------------------|
+| `identify` | `identify` | the user ID |
+| `group` | `group` | the group ID |
+| `page` | `page` | the page name |
+| `alias` | `alias` | the user ID and the previous ID; an alias event has no properties, and `validate` rejects any |
+
+The properties are sent as the call's traits (identify, group) or page properties. The event's `event_name` is not sent, since these calls have no event name.
+
+For example, in Go:
+
+```yaml
+name: user_identified
+type: identify
+properties:
+  plan:
+    type: string
+    required: true
+    enum: [free, pro]
+```
+
+```go
+func (es *EventSpec) UserIdentified(ctx context.Context, userID string, props UserIdentifiedProperties, opts ...core.TrackOption) error {
+	return es.client.Identify(ctx, userID, map[string]any{
+		"plan": string(props.Plan),
+	}, opts...)
+}
+```
+
+```go
+es.UserIdentified(ctx, "user-42", analytics.UserIdentifiedProperties{Plan: analytics.UserIdentifiedPlanPro})
+```
+
+The other languages follow the same shape: `userIdentified(client, 'user-42', { plan: 'pro' })` in TypeScript, `es.userIdentified("user-42", UserIdentifiedProperties(plan = UserIdentifiedPlan.PRO))` in Kotlin, `try await es.userIdentified(userId: "user-42", UserIdentifiedProperties(plan: .pro))` in Swift and `es.user_identified("user-42", {"plan": "pro"})` in Python.
+
+Draft and deprecated events of every type are handled as for `track`: a draft wrapper is dropped unless the client allows draft dispatch, and a deprecated one is marked deprecated.
 
 ## Version selection
 

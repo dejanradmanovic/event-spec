@@ -22,6 +22,16 @@ class {{.ParamsTypeName}}(TypedDict):
 {{if .IsDeprecated}}@deprecated({{pyStr .Description}})
 {{end}}def {{.MethodName}}(
     client: Client,
+{{- if eq .Type "identify"}}
+    user_id: str,
+{{- else if eq .Type "group"}}
+    group_id: str,
+{{- else if eq .Type "page"}}
+    name: str,
+{{- else if eq .Type "alias"}}
+    user_id: str,
+    previous_id: str,
+{{- end}}
 {{- if .HasProps}}
     props: {{.ParamsTypeName}},
 {{- end}}
@@ -45,6 +55,7 @@ class {{.ParamsTypeName}}(TypedDict):
         properties[{{pyStr .NameRaw}}] = props[{{pyStr .NameField}}]
 {{- end}}
 {{- end}}
+{{- if eq .Type "track"}}
     client.track(
         Event(
             name={{pyStr .EventName}},
@@ -63,3 +74,34 @@ class {{.ParamsTypeName}}(TypedDict):
         ),
         options={{if .IsDraft}}replace(options or TrackOptions(), noop=True){{else}}options{{end}},
     )
+{{- else}}
+{{- if eq .Type "identify"}}
+    client.identify(
+        user_id,
+{{- else if eq .Type "group"}}
+    client.group(
+        group_id,
+{{- else if eq .Type "page"}}
+    client.page(
+        name,
+{{- else}}
+    client.alias(
+        user_id,
+        previous_id,
+{{- end}}
+{{- if ne .Type "alias"}}
+{{- if .OptionalProps}}
+        properties,
+{{- else if .HasProps}}
+        {
+{{- range .RequiredProps}}
+            {{pyStr .NameRaw}}: props[{{pyStr .NameField}}],
+{{- end}}
+        },
+{{- else}}
+        None,
+{{- end}}
+{{- end}}
+        options={{if .IsDraft}}replace(options or TrackOptions(), status=EventStatus.DRAFT){{else}}options{{end}},
+    )
+{{- end}}

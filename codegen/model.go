@@ -20,6 +20,7 @@ type EventTemplateData struct {
 	Version        string // "1-0-0"
 	Description    string
 	Status         string // "draft" | "active" | "deprecated" | "deleted"
+	Type           string // "track" | "identify" | "group" | "page" | "alias"
 	IsDeprecated   bool   // true when Status == "deprecated"
 	IsDraft        bool   // true when Status == "draft"
 	MethodName     string // language-adapted method name

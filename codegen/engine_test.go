@@ -463,3 +463,55 @@ func testDeletedEvent() *spec.EventDef {
 		Properties:  map[string]spec.PropertyDef{},
 	}
 }
+
+// testTypeEvents has one spec of each non-track type: an active identify, a
+// deprecated group, a draft page and an active alias.
+func testTypeEvents() []*spec.EventDef {
+	return []*spec.EventDef{
+		{
+			Schema: "https://event-spec.io/schemas/event/v1", Name: "user_identified",
+			DisplayName: "User Identified", EventName: "User Identified", Version: "1-0-0",
+			Status: spec.StatusActive, Namespace: "users", Type: spec.TypeIdentify,
+			Properties: map[string]spec.PropertyDef{
+				"plan":  {Type: spec.PropertyTypeString, Required: true, Enum: []string{"free", "pro"}},
+				"email": {Type: spec.PropertyTypeString, Required: false},
+			},
+		},
+		{
+			Schema: "https://event-spec.io/schemas/event/v1", Name: "account_grouped",
+			DisplayName: "Account Grouped", EventName: "Account Grouped", Version: "1-0-0",
+			Status: spec.StatusDeprecated, Description: "Use organization_grouped.",
+			Namespace: "accounts", Type: spec.TypeGroup,
+			Properties: map[string]spec.PropertyDef{
+				"seats": {Type: spec.PropertyTypeInteger, Required: true},
+			},
+		},
+		{
+			Schema: "https://event-spec.io/schemas/event/v1", Name: "page_viewed",
+			DisplayName: "Page Viewed", EventName: "Page Viewed", Version: "1-0-0",
+			Status: spec.StatusDraft, Namespace: "navigation", Type: spec.TypePage,
+			Properties: map[string]spec.PropertyDef{
+				"path": {Type: spec.PropertyTypeString, Required: true},
+			},
+		},
+		{
+			Schema: "https://event-spec.io/schemas/event/v1", Name: "user_aliased",
+			DisplayName: "User Aliased", EventName: "User Aliased", Version: "1-0-0",
+			Status: spec.StatusActive, Namespace: "users", Type: spec.TypeAlias,
+		},
+	}
+}
+
+// Identify, group, page and alias specs generate calls of their own type, one golden
+// set per language.
+func TestGenerate_EventTypes(t *testing.T) {
+	for _, lang := range []string{"go", "typescript", "kotlin", "swift", "python"} {
+		t.Run(lang, func(t *testing.T) {
+			outDir := t.TempDir()
+			if err := codegen.Run(testTypeEvents(), lang, outDir, "test-workspace", "test-source", ""); err != nil {
+				t.Fatalf("Run: %v", err)
+			}
+			compareOrUpdate(t, outDir, filepath.Join("testdata", "golden", lang+"_types"))
+		})
+	}
+}

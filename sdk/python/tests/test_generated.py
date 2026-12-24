@@ -108,3 +108,27 @@ def test_keyword_properties_use_spec_names_on_the_wire(capture: CaptureProvider)
     assert first.event_name == "Return"
     assert first.properties == {"from": "store", "class": "business", "global": True}
     assert second.properties == {"from": "web"}
+
+
+def test_identify_group_page_and_alias_events_call_their_type(capture: CaptureProvider) -> None:
+    plan = load("python_types")
+    es = plan.EventSpec(Client([capture], allow_draft_dispatch=True))
+    es.user_identified("u1", {"plan": "pro"})
+    es.account_grouped("g1", {"seats": 3})
+    es.page_viewed("Pricing", {"path": "/pricing"})
+    es.user_aliased("u1", "anon-1")
+    assert capture.tracks == []
+    [identify] = capture.identifies
+    assert (identify.user_id, identify.traits) == ("u1", {"plan": "pro"})
+    [group] = capture.groups
+    assert (group.group_id, group.traits) == ("g1", {"seats": 3, "group_id": "g1"})
+    [page] = capture.pages
+    assert (page.name, page.properties) == ("Pricing", {"path": "/pricing", "name": "Pricing"})
+    [alias] = capture.aliases
+    assert (alias.user_id, alias.previous_id) == ("u1", "anon-1")
+
+
+def test_draft_page_event_is_dropped_by_default(capture: CaptureProvider) -> None:
+    plan = load("python_types")
+    plan.EventSpec(Client([capture])).page_viewed("Pricing", {"path": "/pricing"})
+    assert capture.pages == []

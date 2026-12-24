@@ -3,17 +3,6 @@
 package analytics
 
 import io.eventspec.analytics.Client
-import io.eventspec.analytics.Event
-import io.eventspec.analytics.TrackOptions
-import analytics.CheckoutAbandonedProperties
-import analytics.WishlistSharedProperties
 
-class EventSpec(internal val client: Client) {
-
-    @Deprecated("Use checkout_started instead.")
-    val checkoutAbandoned: suspend (CheckoutAbandonedProperties, TrackOptions?) -> Unit =
-        { props, opts -> this.checkoutAbandoned(props, opts) }
-
-    val wishlistShared: suspend (WishlistSharedProperties, TrackOptions?) -> Unit =
-        { props, opts -> this.wishlistShared(props, opts) }
-}
+// Each event is an extension function on EventSpec, declared in the event's own file.
+class EventSpec(internal val client: Client)

@@ -58,6 +58,13 @@ export interface TrackOptions {
   hints?: HookHints;
   /** When true, the event is silently dropped without dispatch. Used by generated draft-event wrappers. */
   noop?: boolean;
+  /**
+   * The event's lifecycle status, for a call with no `Event` to carry it: `identify`, `group`,
+   * `page` and `alias`. A `'draft'` call is dropped unless the client has `allowDraft`, as a
+   * draft `track` is. Generated wrappers for draft identify, group, page and alias events set
+   * it; `track` takes the status from `Event.status`.
+   */
+  status?: string;
 }
 
 export interface TransactionContext {
@@ -300,7 +307,7 @@ export class Client {
     // becomes the context's, so hooks see the identified user; an ambient one is kept.
     identity?: string,
   ): Promise<DispatchResult> {
-    const isDraft = eventStatus === 'draft';
+    const isDraft = (eventStatus ?? opts?.status) === 'draft';
     if ((opts?.noop || isDraft) && !(isDraft && this.allowDraft)) {
       return { success: [], failed: [], partialSuccess: false };
     }
