@@ -13,22 +13,22 @@ public struct EventSpec {
 /// The destinations of source test-source, by name: the names its events' destinations use.
 public enum Destination {
     public static let amplitude = "amplitude"
-    public static let warehouse = "warehouse"
+    public static let relay = "relay"
 }
 
 /// A provider for each destination of source test-source.
 public struct Destinations: Sendable {
     /// Destination "amplitude".
     public var amplitude: any Provider
-    /// Destination "warehouse".
-    public var warehouse: any Provider
+    /// Destination "relay".
+    public var relay: any Provider
 
     public init(
         amplitude: any Provider,
-        warehouse: any Provider
+        relay: any Provider
     ) {
         self.amplitude = amplitude
-        self.warehouse = warehouse
+        self.relay = relay
     }
 
     /// The providers as `Client(namedProviders:)`, each under its destination's name, which is
@@ -36,7 +36,7 @@ public struct Destinations: Sendable {
     public var namedProviders: [String: any Provider] {
         [
             Destination.amplitude: amplitude,
-            Destination.warehouse: warehouse,
+            Destination.relay: relay,
         ]
     }
 }

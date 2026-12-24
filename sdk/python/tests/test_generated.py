@@ -177,37 +177,38 @@ def test_catalog_strict_event_is_dropped(capture: CaptureProvider) -> None:
 
 
 def test_generated_call_goes_only_to_the_spec_destinations() -> None:
-    # product_viewed lists destinations amplitude and warehouse.
+    # product_viewed lists amplitude and warehouse; its source lists amplitude and relay.
     plan = load("python")
     amp, seg, wh = CaptureProvider("amplitude"), CaptureProvider("segment"), CaptureProvider("x")
-    es = plan.EventSpec(Client([amp, seg], named_providers={"warehouse": wh}))
+    relay = CaptureProvider("y")
+    es = plan.EventSpec(Client([amp, seg], named_providers={"warehouse": wh, "relay": relay}))
     es.product_viewed({"category": "other", "product_id": "SKU-1"})
-    assert [len(amp.tracks), len(seg.tracks), len(wh.tracks)] == [1, 0, 1]
+    assert [len(amp.tracks), len(seg.tracks), len(wh.tracks), len(relay.tracks)] == [1, 0, 0, 0]
 
     # The caller's destinations win over the spec's.
     es.product_viewed(
         {"category": "other", "product_id": "SKU-1"}, TrackOptions(destinations=["segment"])
     )
-    assert [len(amp.tracks), len(seg.tracks), len(wh.tracks)] == [1, 1, 1]
+    assert [len(amp.tracks), len(seg.tracks), len(wh.tracks), len(relay.tracks)] == [1, 1, 0, 0]
 
-    # session_started lists none, so it goes to every provider.
+    # session_started lists none, so it goes to every destination of the source.
     es.session_started()
-    assert [len(amp.tracks), len(seg.tracks), len(wh.tracks)] == [2, 2, 2]
+    assert [len(amp.tracks), len(seg.tracks), len(wh.tracks), len(relay.tracks)] == [2, 1, 0, 1]
 
 
 def test_destinations_register_each_provider_under_its_name() -> None:
     plan = load("python")
-    amplitude, warehouse, other = (
+    amplitude, relay, other = (
         CaptureProvider("any-type"),
         CaptureProvider("any-type"),
         CaptureProvider("other"),
     )
-    destinations = plan.Destinations(amplitude=amplitude, warehouse=warehouse)
-    assert destinations.named_providers() == {"amplitude": amplitude, "warehouse": warehouse}
+    destinations = plan.Destinations(amplitude=amplitude, relay=relay)
+    assert destinations.named_providers() == {"amplitude": amplitude, "relay": relay}
     assert plan.Destination.AMPLITUDE == "amplitude"
     client = Client([other], named_providers=destinations.named_providers())
-    plan.EventSpec(client).product_viewed({"category": "clothing", "product_id": "p1"})
-    assert len(amplitude.tracks) == len(warehouse.tracks) == 1
+    plan.EventSpec(client).session_started()
+    assert len(amplitude.tracks) == len(relay.tracks) == 1
     assert other.tracks == []
 
 

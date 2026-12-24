@@ -11,7 +11,7 @@ public extension EventSpec {
             Event(
                 name: "Session Started"
             ),
-            options: scopedOptions(options, contextProperties: ["user_id", "session_id"])
+            options: scopedOptions(options, destinations: ["relay", "amplitude"], contextProperties: ["user_id", "session_id"])
         )
     }
 }

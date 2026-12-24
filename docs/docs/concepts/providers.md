@@ -280,6 +280,8 @@ result = client.track_detailed(event)
 
 An event spec's [`destinations`](../spec-reference/event.md) list names where the event goes. Its generated call sends it only to the providers registered under those names; with no list, it goes to every provider.
 
+When the code is generated for a source that lists [`destinations`](../spec-reference/source.md), each call goes to the destinations that both the event and the source list, and an event that lists none goes to all of the source's. The relay applies the same rule, so an event reaches the same destinations from an app and through the relay. Generation fails on an event none of whose destinations its source lists, since it could reach no provider.
+
 A provider's destination name is its type name (`amplitude`, `event-spec`) unless you register it under a name of your own, which tells two providers of the same type apart:
 
 <Tabs>
@@ -431,7 +433,7 @@ The names are declared too, as `events.DestinationAmplitude` in Go, `Destination
 
 A name in the list that no provider is registered under is skipped, and an event none of whose destinations is registered isn't sent to any provider. The before hooks, such as validation and sampling, run first and see every event; the list then picks the providers.
 
-The registry server's relay registers each of a source's destinations under its destination name. A track event that lists `destinations` goes only to those of the source's destinations, whether or not the server's hooks are enabled. Identify, group, page and alias calls sent to the relay name no event spec, so they go to all of the source's destinations.
+The registry server's relay registers each of a source's destinations under its destination name. A track event that lists `destinations` goes only to those of the source's destinations, as in the generated code, whether or not the server's hooks are enabled. Identify, group, page and alias calls sent to the relay name no event spec, so they go to all of the source's destinations.
 
 ## Delivery states
 

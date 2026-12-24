@@ -18,7 +18,7 @@ import (
 )
 
 // testDestinations are the destinations of the source the main goldens are generated for.
-var testDestinations = []string{"warehouse", "amplitude"}
+var testDestinations = []string{"relay", "amplitude"}
 
 var update = flag.Bool("update", false, "update golden files instead of comparing")
 

@@ -31,5 +31,8 @@ func Run(events []*spec.EventDef, lang, outDir, workspace, source, pkg string, d
 	}
 	td := buildTemplateData(events, entry.config, workspace, source, pkg)
 	td.Destinations = dests
+	if err := scopeToSource(td.Events, destinations); err != nil {
+		return err
+	}
 	return entry.engine.Generate(td, outDir)
 }

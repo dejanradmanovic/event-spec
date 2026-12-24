@@ -11,15 +11,15 @@ class EventSpec(internal val client: Client)
 /** The destinations of source test-source, by name: the names its events' destinations use. */
 object Destination {
     const val AMPLITUDE = "amplitude"
-    const val WAREHOUSE = "warehouse"
+    const val RELAY = "relay"
 }
 
 /** A provider for each destination of source test-source. */
 data class Destinations(
     /** Destination "amplitude". */
     val amplitude: Provider,
-    /** Destination "warehouse". */
-    val warehouse: Provider,
+    /** Destination "relay". */
+    val relay: Provider,
 ) {
     /**
      * The providers as `ClientOptions.namedProviders`, each under its destination's name,
@@ -27,6 +27,6 @@ data class Destinations(
      */
     fun namedProviders(): Map<String, Provider> = mapOf(
         Destination.AMPLITUDE to amplitude,
-        Destination.WAREHOUSE to warehouse,
+        Destination.RELAY to relay,
     )
 }

@@ -21,15 +21,15 @@ export class EventSpec {
 /** The destinations of source test-source, by name: the names its events' destinations use. */
 export const Destination = {
     Amplitude: "amplitude",
-    Warehouse: "warehouse",
+    Relay: "relay",
 } as const;
 
 /** A provider for each destination of source test-source. */
 export interface Destinations {
     /** Destination "amplitude". */
     amplitude: Provider;
-    /** Destination "warehouse". */
-    warehouse: Provider;
+    /** Destination "relay". */
+    relay: Provider;
 }
 
 /**
@@ -39,7 +39,7 @@ export interface Destinations {
 export function destinationProviders(d: Destinations): Record<string, Provider> {
     return {
         [Destination.Amplitude]: d.amplitude,
-        [Destination.Warehouse]: d.warehouse,
+        [Destination.Relay]: d.relay,
     };
 }
 
