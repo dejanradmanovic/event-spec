@@ -2,7 +2,6 @@ package sampling
 
 import (
 	"context"
-	"errors"
 	"hash/fnv"
 	"math/rand"
 
@@ -10,16 +9,16 @@ import (
 	"github.com/dejanradmanovic/event-spec/spec"
 )
 
-// ErrSampled is returned by Before when the event is dropped by the sampling policy.
-// The dispatch runtime converts this to a Dropped delivery state rather than a failure.
-var ErrSampled = errors.New("event dropped by sampling policy")
+// ErrSampled is returned by Before when the event is dropped by the sampling policy. It is a
+// drop: it matches hooks.ErrDropped, so the call reports the event as dropped, not as failed.
+var ErrSampled = hooks.Drop("sampling policy")
 
 // LookupFunc resolves an event name to its spec definition.
 // Return (nil, false) for events without a declared sampling policy; those pass through unchanged.
 type LookupFunc func(eventName string) (*spec.EventDef, bool)
 
 // Hook applies the sampling policy declared in the event spec during the Before stage.
-// Sampled-out events return ErrSampled; the dispatch runtime records these as Dropped.
+// Sampled-out events return ErrSampled, so the call reports them as dropped.
 type Hook struct {
 	hooks.UnimplementedHook
 	lookup LookupFunc

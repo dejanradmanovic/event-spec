@@ -48,7 +48,9 @@ type HookResult struct {
 // Before runs once, gating all providers. After/Error/Finally fire once per provider result.
 type Hook interface {
 	// Before runs once before dispatch. Return a modified *EventEnvelope to replace the event
-	// for subsequent hooks and providers. Return a non-nil error to cancel the event entirely.
+	// for subsequent hooks and providers. Return Drop(reason) to drop the event on purpose: the
+	// call reports it as dropped and returns no error. Return any other error to cancel the
+	// event with that error.
 	Before(ctx context.Context, hc HookContext, hints HookHints) (*EventEnvelope, error)
 
 	// After is called per-provider on success, in reverse hook order.
@@ -138,7 +140,8 @@ type CompleteHook interface {
 
 	// Complete runs once per call, in reverse hook order, for every hook whose Before (or
 	// BeforeContext) was called: after every provider's Finally, or straight after a Before
-	// cancelled the call. err is the error that cancelled it, such as sampling.ErrSampled or a
-	// validation error, and nil when the event was dispatched, including to no providers.
+	// cancelled the call. err is the error that cancelled it: a drop (errors.Is(err,
+	// ErrDropped), such as sampling.ErrSampled) or another error, such as a validation error.
+	// It is nil when the event was dispatched, including to no providers.
 	Complete(ctx context.Context, hc HookContext, err error)
 }

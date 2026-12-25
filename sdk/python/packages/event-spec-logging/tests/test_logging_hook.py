@@ -239,13 +239,17 @@ def test_an_event_dropped_before_the_hook_leaves_no_line(logger: LoggerFixture) 
     assert out.records == []
 
 
-def test_an_event_dropped_after_the_hook_leaves_only_the_dispatch_line(
+def test_an_event_dropped_after_the_hook_logs_the_dispatch_and_the_drop(
     logger: LoggerFixture,
 ) -> None:
     log, out = logger
     client = Client([NamedProvider("ok")], hooks=[LoggingHook(log), SamplingHook(drop_all)])
     track_product_viewed(client)
-    assert out.messages() == ["analytics event"]
+    assert out.messages() == ["analytics event", "analytics event dropped"]
+    dispatch, dropped = out.records
+    assert field(dropped, "outcome") == "dropped"
+    assert field(dropped, "drop_reason") == "sampling policy"
+    assert field(dropped, "trace_id") == field(dispatch, "trace_id")
 
 
 def test_passes_the_event_on_unchanged_and_keeps_earlier_hooks_metadata(

@@ -154,3 +154,12 @@ func eventWithoutSampling() *spec.EventDef {
 		Type:      spec.TypeTrack,
 	}
 }
+
+func TestErrSampledIsADrop(t *testing.T) {
+	if !errors.Is(sampling.ErrSampled, hooks.ErrDropped) {
+		t.Fatal("ErrSampled does not match hooks.ErrDropped")
+	}
+	if reason, ok := hooks.DropReason(sampling.ErrSampled); !ok || reason != "sampling policy" {
+		t.Errorf("DropReason(ErrSampled) = %q, %v", reason, ok)
+	}
+}

@@ -160,18 +160,19 @@
 
     @Test func recordsAnEventDroppedAfterTheHookAsDroppedNotAsAnError() async throws {
       let client = Client(providers: [TestProvider("ok")], hooks: [hook(), dropAll])
-      await #expect(throws: SampledError.self) { try await client.track(Event(name: "Clicked")) }
+      let result = try await client.trackDetailed(Event(name: "Clicked"))
+      #expect(result.dropped)
       #expect(spans().count == 1)
       let call = try named("analytics track")
       #expect(call.string(TracingAttributes.outcome) == "dropped")
-      #expect(call.string(TracingAttributes.dropReason)?.contains("SampledError") == true)
+      #expect(call.string(TracingAttributes.dropReason) == "sampling policy")
       #expect(call.status == nil)
       #expect(call.errors.isEmpty)
     }
 
     @Test func leavesNoSpanForAnEventDroppedBeforeTheHook() async throws {
       let client = Client(providers: [TestProvider("ok")], hooks: [dropAll, hook()])
-      await #expect(throws: SampledError.self) { try await client.track(Event(name: "Clicked")) }
+      try await client.track(Event(name: "Clicked"))
       #expect(spans().isEmpty)
     }
 

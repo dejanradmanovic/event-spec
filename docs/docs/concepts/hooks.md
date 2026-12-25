@@ -16,14 +16,16 @@ flowchart TD
     subgraph Before ["Before hooks — api → client → provider order"]
         B["validation → sampling → custom"]
     end
-    Dropped["Event Dropped"]
+    Dropped["Event dropped: the call returns normally"]
+    Cancelled["Call fails with the hook's error"]
     Dispatch["Dispatch providers concurrently"]
     P1["Amplitude.Track()"]
     P2["PostHog.Track()"]
     R["After / Error / Finally\n(provider → client → api order)"]
 
     A --> Before
-    Before -->|"any hook returns error"| Dropped
+    Before -->|"a hook drops it"| Dropped
+    Before -->|"a hook returns another error"| Cancelled
     Before -->|"all pass"| Dispatch
     Dispatch --> P1 & P2
     P1 & P2 --> R
@@ -207,7 +209,7 @@ type EventEnvelope struct {
 }
 ```
 
-Returning an error from `Before` cancels dispatch entirely and marks the event as `Dropped`.
+Return `hooks.Drop(reason)` from `Before` to [drop the event](../hooks/custom.md#dropping-an-event): no provider gets it, and the call returns no error. Any other error cancels dispatch, and the call returns it. Return `nil` to pass through unchanged, or a new `*EventEnvelope` to replace the event for all later hooks and providers.
 
 </TabItem>
 <TabItem value="ts" label="TypeScript">
@@ -221,7 +223,7 @@ interface EventEnvelope {
 }
 ```
 
-Throwing from `before()` cancels dispatch entirely and marks the event as `Dropped`. Return `null` to pass through unchanged, or return a new `EventEnvelope` to replace the event for all subsequent hooks and providers.
+Throw an `EventDroppedError` from `before()` to [drop the event](../hooks/custom.md#dropping-an-event): no provider gets it, and the call resolves normally. Any other error cancels dispatch, and the call rejects with it. Return `null` to pass through unchanged, or return a new `EventEnvelope` to replace the event for all subsequent hooks and providers.
 
 </TabItem>
 <TabItem value="kotlin" label="Kotlin">
@@ -235,7 +237,7 @@ data class EventEnvelope(
 )
 ```
 
-Throwing from `before()` cancels dispatch entirely and marks the event as `Dropped`. Return `null` to pass through unchanged, or return a new `EventEnvelope` to replace the event.
+Throw an `EventDroppedError` from `before()` to [drop the event](../hooks/custom.md#dropping-an-event): no provider gets it, and the call returns normally. Any other exception cancels dispatch, and the call throws it. Return `null` to pass through unchanged, or return a new `EventEnvelope` to replace the event.
 
 </TabItem>
 <TabItem value="swift" label="Swift">
@@ -249,7 +251,7 @@ public struct EventEnvelope {
 }
 ```
 
-Throwing from `before` cancels dispatch for every provider, and the call (`track`, `identify`, …) throws that error. Return `nil` to pass through unchanged, or return a modified copy of `hc.message` to replace the event for all later hooks and providers.
+Throw an `EventDroppedError` from `before` to [drop the event](../hooks/custom.md#dropping-an-event): no provider gets it, and the call returns normally. Any other error cancels dispatch for every provider, and the call (`track`, `identify`, …) throws that error. Return `nil` to pass through unchanged, or return a modified copy of `hc.message` to replace the event for all later hooks and providers.
 
 </TabItem>
 <TabItem value="python" label="Python">
@@ -263,7 +265,7 @@ class EventEnvelope:
     metadata: Mapping[str, object]
 ```
 
-Raising from `before` cancels dispatch for every provider, and the call (`track`, `identify`, …) raises that error. Raise `EventDroppedError` instead to drop the event quietly: the call returns normally, and `track_detailed` reports it as dropped. Return `None` to pass through unchanged, or a modified copy of `hc.message` (`dataclasses.replace(...)`) to replace the event for all later hooks and providers.
+Raising from `before` cancels dispatch for every provider, and the call (`track`, `identify`, …) raises that error. Raise `EventDroppedError` instead to [drop the event](../hooks/custom.md#dropping-an-event): the call returns normally, and `track_detailed` reports it as dropped, with the reason. Return `None` to pass through unchanged, or a modified copy of `hc.message` (`dataclasses.replace(...)`) to replace the event for all later hooks and providers.
 
 </TabItem>
 </Tabs>

@@ -39,7 +39,7 @@ class SampledError(EventDroppedError):
 
     def __init__(self, event_name: str) -> None:
         self.event_name = event_name
-        super().__init__(f"event {event_name!r} dropped by sampling policy")
+        super().__init__("sampling policy", f"event {event_name!r} dropped by sampling policy")
 
 
 class SamplingHook(BaseHook):

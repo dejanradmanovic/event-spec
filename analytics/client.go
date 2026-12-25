@@ -333,6 +333,9 @@ func (c *Client) dispatchAll(ctx context.Context, operation, eventName, eventSta
 		}
 		if err != nil {
 			complete(ctx, allHooks[:i+1], hc, err)
+			if reason, dropped := hooks.DropReason(err); dropped {
+				return DispatchResult{Dropped: true, DropReason: reason}, nil
+			}
 			return DispatchResult{}, err // hook cancelled the event
 		}
 		if result != nil {

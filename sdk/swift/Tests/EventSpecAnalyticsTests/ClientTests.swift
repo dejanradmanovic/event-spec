@@ -143,10 +143,10 @@ struct ClientTests {
     let log = Box<[String]>([])
     let a = CaptureProvider(name: "a", hooks: [RecordingHook("pa", log: log)])
     let b = CaptureProvider(name: "b")
-    addGlobalHooks(RecordingHook("global", log: log))
+    addGlobalHooks(RecordingHook("global", log: log, only: "Hook Ordering"))
     let client = Client(providers: [a, b], hooks: [RecordingHook("client", log: log)])
 
-    try await client.track(Event(name: "E"))
+    try await client.track(Event(name: "Hook Ordering"))
 
     let entries = log.current
     #expect(entries.prefix(3) == ["global.before", "client.before", "pa.before"])
@@ -428,11 +428,11 @@ struct ClientTests {
     let client = Client(providers: [capture], hooks: [sampling])
 
     // "user-1" hashes to 0.958 and "user-42" to 0.009 (see SamplingTests).
-    await #expect(throws: SampledError.self) {
-      try await client.track(
-        Event(name: "E"), options: TrackOptions(contextOverride: AnalyticsContext(userId: "user-1"))
-      )
-    }
+    let dropped = try await client.trackDetailed(
+      Event(name: "E"), options: TrackOptions(contextOverride: AnalyticsContext(userId: "user-1")))
+    #expect(dropped.dropped)
+    #expect(dropped.dropReason == "sampling policy")
+    #expect(dropped.success.isEmpty && dropped.failed.isEmpty)
     try await client.track(
       Event(name: "E"), options: TrackOptions(contextOverride: AnalyticsContext(userId: "user-42")))
 

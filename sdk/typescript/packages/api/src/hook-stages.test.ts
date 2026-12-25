@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { Client } from './client';
-import { UnimplementedHook } from './hooks';
+import { EventDroppedError, UnimplementedHook } from './hooks';
 import type { Hook, HookContext, HookHints, EventEnvelope, HookResult } from './hooks';
 import type { Provider, ProviderMetadata, TrackMessage, IdentifyMessage } from './provider';
 
@@ -169,6 +169,27 @@ describe('withCall, withProvider and complete', () => {
       'sampler:before',
       'b:complete Clicked sampled out',
       'a:complete sampled out',
+      'b:exit call',
+    ]);
+  });
+
+  it('a drop inside a withCall scope completes the hooks and resolves the call', async () => {
+    const log: string[] = [];
+    const client = new Client({
+      providers: [new LogProvider('p', log)],
+      hooks: [
+        new ScopeHook('b', log),
+        new PlainHook('consent', log, new EventDroppedError('no consent')),
+      ],
+    });
+
+    const result = await client.trackDetailed({ name: 'Clicked' });
+    expect(result).toMatchObject({ dropped: true, dropReason: 'no consent', success: [] });
+    expect(log).toEqual([
+      'b:before',
+      'b:enter call Clicked',
+      'consent:before',
+      'b:complete Clicked event dropped: no consent',
       'b:exit call',
     ]);
   });

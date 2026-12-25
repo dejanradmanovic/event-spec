@@ -118,7 +118,7 @@ Two hooks run on every inbound event before it reaches providers:
 
 **Validation** — finds the spec whose `event_name` matches the request's, and checks the properties against it. Events with missing required fields, wrong types, or `status: deleted` are rejected with `400 Bad Request`.
 
-**Sampling** — applies the spec's `hooks.sampling` policy. Sampled-out events return `202 Accepted` and are silently discarded without reaching providers.
+**Sampling** — applies the spec's `hooks.sampling` policy. Sampled-out events are [dropped](../hooks/custom.md#dropping-an-event): they return `202 Accepted` and are discarded without reaching providers.
 
 An event whose name matches no spec's `event_name` passes through both hooks unchecked and is sent. The server logs a warning the first time each source sends such a name, so a misspelled name, or a spec's `name` sent instead of its `event_name`, shows in the server log.
 

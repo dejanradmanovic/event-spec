@@ -86,17 +86,9 @@ Property values must be JSON-compatible value types: `String`, numbers, `Bool`, 
 
 ### When `track` throws
 
-`track` throws only when the event is cancelled before any provider sees it — by a hook (for example a [validation](../hooks/validation.md) failure) or because [sampling](../hooks/sampling.md) left it out. A sampled-out event throws `SampledError`, which is normal and usually ignored:
+`track` throws only when a hook cancels the event before any provider sees it, for example a [validation](../hooks/validation.md) failure. An event a hook [drops](../hooks/custom.md#dropping-an-event) on purpose, such as one [sampling](../hooks/sampling.md) leaves out, doesn't throw: `track` returns normally.
 
-```swift
-do {
-    try await client.track(Event(name: "Checkout Started"))
-} catch is SampledError {
-    // not sampled — nothing to do
-}
-```
-
-A provider failing to deliver does **not** throw from `track`.
+A provider failing to deliver does **not** throw from `track` either.
 
 ### Per-provider outcomes
 

@@ -19,9 +19,10 @@
   /// Only property names are logged unless `propertyValues` is set, because analytics properties
   /// often carry personal data.
   ///
-  /// Register it after hooks that drop events, such as sampling, to log only the events that are
-  /// sent: a hook that cancels an event before this one leaves no line, and one that cancels it
-  /// after leaves only the dispatch line.
+  /// A call a later hook drops, throwing a `DropError` such as `SampledError`, gets an
+  /// `analytics event dropped` line with the drop's reason as `drop_reason`. Register the hook
+  /// after hooks that drop events, such as sampling, to log only the events that are sent: a hook
+  /// that cancels an event before this one leaves no line.
   public struct LoggingHook: Hook {
     public typealias TraceID = @Sendable (HookContext) -> String?
 
@@ -88,6 +89,24 @@
           level: level, "analytics event delivered",
           metadata: outcomeMetadata(hc, outcome: "delivered"))
       }
+    }
+
+    /// Logs a call a hook dropped (a `DropError`, such as `SampledError`), with the hook's reason.
+    /// Other calls are already logged per provider, and an error that cancelled the call reaches
+    /// the caller.
+    public func complete(_ hc: HookContext, error: (any Error)?) {
+      guard let drop = error as? any DropError, logger.logLevel <= level else { return }
+      var metadata: Logger.Metadata = [
+        "event": .string(hc.eventName),
+        "operation": .string(hc.operation.rawValue),
+        "outcome": .string("dropped"),
+      ]
+      if !drop.reason.isEmpty { metadata["drop_reason"] = .string(drop.reason) }
+      let state = hc.message.metadata[Self.metadataKey].flatMap { $0 as? CallState }
+      if let id = state?.traceId ?? nonEmpty(traceId(hc)) {
+        metadata["trace_id"] = .string(id)
+      }
+      logger.log(level: level, "analytics event dropped", metadata: metadata)
     }
 
     public func error(_ hc: HookContext, error: any Error, hints: HookHints) {

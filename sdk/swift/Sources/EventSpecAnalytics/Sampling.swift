@@ -15,13 +15,18 @@ public struct SamplingPolicy: Sendable {
   }
 }
 
-/// Thrown by `SamplingHook` when the policy drops an event.
-public struct SampledError: Error, Equatable {
+/// Thrown by `SamplingHook` when the policy drops an event. It is a `DropError`, so the client
+/// treats it as a drop, not a failure: `track` returns normally and the `DispatchResult` reports
+/// the drop, with the reason `"sampling policy"`.
+public struct SampledError: DropError, Equatable {
   public let eventName: String
+
+  /// Always `"sampling policy"`.
+  public var reason: String { "sampling policy" }
 }
 
 /// Applies the sampling policy declared for an event in the `before` stage. Sampled-out events
-/// throw `SampledError`; events without a policy pass through.
+/// throw `SampledError`, which drops them; events without a policy pass through.
 public struct SamplingHook: Hook {
   public typealias Lookup = @Sendable (_ eventName: String) -> SamplingPolicy?
 

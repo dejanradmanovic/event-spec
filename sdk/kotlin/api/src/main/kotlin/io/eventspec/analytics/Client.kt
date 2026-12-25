@@ -182,9 +182,16 @@ data class ProviderResult(
     val latencyMs: Long = 0,
 )
 
+/**
+ * The outcome of one call, per provider. [dropped] is set when a `before` hook dropped the event by
+ * throwing an [EventDroppedError]: no provider was called, and [dropReason] is that error's
+ * [EventDroppedError.reason].
+ */
 data class DispatchResult(
     val success: List<ProviderResult>,
     val failed: List<ProviderResult>,
+    val dropped: Boolean = false,
+    val dropReason: String = "",
 ) {
   val partialSuccess: Boolean
     get() = success.isNotEmpty()
@@ -262,10 +269,20 @@ class Client(private var options: ClientOptions = ClientOptions()) {
           options.providers.map { it.metadata().name to it } + options.namedProviders.toList()
       else globalProviders.map { it.metadata().name to it }
 
+  /**
+   * Sends [event] to the providers. A provider's failure does not throw; see [trackDetailed]. A
+   * `before` hook that throws an [EventDroppedError] drops the event, and the call returns
+   * normally; any other exception a hook throws is rethrown.
+   */
   suspend fun track(event: Event, opts: TrackOptions? = null): Unit {
     trackDetailed(event, opts)
   }
 
+  /**
+   * Sends [event] as [track] does and returns each provider's outcome. When a `before` hook dropped
+   * the event, the result has [DispatchResult.dropped] set and the drop's reason in
+   * [DispatchResult.dropReason].
+   */
   suspend fun trackDetailed(event: Event, opts: TrackOptions? = null): DispatchResult =
       dispatchAll("track", event.name, event.status, event.properties, opts) { p, env ->
         p.track(
@@ -389,7 +406,8 @@ class Client(private var options: ClientOptions = ClientOptions()) {
   //  1. merge the context chain and build the event envelope (properties copied, so a hook
   //     cannot change the caller's map)
   //  2. run the before hooks once; each sees the envelope the previous one returned as
-  //     hc.message, and a throw cancels the call
+  //     hc.message. A thrown EventDroppedError drops the event: complete gets it and the call
+  //     returns a dropped result. Any other throw cancels the call with that error
   //  3. send to every provider concurrently, built from the final envelope
   //  4. run after or error, then finally, per provider, with the final envelope as hc.message
   //
@@ -462,6 +480,15 @@ class Client(private var options: ClientOptions = ClientOptions()) {
             h.before(hc)
           } catch (e: Throwable) {
             complete(hc, e)
+            // A drop is not a failure: the call returns, reporting it.
+            if (e is EventDroppedError) {
+              return DispatchResult(
+                  success = emptyList(),
+                  failed = emptyList(),
+                  dropped = true,
+                  dropReason = e.reason,
+              )
+            }
             throw e
           }
       if (replaced != null) {

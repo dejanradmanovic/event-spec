@@ -1,6 +1,7 @@
 import { type AnalyticsContext, merge } from './context';
 import type { Logger } from './validate';
 import {
+  EventDroppedError,
   HookChain,
   type Hook,
   type HookContext,
@@ -46,6 +47,13 @@ export interface DispatchResult {
   success: ProviderResult[];
   failed: ProviderResult[];
   partialSuccess: boolean;
+  /**
+   * True when a `before` hook dropped the event by throwing an `EventDroppedError`: no
+   * provider was called, and the call resolved instead of rejecting.
+   */
+  dropped: boolean;
+  /** The drop's reason when `dropped`, otherwise `''`. */
+  dropReason: string;
 }
 
 export interface Event {
@@ -386,7 +394,7 @@ export class Client {
   ): Promise<DispatchResult> {
     const isDraft = (eventStatus ?? opts?.status) === 'draft';
     if ((opts?.noop || isDraft) && !(isDraft && this.allowDraft)) {
-      return { success: [], failed: [], partialSuccess: false };
+      return emptyResult();
     }
     let merged = this.mergeContextChain(opts);
     if (identity && !merged.userId) merged = { ...merged, userId: identity };
@@ -428,9 +436,10 @@ export class Client {
       }
     };
 
-    // Before runs once, gating ALL providers. A thrown error cancels dispatch. A hook with
-    // withCall runs the rest of the call, from the next hook on, inside it, so the call is
-    // built as nested continuations.
+    // Before runs once, gating ALL providers. A thrown error cancels dispatch: an
+    // EventDroppedError drops the event and the call resolves; any other error rejects it.
+    // A hook with withCall runs the rest of the call, from the next hook on, inside it, so
+    // the call is built as nested continuations.
     const runFrom = async (index: number): Promise<DispatchResult> => {
       for (let i = index; i < allHooks.length; i++) {
         const h = allHooks[i];
@@ -440,6 +449,10 @@ export class Client {
           mutated = await h.before(hc, hints);
         } catch (err) {
           complete(hc, err instanceof Error ? err : new Error(String(err)));
+          // A drop is not a failure: the call resolves, and the result reports the drop.
+          if (err instanceof EventDroppedError) {
+            return { ...emptyResult(), dropped: true, dropReason: err.reason };
+          }
           throw err;
         }
         if (mutated !== null) {
@@ -509,7 +522,7 @@ export class Client {
     );
     if (wanted) this.warnUnregistered(hc.eventName, wanted);
     if (registrations.length === 0) {
-      return { success: [], failed: [], partialSuccess: false };
+      return emptyResult();
     }
     const wrappers = allHooks.filter((h) => h.withProvider !== undefined);
 
@@ -581,7 +594,13 @@ export class Client {
       }
     }
 
-    return { success, failed, partialSuccess: success.length > 0 };
+    return {
+      success,
+      failed,
+      partialSuccess: success.length > 0,
+      dropped: false,
+      dropReason: '',
+    };
   }
 }
 
@@ -765,6 +784,11 @@ function applyOverride(
     out.properties = renameProperties(env.properties, map);
   }
   return out;
+}
+
+// emptyResult is the result of a call no provider was sent.
+function emptyResult(): DispatchResult {
+  return { success: [], failed: [], partialSuccess: false, dropped: false, dropReason: '' };
 }
 
 // renameProperties applies a propertyMap to props: first the dotted paths, in sorted order,

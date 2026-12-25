@@ -10,6 +10,7 @@ import {
 } from '@opentelemetry/sdk-trace';
 import {
   Client,
+  EventDroppedError,
   SamplingHook,
   ValidationHook,
   UnimplementedHook,
@@ -169,12 +170,28 @@ describe('OtelHook', () => {
       providers: [new TestProvider('ok')],
       hooks: [hookWith(), dropAll()],
     });
-    await expect(client.track({ name: 'Clicked' })).rejects.toThrow();
+    await expect(client.track({ name: 'Clicked' })).resolves.toBeUndefined();
     expect(spans()).toHaveLength(1);
     const call = spans()[0];
     expect(call.attributes[Attributes.OUTCOME]).toBe('dropped');
-    expect(call.attributes[Attributes.DROP_REASON]).toMatch(/sampl/i);
+    expect(call.attributes[Attributes.DROP_REASON]).toBe('sampling policy');
     expect(call.status.code).toBe(SpanStatusCode.UNSET);
+  });
+
+  it('records the reason of a drop a hook throws', async () => {
+    class Consent extends UnimplementedHook {
+      override async before(): Promise<null> {
+        throw new EventDroppedError('no consent');
+      }
+    }
+    const client = new Client({
+      providers: [new TestProvider('ok')],
+      hooks: [hookWith(), new Consent()],
+    });
+    await expect(client.track({ name: 'Clicked' })).resolves.toBeUndefined();
+    expect(spans()).toHaveLength(1);
+    expect(spans()[0].attributes[Attributes.OUTCOME]).toBe('dropped');
+    expect(spans()[0].attributes[Attributes.DROP_REASON]).toBe('no consent');
   });
 
   it('leaves no span for an event dropped before the hook', async () => {
@@ -182,7 +199,7 @@ describe('OtelHook', () => {
       providers: [new TestProvider('ok')],
       hooks: [dropAll(), hookWith()],
     });
-    await expect(client.track({ name: 'Clicked' })).rejects.toThrow();
+    await expect(client.track({ name: 'Clicked' })).resolves.toBeUndefined();
     expect(spans()).toHaveLength(0);
   });
 

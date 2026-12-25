@@ -21,6 +21,24 @@ export interface EventEnvelope {
 
 export type HookHints = Record<string, unknown>;
 
+/**
+ * A `before` hook throws `EventDroppedError` to drop an event on purpose, for example for a
+ * missing consent, bot traffic or a test account. A dropped call is not a failure: `track`
+ * and the other calls resolve, `trackDetailed` returns a result with `dropped: true` and the
+ * `dropReason`, no provider is called, and the `complete` stage receives the error. Throw any
+ * other error from `before` to cancel the event with an error the caller sees.
+ */
+export class EventDroppedError extends Error {
+  /** Why the event was dropped; may be empty. */
+  readonly reason: string;
+
+  constructor(reason = '') {
+    super(reason ? `event dropped: ${reason}` : 'event dropped');
+    this.name = 'EventDroppedError';
+    this.reason = reason;
+  }
+}
+
 export interface HookResult {
   delivered: boolean;
   dropped: boolean;
@@ -35,7 +53,8 @@ export interface HookResult {
 // before runs once, gating all providers. after/error/finally fire once per provider result.
 export interface Hook {
   // before runs once before dispatch. Return a non-null EventEnvelope to replace the event
-  // for subsequent hooks and providers. Throw to cancel the event entirely.
+  // for subsequent hooks and providers. Throw EventDroppedError to drop the event without an
+  // error reaching the caller; throw any other error to cancel the event with that error.
   before(hc: HookContext, hints?: HookHints): Promise<EventEnvelope | null>;
 
   // after is called per-provider on success, in reverse hook order.
@@ -61,8 +80,9 @@ export interface Hook {
 
   // complete is optional. It runs once per call, in reverse hook order, for every hook whose
   // before ran: after every provider's finally, or as soon as a before throws to cancel the
-  // call, with that error (for example a SampledError or ValidationError). err is undefined
-  // when the event was dispatched, including to no providers. Must not throw.
+  // call, with that error (for example an EventDroppedError such as SampledError, or a
+  // ValidationError). err is undefined when the event was dispatched, including to no
+  // providers. Must not throw.
   complete?(hc: HookContext, err?: Error): void;
 }
 

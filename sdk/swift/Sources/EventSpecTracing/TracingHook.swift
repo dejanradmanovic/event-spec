@@ -61,7 +61,8 @@
 
     /// Runs the rest of the call in the call span's context and ends the span after every
     /// provider. A call a later hook cancelled, such as one sampling dropped or validation
-    /// rejected, is recorded as dropped, not as an error.
+    /// rejected, is recorded as dropped, not as an error, with the reason in
+    /// `analytics.drop_reason`.
     public func withCall<T>(_ hc: HookContext, _ body: () async throws -> T) async throws -> T {
       guard let tracer else { return try await body() }
       let span = tracer.startSpan(
@@ -75,15 +76,33 @@
           span.attributes[TracingAttributes.userId] = hc.context.userId
         }
       }
+      var spans = SpanKey.callSpans
+      spans[ObjectIdentifier(key)] = span
       do {
-        return try await ServiceContext.withValue(span.context) { try await body() }
-      } catch {
-        if span.isRecording {
-          span.attributes[TracingAttributes.outcome] = "dropped"
-          span.attributes[TracingAttributes.dropReason] = String(describing: error)
+        return try await SpanKey.$callSpans.withValue(spans) {
+          try await ServiceContext.withValue(span.context) { try await body() }
         }
+      } catch {
+        Self.recordDrop(span, error)
         throw error
       }
+    }
+
+    /// Records a call a later hook cancelled on the call span: a drop (a `DropError`, such as
+    /// `SampledError`), after which the call returns normally, or another error.
+    public func complete(_ hc: HookContext, error: (any Error)?) {
+      guard let error, let span = SpanKey.callSpans[ObjectIdentifier(key)] else { return }
+      Self.recordDrop(span, error)
+    }
+
+    /// Marks the call span dropped. The reason is a `DropError`'s `reason` when it has one, else
+    /// the error's description.
+    private static func recordDrop(_ span: any Span, _ error: any Error) {
+      guard span.isRecording else { return }
+      var reason = String(describing: error)
+      if let drop = error as? any DropError, !drop.reason.isEmpty { reason = drop.reason }
+      span.attributes[TracingAttributes.outcome] = "dropped"
+      span.attributes[TracingAttributes.dropReason] = reason
     }
 
     /// Runs one provider's call, and its `after`, `error` and `finally`, in the provider span's
@@ -124,6 +143,7 @@
   /// Identifies one hook's spans among those of every `TracingHook` on the call.
   private final class SpanKey: Sendable {
     @TaskLocal static var providerSpans: [ObjectIdentifier: any Span] = [:]
+    @TaskLocal static var callSpans: [ObjectIdentifier: any Span] = [:]
   }
 
   /// An `HTTPTransport` that adds the trace context bound in `ServiceContext.current` to every

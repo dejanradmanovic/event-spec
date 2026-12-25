@@ -148,6 +148,7 @@ class DispatchResult:
     draft call, or a hook that raised :class:`~event_spec.errors.EventDroppedError` (such as
     sampling)."""
     drop_reason: str = ""
+    """Why: ``"noop"``, ``"draft"``, or the hook's :attr:`EventDroppedError.reason`."""
 
     @property
     def partial_success(self) -> bool:
@@ -453,7 +454,7 @@ class Client:
             try:
                 env, hc = self._run_before(hooks, hc, hints, None)
             except EventDroppedError as err:
-                return DispatchResult(dropped=True, drop_reason=str(err) or type(err).__name__)
+                return DispatchResult(dropped=True, drop_reason=err.reason)
             env = _resolve_collisions(env, options)
             return self._dispatch_providers(
                 destined, hooks, provider_scoped, hc, env, hints, call, options
@@ -466,7 +467,7 @@ class Client:
                     destined, hooks, provider_scoped, hc, env, hints, call, options
                 )
         except EventDroppedError as err:
-            return DispatchResult(dropped=True, drop_reason=str(err) or type(err).__name__)
+            return DispatchResult(dropped=True, drop_reason=err.reason)
 
     @staticmethod
     def _run_before(

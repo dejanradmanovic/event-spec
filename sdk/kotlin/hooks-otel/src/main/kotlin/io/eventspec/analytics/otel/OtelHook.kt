@@ -1,5 +1,6 @@
 package io.eventspec.analytics.otel
 
+import io.eventspec.analytics.EventDroppedError
 import io.eventspec.analytics.HookContext
 import io.eventspec.analytics.HookHints
 import io.eventspec.analytics.HookResult
@@ -111,12 +112,17 @@ class OtelHook(
 
   // Ends the call span, after every provider, or as soon as a hook cancelled the call. A
   // cancelled call, such as one sampling dropped or validation rejected, is recorded as dropped,
-  // not as an error.
+  // not as an error. The drop reason is an EventDroppedError's reason, when it has one, else the
+  // error's message.
   override fun complete(hc: HookContext, error: Throwable?) {
     val span = Context.current().get(callSpan) ?: return
     if (error != null && span.isRecording) {
       span.setAttribute(Attributes.OUTCOME, "dropped")
-      span.setAttribute(Attributes.DROP_REASON, error.message ?: error.javaClass.name)
+      val reason =
+          (error as? EventDroppedError)?.reason?.takeIf { it.isNotEmpty() }
+              ?: error.message
+              ?: error.javaClass.name
+      span.setAttribute(Attributes.DROP_REASON, reason)
     }
     span.end()
   }

@@ -143,20 +143,29 @@ class OtelHookTest {
 
   @Test
   fun `records an event dropped after the hook as dropped, not as an error`() = runTest {
-    assertFailsWith<SampledError> {
-      client(TestProvider("ok"), hooks = listOf(hook(), dropAll)).track(Event("Clicked"))
-    }
+    val result =
+        client(TestProvider("ok"), hooks = listOf(hook(), dropAll)).trackDetailed(Event("Clicked"))
+    assertTrue(result.dropped)
     val call = spans().single()
     assertEquals("dropped", call.attr(Attributes.OUTCOME))
-    assertEquals("event dropped by sampling policy", call.attr(Attributes.DROP_REASON))
+    assertEquals("sampling policy", call.attr(Attributes.DROP_REASON))
     assertEquals(StatusCode.UNSET, call.status.statusCode)
   }
 
   @Test
+  fun `records a hook's drop reason`() = runTest {
+    val consent =
+        object : UnimplementedHook() {
+          override suspend fun before(hc: HookContext, hints: HookHints): EventEnvelope? =
+              throw EventDroppedError("no consent")
+        }
+    client(TestProvider("ok"), hooks = listOf(hook(), consent)).track(Event("Clicked"))
+    assertEquals("no consent", spans().single().attr(Attributes.DROP_REASON))
+  }
+
+  @Test
   fun `leaves no span for an event dropped before the hook`() = runTest {
-    assertFailsWith<SampledError> {
-      client(TestProvider("ok"), hooks = listOf(dropAll, hook())).track(Event("Clicked"))
-    }
+    client(TestProvider("ok"), hooks = listOf(dropAll, hook())).track(Event("Clicked"))
     assertTrue(spans().isEmpty())
   }
 
