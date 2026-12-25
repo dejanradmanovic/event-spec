@@ -11,6 +11,12 @@ version heading in a separate pull request just before the release is dispatched
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-25
+
+Adds the RudderStack provider, in every SDK and on the registry server. It sends `track`,
+`identify`, `group`, `page` and `alias` to the HTTP API of a RudderStack data plane, Cloud or
+self-hosted.
+
 ### Added
 
 - **RudderStack provider (Python).** The `event-spec-rudderstack` distribution sends the same
