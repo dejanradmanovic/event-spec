@@ -18,6 +18,23 @@ version heading in a separate pull request just before the release is dispatched
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-25
+
+Adds the PostHog and Mixpanel providers, in every SDK and on the registry server.
+
+The PostHog provider sends every call to PostHog Cloud (US or EU) or your own PostHog: `track`
+as the event, `identify`, `group`, `page` and `alias` as PostHog's own events, with the call's
+context under PostHog's standard properties. It uses the capture v1 API by default, resending
+only the events PostHog asks to retry and reporting the ones it drops, or the legacy `/batch/`
+endpoint for an older self-hosted PostHog.
+
+The Mixpanel provider sends `track` to Mixpanel's track API by default, or its import API, and
+`identify` and `group` to its user and group profile APIs, in the US, EU or India region.
+`page` and `alias` return the unsupported-operation error.
+
+For both, every SDK sends the same requests as the Go provider, and none adds a vendor
+dependency.
+
 ### Added
 
 - **Mixpanel provider (Python).** The `event-spec-mixpanel` distribution sends the same requests
@@ -47,19 +64,6 @@ version heading in a separate pull request just before the release is dispatched
   for Mixpanel's simplified ID merge, and the call's context under Mixpanel's default
   properties. `page` and `alias` return the unsupported-operation error. It uses only the
   standard library. The registry server delivers to `provider: mixpanel` destinations.
-
-## [0.12.0] - 2026-12-24
-
-Adds the PostHog provider, in every SDK and on the registry server. It sends every call to
-PostHog Cloud (US or EU) or your own PostHog: `track` as the event, `identify`, `group`,
-`page` and `alias` as PostHog's own events, with the call's context under PostHog's standard
-properties. It uses the capture v1 API by default, resending only the events PostHog asks to
-retry and reporting the ones it drops, or the legacy `/batch/` endpoint for an older
-self-hosted PostHog. Every SDK sends the same requests as the Go provider, and none adds a
-vendor dependency.
-
-### Added
-
 - **PostHog provider (Python).** `event-spec-posthog` sends the same requests as the Go
   provider: capture v1 by default, resending only the events PostHog asks to retry and
   reporting dropped ones, or the legacy `/batch/` endpoint, to PostHog US, EU or your own
