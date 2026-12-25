@@ -21,6 +21,15 @@ go get github.com/dejanradmanovic/event-spec@latest
 The RudderStack provider is included in the module at `provider/rudderstack`. It uses only the standard library.
 
 </TabItem>
+<TabItem value="ts" label="TypeScript">
+
+```bash
+npm install @dejanradmanovic/event-spec-provider-rudderstack
+```
+
+It needs `@dejanradmanovic/event-spec-api` and sends with `fetch`.
+
+</TabItem>
 </Tabs>
 
 ## Basic setup
@@ -46,6 +55,20 @@ rs, err := rudderstack.New(rudderstack.Config{
 ```
 
 `New` returns an error if the write key can't be read or the configuration is invalid.
+
+</TabItem>
+<TabItem value="ts" label="TypeScript">
+
+```typescript
+import { RudderStackProvider } from '@dejanradmanovic/event-spec-provider-rudderstack';
+
+const rudderstack = new RudderStackProvider({
+  apiKey: 'YOUR_WRITE_KEY',
+  dataPlaneUrl: 'https://yourcompany.dataplane.rudderstack.com',
+});
+```
+
+The constructor throws if the configuration is invalid.
 
 </TabItem>
 </Tabs>
@@ -99,6 +122,41 @@ rs, err := rudderstack.New(rudderstack.Config{
         Timeout: 30 * time.Second,
     },
 })
+```
+
+</TabItem>
+<TabItem value="ts" label="TypeScript">
+
+```typescript
+import { RudderStackProvider } from '@dejanradmanovic/event-spec-provider-rudderstack';
+
+const rudderstack = new RudderStackProvider({
+  apiKey: process.env.RUDDERSTACK_WRITE_KEY!,
+
+  // The workspace's data plane, or your self-hosted rudder-server (required)
+  dataPlaneUrl: 'https://yourcompany.dataplane.rudderstack.com',
+
+  // The channel every message carries (default: DEFAULT_CHANNEL, 'server')
+  channel: 'server',
+
+  // Proxy through your domain (default: direct)
+  proxyUrl: 'https://analytics.yourcompany.com/rudderstack',
+  proxyMode: 'reverse_proxy',
+
+  // Batching
+  batchSize: 100,
+  flushIntervalMs: 10_000,
+  maxQueueSize: 10_000,
+  overflowPolicy: 'drop_oldest',
+
+  // Retry
+  retryConfig: { maxRetries: 3, initialBackoffMs: 100, maxBackoffMs: 30_000 },
+
+  // Rate limiting
+  rateLimitConfig: { requestsPerSecond: 30 },
+
+  timeoutMs: 30_000,
+});
 ```
 
 </TabItem>
