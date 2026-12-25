@@ -10,9 +10,31 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
+// readFunc reads a workspace file: os.ReadFile, or one that gives an editor's unsaved text
+// first (see [WorkspaceOptions.Overlay]).
+type readFunc func(path string) ([]byte, error)
+
+// Overlay holds files' text by path, read in place of what is on disk: an editor's unsaved
+// changes. Paths are compared after filepath.Clean.
+type Overlay map[string][]byte
+
+func (o Overlay) read(path string) ([]byte, error) {
+	if data, ok := o[filepath.Clean(path)]; ok {
+		return data, nil
+	}
+	return os.ReadFile(path)
+}
+
+// LoadWorkspaceConfig is [LoadWorkspaceConfig], reading the file from o when it holds it.
+func (o Overlay) LoadWorkspaceConfig(path string) (*WorkspaceConfig, error) {
+	return loadWorkspaceConfig(o.read, path)
+}
+
 // LoadEventDef parses a single event spec YAML file.
-func LoadEventDef(path string) (*EventDef, error) {
-	data, err := os.ReadFile(path)
+func LoadEventDef(path string) (*EventDef, error) { return loadEventDef(os.ReadFile, path) }
+
+func loadEventDef(read readFunc, path string) (*EventDef, error) {
+	data, err := read(path)
 	if err != nil {
 		return nil, &FileError{Op: "read", Path: path, Err: err}
 	}
@@ -20,8 +42,10 @@ func LoadEventDef(path string) (*EventDef, error) {
 }
 
 // LoadSourceDef parses a source YAML file.
-func LoadSourceDef(path string) (*SourceDef, error) {
-	data, err := os.ReadFile(path)
+func LoadSourceDef(path string) (*SourceDef, error) { return loadSourceDef(os.ReadFile, path) }
+
+func loadSourceDef(read readFunc, path string) (*SourceDef, error) {
+	data, err := read(path)
 	if err != nil {
 		return nil, &FileError{Op: "read", Path: path, Err: err}
 	}
@@ -36,7 +60,11 @@ func LoadSourceDef(path string) (*SourceDef, error) {
 
 // LoadDestinationDef parses a destination YAML file.
 func LoadDestinationDef(path string) (*DestinationDef, error) {
-	data, err := os.ReadFile(path)
+	return loadDestinationDef(os.ReadFile, path)
+}
+
+func loadDestinationDef(read readFunc, path string) (*DestinationDef, error) {
+	data, err := read(path)
 	if err != nil {
 		return nil, &FileError{Op: "read", Path: path, Err: err}
 	}
@@ -51,7 +79,11 @@ func LoadDestinationDef(path string) (*DestinationDef, error) {
 
 // LoadWorkspaceConfig parses an event-spec.yaml workspace config file.
 func LoadWorkspaceConfig(path string) (*WorkspaceConfig, error) {
-	data, err := os.ReadFile(path)
+	return loadWorkspaceConfig(os.ReadFile, path)
+}
+
+func loadWorkspaceConfig(read readFunc, path string) (*WorkspaceConfig, error) {
+	data, err := read(path)
 	if err != nil {
 		return nil, &FileError{Op: "read", Path: path, Err: err}
 	}
@@ -67,6 +99,10 @@ func LoadWorkspaceConfig(path string) (*WorkspaceConfig, error) {
 // $schema header is set, other than to a source's, destination's or workspace config's schema. Files that fail to parse are collected separately so
 // the caller can decide whether to treat them as errors or warnings.
 func WalkEventDefs(specsDir string) ([]*EventDef, []error) {
+	return walkEventDefs(os.ReadFile, specsDir)
+}
+
+func walkEventDefs(read readFunc, specsDir string) ([]*EventDef, []error) {
 	var defs []*EventDef
 	var errs []error
 
@@ -77,7 +113,7 @@ func WalkEventDefs(specsDir string) ([]*EventDef, []error) {
 		if d.IsDir() || !strings.HasSuffix(path, ".yaml") {
 			return nil
 		}
-		def, err := LoadEventDef(path)
+		def, err := loadEventDef(read, path)
 		if err != nil {
 			errs = append(errs, err)
 			return nil
@@ -98,6 +134,10 @@ func WalkEventDefs(specsDir string) ([]*EventDef, []error) {
 // WalkSourceDefs walks sourcesDir recursively and returns all parsed SourceDef
 // files. If sourcesDir does not exist, both return values are nil.
 func WalkSourceDefs(sourcesDir string) ([]*SourceDef, []error) {
+	return walkSourceDefs(os.ReadFile, sourcesDir)
+}
+
+func walkSourceDefs(read readFunc, sourcesDir string) ([]*SourceDef, []error) {
 	if _, err := os.Stat(sourcesDir); os.IsNotExist(err) {
 		return nil, nil
 	}
@@ -110,7 +150,7 @@ func WalkSourceDefs(sourcesDir string) ([]*SourceDef, []error) {
 		if d.IsDir() || !strings.HasSuffix(path, ".yaml") {
 			return nil
 		}
-		def, loadErr := LoadSourceDef(path)
+		def, loadErr := loadSourceDef(read, path)
 		if loadErr != nil {
 			errs = append(errs, loadErr)
 			return nil
@@ -127,6 +167,10 @@ func WalkSourceDefs(sourcesDir string) ([]*SourceDef, []error) {
 // WalkDestinationDefs walks destinationsDir recursively and returns all parsed
 // DestinationDef files. If destinationsDir does not exist, both return values are nil.
 func WalkDestinationDefs(destinationsDir string) ([]*DestinationDef, []error) {
+	return walkDestinationDefs(os.ReadFile, destinationsDir)
+}
+
+func walkDestinationDefs(read readFunc, destinationsDir string) ([]*DestinationDef, []error) {
 	if _, err := os.Stat(destinationsDir); os.IsNotExist(err) {
 		return nil, nil
 	}
@@ -139,7 +183,7 @@ func WalkDestinationDefs(destinationsDir string) ([]*DestinationDef, []error) {
 		if d.IsDir() || !strings.HasSuffix(path, ".yaml") {
 			return nil
 		}
-		def, loadErr := LoadDestinationDef(path)
+		def, loadErr := loadDestinationDef(read, path)
 		if loadErr != nil {
 			errs = append(errs, loadErr)
 			return nil

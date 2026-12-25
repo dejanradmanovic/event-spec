@@ -4,7 +4,7 @@ sidebar_position: 1
 
 # Editor Support
 
-event-spec publishes a JSON Schema for each kind of file in a workspace. An editor that runs a YAML language server uses them to complete keys and values, show each field's description on hover, and mark a key or value the file can't have, as you type.
+event-spec publishes a JSON Schema for each kind of file in a workspace. An editor that runs a YAML language server uses them to complete keys and values, show each field's description on hover, and mark a key or value the file can't have, as you type. The event-spec [language server](#the-language-server) adds what `event-spec validate` checks, and runs `validate` and `generate` from the editor.
 
 ## Naming a file's schema
 
@@ -41,6 +41,89 @@ Adjust the globs if your workspace sets `sources_dir` or `destinations_dir`.
 
 For a destination, the schema knows the `config` keys of each built-in provider, so it completes and describes them once `provider` is set. It doesn't reject other keys there: a provider of your own can read any.
 
+## The language server
+
+The schemas check one file at a time. The event-spec language server, [`event-spec lsp`](../cli/lsp.md), also reports what [`event-spec validate`](../cli/validate.md) reports, as you type and before you save. That includes what spans files, such as a source that pins a version no spec defines. It also completes and describes keys from the same schemas, and runs `validate` and `generate` as the commands `event-spec.validate` and `event-spec.generate`.
+
+Your editor starts it: the `event-spec` CLI must be on your `PATH`. Run it alongside a YAML language server, which gives you the YAML syntax checks and formatting.
+
+### Neovim
+
+Neovim 0.11 or later, in your `init.lua`:
+
+```lua
+vim.lsp.config('event_spec', {
+  cmd = { 'event-spec', 'lsp' },
+  filetypes = { 'yaml' },
+  root_markers = { 'event-spec.yaml' },
+})
+vim.lsp.enable('event_spec')
+```
+
+### Helix
+
+In `languages.toml`:
+
+```toml
+[language-server.event-spec]
+command = "event-spec"
+args = ["lsp"]
+
+[[language]]
+name = "yaml"
+language-servers = ["yaml-language-server", "event-spec"]
+```
+
+### Emacs
+
+With Eglot:
+
+```elisp
+(with-eval-after-load 'eglot
+  (add-to-list 'eglot-server-programs
+               '((yaml-mode yaml-ts-mode) . ("event-spec" "lsp"))))
+```
+
+Eglot runs one server per buffer, so in YAML buffers this one takes the place of the YAML language server.
+
+### Sublime Text
+
+With the LSP package, in Preferences › Package Settings › LSP › Settings:
+
+```json
+{
+  "clients": {
+    "event-spec": {
+      "enabled": true,
+      "command": ["event-spec", "lsp"],
+      "selector": "source.yaml"
+    }
+  }
+}
+```
+
+### Vim
+
+With vim-lsp, in your `vimrc`:
+
+```vim
+if executable('event-spec')
+  au User lsp_setup call lsp#register_server({
+    \ 'name': 'event-spec',
+    \ 'cmd': {server_info->['event-spec', 'lsp']},
+    \ 'allowlist': ['yaml'],
+    \ })
+endif
+```
+
+### JetBrains IDEs
+
+With the LSP4IJ plugin, add a language server with the command `event-spec lsp`, and map it to YAML files.
+
+### VS Code and Zed
+
+These editors start a language server only through an extension made for it, so they don't run `event-spec lsp`. With their YAML support, the Red Hat YAML extension in VS Code and Zed's built-in YAML language server, you get the schemas: completion, hover and the checks on each file. Run [`event-spec validate`](../cli/validate.md) for the rest.
+
 ## Schemas
 
 | File | Schema |
@@ -54,4 +137,4 @@ Each is also served with a `.json` extension, such as `https://event-spec.io/sch
 
 ## What the schemas don't check
 
-A schema checks one file at a time: its keys, their types and their allowed values. [`event-spec validate`](../cli/validate.md) also checks what spans files, such as a source that pins a version no spec defines, a destination name nothing defines, or a `provider_overrides` entry that renames a property the event doesn't have. Run it in CI.
+A schema checks one file at a time: its keys, their types and their allowed values. [`event-spec validate`](../cli/validate.md) also checks what spans files, such as a source that pins a version no spec defines, a destination name nothing defines, or a `provider_overrides` entry that renames a property the event doesn't have. The [language server](#the-language-server) reports those too; in CI, run `validate`.

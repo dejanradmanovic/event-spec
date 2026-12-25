@@ -1,0 +1,579 @@
+package lsp
+
+import (
+	"bufio"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/url"
+	"os"
+	"path/filepath"
+	"regexp"
+	"runtime"
+	"sort"
+	"strings"
+	"sync"
+	"time"
+	"unicode/utf16"
+
+	"github.com/dejanradmanovic/event-spec/spec"
+)
+
+// Commands the server runs through workspace/executeCommand.
+const (
+	CommandValidate = "event-spec.validate"
+	CommandGenerate = "event-spec.generate"
+)
+
+// Config is what the server needs from the CLI.
+type Config struct {
+	// Version is reported to the client as the server's version.
+	Version string
+	// Open is called once, on initialize, with the directory the client opened. event-spec
+	// lsp changes to the workspace that holds it.
+	Open func(root string) error
+	// Workspace returns what event-spec validate checks, with absolute paths, reading the
+	// workspace config from overlay when it holds it. An error is shown to the user, and the
+	// options it returns are still used.
+	Workspace func(overlay spec.Overlay) (spec.WorkspaceOptions, error)
+	// Generate runs event-spec generate for the sources named, or every source when none are,
+	// and returns what it printed.
+	Generate func(sources []string) (string, error)
+	// Debounce is how long after the last change diagnostics are computed. Default: 300ms.
+	Debounce time.Duration
+}
+
+type document struct {
+	uri  string
+	text string
+}
+
+// Server is one language server session.
+type Server struct {
+	cfg     Config
+	out     *writer
+	schemas map[string]map[string]any
+
+	mu          sync.Mutex
+	docs        map[string]*document // by clean path
+	opts        spec.WorkspaceOptions
+	published   map[string]bool // URIs that have diagnostics
+	timer       *time.Timer
+	initialized bool
+	shutdown    bool
+	lastErr     string // the last workspace error shown, so it is shown once
+
+	validating sync.Mutex
+}
+
+// Serve runs the server on r and w until the client sends exit, or r ends.
+func Serve(r io.Reader, w io.Writer, cfg Config) error {
+	if cfg.Debounce <= 0 {
+		cfg.Debounce = 300 * time.Millisecond
+	}
+	s := &Server{
+		cfg:       cfg,
+		out:       &writer{w: w},
+		schemas:   loadSchemas(),
+		docs:      map[string]*document{},
+		published: map[string]bool{},
+	}
+	br := bufio.NewReader(r)
+	for {
+		body, err := readMessage(br)
+		if errors.Is(err, io.EOF) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		var msg incoming
+		if err := json.Unmarshal(body, &msg); err != nil {
+			_ = s.out.reply(json.RawMessage("null"), nil, &rpcError{Code: codeParseError, Message: err.Error()})
+			continue
+		}
+		if msg.Method == "exit" {
+			s.stopTimer()
+			if s.isShutdown() {
+				return nil
+			}
+			return errors.New("exit before shutdown")
+		}
+		isRequest := len(msg.ID) > 0 && string(msg.ID) != "null"
+		result, err := s.handle(msg, isRequest)
+		if isRequest {
+			if werr := s.out.reply(msg.ID, result, err); werr != nil {
+				return werr
+			}
+		}
+	}
+}
+
+func (s *Server) isShutdown() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.shutdown
+}
+
+func (s *Server) handle(msg incoming, isRequest bool) (any, error) {
+	s.mu.Lock()
+	initialized := s.initialized
+	s.mu.Unlock()
+	if !initialized && msg.Method != "initialize" {
+		if isRequest {
+			return nil, &rpcError{Code: codeNotInitialized, Message: "the server is not initialized"}
+		}
+		return nil, nil
+	}
+
+	switch msg.Method {
+	case "initialize":
+		return s.initialize(msg.Params)
+	case "initialized":
+		go s.validate()
+		return nil, nil
+	case "shutdown":
+		s.stopTimer()
+		s.mu.Lock()
+		s.shutdown = true
+		s.mu.Unlock()
+		return nil, nil
+	case "textDocument/didOpen":
+		var p didOpenParams
+		if err := json.Unmarshal(msg.Params, &p); err != nil {
+			return nil, err
+		}
+		s.setDocument(p.TextDocument.URI, func(string) string { return p.TextDocument.Text })
+	case "textDocument/didChange":
+		var p didChangeParams
+		if err := json.Unmarshal(msg.Params, &p); err != nil {
+			return nil, err
+		}
+		s.setDocument(p.TextDocument.URI, func(text string) string {
+			for _, c := range p.ContentChanges {
+				text = applyChange(text, c.Range, c.Text)
+			}
+			return text
+		})
+	case "textDocument/didSave":
+		s.schedule()
+	case "textDocument/didClose":
+		var p didCloseParams
+		if err := json.Unmarshal(msg.Params, &p); err != nil {
+			return nil, err
+		}
+		if path, ok := uriToPath(p.TextDocument.URI); ok {
+			s.mu.Lock()
+			delete(s.docs, path)
+			s.mu.Unlock()
+			s.schedule()
+		}
+	case "textDocument/completion":
+		var p textDocumentPositionParams
+		if err := json.Unmarshal(msg.Params, &p); err != nil {
+			return nil, &rpcError{Code: codeInvalidParams, Message: err.Error()}
+		}
+		return s.completion(p), nil
+	case "textDocument/hover":
+		var p textDocumentPositionParams
+		if err := json.Unmarshal(msg.Params, &p); err != nil {
+			return nil, &rpcError{Code: codeInvalidParams, Message: err.Error()}
+		}
+		return s.hover(p), nil
+	case "workspace/executeCommand":
+		var p executeCommandParams
+		if err := json.Unmarshal(msg.Params, &p); err != nil {
+			return nil, &rpcError{Code: codeInvalidParams, Message: err.Error()}
+		}
+		return s.executeCommand(p)
+	default:
+		if isRequest {
+			return nil, &rpcError{Code: codeMethodNotFound, Message: "method not found: " + msg.Method}
+		}
+	}
+	return nil, nil
+}
+
+func (s *Server) initialize(raw json.RawMessage) (any, error) {
+	var p initializeParams
+	if len(raw) > 0 {
+		if err := json.Unmarshal(raw, &p); err != nil {
+			return nil, &rpcError{Code: codeInvalidParams, Message: err.Error()}
+		}
+	}
+	root := p.RootPath
+	if len(p.WorkspaceFolders) > 0 {
+		if path, ok := uriToPath(p.WorkspaceFolders[0].URI); ok {
+			root = path
+		}
+	} else if path, ok := uriToPath(p.RootURI); ok {
+		root = path
+	}
+	if root == "" {
+		root, _ = os.Getwd()
+	}
+	if s.cfg.Open != nil {
+		if err := s.cfg.Open(root); err != nil {
+			return nil, err
+		}
+	}
+	// Where sources and destinations live, for completion before the first diagnostics run.
+	var opts spec.WorkspaceOptions
+	if s.cfg.Workspace != nil {
+		opts, _ = s.cfg.Workspace(nil)
+	}
+	s.mu.Lock()
+	s.initialized = true
+	s.opts = opts
+	s.mu.Unlock()
+
+	commands := []string{CommandValidate}
+	if s.cfg.Generate != nil {
+		commands = append(commands, CommandGenerate)
+	}
+	return map[string]any{
+		"capabilities": map[string]any{
+			"textDocumentSync": map[string]any{
+				"openClose": true,
+				"change":    1, // full
+				"save":      map[string]any{"includeText": false},
+			},
+			"completionProvider":     map[string]any{"triggerCharacters": []string{":"}},
+			"hoverProvider":          true,
+			"executeCommandProvider": map[string]any{"commands": commands},
+		},
+		"serverInfo": map[string]any{"name": "event-spec", "version": s.cfg.Version},
+	}, nil
+}
+
+func (s *Server) setDocument(uri string, update func(string) string) {
+	path, ok := uriToPath(uri)
+	if !ok {
+		return
+	}
+	s.mu.Lock()
+	doc := s.docs[path]
+	if doc == nil {
+		doc = &document{uri: uri}
+		s.docs[path] = doc
+	}
+	doc.text = update(doc.text)
+	s.mu.Unlock()
+	s.schedule()
+}
+
+func (s *Server) document(uri string) (path, text string, ok bool) {
+	path, ok = uriToPath(uri)
+	if !ok {
+		return "", "", false
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	doc := s.docs[path]
+	if doc == nil {
+		return "", "", false
+	}
+	return path, doc.text, true
+}
+
+func (s *Server) schedule() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.shutdown {
+		return
+	}
+	if s.timer != nil {
+		s.timer.Stop()
+	}
+	s.timer = time.AfterFunc(s.cfg.Debounce, func() { s.validate() })
+}
+
+func (s *Server) stopTimer() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.timer != nil {
+		s.timer.Stop()
+	}
+}
+
+// validate runs the checks event-spec validate runs, on the open documents' text, and
+// publishes the findings: each file's, and an empty list for a file that had some before.
+func (s *Server) validate() spec.Report {
+	s.validating.Lock()
+	defer s.validating.Unlock()
+
+	s.mu.Lock()
+	overlay := spec.Overlay{}
+	uris := map[string]string{}
+	for path, doc := range s.docs {
+		overlay[path] = []byte(doc.text)
+		uris[path] = doc.uri
+	}
+	s.mu.Unlock()
+
+	var opts spec.WorkspaceOptions
+	var wsErr error
+	if s.cfg.Workspace != nil {
+		opts, wsErr = s.cfg.Workspace(overlay)
+	}
+	opts.Overlay = overlay
+	s.mu.Lock()
+	s.opts = opts
+	s.mu.Unlock()
+
+	report := spec.ValidateWorkspace(opts)
+
+	diags := map[string][]diagnostic{}
+	add := func(path string, line, column int, sev spec.Severity, message string) {
+		path = cleanPath(path)
+		uri := uris[path]
+		if uri == "" {
+			uri = pathToURI(path)
+		}
+		diags[uri] = append(diags[uri], diagnostic{
+			Range:    findingRange(lineText(overlay, path, line), line, column),
+			Severity: severityOf(sev),
+			Source:   "event-spec",
+			Message:  message,
+		})
+	}
+
+	var ferr *spec.FileError
+	switch {
+	case wsErr == nil:
+		s.showOnce("")
+	case errors.As(wsErr, &ferr):
+		add(ferr.Path, ferr.Line(), 0, spec.SeverityError, ferr.Err.Error())
+		s.showOnce("")
+	default:
+		s.showOnce(wsErr.Error())
+	}
+
+	for _, f := range report.Findings {
+		if f.Path == "" {
+			_ = s.out.notify("window/logMessage", showMessageParams{Type: messageWarning, Message: f.Message})
+			continue
+		}
+		message := f.Message
+		if f.Field != "" {
+			message = f.Field + ": " + message
+		}
+		add(filepath.FromSlash(f.Path), f.Line, f.Column, f.Severity, message)
+	}
+
+	s.mu.Lock()
+	previous := s.published
+	s.published = map[string]bool{}
+	for uri := range diags {
+		s.published[uri] = true
+	}
+	s.mu.Unlock()
+
+	uriList := make([]string, 0, len(diags))
+	for uri := range diags {
+		uriList = append(uriList, uri)
+	}
+	sort.Strings(uriList)
+	for _, uri := range uriList {
+		_ = s.out.notify("textDocument/publishDiagnostics", publishDiagnosticsParams{URI: uri, Diagnostics: diags[uri]})
+	}
+	for uri := range previous {
+		if _, still := diags[uri]; !still {
+			_ = s.out.notify("textDocument/publishDiagnostics", publishDiagnosticsParams{URI: uri, Diagnostics: []diagnostic{}})
+		}
+	}
+	return report
+}
+
+// showOnce shows a workspace error to the user when it differs from the last one shown.
+func (s *Server) showOnce(message string) {
+	s.mu.Lock()
+	changed := message != s.lastErr
+	s.lastErr = message
+	s.mu.Unlock()
+	if changed && message != "" {
+		_ = s.out.notify("window/showMessage", showMessageParams{Type: messageWarning, Message: "event-spec: " + message})
+	}
+}
+
+func (s *Server) executeCommand(p executeCommandParams) (any, error) {
+	switch p.Command {
+	case CommandValidate:
+		report := s.validate()
+		errs, warns := report.Count(spec.SeverityError), report.Count(spec.SeverityWarning)
+		msgType := messageInfo
+		if errs > 0 {
+			msgType = messageError
+		}
+		_ = s.out.notify("window/showMessage", showMessageParams{
+			Type: msgType,
+			Message: fmt.Sprintf("event-spec validate: %d event spec(s), %d source(s), %d destination(s): %s",
+				report.EventSpecs, report.Sources, report.Destinations, countText(errs, warns)),
+		})
+		return map[string]any{
+			"ok":       errs == 0,
+			"errors":   errs,
+			"warnings": warns,
+			"notes":    report.Count(spec.SeverityNote),
+		}, nil
+	case CommandGenerate:
+		if s.cfg.Generate == nil {
+			break
+		}
+		var sources []string
+		for _, a := range p.Arguments {
+			name, ok := a.(string)
+			if !ok {
+				return nil, &rpcError{Code: codeInvalidParams, Message: "event-spec.generate takes source names"}
+			}
+			sources = append(sources, name)
+		}
+		output, err := s.cfg.Generate(sources)
+		output = strings.TrimSpace(output)
+		if err != nil {
+			message := "event-spec generate: " + err.Error()
+			if output != "" {
+				message += "\n" + output
+			}
+			_ = s.out.notify("window/showMessage", showMessageParams{Type: messageError, Message: message})
+			return nil, &rpcError{Code: codeInternalError, Message: message}
+		}
+		_ = s.out.notify("window/showMessage", showMessageParams{Type: messageInfo, Message: "event-spec generate: " + output})
+		return map[string]any{"output": output}, nil
+	}
+	return nil, &rpcError{Code: codeInvalidParams, Message: "unknown command: " + p.Command}
+}
+
+func countText(errs, warns int) string {
+	if errs == 0 && warns == 0 {
+		return "ok"
+	}
+	return fmt.Sprintf("%d error(s), %d warning(s)", errs, warns)
+}
+
+func severityOf(sev spec.Severity) int {
+	switch sev {
+	case spec.SeverityError:
+		return severityError
+	case spec.SeverityWarning:
+		return severityWarning
+	case spec.SeverityNote:
+		return severityInformation
+	}
+	return severityError
+}
+
+// findingRange is a finding's range: from its column to the end of its line, or the whole
+// first line when it has no position. line and column are 1-based.
+func findingRange(text string, line, column int) lspRange {
+	if line <= 0 {
+		return lspRange{End: position{Character: utf16Len(text)}}
+	}
+	start := 0
+	if column > 1 {
+		runes := []rune(text)
+		if column-1 < len(runes) {
+			start = utf16Len(string(runes[:column-1]))
+		}
+	}
+	end := utf16Len(strings.TrimRight(text, " \t\r"))
+	if end < start {
+		end = start
+	}
+	return lspRange{Start: position{Line: line - 1, Character: start}, End: position{Line: line - 1, Character: end}}
+}
+
+// lineText is the 1-based line of a file, from overlay or disk; "" when there is none.
+func lineText(overlay spec.Overlay, path string, line int) string {
+	data, ok := overlay[path]
+	if !ok {
+		var err error
+		if data, err = os.ReadFile(path); err != nil {
+			return ""
+		}
+	}
+	if line <= 0 {
+		line = 1
+	}
+	lines := strings.Split(string(data), "\n")
+	if line > len(lines) {
+		return ""
+	}
+	return strings.TrimRight(lines[line-1], "\r")
+}
+
+func utf16Len(s string) int { return len(utf16.Encode([]rune(s))) }
+
+// byteOffset is the byte offset in line of a UTF-16 character offset, clamped to the line.
+func byteOffset(line string, char int) int {
+	units := 0
+	for i, r := range line {
+		if units >= char {
+			return i
+		}
+		units += len(utf16.Encode([]rune{r}))
+	}
+	return len(line)
+}
+
+// applyChange applies one content change: the whole text when rng is nil.
+func applyChange(text string, rng *lspRange, newText string) string {
+	if rng == nil {
+		return newText
+	}
+	start, end := offsetOf(text, rng.Start), offsetOf(text, rng.End)
+	if end < start {
+		start, end = end, start
+	}
+	return text[:start] + newText + text[end:]
+}
+
+func offsetOf(text string, p position) int {
+	offset := 0
+	for line := 0; line < p.Line; line++ {
+		i := strings.IndexByte(text[offset:], '\n')
+		if i < 0 {
+			return len(text)
+		}
+		offset += i + 1
+	}
+	rest := text[offset:]
+	if i := strings.IndexByte(rest, '\n'); i >= 0 {
+		rest = rest[:i]
+	}
+	return offset + byteOffset(rest, p.Character)
+}
+
+var windowsDrive = regexp.MustCompile(`^/[A-Za-z]:`)
+
+// uriToPath is the clean file path of a file: URI.
+func uriToPath(uri string) (string, bool) {
+	u, err := url.Parse(uri)
+	if err != nil || u.Scheme != "file" {
+		return "", false
+	}
+	p := u.Path
+	if windowsDrive.MatchString(p) {
+		p = p[1:]
+	}
+	return cleanPath(filepath.FromSlash(p)), true
+}
+
+func pathToURI(path string) string {
+	p := filepath.ToSlash(path)
+	if !strings.HasPrefix(p, "/") {
+		p = "/" + p
+	}
+	return (&url.URL{Scheme: "file", Path: p}).String()
+}
+
+// cleanPath cleans a path, with an upper-case drive letter on Windows, so that a client's
+// "e:\..." and the walk's "E:\..." are one file.
+func cleanPath(path string) string {
+	path = filepath.Clean(path)
+	if runtime.GOOS == "windows" && len(path) >= 2 && path[1] == ':' {
+		path = strings.ToUpper(path[:1]) + path[1:]
+	}
+	return path
+}

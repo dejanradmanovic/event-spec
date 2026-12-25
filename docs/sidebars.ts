@@ -118,6 +118,7 @@ const sidebars: SidebarsConfig = {
         'cli/serve',
         'cli/publish',
         'cli/admin',
+        'cli/lsp',
       ],
     },
   ],
