@@ -45,6 +45,28 @@ dependencies {
 ```
 
 </TabItem>
+<TabItem value="swift" label="Swift">
+
+Add the event-spec package and the `EventSpecRudderStack` library to your target. In Xcode: **File → Add Package Dependencies…**, enter `https://github.com/dejanradmanovic/event-spec`, and pick `EventSpecRudderStack`. Or in `Package.swift`:
+
+```swift title="Package.swift"
+dependencies: [
+    .package(url: "https://github.com/dejanradmanovic/event-spec", from: "@@VERSION@@"),
+],
+targets: [
+    .target(
+        name: "MyApp",
+        dependencies: [
+            .product(name: "EventSpecAnalytics", package: "event-spec"),
+            .product(name: "EventSpecRudderStack", package: "event-spec"),
+        ]
+    ),
+]
+```
+
+It sends with `URLSession`, uses no RudderStack SDK and adds no package dependency.
+
+</TabItem>
 </Tabs>
 
 ## Basic setup
@@ -99,6 +121,22 @@ val rudderstack = RudderStackProvider(RudderStackConfig(
 ```
 
 The constructor throws `IllegalArgumentException` if the configuration is invalid.
+
+</TabItem>
+<TabItem value="swift" label="Swift">
+
+```swift
+import EventSpecAnalytics
+import EventSpecRudderStack
+
+let rudderstack = try RudderStackProvider(
+    config: RudderStackConfig(
+        apiKey: "YOUR_WRITE_KEY",
+        dataPlaneURL: "https://yourcompany.dataplane.rudderstack.com"
+    ))
+```
+
+The initializer throws `RudderStackError.invalidConfiguration` if the configuration is invalid.
 
 </TabItem>
 </Tabs>
@@ -230,6 +268,46 @@ val rudderstack = RudderStackProvider(RudderStackConfig(
         rateLimitConfig = RateLimitConfig(requestsPerSecond = 30),
     ),
 ))
+```
+
+</TabItem>
+<TabItem value="swift" label="Swift">
+
+```swift
+import EventSpecAnalytics
+import EventSpecRudderStack
+import Foundation
+
+let rudderstack = try RudderStackProvider(
+    config: RudderStackConfig(
+        apiKey: ProcessInfo.processInfo.environment["RUDDERSTACK_WRITE_KEY"] ?? "",
+
+        // The workspace's data plane, or your self-hosted rudder-server (required)
+        dataPlaneURL: "https://yourcompany.dataplane.rudderstack.com",
+
+        // The channel every message carries (default: RudderStackConfig.defaultChannel, "server")
+        channel: "server",
+
+        providerConfig: ProviderConfig(
+            // Proxy through your domain (default: direct)
+            proxyURL: "https://analytics.yourcompany.com/rudderstack",
+            proxyMode: .reverseProxy,
+
+            // Batching
+            batchSize: 100,
+            flushInterval: 10,
+            maxQueueSize: 10_000,
+            overflowPolicy: .dropOldest,
+
+            // Retry
+            retry: RetryConfig(maxRetries: 3, initialBackoff: 0.1, maxBackoff: 30),
+
+            // Rate limiting
+            rateLimit: RateLimitConfig(requestsPerSecond: 30),
+
+            timeout: 30
+        )
+    ))
 ```
 
 </TabItem>

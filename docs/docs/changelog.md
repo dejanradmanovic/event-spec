@@ -20,6 +20,11 @@ version heading in a separate pull request just before the release is dispatched
 
 ### Added
 
+- **RudderStack provider (Swift).** The `EventSpecRudderStack` library sends the same requests as
+  the Go provider: `track`, `identify`, `group`, `page` and `alias` to the HTTP API of a
+  RudderStack data plane, Cloud or self-hosted, with requests kept under 500 KB and a call
+  RudderStack would reject failing when it is made. It sends with `URLSession` and adds no package
+  dependency.
 - **RudderStack provider (Kotlin).** The `io.event-spec:kotlin-provider-rudderstack` artifact
   sends the same requests as the Go provider: `track`, `identify`, `group`, `page` and `alias` to
   the HTTP API of a RudderStack data plane, Cloud or self-hosted, with requests kept under 500 KB

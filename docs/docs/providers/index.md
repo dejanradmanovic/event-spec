@@ -50,6 +50,7 @@ application code never depends on a vendor SDK directly.
 | [RudderStack](./rudderstack.md)      | Go         |   ✅   |    ✅     |   ✅   |  ✅   |   ✅   | Available |
 | [RudderStack](./rudderstack.md)      | TypeScript |   ✅   |    ✅     |   ✅   |  ✅   |   ✅   | Available |
 | [RudderStack](./rudderstack.md)      | Kotlin     |   ✅   |    ✅     |   ✅   |  ✅   |   ✅   | Available |
+| [RudderStack](./rudderstack.md)      | Swift      |   ✅   |    ✅     |   ✅   |  ✅   |   ✅   | Available |
 
 ## Provider error semantics
 

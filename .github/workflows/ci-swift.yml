@@ -12,6 +12,7 @@ on:
       - 'provider/posthog/testdata/**'
       - 'provider/mixpanel/testdata/**'
       - 'provider/segment/testdata/**'
+      - 'provider/rudderstack/testdata/**'
       - '.github/workflows/ci-swift.yml'
   pull_request:
     branches: [main]
@@ -22,6 +23,7 @@ on:
       - 'provider/posthog/testdata/**'
       - 'provider/mixpanel/testdata/**'
       - 'provider/segment/testdata/**'
+      - 'provider/rudderstack/testdata/**'
       - '.github/workflows/ci-swift.yml'
 
 permissions:
