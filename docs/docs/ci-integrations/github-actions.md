@@ -286,19 +286,21 @@ Or pin the CLI version independently of the action ref:
 
 When `validate` finds a breaking change or a version error on a pull request, it comments with a report like this:
 
-````
+````md
 ## Spec changes
 
 **Some changes need a different version.** Fix the versions below before merging.
 
 ### specs/ecommerce/order_completed/1-1-0.yaml (new version, compared with specs/ecommerce/order_completed/1-0-0.yaml)
 
-```
-BREAKING    remove_prop             product_id
-BREAKING    type_changed            price (number → string)
+| Change | Field | Before | After | Breaking | Migration |
+| --- | --- | --- | --- | --- | --- |
+| `remove_prop` | `product_id` | — | — | **Yes** | Stop sending it; reports using it get no new values. |
+| `type_changed` | `price` | `number` | `string` | **Yes** | Send values of the new type. |
 
-Version: declared 1-1-0, required 2-0-0 — ERROR
-```
+**Use version `2-0-0` instead of `1-1-0`:** the changes need at least that bump.
 ````
+
+Each changed version file gets a table of its changes, from `event-spec diff`, with what callers must do about each breaking one, and whether its version covers them. The check needs `jq`, which GitHub-hosted runners have.
 
 The job needs the `pull-requests: write` permission.

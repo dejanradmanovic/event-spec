@@ -52,8 +52,53 @@ report="$tmp/report.md"
 errors=0
 breaking=0
 
+if ! command -v jq > /dev/null; then
+  echo "::error::The breaking-change check needs jq on the runner."
+  exit 1
+fi
+
 section() { # title, text
   printf '### %s\n\n```\n%s\n```\n\n' "$1" "$2" >> "$report"
+}
+
+# Writes `event-spec diff --format json` for the file pair $1 → $2 to $tmp/diff.json, and
+# returns diff's exit status: 0, 1 for a version error (the JSON is still written), or 2 when
+# the files couldn't be compared, with the reason in $tmp/diff.err.
+diff_json() {
+  local status=0
+  event-spec diff --format json "$1" "$2" > "$tmp/diff.json" 2> "$tmp/diff.err" || status=$?
+  if [ "$status" -le 1 ] && ! jq -e 'type == "object"' "$tmp/diff.json" > /dev/null 2>&1; then
+    status=2
+  fi
+  return "$status"
+}
+
+# Appends a section for $tmp/diff.json: a table of its changes, with what callers must do
+# about each breaking one, then the text $2.
+table() { # title, text
+  {
+    printf '### %s\n\n' "$1"
+    jq -r '
+      def cell: tostring | gsub("\\|"; "\\|") | gsub("\n"; " ");
+      def code: if . == null or . == "" then "—" else "`" + cell + "`" end;
+      def hint: {
+        rename_event: "Update reports and funnels built on the old name.",
+        event_type_changed: "Update the call sites: the event is sent with a different call.",
+        rename_prop: "Send the property under its new name.",
+        remove_prop: "Stop sending it; reports using it get no new values.",
+        add_required_prop: "Send it on every call.",
+        make_required: "Send it on every call.",
+        type_changed: "Send values of the new type.",
+        remove_enum_value: "Stop sending the removed values."
+      }[.kind] // "";
+      if (.changes // []) == [] then "No changes."
+      else
+        "| Change | Field | Before | After | Breaking | Migration |",
+        "| --- | --- | --- | --- | --- | --- |",
+        (.changes[] | "| `\(.kind)` | \(.property | code) | \(.from | code) | \(.to | code) | \(if .breaking then "**Yes**" else "No" end) | \(if .breaking then hint else "" end) |")
+      end' "$tmp/diff.json"
+    printf '\n%s\n\n' "$2"
+  } >> "$report"
 }
 
 # Path of the highest SchemaVer file in an event directory at the base, other than $2.
@@ -70,7 +115,6 @@ previous_version() {
 pattern="^${specs_dir//./\\.}/[^/]+/[^/]+/[0-9]+-[0-9]+-[0-9]+\.yaml$"
 while IFS=$'\t' read -r status path; do
   [[ "$path" =~ $pattern ]] || continue
-  out=""
   case "$status" in
     A*)
       prev="$(previous_version "$(dirname "$path")" "$path")"
@@ -78,29 +122,50 @@ while IFS=$'\t' read -r status path; do
         section "$path (new event)" "First version; nothing to compare."
         continue
       fi
+      title="$path (new version, compared with $prev)"
       git show "$base:./$prev" > "$tmp/from.yaml"
-      out="$(event-spec diff "$tmp/from.yaml" "$path" 2>&1)" || errors=$((errors + 1))
-      section "$path (new version, compared with $prev)" "$out"
+      rc=0
+      diff_json "$tmp/from.yaml" "$path" || rc=$?
+      if [ "$rc" -eq 2 ]; then
+        errors=$((errors + 1))
+        section "$title" "$(cat "$tmp/diff.err")"
+        continue
+      fi
+      if [ "$rc" -eq 1 ]; then
+        errors=$((errors + 1))
+        verdict_line="$(jq -r '"**Use version `\(.required_version)` instead of `\(.to_version)`:** the changes need at least that bump."' "$tmp/diff.json")"
+      elif jq -e '(.changes // []) != []' "$tmp/diff.json" > /dev/null; then
+        verdict_line="$(jq -r '"Version `\(.to_version)` covers these changes."' "$tmp/diff.json")"
+      else
+        verdict_line=""
+      fi
+      table "$title" "$verdict_line"
       ;;
     M*)
+      title="$path (edited in place)"
       git show "$base:./$path" > "$tmp/from.yaml"
-      out="$(event-spec diff "$tmp/from.yaml" "$path" 2>&1 || true)"
-      if grep -qx '(no changes)' <<< "$out"; then
-        section "$path (edited in place)" "The spec is unchanged (only its formatting or comments changed)."
+      rc=0
+      diff_json "$tmp/from.yaml" "$path" || rc=$?
+      if [ "$rc" -eq 2 ]; then
+        errors=$((errors + 1))
+        section "$title" "$(cat "$tmp/diff.err")"
+        continue
+      fi
+      if jq -e '(.changes // []) == []' "$tmp/diff.json" > /dev/null; then
+        section "$title" "The spec is unchanged (only its formatting or comments changed)."
         continue
       fi
       errors=$((errors + 1))
-      # The version verdict is about bumping in place, which isn't the fix: drop it.
-      out="$(grep -vE '^(Version:|Error: version must strictly increase)' <<< "$out" | sed '/^$/N;/^\n$/D' || true)
-A published version can't be changed. Add a new version file with the change instead."
-      section "$path (edited in place)" "$out"
+      # diff's version verdict is about bumping in place, which isn't the fix: leave it out.
+      table "$title" "A published version can't be changed. Add a new version file with the change instead."
       ;;
     D*)
       breaking=$((breaking + 1))
       section "$path (removed)" "This version was removed; sources that pin it will fail. Keep it, and add a new version with status deleted instead."
+      continue
       ;;
   esac
-  if grep -q '^BREAKING' <<< "$out"; then breaking=$((breaking + 1)); fi
+  if jq -e 'any(.changes[]?; .breaking)' "$tmp/diff.json" > /dev/null; then breaking=$((breaking + 1)); fi
 done < <(git diff --name-status --no-renames --relative "$base"...HEAD -- "$specs_dir")
 
 if [ -n "${GITHUB_OUTPUT:-}" ]; then
