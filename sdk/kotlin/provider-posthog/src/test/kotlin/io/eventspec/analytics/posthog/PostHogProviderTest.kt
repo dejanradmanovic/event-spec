@@ -336,4 +336,21 @@ class PostHogProviderTest {
     assertTrue(uuid.matches(a))
     assertNotEquals(a, eventUuid(""))
   }
+
+  @Test
+  fun aReverseProxyKeepsTheQuery() {
+    val t =
+        Transport(
+            ProviderConfig(
+                proxyUrl = "https://proxy.example/base",
+                proxyMode = ProxyMode.REVERSE_PROXY,
+            ),
+            1000,
+        )
+    assertEquals(
+        "https://proxy.example/base/batch/?a=1&b=x%20y",
+        t.rewrite("https://ph.example/batch/?a=1&b=x%20y"),
+    )
+    assertEquals("https://proxy.example/base/batch/", t.rewrite("https://ph.example/batch/"))
+  }
 }

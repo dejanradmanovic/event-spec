@@ -95,4 +95,20 @@ class EventSpecProviderTest {
         )
     assertEquals("old", req.previousId)
   }
+
+  // ── proxy ──────────────────────────────────────────────────────────────────
+
+  @Test
+  fun `a reverse proxy keeps the query`() {
+    val pc =
+        ProviderConfig(proxyUrl = "https://proxy.example/base", proxyMode = ProxyMode.REVERSE_PROXY)
+    assertEquals(
+        "https://proxy.example/base/events?a=1&b=x%20y",
+        resolveEndpoint("https://events.example/events?a=1&b=x%20y", pc),
+    )
+    assertEquals(
+        "https://proxy.example/base/events",
+        resolveEndpoint("https://events.example/events", pc),
+    )
+  }
 }

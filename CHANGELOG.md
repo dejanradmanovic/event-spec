@@ -11,6 +11,12 @@ version heading in a separate pull request just before the release is dispatched
 
 ## [Unreleased]
 
+### Fixed
+
+- **A Kotlin reverse proxy keeps the request's query string.** With `proxyMode` set to
+  `REVERSE_PROXY`, the PostHog, Amplitude and event-spec providers sent requests to the proxy
+  without the query string of the URL they rewrote. They now keep it, as the other SDKs do.
+
 ## [0.12.0] - 2026-12-25
 
 Adds the PostHog and Mixpanel providers, in every SDK and on the registry server.
