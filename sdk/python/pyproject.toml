@@ -32,6 +32,7 @@ dev = [
     "mypy>=1.13",
     "event-spec-amplitude",
     "event-spec-generic-http",
+    "event-spec-mixpanel",
     "event-spec-posthog",
     "event-spec-provider",
     "event-spec-logging",
@@ -47,6 +48,7 @@ members = ["packages/*"]
 [tool.uv.sources]
 event-spec-amplitude = { workspace = true }
 event-spec-generic-http = { workspace = true }
+event-spec-mixpanel = { workspace = true }
 event-spec-posthog = { workspace = true }
 event-spec-provider = { workspace = true }
 event-spec-logging = { workspace = true }
