@@ -32,6 +32,21 @@ npm install @dejanradmanovic/event-spec-provider-ga4
 It needs `@dejanradmanovic/event-spec-api` and sends with `fetch`.
 
 </TabItem>
+<TabItem value="kotlin" label="Kotlin">
+
+Add to `gradle/libs.versions.toml`:
+```toml
+[libraries]
+event-spec-provider-ga4 = { module = "io.event-spec:kotlin-provider-ga4", version = "@@VERSION@@" }
+```
+
+```kotlin title="build.gradle.kts"
+dependencies {
+    implementation(libs.event.spec.provider.ga4)
+}
+```
+
+</TabItem>
 </Tabs>
 
 ## Basic setup
@@ -71,6 +86,21 @@ const ga4 = new GA4Provider({
 ```
 
 The constructor throws if the configuration is invalid.
+
+</TabItem>
+<TabItem value="kotlin" label="Kotlin">
+
+```kotlin
+import io.eventspec.analytics.ga4.GA4Config
+import io.eventspec.analytics.ga4.GA4Provider
+
+val ga4 = GA4Provider(GA4Config(
+    apiKey = System.getenv("GA4_API_SECRET"),
+    measurementId = "G-XXXXXXXXXX",
+))
+```
+
+The constructor throws `IllegalArgumentException` if the configuration is invalid.
 
 </TabItem>
 </Tabs>
@@ -169,6 +199,55 @@ const ga4 = new GA4Provider({
 
   timeoutMs: 30_000,
 });
+```
+
+</TabItem>
+<TabItem value="kotlin" label="Kotlin">
+
+```kotlin
+import io.eventspec.analytics.OverflowPolicy
+import io.eventspec.analytics.ProviderConfig
+import io.eventspec.analytics.ProxyMode
+import io.eventspec.analytics.RateLimitConfig
+import io.eventspec.analytics.RetryConfig
+import io.eventspec.analytics.ga4.GA4Config
+import io.eventspec.analytics.ga4.GA4Provider
+import io.eventspec.analytics.ga4.Region
+
+val ga4 = GA4Provider(GA4Config(
+    apiKey = System.getenv("GA4_API_SECRET"),
+
+    // A web data stream's measurement ID, or firebaseAppId for an app data stream
+    measurementId = "G-XXXXXXXXXX",
+    // Region.GLOBAL (default) or Region.EU, to collect the data in the EU
+    region = Region.EU,
+    // Send to the validation server and fail on what it reports (default: false)
+    debug = false,
+    // A GA4 360 property: a value sent as JSON may be 500 characters (default: false)
+    analytics360 = false,
+    // Make identify fail as unsupported instead of keeping traits (default: false)
+    disableIdentifyUserProperties = false,
+
+    timeoutMs = 30_000,
+
+    providerConfig = ProviderConfig(
+        // Proxy through your domain (default: direct)
+        proxyUrl = "https://analytics.yourcompany.com/ga4",
+        proxyMode = ProxyMode.REVERSE_PROXY,
+
+        // Batching
+        batchSize = 25,
+        flushIntervalMs = 10_000,
+        maxQueueSize = 10_000,
+        overflowPolicy = OverflowPolicy.DROP_OLDEST,
+
+        // Retry
+        retryConfig = RetryConfig(maxRetries = 3, initialBackoffMs = 100, maxBackoffMs = 30_000),
+
+        // Rate limiting
+        rateLimitConfig = RateLimitConfig(requestsPerSecond = 30),
+    ),
+))
 ```
 
 </TabItem>
