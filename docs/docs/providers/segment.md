@@ -30,6 +30,23 @@ npm install @dejanradmanovic/event-spec-provider-segment
 It needs `@dejanradmanovic/event-spec-api` and sends with `fetch`, in browsers and in Node.
 
 </TabItem>
+<TabItem value="kotlin" label="Kotlin">
+
+Add to `gradle/libs.versions.toml`:
+```toml
+[libraries]
+event-spec-provider-segment = { module = "io.event-spec:kotlin-provider-segment", version = "@@VERSION@@" }
+```
+
+```kotlin title="build.gradle.kts"
+dependencies {
+    implementation(libs.event.spec.provider.segment)
+}
+```
+
+It needs `io.event-spec:kotlin-api` and uses no Segment SDK.
+
+</TabItem>
 </Tabs>
 
 ## Basic setup
@@ -69,6 +86,21 @@ const segment = new SegmentProvider({
 ```
 
 The constructor throws if the configuration is invalid.
+
+</TabItem>
+<TabItem value="kotlin" label="Kotlin">
+
+```kotlin
+import io.eventspec.analytics.segment.SegmentConfig
+import io.eventspec.analytics.segment.SegmentProvider
+
+val segment = SegmentProvider(SegmentConfig(
+    apiKey = "YOUR_WRITE_KEY",
+    host = SegmentConfig.EU_HOST, // for a workspace in Segment's EU region
+))
+```
+
+The constructor throws `IllegalArgumentException` if the configuration is invalid.
 
 </TabItem>
 </Tabs>
@@ -151,6 +183,46 @@ const segment = new SegmentProvider({
 
   timeoutMs: 30_000,
 });
+```
+
+</TabItem>
+<TabItem value="kotlin" label="Kotlin">
+
+```kotlin
+import io.eventspec.analytics.OverflowPolicy
+import io.eventspec.analytics.ProviderConfig
+import io.eventspec.analytics.ProxyMode
+import io.eventspec.analytics.RateLimitConfig
+import io.eventspec.analytics.RetryConfig
+import io.eventspec.analytics.segment.SegmentConfig
+import io.eventspec.analytics.segment.SegmentProvider
+
+val segment = SegmentProvider(SegmentConfig(
+    apiKey = System.getenv("SEGMENT_WRITE_KEY"),
+
+    // Segment API host: SegmentConfig.US_HOST or EU_HOST
+    host = SegmentConfig.US_HOST,
+
+    timeoutMs = 30_000,
+
+    providerConfig = ProviderConfig(
+        // Proxy through your domain to bypass ad-blockers (default: direct)
+        proxyUrl = "https://analytics.yourcompany.com/segment",
+        proxyMode = ProxyMode.REVERSE_PROXY,
+
+        // Batching
+        batchSize = 100,
+        flushIntervalMs = 10_000,
+        maxQueueSize = 10_000,
+        overflowPolicy = OverflowPolicy.DROP_OLDEST,
+
+        // Retry
+        retryConfig = RetryConfig(maxRetries = 3, initialBackoffMs = 100, maxBackoffMs = 30_000),
+
+        // Rate limiting
+        rateLimitConfig = RateLimitConfig(requestsPerSecond = 30),
+    ),
+))
 ```
 
 </TabItem>
