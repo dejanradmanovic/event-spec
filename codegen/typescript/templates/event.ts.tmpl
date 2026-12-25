@@ -16,7 +16,7 @@ export interface {{.ParamsTypeName}} {
 {{range .RequiredProps}}        {{.NameRaw}}: props.{{.NameField}},
 {{end}}{{range .OptionalProps}}        {{.NameRaw}}: props.{{.NameField}},
 {{end}}    }{{else}}{}{{end}}{{end}}
-{{- define "dest"}}{{if .Destinations}}destinations: [{{stringList .Destinations}}], {{end}}{{if .ContextProperties}}contextProperties: [{{stringList .ContextProperties}}], {{end}}{{if .PropertyPriority}}propertyPriority: '{{.PropertyPriority}}', {{end}}{{end}}
+{{- define "dest"}}{{if .Destinations}}destinations: [{{stringList .Destinations}}], {{end}}{{if .ContextProperties}}contextProperties: [{{stringList .ContextProperties}}], {{end}}{{if .PropertyPriority}}propertyPriority: '{{.PropertyPriority}}', {{end}}{{if .ProviderOverrides}}providerOverrides: { {{range $i, $o := .ProviderOverrides}}{{if $i}}, {{end}}{{js $o.Key}}: { {{if $o.EventName}}eventName: {{js $o.EventName}}{{if $o.PropertyMap}}, {{end}}{{end}}{{if $o.PropertyMap}}propertyMap: { {{range $j, $r := $o.PropertyMap}}{{if $j}}, {{end}}{{js $r.From}}: {{js $r.To}}{{end}} }{{end}} }{{end}} }, {{end}}{{end}}
 {{- define "opts"}}{{if or .IsDraft .Scoped}}{ {{template "dest" .}}...opts{{if .IsDraft}}, status: 'draft'{{end}} }{{else}}opts{{end}}{{end}}
 {{- define "trackOpts"}}{{if or .IsDraft .Scoped}}{ {{template "dest" .}}...opts{{if .IsDraft}}, noop: true{{end}} }{{else}}opts{{end}}{{end}}
 {{- if .IsDeprecated}}/** @deprecated {{.Description}} */

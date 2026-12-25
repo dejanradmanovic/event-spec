@@ -344,12 +344,14 @@ func (c *Client) dispatchAll(ctx context.Context, operation, eventName, eventSta
 
 	c.mu.RLock()
 	ps := make([]provider.Provider, 0, len(c.providers))
+	dests := make([]string, 0, len(c.providers))
 	registered := map[string]bool{}
 	for i, p := range c.providers {
 		name := c.destinationName(i)
 		registered[name] = true
 		if to.destinations == nil || to.destinations[name] {
 			ps = append(ps, p)
+			dests = append(dests, name)
 		}
 	}
 	c.mu.RUnlock()
@@ -387,7 +389,7 @@ func (c *Client) dispatchAll(ctx context.Context, operation, eventName, eventSta
 			}
 
 			start := time.Now()
-			callErr := fn(pctx, p, generateMessageID(), time.Now(), env)
+			callErr := fn(pctx, p, generateMessageID(), time.Now(), applyOverride(env, operation, to.overrides, dests[i], pName))
 			latency := time.Since(start)
 
 			state := StateDelivered
@@ -434,6 +436,38 @@ func (c *Client) dispatchAll(ctx context.Context, operation, eventName, eventSta
 		Failed:         failed,
 		PartialSuccess: len(success) > 0,
 	}, nil
+}
+
+// applyOverride returns the envelope a provider gets under the override for its destination
+// name, else for its type name. Without one it returns env itself. A renamed property
+// replaces one the event sends under the new name.
+func applyOverride(env *hooks.EventEnvelope, operation string, overrides map[string]ProviderOverride, dest, typeName string) *hooks.EventEnvelope {
+	o, ok := overrides[dest]
+	if !ok {
+		o, ok = overrides[typeName]
+	}
+	if !ok {
+		return env
+	}
+	out := *env
+	if o.EventName != "" && operation == "track" {
+		out.EventName = o.EventName
+	}
+	if len(o.PropertyMap) > 0 && env.Properties != nil {
+		props := make(map[string]any, len(env.Properties))
+		for k, v := range env.Properties {
+			if _, renamed := o.PropertyMap[k]; !renamed {
+				props[k] = v
+			}
+		}
+		for k, v := range env.Properties {
+			if to, renamed := o.PropertyMap[k]; renamed {
+				props[to] = v
+			}
+		}
+		out.Properties = props
+	}
+	return &out
 }
 
 // complete runs Complete, in reverse order, on the hooks in hs that implement hooks.CompleteHook.

@@ -50,18 +50,20 @@ extension EventSpec {
         return draft
     }
 
-    /// The caller's options, with the spec's destinations, context properties and property
-    /// priority for any the caller didn't choose.
+    /// The caller's options, with the spec's destinations, context properties, property
+    /// priority and provider overrides for any the caller didn't choose.
     func scopedOptions(
         _ options: TrackOptions?,
         destinations: [String]? = nil,
         contextProperties: [String]? = nil,
-        propertyPriority: PropertyPriority? = nil
+        propertyPriority: PropertyPriority? = nil,
+        providerOverrides: [String: ProviderOverride] = [:]
     ) -> TrackOptions {
         var scoped = options ?? TrackOptions()
         if scoped.destinations == nil { scoped.destinations = destinations }
         if scoped.contextProperties == nil { scoped.contextProperties = contextProperties }
         if scoped.propertyPriority == nil { scoped.propertyPriority = propertyPriority }
+        if scoped.providerOverrides.isEmpty { scoped.providerOverrides = providerOverrides }
         return scoped
     }
 }

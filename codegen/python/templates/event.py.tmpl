@@ -76,6 +76,28 @@ class {{.ParamsTypeName}}(TypedDict):
             property_priority=PropertyPriority.{{upper .PropertyPriority}},
         )
 {{- end}}
+{{- if .ProviderOverrides}}
+    if options is None or options.provider_overrides is None:
+        options = replace(
+            options or TrackOptions(),
+            provider_overrides={
+{{- range .ProviderOverrides}}
+                {{pyStr .Key}}: ProviderOverride(
+{{- if .EventName}}
+                    event_name={{pyStr .EventName}},
+{{- end}}
+{{- if .PropertyMap}}
+                    property_map={
+{{- range .PropertyMap}}
+                        {{pyStr .From}}: {{pyStr .To}},
+{{- end}}
+                    },
+{{- end}}
+                ),
+{{- end}}
+            },
+        )
+{{- end}}
 {{- if eq .Type "track"}}
     client.track(
         Event(

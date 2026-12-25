@@ -69,6 +69,18 @@ class PropertyPriority(StrEnum):
 
 
 @dataclass(frozen=True)
+class ProviderOverride:
+    """What one destination gets for a call under other names."""
+
+    event_name: str | None = None
+    """Replaces a track call's event name; ``None`` or empty keeps it."""
+    property_map: Mapping[str, str] = field(default_factory=dict)
+    """Renames the properties (or traits) the provider gets, from the name the event spec
+    declares to the provider's name. A property it doesn't list keeps its name; a renamed
+    property replaces one the call sends under the new name."""
+
+
+@dataclass(frozen=True)
 class TrackOptions:
     """Per-call options for ``track``, ``identify``, ``group``, ``page`` and ``alias``."""
 
@@ -98,6 +110,12 @@ class TrackOptions:
     """How a property that is also a context attribute is resolved, for the properties every
     provider gets. ``None`` means :attr:`PropertyPriority.EVENT_WINS`. Hooks see the event's
     own properties. Generated wrappers set it from the event spec's ``property_priority``."""
+    provider_overrides: Mapping[str, ProviderOverride] | None = None
+    """Renames the event name and properties per destination, keyed by destination name or
+    by provider type name, ``metadata().name``. A provider takes the override under its
+    destination name when there is one, else the one under its type name; with neither it
+    gets the call unchanged. Hooks see the spec's own names. ``None`` or empty: no overrides.
+    Generated wrappers set it from the event spec's ``provider_overrides``."""
 
 
 class DeliveryState(StrEnum):
@@ -344,8 +362,11 @@ class Client:
         with self._lock:
             return list(self._providers), list(self._hooks), self._context, self._allow_draft
 
-    def _destined(self, event_name: str, destinations: Sequence[str] | None) -> list[Provider]:
-        """The providers whose destination name is in ``destinations``; all when it's empty.
+    def _destined(
+        self, event_name: str, destinations: Sequence[str] | None
+    ) -> list[tuple[Provider, str]]:
+        """The providers whose destination name is in ``destinations``, each with that name;
+        all when it's empty.
 
         Warns, once per name for the client, about each destination no provider is
         registered under: the event isn't sent there."""
@@ -355,7 +376,7 @@ class Client:
                 for p, name in zip(self._providers, self._names, strict=True)
             ]
             if not destinations:
-                return [p for p, _ in named]
+                return named
             wanted = set(destinations)
             unregistered = sorted(wanted - {name for _, name in named} - self._warned)
             self._warned.update(unregistered)
@@ -366,7 +387,7 @@ class Client:
                 name,
                 event_name,
             )
-        return [p for p, name in named if name in wanted]
+        return [(p, name) for p, name in named if name in wanted]
 
     def _merged_context(
         self, client_ctx: AnalyticsContext, options: TrackOptions | None
@@ -418,9 +439,7 @@ class Client:
         ]
 
         # Hooks come from every provider; the call goes only to the event's destinations.
-        providers = self._destined(
-            event_name, options.destinations if options is not None else None
-        )
+        destined = self._destined(event_name, options.destinations if options is not None else None)
         # The envelope holds a copy, so hooks can't reach the caller's mapping.
         env = EventEnvelope(event_name=event_name, properties=dict(properties), context=merged)
         hc = HookContext(operation=operation, event_name=event_name, context=merged, message=env)
@@ -433,13 +452,15 @@ class Client:
             except EventDroppedError as err:
                 return DispatchResult(dropped=True, drop_reason=str(err) or type(err).__name__)
             env = _resolve_collisions(env, options)
-            return self._dispatch_providers(providers, hooks, provider_scoped, hc, env, hints, call)
+            return self._dispatch_providers(
+                destined, hooks, provider_scoped, hc, env, hints, call, options
+            )
         try:
             with ExitStack() as stack:
                 env, hc = self._run_before(hooks, hc, hints, stack)
                 env = _resolve_collisions(env, options)
                 return self._dispatch_providers(
-                    providers, hooks, provider_scoped, hc, env, hints, call
+                    destined, hooks, provider_scoped, hc, env, hints, call, options
                 )
         except EventDroppedError as err:
             return DispatchResult(dropped=True, drop_reason=str(err) or type(err).__name__)
@@ -474,33 +495,36 @@ class Client:
 
     @staticmethod
     def _dispatch_providers(
-        providers: Sequence[Provider],
+        providers: Sequence[tuple[Provider, str]],
         hooks: Sequence[Hook],
         provider_scoped: Sequence[Hook],
         hc: HookContext,
         env: EventEnvelope,
         hints: HookHints,
         call: _ProviderCall,
+        options: TrackOptions | None,
     ) -> DispatchResult:
         success: list[ProviderResult] = []
         failed: list[ProviderResult] = []
         reverse = hooks[::-1]
 
-        for p in providers:
+        overrides = options.provider_overrides if options is not None else None
+        for p, dest in providers:
             name = _provider_name(p)
             per_provider = _with_provider(hc, name)
+            sent = _apply_override(env, hc.operation, overrides, dest, name)
             managers = [
                 m
                 for h in provider_scoped
                 if (m := h.provider_scope(per_provider)) is not None  # type: ignore[attr-defined]
             ]
             if not managers:
-                _deliver(p, name, per_provider, env, hints, call, reverse, success, failed)
+                _deliver(p, name, per_provider, sent, hints, call, reverse, success, failed)
                 continue
             with ExitStack() as stack:
                 for manager in managers:
                     stack.enter_context(manager)
-                _deliver(p, name, per_provider, env, hints, call, reverse, success, failed)
+                _deliver(p, name, per_provider, sent, hints, call, reverse, success, failed)
 
         return DispatchResult(success=success, failed=failed)
 
@@ -567,6 +591,34 @@ def _with_provider(hc: HookContext, name: str) -> HookContext:
         message=hc.message,
         provider=name,
     )
+
+
+def _apply_override(
+    env: EventEnvelope,
+    operation: Operation,
+    overrides: Mapping[str, ProviderOverride] | None,
+    dest: str,
+    type_name: str,
+) -> EventEnvelope:
+    """The envelope a provider gets under the override for its destination name, else for
+    its type name; ``env`` itself without one. A renamed property replaces one the event
+    sends under the new name."""
+    if not overrides:
+        return env
+    o = overrides.get(dest)
+    if o is None:
+        o = overrides.get(type_name)
+    if o is None:
+        return env
+    out = env
+    if o.event_name and operation == "track":
+        out = replace(out, event_name=o.event_name)
+    if o.property_map:
+        pm = o.property_map
+        props = {k: v for k, v in env.properties.items() if k not in pm}
+        props.update({pm[k]: v for k, v in env.properties.items() if k in pm})
+        out = replace(out, properties=props)
+    return out
 
 
 def _resolve_collisions(env: EventEnvelope, options: TrackOptions | None) -> EventEnvelope:

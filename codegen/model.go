@@ -48,6 +48,8 @@ type EventTemplateData struct {
 	// PropertyPriority is the spec's property_priority when it isn't the default:
 	// "context_wins" or "merge"; "" for event_wins.
 	PropertyPriority string
+	// ProviderOverrides is the spec's provider_overrides, sorted by key.
+	ProviderOverrides []ProviderOverrideTemplateData
 
 	// Hook settings from the spec's hooks block, for the generated event catalog.
 	HasSampling      bool    // hooks.sampling is set
@@ -56,10 +58,24 @@ type EventTemplateData struct {
 	ValidationMode   string  // "strict" | "warn"; strict when unset
 }
 
-// Scoped reports whether the spec sets call options: destinations, context properties or a
-// property priority other than the default.
+// ProviderOverrideTemplateData is one entry of an event's provider_overrides.
+type ProviderOverrideTemplateData struct {
+	Key         string               // a destination name or a provider type name: "ga4"
+	EventName   string               // the event name that destination gets; "" keeps it
+	PropertyMap []PropertyRenameData // sorted by From
+}
+
+// PropertyRenameData renames one property for a destination.
+type PropertyRenameData struct {
+	From string // the name the spec declares
+	To   string // the name the destination gets
+}
+
+// Scoped reports whether the spec sets call options: destinations, context properties,
+// a property priority other than the default, or provider overrides.
 func (e EventTemplateData) Scoped() bool {
-	return len(e.Destinations) > 0 || len(e.ContextProperties) > 0 || e.PropertyPriority != ""
+	return len(e.Destinations) > 0 || len(e.ContextProperties) > 0 || e.PropertyPriority != "" ||
+		len(e.ProviderOverrides) > 0
 }
 
 // AllProps returns the required properties, then the optional ones.

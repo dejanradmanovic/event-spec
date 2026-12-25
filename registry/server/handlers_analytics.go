@@ -101,7 +101,8 @@ func (s *Server) eventLookup(eventName string) (*spec.EventDef, bool) {
 
 // specOptions returns the options a track event's spec sets: send it only to the
 // destinations it lists, attach only the context attributes in its context_properties, and
-// resolve a property that is also a context attribute by its property_priority.
+// resolve a property that is also a context attribute by its property_priority, and rename
+// the event and its properties per destination by its provider_overrides.
 // With no spec, or a spec that lists none, the event goes to all of the source's
 // destinations with every attribute. Unlike the hooks, they apply whether hooks are
 // enabled or not.
@@ -114,7 +115,20 @@ func (s *Server) specOptions(eventName string) []analytics.TrackOption {
 		analytics.WithDestinations(def.Destinations...),
 		analytics.WithContextProperties(def.ContextProperties...),
 		analytics.WithPropertyPriority(string(def.PropertyPriority)),
+		analytics.WithProviderOverrides(providerOverrides(def.ProviderOverrides)),
 	}
+}
+
+// providerOverrides converts a spec's provider_overrides to the client's.
+func providerOverrides(in map[string]spec.ProviderOverride) map[string]analytics.ProviderOverride {
+	if len(in) == 0 {
+		return nil
+	}
+	out := make(map[string]analytics.ProviderOverride, len(in))
+	for key, o := range in {
+		out[key] = analytics.ProviderOverride{EventName: o.EventName, PropertyMap: o.PropertyMap}
+	}
+	return out
 }
 
 // lookupEvent returns the spec whose event_name is eventName, from a cache of the store's

@@ -16,6 +16,7 @@ type trackOptions struct {
 	destinations    map[string]bool // nil: every provider
 	contextProps    map[string]bool // nil: every context attribute
 	priority        string          // property_priority; "" means event_wins
+	overrides       map[string]ProviderOverride
 }
 
 // ClientOption configures a Client at construction time.
@@ -139,6 +140,30 @@ const (
 func WithPropertyPriority(priority string) TrackOption {
 	return func(o *trackOptions) {
 		o.priority = priority
+	}
+}
+
+// ProviderOverride renames what one destination gets for a call. EventName, when set,
+// replaces a track call's event name. PropertyMap renames the properties (or traits) the
+// provider gets, from the name the event spec declares to the provider's name; a property it
+// doesn't list keeps its name.
+type ProviderOverride struct {
+	EventName   string
+	PropertyMap map[string]string
+}
+
+// WithProviderOverrides renames the event name and properties per destination, keyed by
+// destination name or by provider type name, Metadata().Name. A provider takes the override
+// under its destination name when there is one, else the one under its type name; with
+// neither it gets the call unchanged. Hooks see the spec's own names. Nil or empty: no
+// overrides. Generated wrappers pass the event spec's provider_overrides.
+func WithProviderOverrides(overrides map[string]ProviderOverride) TrackOption {
+	return func(o *trackOptions) {
+		if len(overrides) == 0 {
+			o.overrides = nil
+			return
+		}
+		o.overrides = overrides
 	}
 }
 

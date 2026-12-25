@@ -28,6 +28,6 @@ suspend fun EventSpec.productViewed(props: ProductViewedProperties, opts: TrackO
                 "currency" to props.currency,
             ),
         ),
-        (opts ?: TrackOptions()).let { it.copy(destinations = it.destinations ?: listOf("amplitude")) }.let { it.copy(propertyPriority = it.propertyPriority ?: io.eventspec.analytics.PropertyPriority.MERGE) },
+        (opts ?: TrackOptions()).let { it.copy(destinations = it.destinations ?: listOf("amplitude")) }.let { it.copy(propertyPriority = it.propertyPriority ?: io.eventspec.analytics.PropertyPriority.MERGE) }.let { it.copy(providerOverrides = it.providerOverrides.ifEmpty { mapOf("amplitude" to io.eventspec.analytics.ProviderOverride(propertyMap = mapOf("currency" to "currency_code")), "ga4" to io.eventspec.analytics.ProviderOverride(eventName = "view_item", propertyMap = mapOf("category" to "item_category", "product_id" to "item_id"))) }) },
     )
 }

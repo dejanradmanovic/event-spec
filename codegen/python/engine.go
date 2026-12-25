@@ -151,6 +151,9 @@ func eventImports(ev codegen.EventTemplateData) string {
 	if ev.PropertyPriority != "" {
 		runtime = append(runtime, "PropertyPriority")
 	}
+	if len(ev.ProviderOverrides) > 0 {
+		runtime = append(runtime, "ProviderOverride")
+	}
 	runtime = append(runtime, "TrackOptions")
 	if ev.IsDeprecated {
 		runtime = append(runtime, "deprecated")

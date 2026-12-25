@@ -28,6 +28,11 @@ func (es *EventSpec) ProductViewed(ctx context.Context, props ProductViewedPrope
 	opts = append([]core.TrackOption{core.WithDestinations("amplitude")}, opts...)
 	// A property that is also a context attribute: merge.
 	opts = append([]core.TrackOption{core.WithPropertyPriority("merge")}, opts...)
+	// What these destinations get under other names.
+	opts = append([]core.TrackOption{core.WithProviderOverrides(map[string]core.ProviderOverride{
+		"amplitude": {PropertyMap: map[string]string{"currency": "currency_code"}},
+		"ga4":       {EventName: "view_item", PropertyMap: map[string]string{"category": "item_category", "product_id": "item_id"}},
+	})}, opts...)
 	return es.client.Track(ctx, core.Event{
 		Name: "Product Viewed",
 		Properties: map[string]any{

@@ -32,7 +32,7 @@ specs/<namespace>/<event_name>/<version>.yaml
 | `properties` | map | No | Property definitions (see below). |
 | `hooks` | object | No | Per-event settings for the sampling and validation hooks (see [Hook config](#hook-config)). |
 | `context_properties` | list[string] | No | Context properties the event carries, such as `user_id` or `session_id`. Only these context attributes are attached to the event, and each is required: a missing one is a validation violation, following `hooks.validation.mode`. Empty means every attribute, none required. See [Context properties](../concepts/context.md#context-properties). |
-| `provider_overrides` | map | No | Per-provider renames: `<provider>: {event_name, property_map}`. |
+| `provider_overrides` | map | No | Names that some providers get instead of the spec's: `<destination or provider>: {event_name, property_map}` (see [Provider overrides](#provider-overrides)). |
 | `destinations` | list[string] | No | Destinations the event is sent to, by name; empty means all. Each must be among the `destinations` of a source that sends the event, or, when its sources list none, a destination in the workspace. In an app and in the registry server's relay alike, the event goes to those of these that its source also lists; when its source lists none, to the providers registered under these names. See [Destinations](../concepts/providers.md#destinations). |
 | `property_priority` | string | No | Which value providers get when an event property and a context property share a name: `event_wins` (the default) keeps the event's, `context_wins` takes the context's, and `merge` merges two objects key by key, the event's values winning. See [Property priority](../concepts/context.md#property-priority). |
 
@@ -108,6 +108,29 @@ hooks:
 | `sampling.strategy` | — | `user_id_hash` keeps the same users every time, `random` decides per event, `none` keeps every event. |
 | `sampling.rate` | — | Share of events (or users) to keep, from `0.0` to `1.0`. |
 | `validation.mode` | `strict` | What the validation hook does with an event that fails its spec: `strict` drops it, `warn` logs the violations and sends it. |
+
+## Provider overrides
+
+Names that some providers get instead of the spec's, keyed by destination name or provider type name. A provider takes the override under its destination name when there is one, else the one under its type name. See [Provider overrides](../concepts/providers.md#provider-overrides).
+
+```yaml
+provider_overrides:
+  ga4:                        # every GA4 provider
+    event_name: view_item
+    property_map:
+      product_id: item_id
+  ga4-eu:                     # the provider registered as ga4-eu
+    property_map:
+      product_id: item_id
+      product_name: item_name
+```
+
+| Field | Description |
+|-------|-------------|
+| `event_name` | The event name the provider gets. Only a `track` event has one to replace. |
+| `property_map` | The spec's property name, mapped to the name the provider gets. A property it doesn't list keeps its name. |
+
+`event-spec validate` reports a `property_map` that names a property the event doesn't declare or renames to an empty name, one that would send two properties under the same name, an `event_name` on an event that isn't `track`, and a `property_map` on an `alias` event.
 
 ## SchemaVer bump rules
 

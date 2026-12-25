@@ -28,6 +28,7 @@ data class {{.ParamsTypeName}}(
 {{- if .Destinations}}.let { it.copy(destinations = it.destinations ?: listOf({{kotlinStringList .Destinations}})) }{{end}}
 {{- if .ContextProperties}}.let { it.copy(contextProperties = it.contextProperties ?: listOf({{kotlinStringList .ContextProperties}})) }{{end}}
 {{- if .PropertyPriority}}.let { it.copy(propertyPriority = it.propertyPriority ?: io.eventspec.analytics.PropertyPriority.{{upper .PropertyPriority}}) }{{end}}
+{{- if .ProviderOverrides}}.let { it.copy(providerOverrides = it.providerOverrides.ifEmpty { mapOf({{range $i, $o := .ProviderOverrides}}{{if $i}}, {{end}}{{ktStr $o.Key}} to io.eventspec.analytics.ProviderOverride({{if $o.EventName}}eventName = {{ktStr $o.EventName}}{{if $o.PropertyMap}}, {{end}}{{end}}{{if $o.PropertyMap}}propertyMap = mapOf({{range $j, $r := $o.PropertyMap}}{{if $j}}, {{end}}{{ktStr $r.From}} to {{ktStr $r.To}}{{end}}){{end}}){{end}}) }) }{{end}}
 {{- end}}
 {{- define "opts"}}{{if or .IsDraft .Scoped}}(opts ?: TrackOptions()){{if .Scoped}}{{template "dest" .}}{{end}}{{if .IsDraft}}.copy(status = EventStatus.DRAFT){{end}}{{else}}opts{{end}}{{end}}
 {{- define "trackOpts"}}{{if .Scoped}}(opts ?: TrackOptions()){{template "dest" .}}{{else}}opts{{end}}{{end}}

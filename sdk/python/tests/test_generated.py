@@ -61,7 +61,8 @@ def test_required_and_optional_properties(capture: CaptureProvider) -> None:
     first, second = capture.tracks
     assert first.event_name == "Product Viewed"
     assert first.properties == {"category": "clothing", "product_id": "p1"}
-    assert second.properties == {"category": "other", "product_id": "p2", "currency": "EUR"}
+    # The spec's provider_overrides send currency to amplitude as currency_code.
+    assert second.properties == {"category": "other", "product_id": "p2", "currency_code": "EUR"}
 
 
 def test_module_function_and_no_props_event(capture: CaptureProvider) -> None:
@@ -214,3 +215,24 @@ def test_destinations_register_each_provider_under_its_name() -> None:
 
 def test_a_source_without_destinations_declares_none() -> None:
     assert not hasattr(load("python_status"), "Destinations")
+
+
+def test_generated_call_applies_the_spec_provider_overrides() -> None:
+    # product_viewed renames currency for amplitude, and the event and two properties for ga4.
+    plan = load("python")
+    amp, ga4 = CaptureProvider("amplitude"), CaptureProvider("ga4")
+    es = plan.EventSpec(Client([amp, ga4]))
+    props = {"category": "other", "product_id": "SKU-1", "currency": "EUR"}
+    es.product_viewed(props, TrackOptions(destinations=["amplitude", "ga4"]))
+    assert amp.tracks[0].event_name == "Product Viewed"
+    assert amp.tracks[0].properties == {
+        "category": "other",
+        "product_id": "SKU-1",
+        "currency_code": "EUR",
+    }
+    assert ga4.tracks[0].event_name == "view_item"
+    assert ga4.tracks[0].properties == {
+        "item_category": "other",
+        "item_id": "SKU-1",
+        "currency": "EUR",
+    }

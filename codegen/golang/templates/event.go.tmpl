@@ -61,6 +61,10 @@ type {{.ParamsTypeName}} struct {
 	opts = append([]core.TrackOption{core.WithPropertyPriority("{{.PropertyPriority}}")}, opts...)
 {{end}}{{if .ContextProperties}}	// Carries only these context attributes.
 	opts = append([]core.TrackOption{core.WithContextProperties({{stringList .ContextProperties}})}, opts...)
+{{end}}{{if .ProviderOverrides}}	// What these destinations get under other names.
+	opts = append([]core.TrackOption{core.WithProviderOverrides(map[string]core.ProviderOverride{
+{{range .ProviderOverrides}}		{{goStr .Key}}: {{"{"}}{{if .EventName}}EventName: {{goStr .EventName}}{{if .PropertyMap}}, {{end}}{{end}}{{if .PropertyMap}}PropertyMap: map[string]string{ {{- range $i, $r := .PropertyMap}}{{if $i}}, {{end}}{{goStr $r.From}}: {{goStr $r.To}}{{end -}} }{{end}}},
+{{end}}	})}, opts...)
 {{end}}{{end}}{{define "draft"}}{{if .IsDraft}}	// Draft: dispatches to noop unless the client has WithDraftDispatch(true).
 	opts = append([]core.TrackOption{core.WithStatus(core.EventStatusDraft)}, opts...)
 {{end}}{{end}}

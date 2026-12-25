@@ -4,7 +4,7 @@
 from dataclasses import replace
 from typing import Literal, NotRequired, TypedDict
 
-from event_spec import Client, Event, PropertyPriority, TrackOptions
+from event_spec import Client, Event, PropertyPriority, ProviderOverride, TrackOptions
 
 ProductViewedCategory = Literal[
     "clothing",
@@ -39,6 +39,24 @@ def product_viewed(
         options = replace(
             options or TrackOptions(),
             property_priority=PropertyPriority.MERGE,
+        )
+    if options is None or options.provider_overrides is None:
+        options = replace(
+            options or TrackOptions(),
+            provider_overrides={
+                "amplitude": ProviderOverride(
+                    property_map={
+                        "currency": "currency_code",
+                    },
+                ),
+                "ga4": ProviderOverride(
+                    event_name="view_item",
+                    property_map={
+                        "category": "item_category",
+                        "product_id": "item_id",
+                    },
+                ),
+            },
         )
     client.track(
         Event(
