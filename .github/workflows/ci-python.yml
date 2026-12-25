@@ -13,6 +13,7 @@ on:
       - 'provider/posthog/testdata/**'
       - 'provider/mixpanel/testdata/**'
       - 'provider/segment/testdata/**'
+      - 'provider/rudderstack/testdata/**'
       - '.github/workflows/ci-python.yml'
   pull_request:
     branches: [main]
@@ -26,6 +27,7 @@ on:
       - 'provider/posthog/testdata/**'
       - 'provider/mixpanel/testdata/**'
       - 'provider/segment/testdata/**'
+      - 'provider/rudderstack/testdata/**'
       - '.github/workflows/ci-python.yml'
 
 permissions:

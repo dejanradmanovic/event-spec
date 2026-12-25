@@ -36,6 +36,7 @@ dev = [
     "event-spec-posthog",
     "event-spec-provider",
     "event-spec-segment",
+    "event-spec-rudderstack",
     "event-spec-logging",
     "event-spec-otel",
     "opentelemetry-sdk>=1.27",
@@ -53,6 +54,7 @@ event-spec-mixpanel = { workspace = true }
 event-spec-posthog = { workspace = true }
 event-spec-provider = { workspace = true }
 event-spec-segment = { workspace = true }
+event-spec-rudderstack = { workspace = true }
 event-spec-logging = { workspace = true }
 event-spec-otel = { workspace = true }
 
