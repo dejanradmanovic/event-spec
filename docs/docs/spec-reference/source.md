@@ -6,6 +6,8 @@ sidebar_position: 2
 
 Source definitions describe a consuming application — which events it tracks, which language it uses, and where generated code should be written.
 
+The file's JSON Schema is `https://event-spec.io/schemas/source/v1`. See [Editor Support](../editors/index.md) to have your editor complete and check it.
+
 ## File location
 
 ```

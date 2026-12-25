@@ -1,0 +1,152 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://event-spec.io/schemas/workspace/v1",
+  "title": "event-spec workspace config (event-spec.yaml)",
+  "description": "The workspace's settings: where specs, sources and destinations live, the registry, and defaults for the CLI. See https://event-spec.io/docs/spec-reference/workspace",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "workspace"
+  ],
+  "properties": {
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "The config format version. Always 1."
+    },
+    "workspace": {
+      "type": "string",
+      "description": "The workspace's name. Used in generated package names and to group specs in the registry."
+    },
+    "registry": {
+      "type": "object",
+      "description": "Where the specs come from.",
+      "properties": {
+        "mode": {
+          "type": "string",
+          "description": "local: specs in this repo. git: a shared tracking-plan repo. server: a registry server. Default: local.",
+          "enum": [
+            "local",
+            "git",
+            "server"
+          ]
+        },
+        "remote": {
+          "type": "string",
+          "description": "The git clone URL of the shared tracking-plan repo. Required in git mode."
+        },
+        "branch": {
+          "type": "string",
+          "description": "The branch to follow, in git mode. Default: main."
+        },
+        "ref": {
+          "type": "string",
+          "description": "An exact commit SHA or tag to pin the cache to, in git mode. Overrides branch."
+        },
+        "cache_dir": {
+          "type": "string",
+          "description": "Where the git mode clone is kept. Default: ~/.event-spec/cache/<hash>."
+        },
+        "specs_dir": {
+          "type": "string",
+          "description": "The specs directory inside the remote repo, in git mode. Default: specs."
+        },
+        "url": {
+          "type": "string",
+          "description": "The registry server's base URL. Required in server mode."
+        },
+        "api_key": {
+          "type": "string",
+          "description": "The API key for server mode. A \"${VAR}\" reference is read from the environment."
+        },
+        "api_key_secret_type": {
+          "type": "string",
+          "description": "How api_key is read: env_var (a variable name), file (a path) or inline (the key itself).",
+          "enum": [
+            "env_var",
+            "file",
+            "inline"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "specs_dir": {
+      "type": "string",
+      "description": "The event spec directory, in local and server modes. Default: ./specs."
+    },
+    "sources_dir": {
+      "type": "string",
+      "description": "The source directory. Default: ./sources."
+    },
+    "destinations_dir": {
+      "type": "string",
+      "description": "The destination directory. Default: ./destinations."
+    },
+    "audit": {
+      "type": "object",
+      "description": "Settings for event-spec audit, for sources that don't set their own.",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "The directory to scan, relative to where audit runs."
+        },
+        "coverage_min": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "The minimum coverage percentage. 0 turns the check off."
+        },
+        "report": {
+          "type": "string",
+          "description": "The report format.",
+          "enum": [
+            "text",
+            "json",
+            "html"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "docs": {
+      "type": "object",
+      "description": "Defaults for event-spec docs.",
+      "properties": {
+        "format": {
+          "type": "string",
+          "description": "The catalog format. Default: html.",
+          "enum": [
+            "html",
+            "markdown"
+          ]
+        },
+        "out": {
+          "type": "string",
+          "description": "The output directory. Default: ./docs."
+        }
+      },
+      "additionalProperties": false
+    },
+    "validate": {
+      "type": "object",
+      "description": "Defaults for event-spec validate. A flag overrides its setting.",
+      "properties": {
+        "format": {
+          "type": "string",
+          "description": "The output format. Default: text.",
+          "enum": [
+            "text",
+            "json"
+          ]
+        },
+        "strict": {
+          "type": "boolean",
+          "description": "Fail on warnings. Default: false."
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

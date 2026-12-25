@@ -6,6 +6,8 @@ sidebar_position: 4
 
 `event-spec.yaml` is the root configuration file for a project. See [Getting Started — Workspace](../getting-started/workspace.md) for an introduction.
 
+The file's JSON Schema is `https://event-spec.io/schemas/workspace/v1`. See [Editor Support](../editors/index.md) to have your editor complete and check it.
+
 ## Fields
 
 | Field | Type | Required | Default | Description |

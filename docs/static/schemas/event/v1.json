@@ -1,0 +1,246 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://event-spec.io/schemas/event/v1",
+  "title": "event-spec event spec",
+  "description": "One version of an analytics event: its name, type, lifecycle status and properties. See https://event-spec.io/docs/spec-reference/event",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "$schema",
+    "name",
+    "version",
+    "status",
+    "namespace",
+    "type",
+    "event_name"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "The spec format. A YAML file without it is not treated as an event spec.",
+      "enum": [
+        "https://event-spec.io/schemas/event/v1"
+      ]
+    },
+    "name": {
+      "type": "string",
+      "description": "The machine-readable event name, in snake_case."
+    },
+    "display_name": {
+      "type": "string",
+      "description": "The human-readable name shown in the catalog and the registry UI. Default: name."
+    },
+    "description": {
+      "type": "string",
+      "description": "What the event records. Shown in the catalog."
+    },
+    "version": {
+      "type": "string",
+      "description": "The SchemaVer version: MAJOR-MINOR-PATCH, such as 1-0-0.",
+      "pattern": "^\\d+-\\d+-\\d+$"
+    },
+    "changelog": {
+      "type": "string",
+      "description": "What changed in this version. Shown in the catalog."
+    },
+    "status": {
+      "type": "string",
+      "description": "The lifecycle status. A deleted version is left out of generated code.",
+      "enum": [
+        "draft",
+        "active",
+        "deprecated",
+        "deleted"
+      ]
+    },
+    "namespace": {
+      "type": "string",
+      "description": "The logical group the event belongs to. Must match the directory name."
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Tags, shown in the catalog and used for filtering in the registry."
+    },
+    "owner": {
+      "type": "string",
+      "description": "The team or person responsible for the event. Shown in the catalog."
+    },
+    "type": {
+      "type": "string",
+      "description": "The analytics call: track, identify, group, page or alias.",
+      "enum": [
+        "track",
+        "page",
+        "identify",
+        "group",
+        "alias"
+      ]
+    },
+    "event_name": {
+      "type": "string",
+      "description": "The exact name sent to analytics providers, such as \"Product Viewed\"."
+    },
+    "required": {
+      "type": "boolean",
+      "description": "The event must be instrumented: audit --strict fails when it is never tracked. Default: false."
+    },
+    "properties": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "The event's properties, by name.",
+      "additionalProperties": {
+        "type": "object",
+        "description": "A property of the event.",
+        "properties": {
+          "type": {
+            "type": "string",
+            "description": "The property's type.",
+            "enum": [
+              "string",
+              "number",
+              "integer",
+              "boolean",
+              "object",
+              "array"
+            ]
+          },
+          "required": {
+            "type": "boolean",
+            "description": "Whether the property must be present. Default: false."
+          },
+          "description": {
+            "type": "string",
+            "description": "What the property holds. Shown in the catalog and in generated code."
+          },
+          "enum": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The allowed values. Generated as typed constants."
+          },
+          "pattern": {
+            "type": "string",
+            "description": "A regular expression the value must match. String properties only."
+          },
+          "minimum": {
+            "type": "number",
+            "description": "The smallest allowed value. Number and integer properties only."
+          },
+          "maximum": {
+            "type": "number",
+            "description": "The largest allowed value. Number and integer properties only."
+          },
+          "default": {
+            "description": "A default value, used in documentation and the catalog. Not applied at runtime."
+          },
+          "aliases": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Other names the property is known by, for ingestion normalization."
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "type"
+        ]
+      }
+    },
+    "context_properties": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Context properties the event carries, such as user_id or session_id. Only these are attached, and each is required. Empty means every attribute, none required."
+    },
+    "provider_overrides": {
+      "type": "object",
+      "description": "Names some providers get instead of the spec's, keyed by destination name or provider type.",
+      "additionalProperties": {
+        "type": "object",
+        "description": "Names this destination or provider gets instead of the spec's.",
+        "properties": {
+          "event_name": {
+            "type": "string",
+            "description": "The event name the provider gets. Only a track event has one to replace."
+          },
+          "property_map": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "The spec's property name, mapped to the name the provider gets. A key with a dot, such as shipping_address.city, is a path into an object property: that field moves to a property of its own under the new name."
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "destinations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Destinations the event is sent to, by name. Empty means all of its sources' destinations."
+    },
+    "hooks": {
+      "type": "object",
+      "description": "Settings for the runtime hooks.",
+      "properties": {
+        "sampling": {
+          "type": "object",
+          "description": "The event's sampling policy.",
+          "properties": {
+            "strategy": {
+              "type": "string",
+              "description": "user_id_hash keeps the same users every time, random decides per event, none keeps every event.",
+              "enum": [
+                "user_id_hash",
+                "random",
+                "none"
+              ]
+            },
+            "rate": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "description": "The share of events, or users, to keep: 0.0 to 1.0."
+            }
+          },
+          "additionalProperties": false
+        },
+        "validation": {
+          "type": "object",
+          "description": "How the validation hook treats the event.",
+          "properties": {
+            "mode": {
+              "type": "string",
+              "description": "strict drops an event that fails its spec; warn reports the violations and sends it. Default: strict.",
+              "enum": [
+                "strict",
+                "warn"
+              ]
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "property_priority": {
+      "type": "string",
+      "description": "Which value providers get when an event property and a context property share a name. Default: event_wins.",
+      "enum": [
+        "event_wins",
+        "context_wins",
+        "merge"
+      ]
+    }
+  }
+}

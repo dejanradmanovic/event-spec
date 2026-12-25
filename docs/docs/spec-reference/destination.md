@@ -6,6 +6,8 @@ sidebar_position: 3
 
 Destination definitions declare an analytics provider configuration — the credentials, batching settings, and other parameters for a specific backend.
 
+The file's JSON Schema is `https://event-spec.io/schemas/destination/v1`. See [Editor Support](../editors/index.md) to have your editor complete and check it.
+
 ## File location
 
 ```

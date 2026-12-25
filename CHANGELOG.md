@@ -13,6 +13,12 @@ version heading in a separate pull request just before the release is dispatched
 
 ### Added
 
+- **JSON Schemas for workspace files.** Event specs, sources, destinations and
+  `event-spec.yaml` have a JSON Schema each, at `https://event-spec.io/schemas/<kind>/v1`, so an
+  editor running a YAML language server completes their keys and values, shows each field's
+  description, and marks what a file can't have. An event spec's `$schema` key already names
+  its schema; the other files name theirs in a `# yaml-language-server: $schema=` comment or in
+  the editor's settings. A destination's schema knows each built-in provider's `config` keys.
 - **`event-spec validate --format json`.** Writes one JSON document to stdout, with `ok`,
   the error and warning counts, and every finding: its severity, file, line and column, the
   setting it is about, and its message. Nothing goes to stderr, and the exit code is unchanged.

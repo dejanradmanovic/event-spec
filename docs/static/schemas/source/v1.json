@@ -1,0 +1,100 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://event-spec.io/schemas/source/v1",
+  "title": "event-spec source",
+  "description": "An app or service that sends events: the language its code is generated in, the events it sends and their destinations. See https://event-spec.io/docs/spec-reference/source",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "name",
+    "language"
+  ],
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "The machine-readable source name, used as the argument to generate, audit and diff."
+    },
+    "platform": {
+      "type": "string",
+      "description": "A platform hint, such as web, mobile, server or cli. Informational."
+    },
+    "language": {
+      "type": "string",
+      "description": "The language code is generated in.",
+      "enum": [
+        "go",
+        "typescript",
+        "swift",
+        "kotlin",
+        "python",
+        "java",
+        "rust",
+        "dart",
+        "dotnet"
+      ]
+    },
+    "events": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Event patterns to include, as namespace/name globs such as ecommerce/** . Empty means every event."
+    },
+    "destinations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Destinations the source's events go to, by name."
+    },
+    "output": {
+      "type": "object",
+      "description": "Where generated code goes.",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "The output directory. Default: ./generated."
+        },
+        "package": {
+          "type": "string",
+          "description": "The package or module name for generated code."
+        }
+      },
+      "additionalProperties": false
+    },
+    "version_pinning": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^\\d+-\\d+-\\d+$"
+      },
+      "description": "Pins events to a version: namespace/name: \"1-0-0\". validate fails on a pin to a version no spec defines."
+    },
+    "audit": {
+      "type": "object",
+      "description": "Settings for event-spec audit for this source; it takes priority over the workspace file's audit block.",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "The directory to scan, relative to where audit runs."
+        },
+        "coverage_min": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "The minimum coverage percentage. 0 turns the check off."
+        },
+        "report": {
+          "type": "string",
+          "description": "The report format.",
+          "enum": [
+            "text",
+            "json",
+            "html"
+          ]
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}
