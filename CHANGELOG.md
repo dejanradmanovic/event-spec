@@ -13,6 +13,10 @@ version heading in a separate pull request just before the release is dispatched
 
 ### Added
 
+- **Mixpanel provider (Swift).** The `EventSpecMixpanel` library sends the same requests as the
+  Go provider, in apps and on servers: `track` to Mixpanel's track API by default, or its import
+  API, and `identify` and `group` to its profile APIs, in the US, EU or India region. It adds no
+  package dependency.
 - **Mixpanel provider (Kotlin).** `io.event-spec:kotlin-provider-mixpanel` sends the same
   requests as the Go provider, in apps and on servers: `track` to Mixpanel's track API by
   default, or its import API, and `identify` and `group` to its profile APIs, in the US, EU
