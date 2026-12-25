@@ -49,7 +49,7 @@ That's it. Swap `amplitude.New(...)` for `posthog.New(...)` and nothing else cha
 ## Features
 
 - **Schema-first** — YAML event specs with JSON Schema validation, SchemaVer versioning, and breaking-change detection
-- **Codegen** — type-safe event wrappers generated for Go, TypeScript, Kotlin, and Swift today; Python, Rust, Dart, and .NET on the roadmap
+- **Codegen** — type-safe event wrappers generated for Go, TypeScript, Kotlin, Swift, and Python today; Java, Rust, Dart, and .NET on the roadmap
 - **Provider abstraction** — stable `Provider` interface with batching, retry, rate-limiting, and reverse-proxy support built in
 - **Hook pipeline** — middleware chain for validation, sampling, PII stripping, and consent filtering before any provider receives an event
 - **Audit** — AST-based scanner reports which events are used, unused, or sent without a spec
@@ -76,19 +76,19 @@ That's it. Swap `amplitude.New(...)` for `posthog.New(...)` and nothing else cha
 | Layer | Status |
 |---|---|
 | YAML spec loader, JSON Schema validation, diff | ✅ |
-| Go runtime — client, hooks, dispatch, queue, retry | ✅ |
-| TypeScript runtime — `@event-spec/analytics` | ✅ |
-| Kotlin runtime — `io.event-spec:api-kotlin` | ✅ |
+| Go runtime — `github.com/dejanradmanovic/event-spec/analytics` | ✅ |
+| TypeScript runtime — `@dejanradmanovic/event-spec-api` | ✅ |
+| Kotlin runtime — `io.event-spec:kotlin-api` | ✅ |
 | Swift runtime — Swift package `EventSpecAnalytics` | ✅ |
-| Go codegen + TypeScript codegen + Kotlin codegen + Swift codegen | ✅ |
-| Amplitude provider (Go + TypeScript + Kotlin + Swift) | ✅ |
-| event-spec server provider (Go + TypeScript + Kotlin + Swift) | ✅ |
+| Python runtime — `event-spec` | ✅ |
+| Codegen, for every SDK above | ✅ |
+| Amplitude, PostHog, Mixpanel, generic HTTP and event-spec server providers, in every SDK above | ✅ |
+| Logging and OpenTelemetry hooks, in every SDK above | ✅ |
 | Registry server — REST API, SQLite/Postgres, RBAC, relay | ✅ |
 | Audit — AST-based event coverage scanning | ✅ |
 | CI/CD — composite GitHub Actions + Docker images | ✅ |
-| PostHog, Mixpanel, Segment, GA4, RudderStack providers | 🔜 |
-| Python, Rust, Dart, .NET SDKs | 🔜 |
-| Logging and OpenTelemetry hooks | 🔜 |
+| Segment, GA4, RudderStack providers | 🔜 |
+| Java, Rust, Dart, .NET SDKs | 🔜 |
 
 ---
 
