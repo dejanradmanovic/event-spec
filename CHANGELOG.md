@@ -13,6 +13,11 @@ version heading in a separate pull request just before the release is dispatched
 
 ### Added
 
+- **RudderStack provider (Python).** The `event-spec-rudderstack` distribution sends the same
+  requests as the Go provider: `track`, `identify`, `group`, `page` and `alias` to the HTTP API of
+  a RudderStack data plane, Cloud or self-hosted, with requests kept under 500 KB and a call
+  RudderStack would reject failing when it is made. It needs only the `event-spec` runtime and the
+  standard library.
 - **RudderStack provider (Swift).** The `EventSpecRudderStack` library sends the same requests as
   the Go provider: `track`, `identify`, `group`, `page` and `alias` to the HTTP API of a
   RudderStack data plane, Cloud or self-hosted, with requests kept under 500 KB and a call

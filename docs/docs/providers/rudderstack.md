@@ -67,6 +67,19 @@ targets: [
 It sends with `URLSession`, uses no RudderStack SDK and adds no package dependency.
 
 </TabItem>
+<TabItem value="python" label="Python">
+
+Install `event-spec-rudderstack` from PyPI. It requires the `event-spec` runtime of the same version, which it installs too, and uses only the standard library:
+
+```bash
+# uv
+uv add event-spec-rudderstack
+
+# pip
+pip install event-spec-rudderstack
+```
+
+</TabItem>
 </Tabs>
 
 ## Basic setup
@@ -137,6 +150,22 @@ let rudderstack = try RudderStackProvider(
 ```
 
 The initializer throws `RudderStackError.invalidConfiguration` if the configuration is invalid.
+
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python
+from event_spec_rudderstack import RudderStackConfig, RudderStackProvider
+
+rudderstack = RudderStackProvider(
+    RudderStackConfig(
+        api_key="YOUR_WRITE_KEY",
+        data_plane_url="https://yourcompany.dataplane.rudderstack.com",
+    )
+)
+```
+
+The constructor raises `ConfigError`, a `ValueError`, if the configuration is invalid, and `SecretError` if the write key can't be read.
 
 </TabItem>
 </Tabs>
@@ -308,6 +337,48 @@ let rudderstack = try RudderStackProvider(
             timeout: 30
         )
     ))
+```
+
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python
+from event_spec import (
+    OverflowPolicy,
+    ProviderConfig,
+    ProxyMode,
+    RateLimitConfig,
+    RetryConfig,
+    SecretType,
+)
+from event_spec_rudderstack import RudderStackConfig, RudderStackProvider
+
+rudderstack = RudderStackProvider(
+    RudderStackConfig(
+        # The write key is read as secret_type says
+        api_key="${RUDDERSTACK_WRITE_KEY}",
+        secret_type=SecretType.ENV_VAR,
+        # The workspace's data plane, or your self-hosted rudder-server (required)
+        data_plane_url="https://yourcompany.dataplane.rudderstack.com",
+        # The channel every message carries (default: DEFAULT_CHANNEL, "server")
+        channel="server",
+        provider_config=ProviderConfig(
+            # Proxy through your domain (default: direct)
+            proxy_url="https://analytics.yourcompany.com/rudderstack",
+            proxy_mode=ProxyMode.REVERSE_PROXY,
+            # Batching
+            batch_size=100,
+            flush_interval=10.0,
+            max_queue_size=10_000,
+            overflow_policy=OverflowPolicy.DROP_OLDEST,
+            # Retry
+            retry=RetryConfig(max_retries=3, initial_backoff=0.1, max_backoff=30.0),
+            # Rate limiting
+            rate_limit=RateLimitConfig(requests_per_second=30),
+            timeout=30.0,
+        ),
+    )
+)
 ```
 
 </TabItem>

@@ -51,6 +51,7 @@ application code never depends on a vendor SDK directly.
 | [RudderStack](./rudderstack.md)      | TypeScript |   ✅   |    ✅     |   ✅   |  ✅   |   ✅   | Available |
 | [RudderStack](./rudderstack.md)      | Kotlin     |   ✅   |    ✅     |   ✅   |  ✅   |   ✅   | Available |
 | [RudderStack](./rudderstack.md)      | Swift      |   ✅   |    ✅     |   ✅   |  ✅   |   ✅   | Available |
+| [RudderStack](./rudderstack.md)      | Python     |   ✅   |    ✅     |   ✅   |  ✅   |   ✅   | Available |
 
 ## Provider error semantics
 
