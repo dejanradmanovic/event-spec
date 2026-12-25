@@ -37,6 +37,7 @@ const (
 	fieldLatencyMS   = "latency_ms"
 	fieldTraceID     = "trace_id"
 	fieldError       = "error"
+	fieldDropReason  = "drop_reason"
 )
 
 // callState is what Before records for the provider lines of the same call. It is not
@@ -85,7 +86,7 @@ type Hook struct {
 	traceID        func(context.Context) string
 }
 
-var _ hooks.Hook = (*Hook)(nil)
+var _ hooks.CompleteHook = (*Hook)(nil)
 
 // New returns a Hook that logs to logger, or to [slog.Default] when logger is nil.
 //
@@ -146,6 +147,29 @@ func (h *Hook) After(ctx context.Context, hc hooks.HookContext, result hooks.Hoo
 	}
 	h.logger.LogAttrs(ctx, h.level, msg, h.outcomeAttrs(ctx, hc, outcome)...)
 	return nil
+}
+
+// Complete logs a call a hook dropped (an error matching hooks.ErrDropped, such as sampling),
+// with the hook's reason. Other calls are already logged per provider, and an error that
+// cancelled the call reaches the caller.
+func (h *Hook) Complete(ctx context.Context, hc hooks.HookContext, err error) {
+	reason, dropped := hooks.DropReason(err)
+	if !dropped || !h.logger.Enabled(ctx, h.level) {
+		return
+	}
+	attrs := []slog.Attr{
+		slog.String(fieldEvent, hc.EventName),
+		slog.String(fieldOperation, hc.Operation),
+		slog.String(fieldOutcome, "dropped"),
+	}
+	if reason != "" {
+		attrs = append(attrs, slog.String(fieldDropReason, reason))
+	}
+	state := stateOf(hc)
+	if id := h.traceIDFor(ctx, state); id != "" {
+		attrs = append(attrs, slog.String(fieldTraceID, id))
+	}
+	h.logger.LogAttrs(ctx, h.level, "analytics event dropped", attrs...)
 }
 
 // Error logs a provider's failure at error level.

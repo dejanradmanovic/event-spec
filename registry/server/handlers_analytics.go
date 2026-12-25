@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/dejanradmanovic/event-spec/analytics"
+	"github.com/dejanradmanovic/event-spec/hooks"
 	"github.com/dejanradmanovic/event-spec/hooks/sampling"
 	"github.com/dejanradmanovic/event-spec/hooks/validation"
 	"github.com/dejanradmanovic/event-spec/provider"
@@ -587,14 +588,15 @@ func sourceErrResponse(w http.ResponseWriter, sourceName string, err error) {
 	}
 }
 
-// dispatchErr converts a hook-cancelled error to the correct HTTP response.
-// sampling.ErrSampled → 202 (silent drop); everything else → 400.
+// writeSampledOrError converts a hook-cancelled error to the correct HTTP response. A drop
+// (hooks.ErrDropped, such as sampling) → 202; everything else → 400. The client reports drops
+// without an error, so this only guards against one that still carries it.
 // Returns true if the handler should stop (response already written).
 func writeSampledOrError(w http.ResponseWriter, err error, errCtx string) bool {
 	if err == nil {
 		return false
 	}
-	if errors.Is(err, sampling.ErrSampled) {
+	if errors.Is(err, hooks.ErrDropped) {
 		w.WriteHeader(http.StatusAccepted)
 		return true
 	}
@@ -806,8 +808,8 @@ func (s *Server) handleBatch(w http.ResponseWriter, r *http.Request) {
 		}
 
 		if dispatchErr != nil {
-			// Sampled-out items are silently skipped; other errors abort the batch.
-			if errors.Is(dispatchErr, sampling.ErrSampled) {
+			// Dropped items are skipped; other errors abort the batch.
+			if errors.Is(dispatchErr, hooks.ErrDropped) {
 				continue
 			}
 			jsonError(w, fmt.Sprintf("events[%d]: %s", i, dispatchErr), http.StatusBadRequest)

@@ -215,6 +215,11 @@ public struct ProviderResult: Sendable {
 public struct DispatchResult: Sendable {
   public var success: [ProviderResult]
   public var failed: [ProviderResult]
+  /// True when a `before` hook dropped the call by throwing a `DropError`, such as
+  /// `EventDroppedError` or `SampledError`: no provider was called.
+  public var dropped: Bool = false
+  /// The drop's `reason` when `dropped`; empty otherwise, or when the hook gave none.
+  public var dropReason: String = ""
 
   /// True when at least one provider succeeded.
   public var partialSuccess: Bool { !success.isEmpty }
@@ -320,13 +325,16 @@ public final class Client: Sendable {
     )
   }
 
-  /// Dispatches a track event. Throws only when the event is cancelled before dispatch: by a
-  /// hook, such as validation or sampling. Per-provider failures are in `trackDetailed`.
+  /// Dispatches a track event. Throws only when a hook cancels the event before dispatch with an
+  /// error, such as validation. A hook that drops it by throwing a `DropError` (sampling, for
+  /// one) is not an error: the call returns normally. Per-provider failures and drops are in
+  /// `trackDetailed`.
   public func track(_ event: Event, options: TrackOptions? = nil) async throws {
     _ = try await trackDetailed(event, options: options)
   }
 
-  /// Dispatches a track event and returns every provider's outcome.
+  /// Dispatches a track event and returns every provider's outcome, or, when a hook dropped the
+  /// event, a result with `dropped` and `dropReason` set.
   @discardableResult
   public func trackDetailed(_ event: Event, options: TrackOptions? = nil) async throws
     -> DispatchResult
@@ -546,6 +554,7 @@ public final class Client: Sendable {
 
   // Runs the `before` of hooks[index...] in order. At a `ContextHook`, the rest of the call runs
   // inside its `withCall`. `complete` runs for hooks[..<n], the hooks whose `before` has run.
+  // A `before` that throws a `DropError` drops the call: the result says so instead of a throw.
   private func runHooks(
     from index: Int,
     _ hooks: [any Hook],
@@ -570,6 +579,9 @@ public final class Client: Sendable {
         }
       } catch {
         for hook in hooks[...i].reversed() { hook.complete(hc, error: error) }
+        if let drop = error as? any DropError {
+          return DispatchResult(success: [], failed: [], dropped: true, dropReason: drop.reason)
+        }
         throw error
       }
       if let hook = hook.contextHook {

@@ -33,7 +33,7 @@ flowchart TD
     P1 & P2 --> After
 ```
 
-`Before` runs **once** for all providers. A non-nil error return from any `Before` hook cancels the entire dispatch and marks the event as `Dropped`.
+`Before` runs **once** for all providers. A `Before` hook can [drop the event](custom.md#dropping-an-event) on purpose, as sampling does: no provider gets it, and the call returns normally, reporting it as dropped. Any other error from a `Before` hook cancels the entire dispatch, and the call fails with that error.
 
 `After`, `Error`, and `Finally` run **once per provider result** in reverse registration order.
 

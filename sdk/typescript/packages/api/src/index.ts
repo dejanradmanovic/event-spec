@@ -2,7 +2,7 @@ export type { AnalyticsContext } from './context';
 export { merge } from './context';
 
 export type { Operation, HookContext, EventEnvelope, HookHints, HookResult, Hook } from './hooks';
-export { UnimplementedHook, HookChain } from './hooks';
+export { EventDroppedError, UnimplementedHook, HookChain } from './hooks';
 
 export type {
   ProviderCapabilities,

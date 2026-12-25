@@ -79,7 +79,9 @@ public struct HookResult: Sendable {
 /// Every stage has a default no-op implementation, so a hook implements only what it needs.
 public protocol Hook: Sendable {
   /// Return a replacement envelope to change the event, `nil` to leave it as is, or throw to
-  /// cancel the event for every provider.
+  /// cancel the event for every provider. Throw a `DropError`, such as
+  /// `EventDroppedError(reason:)`, to drop it on purpose: the call then returns normally and its
+  /// `DispatchResult` reports the drop. Any other error reaches the caller.
   func before(_ hc: HookContext, hints: HookHints) async throws -> EventEnvelope?
 
   /// Called per provider on success. A thrown error is ignored: delivery has already happened.
@@ -93,8 +95,8 @@ public protocol Hook: Sendable {
 
   /// Optional. Runs once per call, in reverse hook order, for every hook whose `before` ran:
   /// after every provider's `finally`, or as soon as a `before` throws to cancel the call, with
-  /// that error (for example `SampledError` or `ValidationError`). `error` is `nil` when the
-  /// event was dispatched, including to no providers.
+  /// that error: a `DropError` such as `SampledError` for a drop, or another error such as
+  /// `ValidationError`. `error` is `nil` when the event was dispatched, including to no providers.
   func complete(_ hc: HookContext, error: (any Error)?)
 
   /// The hook as a `ContextHook`, or `nil`; the client wraps calls only for a non-`nil` one. It is

@@ -298,26 +298,29 @@ func TestSampling(t *testing.T) {
 			analytics.WithProviders(noop.New()),
 			analytics.WithHooks(samplingDropAll(), logging.New(logger)),
 		)
-		if err := track(t, c); !errors.Is(err, sampling.ErrSampled) {
-			t.Fatalf("err = %v, want ErrSampled", err)
+		if err := track(t, c); err != nil {
+			t.Fatalf("err = %v, want nil: a drop is not an error", err)
 		}
 		if lines := buf.lines(t); len(lines) != 0 {
 			t.Errorf("want no lines, got %v", lines)
 		}
 	})
 
-	t.Run("dropped after the logging hook: only the dispatch line, no failure", func(t *testing.T) {
+	t.Run("dropped after the logging hook: the dispatch line and a dropped line, no failure", func(t *testing.T) {
 		logger, buf := newLogger(slog.LevelDebug)
 		c := analytics.NewClient(
 			analytics.WithProviders(noop.New()),
 			analytics.WithHooks(logging.New(logger), samplingDropAll()),
 		)
-		if err := track(t, c); !errors.Is(err, sampling.ErrSampled) {
-			t.Fatalf("err = %v, want ErrSampled", err)
+		if err := track(t, c); err != nil {
+			t.Fatalf("err = %v, want nil: a drop is not an error", err)
 		}
 		lines := buf.lines(t)
-		if len(lines) != 1 || lines[0]["msg"] != "analytics event" {
-			t.Errorf("want only the dispatch line, got %v", lines)
+		if len(lines) != 2 || lines[0]["msg"] != "analytics event" {
+			t.Fatalf("want the dispatch line and a dropped line, got %v", lines)
+		}
+		if l := lines[1]; l["msg"] != "analytics event dropped" || l["outcome"] != "dropped" || l["drop_reason"] != "sampling policy" || l["trace_id"] != lines[0]["trace_id"] {
+			t.Errorf("dropped line %v", l)
 		}
 	})
 }

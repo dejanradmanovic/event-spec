@@ -1,4 +1,4 @@
-import { UnimplementedHook } from './hooks';
+import { EventDroppedError, UnimplementedHook } from './hooks';
 import type { HookContext, HookHints, EventEnvelope } from './hooks';
 
 export type SamplingStrategy = 'user_id_hash' | 'random' | 'none';
@@ -10,16 +10,20 @@ export interface SamplingPolicy {
 
 export type SamplingLookup = (eventName: string) => SamplingPolicy | undefined;
 
-// SampledError is thrown by SamplingHook.before when an event is dropped by the sampling policy.
-export class SampledError extends Error {
+// SampledError is thrown by SamplingHook.before when an event is dropped by the sampling
+// policy. It is an EventDroppedError with the reason 'sampling policy', so the client treats
+// it as a drop, not a failure.
+export class SampledError extends EventDroppedError {
   constructor() {
-    super('event dropped by sampling policy');
+    super('sampling policy');
+    this.message = 'event dropped by sampling policy';
     this.name = 'SampledError';
   }
 }
 
 // SamplingHook applies the sampling policy declared for an event during the Before stage.
-// Sampled-out events throw SampledError; events without a policy pass through unchanged.
+// Sampled-out events throw SampledError, which the client reports as a drop; events without
+// a policy pass through unchanged.
 export class SamplingHook extends UnimplementedHook {
   constructor(private readonly lookup: SamplingLookup) {
     super();

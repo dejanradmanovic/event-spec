@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import {
   Client,
+  EventDroppedError,
   NoopProvider,
-  SampledError,
   SamplingHook,
   UnimplementedHook,
 } from '@dejanradmanovic/event-spec-api';
@@ -191,17 +191,75 @@ describe('LoggingHook', () => {
         providers: [new NoopProvider()],
         hooks: [dropAll(), new LoggingHook({ logger })],
       });
-      await expect(trackProductViewed(client)).rejects.toBeInstanceOf(SampledError);
+      const result = await trackProductViewed(client);
+      expect(result.dropped).toBe(true);
       expect(logger.lines).toEqual([]);
     });
 
-    it('logs only the dispatch line for an event dropped after it, never a failure', async () => {
+    it('logs the dispatch and the drop for an event dropped after it, never a failure', async () => {
       const logger = recordingLogger();
       const client = new Client({
         providers: [new NoopProvider()],
         hooks: [new LoggingHook({ logger }), dropAll()],
       });
-      await expect(trackProductViewed(client)).rejects.toBeInstanceOf(SampledError);
+      const result = await trackProductViewed(client);
+      expect(result).toMatchObject({ dropped: true, dropReason: 'sampling policy' });
+      expect(logger.lines.map((l) => l.message)).toEqual([
+        'analytics event',
+        'analytics event dropped',
+      ]);
+      const [dispatch, dropped] = logger.lines;
+      expect(dropped.level).toBe('info');
+      expect(dropped.fields).toEqual({
+        event: 'Product Viewed',
+        operation: 'track',
+        outcome: 'dropped',
+        drop_reason: 'sampling policy',
+        trace_id: dispatch.fields.trace_id,
+      });
+    });
+  });
+
+  describe('with a hook that drops the event', () => {
+    class Dropper extends UnimplementedHook {
+      constructor(private readonly reason?: string) {
+        super();
+      }
+
+      override async before(): Promise<EventEnvelope | null> {
+        throw new EventDroppedError(this.reason);
+      }
+    }
+
+    it('logs the drop without a reason when the hook gives none', async () => {
+      const logger = recordingLogger();
+      const client = new Client({
+        providers: [new NoopProvider()],
+        hooks: [new LoggingHook({ logger }), new Dropper()],
+      });
+      await client.identify('user-1', {});
+      const [dispatch, dropped] = logger.lines;
+      expect(dropped.message).toBe('analytics event dropped');
+      expect(dropped.fields).toEqual({
+        event: '$identify',
+        operation: 'identify',
+        outcome: 'dropped',
+        trace_id: dispatch.fields.trace_id,
+      });
+    });
+
+    it('logs no drop line for an error that is not a drop', async () => {
+      class Failer extends UnimplementedHook {
+        override async before(): Promise<EventEnvelope | null> {
+          throw new Error('invalid event');
+        }
+      }
+      const logger = recordingLogger();
+      const client = new Client({
+        providers: [new NoopProvider()],
+        hooks: [new LoggingHook({ logger }), new Failer()],
+      });
+      await expect(trackProductViewed(client)).rejects.toThrow('invalid event');
       expect(logger.lines.map((l) => l.message)).toEqual(['analytics event']);
     });
   });

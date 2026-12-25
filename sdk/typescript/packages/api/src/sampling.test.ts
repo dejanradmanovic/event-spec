@@ -1,5 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { SamplingHook, SampledError } from './sampling';
+import { Client } from './client';
+import { EventDroppedError } from './hooks';
+import { NoopProvider } from './noop';
 import type { SamplingPolicy } from './sampling';
 import type { HookContext } from './hooks';
 
@@ -69,6 +72,16 @@ describe('SamplingHook', () => {
       err = e;
     }
     expect(err).toBeInstanceOf(SampledError);
+    expect(err).toBeInstanceOf(EventDroppedError);
     expect((err as SampledError).message).toBe('event dropped by sampling policy');
+    expect((err as SampledError).reason).toBe('sampling policy');
+  });
+
+  it('a sampled-out track resolves and reports the drop', async () => {
+    const hook = new SamplingHook((): SamplingPolicy => ({ strategy: 'random', rate: 0 }));
+    const client = new Client({ providers: [new NoopProvider()], hooks: [hook] });
+    await expect(client.track({ name: 'Ev' })).resolves.toBeUndefined();
+    const result = await client.trackDetailed({ name: 'Ev' });
+    expect(result).toMatchObject({ dropped: true, dropReason: 'sampling policy', success: [] });
   });
 });

@@ -428,11 +428,11 @@ struct ClientTests {
     let client = Client(providers: [capture], hooks: [sampling])
 
     // "user-1" hashes to 0.958 and "user-42" to 0.009 (see SamplingTests).
-    await #expect(throws: SampledError.self) {
-      try await client.track(
-        Event(name: "E"), options: TrackOptions(contextOverride: AnalyticsContext(userId: "user-1"))
-      )
-    }
+    let dropped = try await client.trackDetailed(
+      Event(name: "E"), options: TrackOptions(contextOverride: AnalyticsContext(userId: "user-1")))
+    #expect(dropped.dropped)
+    #expect(dropped.dropReason == "sampling policy")
+    #expect(dropped.success.isEmpty && dropped.failed.isEmpty)
     try await client.track(
       Event(name: "E"), options: TrackOptions(contextOverride: AnalyticsContext(userId: "user-42")))
 

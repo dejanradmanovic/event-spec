@@ -72,10 +72,10 @@ from event_spec import SamplingHook, SamplingPolicy, SamplingStrategy
 hook = SamplingHook(lambda event_name: SamplingPolicy(SamplingStrategy.USER_ID_HASH, 0.1))
 ```
 
-A sampled-out event is dropped quietly: `track` returns normally, and `track_detailed` returns a result with `dropped=True`.
-
 </TabItem>
 </Tabs>
+
+A sampled-out event is [dropped](custom.md#dropping-an-event), not failed: no provider gets it, the call returns normally, and its detailed variant reports it as dropped, with the reason `sampling policy`.
 
 ### `random`
 
@@ -162,5 +162,5 @@ The catalog lists track events, which the hooks look up by event name. Identify,
 
 ## Outcome
 
-A dropped event records a `Dropped` delivery state for all providers. It does not reach any `After` or `Error` hook stage — only `Finally`.
+A sampled-out event is [dropped](custom.md#dropping-an-event): no provider gets it, so no `After`, `Error` or `Finally` stage runs for it. The call returns normally and reports it as dropped, and the hooks that ran before sampling see the drop when the call ends.
 

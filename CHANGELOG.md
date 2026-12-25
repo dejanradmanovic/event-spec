@@ -11,7 +11,27 @@ version heading in a separate pull request just before the release is dispatched
 
 ## [Unreleased]
 
+### Added
+
+- **A drop result any hook can return.** A `before` hook drops an event on purpose, such as
+  for missing consent, bot traffic or a test account, by returning `hooks.Drop(reason)` in Go
+  or throwing `EventDroppedError` in TypeScript, Kotlin, Swift and Python. No provider gets
+  the event, and the call returns normally: its detailed variant reports the event as dropped,
+  with the reason. The hooks that already ran see the drop when the call ends: the logging
+  hooks write an `analytics event dropped` line with a `drop_reason` field, and the
+  OpenTelemetry hooks mark the call span as dropped with the hook's reason. The registry
+  server's relay answers `202 Accepted` for a dropped event. Shared test vectors check that
+  every SDK behaves the same.
+
 ### Changed
+
+- **A sampled-out event is no longer an error in Go, TypeScript, Kotlin and Swift.** Sampling
+  drops events through the new drop result, so `track` and the other calls return normally for
+  a sampled-out event instead of returning or throwing the sampling error, as Python already
+  did. The sampling error is a kind of drop result, so the hooks that check for it still match
+  it. Code that caught the sampling error from `track` to ignore it can stop doing so. The
+  logging hooks now log a drop by a hook registered after them, and Python's drop reason for
+  sampling is now `sampling policy`.
 
 - **The `validate` action's pull request comment lists changes as tables.** Each changed spec
   version file gets a table of its changes, with the field, its value before and after, and

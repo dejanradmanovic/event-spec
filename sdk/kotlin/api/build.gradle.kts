@@ -17,7 +17,13 @@ dependencies {
   testImplementation(libs.kotlinx.coroutines.test)
 }
 
-tasks.test { useJUnitPlatform() }
+tasks.test {
+  useJUnitPlatform()
+  // The drop cases every SDK runs, in DropTest.
+  val dropVectors = rootProject.file("../../hooks/testdata/drop_vectors.json")
+  inputs.file(dropVectors)
+  systemProperty("eventspec.dropVectors", dropVectors.absolutePath)
+}
 
 kotlin { jvmToolchain(17) }
 

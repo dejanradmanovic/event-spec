@@ -30,4 +30,9 @@ type DispatchResult struct {
 	Success        []ProviderResult // providers that succeeded
 	Failed         []ProviderResult // providers that permanently failed
 	PartialSuccess bool             // true if at least one provider succeeded
+	// Dropped is true when a Before hook dropped the event on purpose, by returning an error
+	// that matches hooks.ErrDropped, such as sampling.ErrSampled. No provider was called.
+	Dropped bool
+	// DropReason is the reason the hook gave (hooks.DropReason), when Dropped is true.
+	DropReason string
 }

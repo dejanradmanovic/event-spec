@@ -11,12 +11,16 @@ data class SamplingPolicy(
     val rate: Double,
 )
 
-class SampledError : Exception("event dropped by sampling policy")
+/**
+ * Thrown by [SamplingHook] for a sampled-out event. It is an [EventDroppedError] with the reason
+ * `sampling policy`, so the client treats it as a drop, not a failure.
+ */
+class SampledError : EventDroppedError("sampling policy")
 
 typealias SamplingLookup = (eventName: String) -> SamplingPolicy?
 
 // SamplingHook applies the declared sampling policy during the Before stage.
-// Sampled-out events throw SampledError; events without a policy pass through.
+// Sampled-out events throw SampledError, which drops them; events without a policy pass through.
 class SamplingHook(private val lookup: SamplingLookup) : UnimplementedHook() {
   override suspend fun before(hc: HookContext, hints: HookHints): EventEnvelope? {
     val policy = lookup(hc.eventName) ?: return null

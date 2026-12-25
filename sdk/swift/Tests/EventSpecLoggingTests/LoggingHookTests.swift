@@ -238,11 +238,11 @@
           SamplingHook { _ in SamplingPolicy(strategy: .random, rate: 0) },
           LoggingHook(logger: logger),
         ])
-      await #expect(throws: SampledError.self) { try await trackProductViewed(client) }
+      try await trackProductViewed(client)
       #expect(lines.all.isEmpty)
     }
 
-    @Test func anEventDroppedAfterTheHookLeavesOnlyTheDispatchLine() async throws {
+    @Test func anEventDroppedAfterTheHookLogsTheDispatchAndTheDrop() async throws {
       let (logger, lines) = recordingLogger()
       let client = Client(
         providers: [TestProvider("ok")],
@@ -250,7 +250,45 @@
           LoggingHook(logger: logger),
           SamplingHook { _ in SamplingPolicy(strategy: .random, rate: 0) },
         ])
-      await #expect(throws: SampledError.self) { try await trackProductViewed(client) }
+      try await trackProductViewed(client)
+      #expect(lines.all.map(\.message) == ["analytics event", "analytics event dropped"])
+      let dispatch = try #require(lines.with("analytics event").first)
+      let dropped = try #require(lines.with("analytics event dropped").first)
+      #expect(dropped.level == .info)
+      #expect(string(dropped.metadata["event"]) == "Product Viewed")
+      #expect(string(dropped.metadata["operation"]) == "track")
+      #expect(string(dropped.metadata["outcome"]) == "dropped")
+      #expect(string(dropped.metadata["drop_reason"]) == "sampling policy")
+      #expect(dropped.metadata["provider"] == nil)
+      #expect(dropped.metadata["trace_id"] == dispatch.metadata["trace_id"])
+    }
+
+    @Test func aDropWithoutAReasonHasNoDropReason() async throws {
+      struct Dropper: Hook {
+        func before(_ hc: HookContext, hints: HookHints) async throws -> EventEnvelope? {
+          throw EventDroppedError()
+        }
+      }
+      let (logger, lines) = recordingLogger()
+      try await Client(
+        providers: [TestProvider("ok")], hooks: [LoggingHook(logger: logger), Dropper()]
+      ).track(Event(name: "Clicked"))
+      let dropped = try #require(lines.with("analytics event dropped").first)
+      #expect(dropped.metadata["drop_reason"] == nil)
+    }
+
+    @Test func anErrorThatCancelsTheCallIsNotLoggedAsADrop() async throws {
+      struct Failer: Hook {
+        func before(_ hc: HookContext, hints: HookHints) async throws -> EventEnvelope? {
+          throw CancellationError()
+        }
+      }
+      let (logger, lines) = recordingLogger()
+      await #expect(throws: CancellationError.self) {
+        try await Client(
+          providers: [TestProvider("ok")], hooks: [LoggingHook(logger: logger), Failer()]
+        ).track(Event(name: "Clicked"))
+      }
       #expect(lines.all.map(\.message) == ["analytics event"])
     }
 

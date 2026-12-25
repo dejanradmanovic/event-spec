@@ -26,7 +26,9 @@ data class EventEnvelope(
 // Hook is the middleware interface for the analytics event pipeline.
 // before runs once, gating all providers. after/error/finally fire once per provider result.
 interface Hook {
-  // Return a non-null EventEnvelope to replace the event; throw to cancel.
+  // Return a non-null EventEnvelope to replace the event. Throw an EventDroppedError to drop the
+  // event on purpose: no provider is called and the call returns normally, reporting the drop.
+  // Throw anything else to cancel the call with that error.
   suspend fun before(hc: HookContext, hints: HookHints = emptyMap()): EventEnvelope? = null
 
   // Called per-provider on success, in reverse hook order.
@@ -50,9 +52,10 @@ interface Hook {
   suspend fun <T> withProvider(hc: HookContext, block: suspend () -> T): T = block()
 
   // Optional. Runs once per call, in reverse hook order, for every hook whose before ran: after
-  // every provider's finally, or as soon as a before throws to cancel the call, with that
-  // error (for example a SampledError or ValidationError). error is null when the
-  // event was dispatched, including to no providers. Must not throw.
+  // every provider's finally, or as soon as a before throws, with that error: an
+  // EventDroppedError (such as a SampledError) for a drop, or another error (such as a
+  // ValidationError) for a cancelled call. error is null when the event was dispatched,
+  // including to no providers. Must not throw.
   fun complete(hc: HookContext, error: Throwable?) {}
 }
 

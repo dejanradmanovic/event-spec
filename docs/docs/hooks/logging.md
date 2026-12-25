@@ -362,7 +362,7 @@ In Go the function receives the context passed to `Track` (or `Identify`, …); 
 Hooks run in the order they are registered. A hook that drops an event, such as [sampling](./sampling.md), stops the hooks after it:
 
 - **Logging after sampling** logs only the events that are sent. A sampled-out event leaves no line.
-- **Logging before sampling** also logs the dispatch line of events that sampling then drops, with no provider line after it.
+- **Logging before sampling** also logs events that sampling then drops: their dispatch line, then an `analytics event dropped` line with `outcome: dropped` and a `drop_reason` field, instead of provider lines. Any hook that [drops an event](custom.md#dropping-an-event) after the logging hook is logged the same way, with its own reason.
 
 Neither case logs a dropped event as a failure.
 

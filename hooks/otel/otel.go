@@ -157,7 +157,11 @@ func (h *Hook) Finally(ctx context.Context, _ hooks.HookContext, _ hooks.HookRes
 func (h *Hook) Complete(ctx context.Context, _ hooks.HookContext, err error) {
 	span := spanFrom(ctx, callSpanKey{})
 	if err != nil && span.IsRecording() {
-		span.SetAttributes(OutcomeKey.String(OutcomeDropped), DropReasonKey.String(err.Error()))
+		reason := err.Error()
+		if r, dropped := hooks.DropReason(err); dropped && r != "" {
+			reason = r
+		}
+		span.SetAttributes(OutcomeKey.String(OutcomeDropped), DropReasonKey.String(reason))
 	}
 	span.End()
 }

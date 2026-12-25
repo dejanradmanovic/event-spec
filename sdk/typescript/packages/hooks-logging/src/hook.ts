@@ -1,4 +1,4 @@
-import { UnimplementedHook } from '@dejanradmanovic/event-spec-api';
+import { EventDroppedError, UnimplementedHook } from '@dejanradmanovic/event-spec-api';
 import type {
   EventEnvelope,
   HookContext,
@@ -53,9 +53,10 @@ interface CallState {
  * Only property names are logged unless `propertyValues` is set, because analytics
  * properties often carry personal data.
  *
- * Register it after hooks that drop events, such as sampling, to log only the events that
- * are sent: a hook that cancels an event before this one leaves no line, and one that
- * cancels it after leaves only the dispatch line.
+ * A call that a hook registered after this one drops, by throwing an `EventDroppedError`,
+ * gets an `analytics event dropped` line with the drop's `drop_reason`. Register it after
+ * hooks that drop events, such as sampling, to log only the events that are sent: a hook
+ * that cancels an event before this one leaves no line.
  */
 export class LoggingHook extends UnimplementedHook {
   private readonly logger: StructuredLogger;
@@ -102,6 +103,32 @@ export class LoggingHook extends UnimplementedHook {
       this.logger[this.level]('analytics event dropped', this.outcomeFields(hc, 'dropped'));
     } else {
       this.logger[this.level]('analytics event delivered', this.outcomeFields(hc, 'delivered'));
+    }
+  }
+
+  /**
+   * Logs a call a hook dropped (an `EventDroppedError`, such as sampling's), with the hook's
+   * reason. Other calls are already logged per provider, and an error that cancelled the call
+   * reaches the caller.
+   */
+  complete(hc: HookContext, err?: Error): void {
+    if (!(err instanceof EventDroppedError)) return;
+    try {
+      const fields: Record<string, unknown> = {
+        event: hc.eventName,
+        operation: hc.operation,
+        outcome: 'dropped',
+      };
+      if (err.reason) {
+        fields.drop_reason = err.reason;
+      }
+      const traceId = stateOf(hc)?.traceId ?? this.traceIdFn?.(hc);
+      if (traceId) {
+        fields.trace_id = traceId;
+      }
+      this.logger[this.level]('analytics event dropped', fields);
+    } catch {
+      // complete() must not throw, whatever the logger does.
     }
   }
 

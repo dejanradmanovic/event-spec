@@ -204,8 +204,8 @@ func TestAnEventDroppedAfterTheHookEndsTheCallSpanAsDropped(t *testing.T) {
 		analytics.WithHooks(otelhook.New(otelhook.WithTracerProvider(tp)), sampling.New(sampledOut)),
 	)
 	err := client.Track(context.Background(), analytics.Event{Name: "Clicked"})
-	if !errors.Is(err, sampling.ErrSampled) {
-		t.Fatalf("Track error %v", err)
+	if err != nil {
+		t.Fatalf("Track error %v, want nil: a drop is not an error", err)
 	}
 	spans := rec.Ended()
 	if len(spans) != 1 || len(rec.Started()) != 1 {

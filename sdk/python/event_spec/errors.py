@@ -22,9 +22,18 @@ class UnsupportedOperationError(EventSpecError):
 
 
 class EventDroppedError(EventSpecError):
-    """Raised by a ``before`` hook to drop an event on purpose (sampling, consent).
+    """Raised by a ``before`` hook to drop an event on purpose (sampling, consent, bot traffic,
+    test accounts).
 
     The client does not treat this as a failure: ``track`` returns normally and
-    ``track_detailed`` returns a result with ``dropped=True``. Raise any other exception from
-    ``before`` to cancel the event with an error instead.
+    ``track_detailed`` returns a result with ``dropped=True`` and ``drop_reason`` set to
+    :attr:`reason`. Raise any other exception from ``before`` to cancel the event with an error
+    instead.
+
+    :param reason: why the event was dropped, such as ``"no consent"``.
+    :param message: the exception's message. Defaults to ``reason``.
     """
+
+    def __init__(self, reason: str = "", message: str | None = None) -> None:
+        self.reason = reason
+        super().__init__(reason if message is None else message)

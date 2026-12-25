@@ -1,0 +1,32 @@
+[
+  {
+    "name": "a hook drops the event",
+    "operation": "track",
+    "hooks": ["drop:no consent"],
+    "expect": { "error": false, "dropped": true, "reason": "no consent", "before_calls": 1, "provider_calls": 0 }
+  },
+  {
+    "name": "a drop stops the later hooks",
+    "operation": "track",
+    "hooks": ["pass", "drop:bot traffic", "pass"],
+    "expect": { "error": false, "dropped": true, "reason": "bot traffic", "before_calls": 2, "provider_calls": 0 }
+  },
+  {
+    "name": "a hook drops an identify call",
+    "operation": "identify",
+    "hooks": ["drop:test account"],
+    "expect": { "error": false, "dropped": true, "reason": "test account", "before_calls": 1, "provider_calls": 0 }
+  },
+  {
+    "name": "an error is not a drop",
+    "operation": "track",
+    "hooks": ["fail:invalid event"],
+    "expect": { "error": true, "dropped": false, "reason": "", "before_calls": 1, "provider_calls": 0 }
+  },
+  {
+    "name": "no hook drops the event",
+    "operation": "track",
+    "hooks": ["pass", "pass"],
+    "expect": { "error": false, "dropped": false, "reason": "", "before_calls": 2, "provider_calls": 1 }
+  }
+]

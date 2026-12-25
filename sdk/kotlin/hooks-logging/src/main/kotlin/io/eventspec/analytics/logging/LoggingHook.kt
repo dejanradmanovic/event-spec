@@ -1,5 +1,6 @@
 package io.eventspec.analytics.logging
 
+import io.eventspec.analytics.EventDroppedError
 import io.eventspec.analytics.EventEnvelope
 import io.eventspec.analytics.HookContext
 import io.eventspec.analytics.HookHints
@@ -20,8 +21,10 @@ import org.slf4j.event.Level
  * carry personal data.
  *
  * Register it after hooks that drop events, such as sampling, to log only the events that are sent:
- * a hook that cancels an event before this one leaves no line, and one that cancels it after leaves
- * only the dispatch line.
+ * a hook that drops or cancels an event before this one leaves no line. A hook after this one that
+ * drops the event with an [EventDroppedError] leaves the dispatch line and an `analytics event
+ * dropped` line with its `drop_reason`; one that cancels the call with another error leaves only
+ * the dispatch line.
  *
  * @param logger where lines are written.
  * @param level level of the dispatch, delivered and dropped lines. Failures always use ERROR.
@@ -89,6 +92,26 @@ constructor(
           .addKeyValue("error", err.message ?: err.toString())
           .setCause(err)
           .log()
+    }
+  }
+
+  // Logs a call a later hook dropped with an EventDroppedError, such as sampling, with its reason.
+  // Other calls are logged per provider, and an error that cancelled the call reaches the caller.
+  override fun complete(hc: HookContext, error: Throwable?) {
+    // complete() must not throw, whatever the logger does.
+    runCatching {
+      if (error !is EventDroppedError || !logger.isEnabledForLevel(level)) return
+      val line =
+          logger
+              .atLevel(level)
+              .setMessage("analytics event dropped")
+              .addKeyValue("event", hc.eventName)
+              .addKeyValue("operation", hc.operation)
+              .addKeyValue("outcome", "dropped")
+      if (error.reason.isNotEmpty()) line.addKeyValue("drop_reason", error.reason)
+      val id = stateOf(hc)?.traceId ?: traceId(hc)?.takeIf { it.isNotEmpty() }
+      if (id != null) line.addKeyValue("trace_id", id)
+      line.log()
     }
   }
 

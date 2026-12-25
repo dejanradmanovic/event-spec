@@ -8,6 +8,7 @@ import io.eventspec.analytics.AnalyticsContext
 import io.eventspec.analytics.Client
 import io.eventspec.analytics.ClientOptions
 import io.eventspec.analytics.Event
+import io.eventspec.analytics.EventDroppedError
 import io.eventspec.analytics.EventEnvelope
 import io.eventspec.analytics.GroupMessage
 import io.eventspec.analytics.Hook
@@ -18,7 +19,6 @@ import io.eventspec.analytics.NoopProvider
 import io.eventspec.analytics.PageMessage
 import io.eventspec.analytics.Provider
 import io.eventspec.analytics.ProviderMetadata
-import io.eventspec.analytics.SampledError
 import io.eventspec.analytics.SamplingHook
 import io.eventspec.analytics.SamplingPolicy
 import io.eventspec.analytics.SamplingStrategy
@@ -216,13 +216,48 @@ class LoggingHookTest {
 
   @Test
   fun `an event dropped before the hook leaves no line`() = runTest {
-    assertFailsWith<SampledError> { trackProductViewed(client(dropAll(), LoggingHook(logger))) }
+    trackProductViewed(client(dropAll(), LoggingHook(logger)))
     assertTrue(lines().isEmpty())
   }
 
   @Test
-  fun `an event dropped after the hook leaves only the dispatch line, never a failure`() = runTest {
-    assertFailsWith<SampledError> { trackProductViewed(client(LoggingHook(logger), dropAll())) }
+  fun `an event dropped after the hook is logged as dropped, never as a failure`() = runTest {
+    trackProductViewed(client(LoggingHook(logger), dropAll()))
+    assertEquals(
+        listOf("analytics event", "analytics event dropped"),
+        lines().map { it.message },
+    )
+    val (dispatch, dropped) = lines()
+    assertEquals("INFO", dropped.level)
+    assertEquals("Product Viewed", dropped.fields["event"])
+    assertEquals("track", dropped.fields["operation"])
+    assertEquals("dropped", dropped.fields["outcome"])
+    assertEquals("sampling policy", dropped.fields["drop_reason"])
+    assertEquals(dispatch.fields["trace_id"], dropped.fields["trace_id"])
+    assertFalse("provider" in dropped.fields)
+  }
+
+  @Test
+  fun `a drop without a reason has no drop_reason field`() = runTest {
+    val drop =
+        object : UnimplementedHook() {
+          override suspend fun before(hc: HookContext, hints: HookHints): EventEnvelope? =
+              throw EventDroppedError()
+        }
+    trackProductViewed(client(LoggingHook(logger), drop))
+    val dropped = lines().last()
+    assertEquals("analytics event dropped", dropped.message)
+    assertFalse("drop_reason" in dropped.fields)
+  }
+
+  @Test
+  fun `an error that cancels the call is not logged as a drop`() = runTest {
+    val fail =
+        object : UnimplementedHook() {
+          override suspend fun before(hc: HookContext, hints: HookHints): EventEnvelope? =
+              throw IllegalStateException("invalid event")
+        }
+    assertFailsWith<IllegalStateException> { trackProductViewed(client(LoggingHook(logger), fail)) }
     assertEquals(listOf("analytics event"), lines().map { it.message })
   }
 

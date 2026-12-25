@@ -9,6 +9,7 @@ import {
   type TracerProvider,
 } from '@opentelemetry/api';
 import {
+  EventDroppedError,
   UnimplementedHook,
   type HookContext,
   type HookResult,
@@ -129,7 +130,8 @@ export class OtelHook extends UnimplementedHook {
   /**
    * Ends the call span, after every provider, or as soon as a hook cancelled the call. A
    * cancelled call, such as one sampling dropped or validation rejected, is recorded as
-   * dropped, not as an error.
+   * dropped, not as an error. Its `analytics.drop_reason` is the reason of an
+   * `EventDroppedError` that has one, and otherwise the error's message.
    */
   complete(_hc: HookContext, err?: Error): void {
     const span = spanAt(CALL_SPAN);
@@ -137,7 +139,8 @@ export class OtelHook extends UnimplementedHook {
     if (err && span.isRecording()) {
       span.setAttributes({
         [Attributes.OUTCOME]: 'dropped',
-        [Attributes.DROP_REASON]: err.message,
+        [Attributes.DROP_REASON]:
+          err instanceof EventDroppedError && err.reason ? err.reason : err.message,
       });
     }
     span.end();

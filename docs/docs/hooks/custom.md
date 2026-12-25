@@ -34,19 +34,19 @@ type ConsentHook struct {
 }
 
 // Before runs once before any provider receives the event.
-// Return an error to cancel dispatch (event is Dropped).
+// Return hooks.Drop to drop it; any other error cancels it with that error.
 func (h *ConsentHook) Before(
     ctx context.Context,
     hc hooks.HookContext,
     hints hooks.HookHints,
 ) (*hooks.EventEnvelope, error) {
     if hc.Context.UserID == "" {
-        return hc.Envelope, nil // anonymous users always pass
+        return nil, nil // anonymous users always pass
     }
     if !h.consentStore.HasConsent(hc.Context.UserID, "analytics") {
-        return nil, hooks.ErrDrop // drop silently
+        return nil, hooks.Drop("no analytics consent")
     }
-    return hc.Envelope, nil
+    return nil, nil // pass through unchanged
 }
 
 // Finally runs after every provider result (success or failure).
@@ -56,7 +56,7 @@ func (h *ConsentHook) Finally(
     result hooks.HookResult,
     hints hooks.HookHints,
 ) {
-    log.Printf("event=%s provider=%s state=%s", hc.EventName, hc.Provider.Name, result.State)
+    log.Printf("event=%s provider=%s delivered=%t", hc.EventName, hc.Provider, result.Delivered)
 }
 ```
 
@@ -74,6 +74,7 @@ client := analytics.NewClient(
 
 ```typescript
 import {
+    EventDroppedError,
     UnimplementedHook,
     type HookContext,
     type HookHints,
@@ -89,7 +90,8 @@ class ConsentHook extends UnimplementedHook {
     async before(hc: HookContext, hints?: HookHints): Promise<EventEnvelope | null> {
         if (!hc.context?.userId) return null; // anonymous users pass through
         const hasConsent = await this.consentStore.hasConsent(hc.context.userId, 'analytics');
-        if (!hasConsent) throw new Error('no analytics consent'); // throw = drop
+        // Throw EventDroppedError to drop it; any other error cancels it with that error.
+        if (!hasConsent) throw new EventDroppedError('no analytics consent');
         return null; // pass through unchanged
     }
 
@@ -113,11 +115,11 @@ import io.eventspec.analytics.*
 class ConsentHook(private val consentStore: ConsentStore) : UnimplementedHook() {
 
     // before runs once before any provider receives the event.
-    // Throw to cancel dispatch (event is Dropped).
+    // Throw EventDroppedError to drop it; any other exception cancels it with that exception.
     override suspend fun before(hc: HookContext, hints: HookHints): EventEnvelope? {
         if (hc.context.userId.isEmpty()) return null // anonymous users always pass
         if (!consentStore.hasConsent(hc.context.userId, "analytics")) {
-            throw Exception("no analytics consent") // throw = drop
+            throw EventDroppedError("no analytics consent")
         }
         return null // pass through unchanged
     }
@@ -140,17 +142,15 @@ val client = Client(ClientOptions(
 ```swift
 import EventSpecAnalytics
 
-struct NoConsentError: Error {}
-
 struct ConsentHook: Hook {
     let consentStore: ConsentStore
 
     // before runs once before any provider receives the event.
-    // Throw to cancel dispatch (event is Dropped).
+    // Throw EventDroppedError to drop it; any other error cancels it with that error.
     func before(_ hc: HookContext, hints: HookHints) async throws -> EventEnvelope? {
         if hc.context.userId.isEmpty { return nil }  // anonymous users always pass
         guard await consentStore.hasConsent(hc.context.userId, for: "analytics") else {
-            throw NoConsentError()  // throw = drop
+            throw EventDroppedError(reason: "no analytics consent")
         }
         return nil  // pass through unchanged
     }
@@ -202,6 +202,31 @@ client = Client([amplitude], hooks=[ConsentHook(store)])
 
 </TabItem>
 </Tabs>
+
+## Dropping an event
+
+A hook that filters events, such as one for consent, bot traffic, internal users or test accounts, drops them on purpose. Nothing has gone wrong, so the call doesn't fail. Return or throw the drop result from `before`, as the consent hook above does:
+
+| Language | Drop the event |
+|---|---|
+| Go | `return nil, hooks.Drop("reason")` |
+| TypeScript | `throw new EventDroppedError('reason')` |
+| Kotlin | `throw EventDroppedError("reason")` |
+| Swift | `throw EventDroppedError(reason: "reason")` |
+| Python | `raise EventDroppedError("reason")` |
+
+The event is then dropped:
+
+- No provider gets it, and the later hooks' `before` doesn't run.
+- The call (`track`, `identify`, …) returns normally. Its detailed variant reports the event as dropped, with the hook's reason.
+- The hooks that already ran see the drop when the call ends, so the [logging hook](logging.md) writes a dropped line with a `drop_reason` field, and the [OpenTelemetry hook](otel.md) marks the call span as dropped with `analytics.drop_reason`. Neither records it as an error.
+- Through the registry server's [relay](../server/relay.md), a dropped event is answered with `202 Accepted`, like one that was sent.
+
+[Sampling](sampling.md) drops events the same way, and its own error is a kind of drop result, so checks for it keep working.
+
+Any other error from `before` still cancels the call with that error: use it when something is wrong, such as an event that fails [validation](validation.md).
+
+The consent state itself comes from your app's consent tool, or wherever you record it: the hook only asks it, and event-spec doesn't keep consent categories or state.
 
 ## Mutating the envelope
 
