@@ -19,6 +19,7 @@ The package `event-spec` provides these libraries:
 | `EventSpecPostHog` | [PostHog provider](../providers/posthog.md): PostHog's capture API, on PostHog Cloud or self-hosted |
 | `EventSpecMixpanel` | [Mixpanel provider](../providers/mixpanel.md): Mixpanel's track, import and profile APIs, in apps and on servers |
 | `EventSpecSegment` | [Segment provider](../providers/segment.md): Segment's HTTP Tracking API, in the US or EU region |
+| `EventSpecRudderStack` | [RudderStack provider](../providers/rudderstack.md): a RudderStack data plane's HTTP API, Cloud or self-hosted |
 | `EventSpecLogging` | [Logging hook](../hooks/logging.md) through swift-log; needs the `SwiftLog` package trait |
 | `EventSpecTracing` | [OpenTelemetry hook](../hooks/otel.md) through swift-distributed-tracing; needs the `DistributedTracing` package trait |
 

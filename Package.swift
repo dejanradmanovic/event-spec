@@ -21,6 +21,7 @@ let package = Package(
     .library(name: "EventSpecPostHog", targets: ["EventSpecPostHog"]),
     .library(name: "EventSpecMixpanel", targets: ["EventSpecMixpanel"]),
     .library(name: "EventSpecSegment", targets: ["EventSpecSegment"]),
+    .library(name: "EventSpecRudderStack", targets: ["EventSpecRudderStack"]),
     .library(name: "EventSpecLogging", targets: ["EventSpecLogging"]),
     .library(name: "EventSpecTracing", targets: ["EventSpecTracing"]),
   ],
@@ -86,6 +87,11 @@ let package = Package(
       path: "sdk/swift/Sources/EventSpecSegment"
     ),
     .target(
+      name: "EventSpecRudderStack",
+      dependencies: ["EventSpecAnalytics", "EventSpecHTTP"],
+      path: "sdk/swift/Sources/EventSpecRudderStack"
+    ),
+    .target(
       name: "EventSpecLogging",
       dependencies: [
         "EventSpecAnalytics",
@@ -142,6 +148,11 @@ let package = Package(
       name: "EventSpecSegmentTests",
       dependencies: ["EventSpecSegment", "EventSpecAnalytics"],
       path: "sdk/swift/Tests/EventSpecSegmentTests"
+    ),
+    .testTarget(
+      name: "EventSpecRudderStackTests",
+      dependencies: ["EventSpecRudderStack", "EventSpecAnalytics"],
+      path: "sdk/swift/Tests/EventSpecRudderStackTests"
     ),
     .testTarget(
       name: "EventSpecLoggingTests",
