@@ -5,7 +5,7 @@ go 1.26.0
 // In the repository, the replace below builds this module against the repository's own
 // runtime. Each release tags hooks/otel/v{version} on a commit where this requires the
 // runtime released with it and the replace is gone.
-require github.com/dejanradmanovic/event-spec v0.0.0
+require github.com/dejanradmanovic/event-spec v0.15.0
 
 require (
 	go.opentelemetry.io/otel v1.48.0
@@ -25,5 +25,3 @@ require (
 	golang.org/x/sys v0.50.0 // indirect
 	gopkg.in/yaml.v3 v3.0.1 // indirect
 )
-
-replace github.com/dejanradmanovic/event-spec => ../..
