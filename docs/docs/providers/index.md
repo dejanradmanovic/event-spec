@@ -48,6 +48,7 @@ application code never depends on a vendor SDK directly.
 | [Segment](./segment.md)              | Python     |   ✅   |    ✅     |   ✅   |  ✅   |   ✅   | Available |
 | GA4                                  | Go         |   ❌   |    ❌     |   ❌   |  ❌   |   ❌   | Planned   |
 | [RudderStack](./rudderstack.md)      | Go         |   ✅   |    ✅     |   ✅   |  ✅   |   ✅   | Available |
+| [RudderStack](./rudderstack.md)      | TypeScript |   ✅   |    ✅     |   ✅   |  ✅   |   ✅   | Available |
 
 ## Provider error semantics
 

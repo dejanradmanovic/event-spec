@@ -39,12 +39,14 @@ import { AmplitudeProvider } from '@dejanradmanovic/event-spec-provider-amplitud
 import { EU_HOST, PostHogProvider } from '@dejanradmanovic/event-spec-provider-posthog';
 import { MixpanelProvider } from '@dejanradmanovic/event-spec-provider-mixpanel';
 import { SegmentProvider } from '@dejanradmanovic/event-spec-provider-segment';
+import { RudderStackProvider } from '@dejanradmanovic/event-spec-provider-rudderstack';
 
 const providers: Provider[] = [
   new AmplitudeProvider({ apiKey: 'key' }),
   new PostHogProvider({ apiKey: 'phc_key', host: EU_HOST }),
   new MixpanelProvider({ apiKey: 'token' }),
   new SegmentProvider({ apiKey: 'write-key' }),
+  new RudderStackProvider({ apiKey: 'write-key', dataPlaneUrl: 'https://example.dataplane.rudderstack.com' }),
   new EventSpecProvider({ baseURL: 'https://events.example.com', apiKey: 'key', source: 'web' }),
 ];
 const hooks: Hook[] = [new LoggingHook({ level: 'info' }), new OtelHook({ userId: false })];

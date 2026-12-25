@@ -20,6 +20,11 @@ version heading in a separate pull request just before the release is dispatched
 
 ### Added
 
+- **RudderStack provider (TypeScript).** The `@dejanradmanovic/event-spec-provider-rudderstack`
+  package sends the same requests as the Go provider: `track`, `identify`, `group`, `page` and
+  `alias` to the HTTP API of a RudderStack data plane, Cloud or self-hosted, with requests kept
+  under 500 KB and a call RudderStack would reject failing when it is made. It sends with
+  `fetch` and needs only `@dejanradmanovic/event-spec-api`.
 - **RudderStack provider (Go).** `provider/rudderstack` sends `track`, `identify`, `group`, `page`
   and `alias` to the HTTP API of a RudderStack data plane, Cloud or self-hosted, as messages of
   the same names, with the call's context in RudderStack's `context` object and the time
