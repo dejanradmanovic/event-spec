@@ -11,18 +11,20 @@ version heading in a separate pull request just before the release is dispatched
 
 ## [Unreleased]
 
-### Added
+### Changed
 
 - **`provider_overrides` are applied.** An event spec's `provider_overrides` now rename the
   event and its properties for the providers they name, in generated code for every language
-  and in the registry server's relay. Until now the field was read but had no effect. Each key
-  is a destination name or a provider type name, and a provider takes the override under its
-  destination name before the one under its type name. `event_name` replaces a `track`
-  event's name, and `property_map` renames properties, or an `identify` or `group` event's
-  traits. Hooks still see the spec's names. A call can pass its own overrides in its track
-  options. `event-spec validate` now reports a `property_map` that names an undeclared
-  property, renames to an empty name or sends two properties under one name, an `event_name`
-  on an event that isn't `track`, and a `property_map` on an `alias` event.
+  and in the registry server's relay. Until now the field was read but had no effect, so a
+  spec that already sets it starts sending the overridden names to those providers once its
+  code is regenerated or the server is upgraded. Each key is a destination name or a provider
+  type name, and a provider takes the override under its destination name before the one under
+  its type name. `event_name` replaces a `track` event's name, and `property_map` renames
+  properties, or an `identify` or `group` event's traits. Hooks still see the spec's names. A
+  call can pass its own overrides in its track options. `event-spec validate` now fails on a
+  `property_map` that names an undeclared property, renames to an empty name or sends two
+  properties under one name, an `event_name` on an event that isn't `track`, and a
+  `property_map` on an `alias` event; a spec it passed before can fail on these.
 
 ## [0.14.0] - 2026-12-25
 
