@@ -10,6 +10,7 @@ resolution-markers = [
 members = [
     "event-spec",
     "event-spec-amplitude",
+    "event-spec-ga4",
     "event-spec-generic-http",
     "event-spec-logging",
     "event-spec-mixpanel",
@@ -101,6 +102,7 @@ source = { editable = "." }
 [package.dev-dependencies]
 dev = [
     { name = "event-spec-amplitude" },
+    { name = "event-spec-ga4" },
     { name = "event-spec-generic-http" },
     { name = "event-spec-logging" },
     { name = "event-spec-mixpanel" },
@@ -120,6 +122,7 @@ dev = [
 [package.metadata.requires-dev]
 dev = [
     { name = "event-spec-amplitude", editable = "packages/event-spec-amplitude" },
+    { name = "event-spec-ga4", editable = "packages/event-spec-ga4" },
     { name = "event-spec-generic-http", editable = "packages/event-spec-generic-http" },
     { name = "event-spec-logging", editable = "packages/event-spec-logging" },
     { name = "event-spec-mixpanel", editable = "packages/event-spec-mixpanel" },
@@ -138,6 +141,17 @@ dev = [
 name = "event-spec-amplitude"
 version = "0.0.0"
 source = { editable = "packages/event-spec-amplitude" }
+dependencies = [
+    { name = "event-spec" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "event-spec", editable = "." }]
+
+[[package]]
+name = "event-spec-ga4"
+version = "0.0.0"
+source = { editable = "packages/event-spec-ga4" }
 dependencies = [
     { name = "event-spec" },
 ]
