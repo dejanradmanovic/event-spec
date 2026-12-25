@@ -14,7 +14,7 @@ import (
 func LoadEventDef(path string) (*EventDef, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
-		return nil, fmt.Errorf("read %s: %w", path, err)
+		return nil, &FileError{Op: "read", Path: path, Err: err}
 	}
 	return ParseEventDefBytes(data, path)
 }
@@ -23,11 +23,11 @@ func LoadEventDef(path string) (*EventDef, error) {
 func LoadSourceDef(path string) (*SourceDef, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
-		return nil, fmt.Errorf("read %s: %w", path, err)
+		return nil, &FileError{Op: "read", Path: path, Err: err}
 	}
 	var def SourceDef
 	if err := yaml.Unmarshal(data, &def); err != nil {
-		return nil, fmt.Errorf("parse %s: %w", path, err)
+		return nil, &FileError{Op: "parse", Path: path, Err: err}
 	}
 	def.SourcePath = path
 	def.UnknownFields = unknownFields(data, reflect.TypeOf(def))
@@ -38,11 +38,11 @@ func LoadSourceDef(path string) (*SourceDef, error) {
 func LoadDestinationDef(path string) (*DestinationDef, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
-		return nil, fmt.Errorf("read %s: %w", path, err)
+		return nil, &FileError{Op: "read", Path: path, Err: err}
 	}
 	var def DestinationDef
 	if err := yaml.Unmarshal(data, &def); err != nil {
-		return nil, fmt.Errorf("parse %s: %w", path, err)
+		return nil, &FileError{Op: "parse", Path: path, Err: err}
 	}
 	def.SourcePath = path
 	def.UnknownFields = unknownFields(data, reflect.TypeOf(def))
@@ -53,11 +53,11 @@ func LoadDestinationDef(path string) (*DestinationDef, error) {
 func LoadWorkspaceConfig(path string) (*WorkspaceConfig, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
-		return nil, fmt.Errorf("read %s: %w", path, err)
+		return nil, &FileError{Op: "read", Path: path, Err: err}
 	}
 	var cfg WorkspaceConfig
 	if err := yaml.Unmarshal(data, &cfg); err != nil {
-		return nil, fmt.Errorf("parse %s: %w", path, err)
+		return nil, &FileError{Op: "parse", Path: path, Err: err}
 	}
 	cfg.UnknownFields = unknownFields(data, reflect.TypeOf(cfg))
 	return &cfg, nil
@@ -158,7 +158,7 @@ func WalkDestinationDefs(destinationsDir string) ([]*DestinationDef, []error) {
 func ParseEventDefBytes(data []byte, sourcePath string) (*EventDef, error) {
 	var def EventDef
 	if err := yaml.Unmarshal(data, &def); err != nil {
-		return nil, fmt.Errorf("parse %s: %w", sourcePath, err)
+		return nil, &FileError{Op: "parse", Path: sourcePath, Err: err}
 	}
 	def.SourcePath = sourcePath
 	def.UnknownFields = unknownFields(data, reflect.TypeOf(def))

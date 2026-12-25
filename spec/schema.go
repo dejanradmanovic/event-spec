@@ -243,16 +243,24 @@ type DocsConfig struct {
 	Out    string `yaml:"out,omitempty"`    // output directory (default: ./docs)
 }
 
+// ValidateConfig holds the workspace-level defaults for the validate command. All fields are
+// optional; a flag overrides its field, and an unset field keeps the built-in default.
+type ValidateConfig struct {
+	Format string `yaml:"format,omitempty"` // text | json (default: text)
+	Strict bool   `yaml:"strict,omitempty"` // fail on warnings (default: false)
+}
+
 // WorkspaceConfig is the top-level event-spec.yaml configuration.
 type WorkspaceConfig struct {
 	Version         int            `yaml:"version"`
 	Workspace       string         `yaml:"workspace"`
 	Registry        RegistryConfig `yaml:"registry"`
-	SpecsDir        string         `yaml:"specs_dir"`        // local and server modes only
-	SourcesDir      string         `yaml:"sources_dir"`      // always local to the consuming repo
-	DestinationsDir string         `yaml:"destinations_dir"` // always local to the consuming repo
-	Audit           AuditConfig    `yaml:"audit,omitempty"`  // defaults for event-spec audit
-	Docs            DocsConfig     `yaml:"docs,omitempty"`   // defaults for event-spec docs
+	SpecsDir        string         `yaml:"specs_dir"`          // local and server modes only
+	SourcesDir      string         `yaml:"sources_dir"`        // always local to the consuming repo
+	DestinationsDir string         `yaml:"destinations_dir"`   // always local to the consuming repo
+	Audit           AuditConfig    `yaml:"audit,omitempty"`    // defaults for event-spec audit
+	Docs            DocsConfig     `yaml:"docs,omitempty"`     // defaults for event-spec docs
+	Validate        ValidateConfig `yaml:"validate,omitempty"` // defaults for event-spec validate
 
 	// UnknownFields lists the keys the loader ignored; the validator reports them.
 	UnknownFields []UnknownField `yaml:"-"`
