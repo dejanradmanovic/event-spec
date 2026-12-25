@@ -11,6 +11,12 @@ version heading in a separate pull request just before the release is dispatched
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-25
+
+Adds editor support. `event-spec lsp` is a language server that reports `validate`'s findings
+as you type and completes and describes keys and values, and every workspace file has a JSON
+Schema that YAML language servers can use, named in a `$schema` key.
+
 ### Added
 
 - **`event-spec lsp`, a language server for editors.** An editor starts it over stdin and
