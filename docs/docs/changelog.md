@@ -18,6 +18,13 @@ version heading in a separate pull request just before the release is dispatched
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-25
+
+Adds the Google Analytics 4 provider, in every SDK and on the registry server. It sends `track`
+and `page` calls to a GA4 web or app data stream through the Measurement Protocol, with
+`identify` traits as user properties, and nested properties as JSON. `provider_overrides` are
+now applied, and `event-spec validate` can write its findings as JSON.
+
 ### Added
 
 - **`event-spec validate --format json`.** Writes one JSON document to stdout, with `ok`,
