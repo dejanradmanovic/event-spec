@@ -11,6 +11,12 @@ version heading in a separate pull request just before the release is dispatched
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-25
+
+Adds the Segment provider, in every SDK and on the registry server. It sends `track`,
+`identify`, `group`, `page` and `alias` to Segment's HTTP Tracking API, in the US or EU region.
+A Kotlin reverse proxy now keeps the request's query string.
+
 ### Added
 
 - **Segment provider (Python).** The `event-spec-segment` distribution sends the same requests
