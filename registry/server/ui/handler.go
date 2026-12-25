@@ -11,17 +11,19 @@ type Handler struct {
 	st         Store
 	hooksState HooksEnabled
 	uptime     Uptime
-	pinger     DestinationPinger // optional; nil means destinations show as "unknown"
+	pinger     DestinationPinger  // optional; nil means destinations show as "unknown"
+	checker    DestinationChecker // optional; nil means any config is saved
 	mux        *http.ServeMux
 }
 
 // New creates a Handler backed by st.
-func New(st Store, hooksEnabled HooksEnabled, uptime Uptime, pinger DestinationPinger) *Handler {
+func New(st Store, hooksEnabled HooksEnabled, uptime Uptime, pinger DestinationPinger, checker DestinationChecker) *Handler {
 	h := &Handler{
 		st:         st,
 		hooksState: hooksEnabled,
 		uptime:     uptime,
 		pinger:     pinger,
+		checker:    checker,
 		mux:        http.NewServeMux(),
 	}
 	h.routes()

@@ -41,6 +41,10 @@ func (s *Server) handleCreateDestination(w http.ResponseWriter, r *http.Request)
 		jsonError(w, "name and provider are required", http.StatusBadRequest)
 		return
 	}
+	if err := checkDestination(dest); err != nil {
+		jsonError(w, err.Error(), http.StatusBadRequest)
+		return
+	}
 	userID, _ := r.Context().Value(ctxUserID).(string)
 	if err := s.st.CreateDestination(r.Context(), dest, userID); err != nil {
 		jsonError(w, err.Error(), http.StatusInternalServerError)
@@ -61,6 +65,10 @@ func (s *Server) handleUpdateDestination(w http.ResponseWriter, r *http.Request)
 	dest.Name = name
 	if dest.Provider == "" {
 		jsonError(w, "provider is required", http.StatusBadRequest)
+		return
+	}
+	if err := checkDestination(dest); err != nil {
+		jsonError(w, err.Error(), http.StatusBadRequest)
 		return
 	}
 	userID, _ := r.Context().Value(ctxUserID).(string)

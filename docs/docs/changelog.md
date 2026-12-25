@@ -62,6 +62,13 @@ version heading in a separate pull request just before the release is dispatched
 
 ### Changed
 
+- **The registry server checks a destination's config when it is saved.** Creating or
+  updating a destination, in the admin UI or through `POST`/`PUT /v1/admin/destinations`, now
+  fails with the provider's error when the config is one it can't use, such as a GA4
+  destination with neither `measurement_id` nor `firebase_app_id`, or a `batch_size` that is
+  not a number. Until now such a destination was saved and only failed when events were
+  relayed to it. A `"${VAR}"` value counts as set, whether or not the variable is set on the
+  server. The destination form's YAML reference now covers `ga4` and `amplitude` too.
 - **`provider_overrides` are applied.** An event spec's `provider_overrides` now rename the
   event and its properties for the providers they name, in generated code for every language
   and in the registry server's relay. Until now the field was read but had no effect, so a

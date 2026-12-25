@@ -151,6 +151,12 @@ func (h *Handler) submitDestinationForm(w http.ResponseWriter, r *http.Request, 
 	if isEdit {
 		dest.Name = nameHint
 	}
+	if h.checker != nil {
+		if err := h.checker(dest); err != nil {
+			renderFormErr(err.Error())
+			return
+		}
+	}
 
 	userID, _ := r.Context().Value(ctxUserID).(string)
 	var opErr error

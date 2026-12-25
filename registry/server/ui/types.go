@@ -93,3 +93,7 @@ type Uptime func() time.Duration
 // Returns nil on success, a non-nil error if unreachable.
 // If nil, the status page shows "unknown" for all destinations.
 type DestinationPinger func(ctx context.Context, dest spec.DestinationDef) error
+
+// DestinationChecker reports a destination whose config its provider can't be built
+// from, so the form can refuse to save it. If nil, any config is saved.
+type DestinationChecker func(dest spec.DestinationDef) error
