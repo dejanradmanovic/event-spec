@@ -9,6 +9,7 @@ sidebar_position: 4
 ## Full reference
 
 ```yaml title="event-spec.yaml"
+$schema: "https://event-spec.io/schemas/workspace/v1"
 version: 1                      # config schema version, always 1
 workspace: "my-company"         # logical workspace name, used in generated package names
 

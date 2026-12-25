@@ -20,6 +20,13 @@ now applied, and `event-spec validate` can write its findings as JSON.
 
 ### Added
 
+- **JSON Schemas for workspace files.** Event specs, sources, destinations and
+  `event-spec.yaml` have a JSON Schema each, at `https://event-spec.io/schemas/<kind>/v1`, so an
+  editor running a YAML language server completes their keys and values, shows each field's
+  description, and marks what a file can't have. Each file names its schema in a `$schema`
+  key, which sources, destinations and `event-spec.yaml` now accept too: `validate` reports a
+  value other than their own schema's. A destination's schema knows each built-in provider's
+  `config` keys.
 - **`event-spec validate --format json`.** Writes one JSON document to stdout, with `ok`,
   the error and warning counts, and every finding: its severity, file, line and column, the
   setting it is about, and its message. Nothing goes to stderr, and the exit code is unchanged.

@@ -24,6 +24,7 @@ event-spec pull [flags]
 Configure the git registry in `event-spec.yaml`:
 
 ```yaml title="event-spec.yaml"
+$schema: "https://event-spec.io/schemas/workspace/v1"
 version: 1
 workspace: "my-company"
 registry:

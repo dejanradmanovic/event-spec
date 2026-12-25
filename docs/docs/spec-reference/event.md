@@ -16,7 +16,7 @@ specs/<namespace>/<event_name>/<version>.yaml
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| `$schema` | string | Yes | Schema identifier. Use `"https://event-spec.io/schemas/event/v1"`. A YAML file without it is not treated as an event spec. |
+| `$schema` | string | Yes | Schema identifier. Use `"https://event-spec.io/schemas/event/v1"`, the spec format's [JSON Schema](../editors/index.md), which editors load from it. A YAML file without it is not treated as an event spec. |
 | `name` | string | Yes | Machine-readable event name in `snake_case`. |
 | `display_name` | string | No | Human-readable name shown in the catalog and the registry UI. Default: `name`. |
 | `version` | string | Yes | SchemaVer string: `MAJOR-MINOR-PATCH` (e.g. `1-0-0`). |

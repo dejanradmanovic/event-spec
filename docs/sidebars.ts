@@ -59,6 +59,11 @@ const sidebars: SidebarsConfig = {
     },
     {
       type: 'category',
+      label: 'Editors',
+      items: ['editors/index'],
+    },
+    {
+      type: 'category',
       label: 'CI Integrations',
       items: [
         'ci-integrations/index',

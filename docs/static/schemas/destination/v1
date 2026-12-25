@@ -1,0 +1,650 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://event-spec.io/schemas/destination/v1",
+  "title": "event-spec destination",
+  "description": "A named analytics destination: the provider events go to and its configuration. See https://event-spec.io/docs/spec-reference/destination",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "name",
+    "provider"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "The file's JSON Schema, for editors. Optional.",
+      "enum": [
+        "https://event-spec.io/schemas/destination/v1"
+      ]
+    },
+    "name": {
+      "type": "string",
+      "description": "The destination's name, unique in the workspace. Sources and event specs refer to it by this name, and the file is named after it."
+    },
+    "provider": {
+      "type": "string",
+      "description": "The provider events go to.",
+      "anyOf": [
+        {
+          "enum": [
+            "amplitude",
+            "posthog",
+            "mixpanel",
+            "segment",
+            "rudderstack",
+            "ga4",
+            "generic-http",
+            "event-spec",
+            "noop",
+            "custom"
+          ]
+        },
+        {
+          "type": "string"
+        }
+      ]
+    },
+    "config": {
+      "type": "object",
+      "description": "The provider's configuration. Its keys depend on provider."
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "provider": {
+            "const": "amplitude"
+          }
+        },
+        "required": [
+          "provider"
+        ]
+      },
+      "then": {
+        "properties": {
+          "config": {
+            "properties": {
+              "api_key": {
+                "type": "string",
+                "description": "Required. The Amplitude API key. Use a \"${VAR}\" reference to read it from the environment."
+              },
+              "batch_size": {
+                "type": [
+                  "integer",
+                  "string"
+                ],
+                "description": "The most events per request. A \"${VAR}\" string is read from the environment."
+              },
+              "flush_interval": {
+                "type": "string",
+                "description": "How often the queue is sent, as a duration such as \"5s\" or \"500ms\"."
+              },
+              "max_queue_size": {
+                "type": [
+                  "integer",
+                  "string"
+                ],
+                "description": "The most events held before the overflow policy applies. A \"${VAR}\" string is read from the environment."
+              },
+              "proxy_url": {
+                "type": "string",
+                "description": "A reverse proxy requests go through, with the provider's path under the proxy's."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "provider": {
+            "const": "posthog"
+          }
+        },
+        "required": [
+          "provider"
+        ]
+      },
+      "then": {
+        "properties": {
+          "config": {
+            "properties": {
+              "api_key": {
+                "type": "string",
+                "description": "Required. The project API key. Use a \"${VAR}\" reference to read it from the environment."
+              },
+              "host": {
+                "type": "string",
+                "description": "The ingestion host. Default: https://us.i.posthog.com."
+              },
+              "api": {
+                "type": "string",
+                "description": "capture_v1 or batch."
+              },
+              "group_type": {
+                "type": "string",
+                "description": "The group type for group calls. Default: company."
+              },
+              "batch_size": {
+                "type": [
+                  "integer",
+                  "string"
+                ],
+                "description": "The most events per request. A \"${VAR}\" string is read from the environment."
+              },
+              "flush_interval": {
+                "type": "string",
+                "description": "How often the queue is sent, as a duration such as \"5s\" or \"500ms\"."
+              },
+              "max_queue_size": {
+                "type": [
+                  "integer",
+                  "string"
+                ],
+                "description": "The most events held before the overflow policy applies. A \"${VAR}\" string is read from the environment."
+              },
+              "requests_per_second": {
+                "type": [
+                  "integer",
+                  "string"
+                ],
+                "description": "The rate limit. A \"${VAR}\" string is read from the environment."
+              },
+              "burst_size": {
+                "type": [
+                  "integer",
+                  "string"
+                ],
+                "description": "How many requests may go at once above the rate limit. A \"${VAR}\" string is read from the environment."
+              },
+              "proxy_url": {
+                "type": "string",
+                "description": "A reverse proxy requests go through, with the provider's path under the proxy's."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "provider": {
+            "const": "mixpanel"
+          }
+        },
+        "required": [
+          "provider"
+        ]
+      },
+      "then": {
+        "properties": {
+          "config": {
+            "properties": {
+              "api_key": {
+                "type": "string",
+                "description": "Required. The project token. Use a \"${VAR}\" reference to read it from the environment."
+              },
+              "host": {
+                "type": "string",
+                "description": "The API host. Default: https://api.mixpanel.com."
+              },
+              "api": {
+                "type": "string",
+                "description": "track or import."
+              },
+              "group_key": {
+                "type": "string",
+                "description": "The group key for group calls. Default: company."
+              },
+              "service_account": {
+                "type": "object",
+                "description": "A service account, to import events.",
+                "properties": {
+                  "username": {
+                    "type": "string",
+                    "description": "The service account's username."
+                  },
+                  "secret": {
+                    "type": "string",
+                    "description": "The service account's secret."
+                  },
+                  "project_id": {
+                    "type": [
+                      "integer",
+                      "string"
+                    ],
+                    "description": "The project ID."
+                  }
+                }
+              },
+              "batch_size": {
+                "type": [
+                  "integer",
+                  "string"
+                ],
+                "description": "The most events per request. A \"${VAR}\" string is read from the environment."
+              },
+              "flush_interval": {
+                "type": "string",
+                "description": "How often the queue is sent, as a duration such as \"5s\" or \"500ms\"."
+              },
+              "max_queue_size": {
+                "type": [
+                  "integer",
+                  "string"
+                ],
+                "description": "The most events held before the overflow policy applies. A \"${VAR}\" string is read from the environment."
+              },
+              "requests_per_second": {
+                "type": [
+                  "integer",
+                  "string"
+                ],
+                "description": "The rate limit. A \"${VAR}\" string is read from the environment."
+              },
+              "burst_size": {
+                "type": [
+                  "integer",
+                  "string"
+                ],
+                "description": "How many requests may go at once above the rate limit. A \"${VAR}\" string is read from the environment."
+              },
+              "proxy_url": {
+                "type": "string",
+                "description": "A reverse proxy requests go through, with the provider's path under the proxy's."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "provider": {
+            "const": "segment"
+          }
+        },
+        "required": [
+          "provider"
+        ]
+      },
+      "then": {
+        "properties": {
+          "config": {
+            "properties": {
+              "api_key": {
+                "type": "string",
+                "description": "Required. The source's write key. Use a \"${VAR}\" reference to read it from the environment."
+              },
+              "host": {
+                "type": "string",
+                "description": "The API host. Default: https://api.segment.io; https://events.eu1.segmentapis.com for EU workspaces."
+              },
+              "batch_size": {
+                "type": [
+                  "integer",
+                  "string"
+                ],
+                "description": "The most events per request. A \"${VAR}\" string is read from the environment."
+              },
+              "flush_interval": {
+                "type": "string",
+                "description": "How often the queue is sent, as a duration such as \"5s\" or \"500ms\"."
+              },
+              "max_queue_size": {
+                "type": [
+                  "integer",
+                  "string"
+                ],
+                "description": "The most events held before the overflow policy applies. A \"${VAR}\" string is read from the environment."
+              },
+              "requests_per_second": {
+                "type": [
+                  "integer",
+                  "string"
+                ],
+                "description": "The rate limit. A \"${VAR}\" string is read from the environment."
+              },
+              "burst_size": {
+                "type": [
+                  "integer",
+                  "string"
+                ],
+                "description": "How many requests may go at once above the rate limit. A \"${VAR}\" string is read from the environment."
+              },
+              "proxy_url": {
+                "type": "string",
+                "description": "A reverse proxy requests go through, with the provider's path under the proxy's."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "provider": {
+            "const": "rudderstack"
+          }
+        },
+        "required": [
+          "provider"
+        ]
+      },
+      "then": {
+        "properties": {
+          "config": {
+            "properties": {
+              "api_key": {
+                "type": "string",
+                "description": "Required. The source's write key. Use a \"${VAR}\" reference to read it from the environment."
+              },
+              "data_plane_url": {
+                "type": "string",
+                "description": "Required. The workspace's data plane URL."
+              },
+              "channel": {
+                "type": "string",
+                "description": "The channel every message carries. Default: server."
+              },
+              "batch_size": {
+                "type": [
+                  "integer",
+                  "string"
+                ],
+                "description": "The most events per request. A \"${VAR}\" string is read from the environment."
+              },
+              "flush_interval": {
+                "type": "string",
+                "description": "How often the queue is sent, as a duration such as \"5s\" or \"500ms\"."
+              },
+              "max_queue_size": {
+                "type": [
+                  "integer",
+                  "string"
+                ],
+                "description": "The most events held before the overflow policy applies. A \"${VAR}\" string is read from the environment."
+              },
+              "requests_per_second": {
+                "type": [
+                  "integer",
+                  "string"
+                ],
+                "description": "The rate limit. A \"${VAR}\" string is read from the environment."
+              },
+              "burst_size": {
+                "type": [
+                  "integer",
+                  "string"
+                ],
+                "description": "How many requests may go at once above the rate limit. A \"${VAR}\" string is read from the environment."
+              },
+              "proxy_url": {
+                "type": "string",
+                "description": "A reverse proxy requests go through, with the provider's path under the proxy's."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "provider": {
+            "const": "ga4"
+          }
+        },
+        "required": [
+          "provider"
+        ]
+      },
+      "then": {
+        "properties": {
+          "config": {
+            "properties": {
+              "api_key": {
+                "type": "string",
+                "description": "Required. The data stream's Measurement Protocol API secret. Use a \"${VAR}\" reference to read it from the environment."
+              },
+              "measurement_id": {
+                "type": "string",
+                "description": "A web data stream's measurement ID, such as G-XXXXXXXXXX. Set it or firebase_app_id."
+              },
+              "firebase_app_id": {
+                "type": "string",
+                "description": "An app data stream's Firebase app ID. Set it or measurement_id, not both."
+              },
+              "region": {
+                "type": "string",
+                "description": "global (default) or eu."
+              },
+              "debug": {
+                "type": [
+                  "boolean",
+                  "string"
+                ],
+                "description": "Send to the validation server and fail on what it reports. Default: false. A \"${VAR}\" string is read from the environment."
+              },
+              "analytics_360": {
+                "type": [
+                  "boolean",
+                  "string"
+                ],
+                "description": "A Google Analytics 360 property, whose JSON values may be 500 characters. Default: false. A \"${VAR}\" string is read from the environment."
+              },
+              "identify_user_properties": {
+                "type": [
+                  "boolean",
+                  "string"
+                ],
+                "description": "Keep identify traits as user properties. Default: true. A \"${VAR}\" string is read from the environment."
+              },
+              "batch_size": {
+                "type": [
+                  "integer",
+                  "string"
+                ],
+                "description": "The most events per request. A \"${VAR}\" string is read from the environment."
+              },
+              "flush_interval": {
+                "type": "string",
+                "description": "How often the queue is sent, as a duration such as \"5s\" or \"500ms\"."
+              },
+              "max_queue_size": {
+                "type": [
+                  "integer",
+                  "string"
+                ],
+                "description": "The most events held before the overflow policy applies. A \"${VAR}\" string is read from the environment."
+              },
+              "requests_per_second": {
+                "type": [
+                  "integer",
+                  "string"
+                ],
+                "description": "The rate limit. A \"${VAR}\" string is read from the environment."
+              },
+              "burst_size": {
+                "type": [
+                  "integer",
+                  "string"
+                ],
+                "description": "How many requests may go at once above the rate limit. A \"${VAR}\" string is read from the environment."
+              },
+              "proxy_url": {
+                "type": "string",
+                "description": "A reverse proxy requests go through, with the provider's path under the proxy's."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "provider": {
+            "const": "generic-http"
+          }
+        },
+        "required": [
+          "provider"
+        ]
+      },
+      "then": {
+        "properties": {
+          "config": {
+            "properties": {
+              "base_url": {
+                "type": "string",
+                "description": "Required. The base URL endpoints are resolved against."
+              },
+              "endpoints": {
+                "type": "object",
+                "description": "A path or an absolute URL per call.",
+                "properties": {
+                  "track": {
+                    "type": "string",
+                    "description": "Where track calls go."
+                  },
+                  "identify": {
+                    "type": "string",
+                    "description": "Where identify calls go."
+                  },
+                  "group": {
+                    "type": "string",
+                    "description": "Where group calls go."
+                  },
+                  "page": {
+                    "type": "string",
+                    "description": "Where page calls go."
+                  },
+                  "alias": {
+                    "type": "string",
+                    "description": "Where alias calls go."
+                  }
+                }
+              },
+              "method": {
+                "type": "string",
+                "description": "POST or PUT."
+              },
+              "headers": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": [
+                    "string",
+                    "number",
+                    "boolean"
+                  ]
+                },
+                "description": "Headers sent with every request."
+              },
+              "single_event": {
+                "type": [
+                  "boolean",
+                  "string"
+                ],
+                "description": "Send one event per request. A \"${VAR}\" string is read from the environment."
+              },
+              "api_key": {
+                "type": "string",
+                "description": "The API key."
+              },
+              "auth": {
+                "type": "object",
+                "description": "OAuth 2.0 authentication.",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "description": "oauth2."
+                  },
+                  "token_url": {
+                    "type": "string",
+                    "description": "The token endpoint."
+                  },
+                  "client_id": {
+                    "type": "string",
+                    "description": "The client ID."
+                  },
+                  "client_secret": {
+                    "type": "string",
+                    "description": "The client secret."
+                  },
+                  "grant_type": {
+                    "type": "string",
+                    "description": "client_credentials or refresh_token."
+                  },
+                  "refresh_token": {
+                    "type": "string",
+                    "description": "The refresh token, for the refresh_token grant."
+                  },
+                  "scopes": {
+                    "type": [
+                      "array",
+                      "string"
+                    ],
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "The scopes: a list, or one space-separated string."
+                  },
+                  "params": {
+                    "type": "object",
+                    "description": "Extra token request parameters."
+                  },
+                  "client_auth": {
+                    "type": "string",
+                    "description": "basic or post."
+                  }
+                }
+              },
+              "batch_size": {
+                "type": [
+                  "integer",
+                  "string"
+                ],
+                "description": "The most events per request. A \"${VAR}\" string is read from the environment."
+              },
+              "flush_interval": {
+                "type": "string",
+                "description": "How often the queue is sent, as a duration such as \"5s\" or \"500ms\"."
+              },
+              "max_queue_size": {
+                "type": [
+                  "integer",
+                  "string"
+                ],
+                "description": "The most events held before the overflow policy applies. A \"${VAR}\" string is read from the environment."
+              },
+              "requests_per_second": {
+                "type": [
+                  "integer",
+                  "string"
+                ],
+                "description": "The rate limit. A \"${VAR}\" string is read from the environment."
+              },
+              "burst_size": {
+                "type": [
+                  "integer",
+                  "string"
+                ],
+                "description": "How many requests may go at once above the rate limit. A \"${VAR}\" string is read from the environment."
+              },
+              "proxy_url": {
+                "type": "string",
+                "description": "A reverse proxy requests go through, with the provider's path under the proxy's."
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

@@ -533,6 +533,7 @@ The API secret travels in the request URL, as GA4 requires. It never appears in 
 On the registry server, declare the destination in YAML. Any string can be a `${VAR}` reference to the server's environment.
 
 ```yaml title="destinations/ga4.yaml"
+$schema: "https://event-spec.io/schemas/destination/v1"
 name: ga4
 provider: ga4
 config:

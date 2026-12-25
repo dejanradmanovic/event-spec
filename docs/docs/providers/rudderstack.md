@@ -463,6 +463,7 @@ Each SDK names these settings in its own style; the code examples above show the
 On the registry server, declare the destination in YAML. Any string can be a `${VAR}` reference to the server's environment.
 
 ```yaml title="destinations/rudderstack.yaml"
+$schema: "https://event-spec.io/schemas/destination/v1"
 name: rudderstack
 provider: rudderstack
 config:

@@ -186,6 +186,7 @@ Manage app registrations. Apps are named clients that group API keys and event s
 App definitions are YAML files:
 
 ```yaml title="apps/web-app.yaml"
+$schema: "https://event-spec.io/schemas/source/v1"
 name: web-app
 platform: web
 language: typescript
@@ -238,6 +239,7 @@ Manage destination configurations. Destinations define analytics provider creden
 Destination definitions are YAML files:
 
 ```yaml title="destinations/amplitude.yaml"
+$schema: "https://event-spec.io/schemas/destination/v1"
 name: amplitude
 provider: amplitude
 config:

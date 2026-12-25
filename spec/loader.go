@@ -64,7 +64,7 @@ func LoadWorkspaceConfig(path string) (*WorkspaceConfig, error) {
 }
 
 // WalkEventDefs walks specsDir recursively and returns all EventDef files whose
-// $schema header is set. Files that fail to parse are collected separately so
+// $schema header is set, other than to a source's, destination's or workspace config's schema. Files that fail to parse are collected separately so
 // the caller can decide whether to treat them as errors or warnings.
 func WalkEventDefs(specsDir string) ([]*EventDef, []error) {
 	var defs []*EventDef
@@ -82,7 +82,7 @@ func WalkEventDefs(specsDir string) ([]*EventDef, []error) {
 			errs = append(errs, err)
 			return nil
 		}
-		if def.Schema == "" {
+		if def.Schema == "" || isOtherKindSchema(def.Schema) {
 			// Not an event spec file (e.g. workspace config, source, destination).
 			return nil
 		}
@@ -203,4 +203,14 @@ func signum(n int) int {
 		return 1
 	}
 	return 0
+}
+
+// isOtherKindSchema reports whether url is the JSON Schema of a file that isn't an event spec.
+func isOtherKindSchema(url string) bool {
+	for _, kind := range SchemaKinds {
+		if kind != "event" && url == SchemaURL(kind) {
+			return true
+		}
+	}
+	return false
 }

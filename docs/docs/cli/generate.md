@@ -70,6 +70,7 @@ event-spec generate --lang go --out ./gen
 Source configs allow per-app settings and event filtering:
 
 ```yaml title="sources/web-app.yaml"
+$schema: "https://event-spec.io/schemas/source/v1"
 name: web-app
 platform: web
 language: typescript

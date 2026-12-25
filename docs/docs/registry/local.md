@@ -9,6 +9,7 @@ The local registry reads event specs from the filesystem. It is the simplest mod
 ## Setup
 
 ```yaml title="event-spec.yaml"
+$schema: "https://event-spec.io/schemas/workspace/v1"
 version: 1
 workspace: "my-company"
 registry:

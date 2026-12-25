@@ -23,6 +23,7 @@ event-spec publish <spec-file> [<spec-file>...] [flags]
 Configure the server registry in `event-spec.yaml`:
 
 ```yaml title="event-spec.yaml"
+$schema: "https://event-spec.io/schemas/workspace/v1"
 version: 1
 workspace: "my-company"
 registry:

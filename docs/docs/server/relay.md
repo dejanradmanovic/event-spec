@@ -31,6 +31,7 @@ Changing providers or credentials requires no application redeployment — updat
 Create a source definition declaring which destinations receive its events:
 
 ```yaml title="apps/web-app.yaml"
+$schema: "https://event-spec.io/schemas/source/v1"
 name: web-app
 platform: web
 language: typescript
@@ -50,6 +51,7 @@ event-spec admin apps create apps/web-app.yaml
 Configure provider credentials on the server — never in the application:
 
 ```yaml title="destinations/amplitude-prod.yaml"
+$schema: "https://event-spec.io/schemas/destination/v1"
 name: amplitude-prod
 provider: amplitude
 config:
