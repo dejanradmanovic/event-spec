@@ -69,6 +69,19 @@ targets: [
 It sends with `URLSession`, uses no Segment SDK and adds no package dependency.
 
 </TabItem>
+<TabItem value="python" label="Python">
+
+Install `event-spec-segment` from PyPI. It requires the `event-spec` runtime of the same version, which it installs too, and uses only the standard library:
+
+```bash
+# uv
+uv add event-spec-segment
+
+# pip
+pip install event-spec-segment
+```
+
+</TabItem>
 </Tabs>
 
 ## Basic setup
@@ -139,6 +152,22 @@ let segment = try SegmentProvider(
 ```
 
 The initializer throws `SegmentError.invalidConfiguration` if the configuration is invalid.
+
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python
+from event_spec_segment import EU_HOST, SegmentConfig, SegmentProvider
+
+segment = SegmentProvider(
+    SegmentConfig(
+        api_key="YOUR_WRITE_KEY",
+        host=EU_HOST,  # for a workspace in Segment's EU region
+    )
+)
+```
+
+The constructor raises `ConfigError`, a `ValueError`, if the configuration is invalid, and `SecretError` if the write key can't be read.
 
 </TabItem>
 </Tabs>
@@ -298,6 +327,46 @@ let segment = try SegmentProvider(
             timeout: 30
         )
     ))
+```
+
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python
+from event_spec import (
+    OverflowPolicy,
+    ProviderConfig,
+    ProxyMode,
+    RateLimitConfig,
+    RetryConfig,
+    SecretType,
+)
+from event_spec_segment import US_HOST, SegmentConfig, SegmentProvider
+
+segment = SegmentProvider(
+    SegmentConfig(
+        # The write key is read as secret_type says
+        api_key="${SEGMENT_WRITE_KEY}",
+        secret_type=SecretType.ENV_VAR,
+        # Segment API host: US_HOST or EU_HOST
+        host=US_HOST,
+        provider_config=ProviderConfig(
+            # Proxy through your domain to bypass ad-blockers (default: direct)
+            proxy_url="https://analytics.yourcompany.com/segment",
+            proxy_mode=ProxyMode.REVERSE_PROXY,
+            # Batching
+            batch_size=100,
+            flush_interval=10.0,
+            max_queue_size=10_000,
+            overflow_policy=OverflowPolicy.DROP_OLDEST,
+            # Retry
+            retry=RetryConfig(max_retries=3, initial_backoff=0.1, max_backoff=30.0),
+            # Rate limiting
+            rate_limit=RateLimitConfig(requests_per_second=30),
+            timeout=30.0,
+        ),
+    )
+)
 ```
 
 </TabItem>

@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -343,11 +344,14 @@ func TestSendsInBatchesOfBatchSize(t *testing.T) {
 	if err := p.Flush(ctx); err != nil {
 		t.Fatal(err)
 	}
+	// A full batch is sent in the background as soon as it fills, so the requests can
+	// arrive in any order.
 	var sizes []int
 	for _, r := range srv.requests() {
 		sizes = append(sizes, len(batchOf(t, r)))
 	}
-	if fmt.Sprint(sizes) != "[2 2 1]" {
+	slices.Sort(sizes)
+	if fmt.Sprint(sizes) != "[1 2 2]" {
 		t.Errorf("batch sizes %v", sizes)
 	}
 }

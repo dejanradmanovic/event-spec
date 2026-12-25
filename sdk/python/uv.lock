@@ -16,6 +16,7 @@ members = [
     "event-spec-otel",
     "event-spec-posthog",
     "event-spec-provider",
+    "event-spec-segment",
 ]
 
 [[package]]
@@ -105,6 +106,7 @@ dev = [
     { name = "event-spec-otel" },
     { name = "event-spec-posthog" },
     { name = "event-spec-provider" },
+    { name = "event-spec-segment" },
     { name = "mypy" },
     { name = "opentelemetry-sdk" },
     { name = "pytest" },
@@ -122,6 +124,7 @@ dev = [
     { name = "event-spec-otel", editable = "packages/event-spec-otel" },
     { name = "event-spec-posthog", editable = "packages/event-spec-posthog" },
     { name = "event-spec-provider", editable = "packages/event-spec-provider" },
+    { name = "event-spec-segment", editable = "packages/event-spec-segment" },
     { name = "mypy", specifier = ">=1.13" },
     { name = "opentelemetry-sdk", specifier = ">=1.27" },
     { name = "pytest", specifier = ">=8" },
@@ -202,6 +205,17 @@ requires-dist = [{ name = "event-spec", editable = "." }]
 name = "event-spec-provider"
 version = "0.0.0"
 source = { editable = "packages/event-spec-provider" }
+dependencies = [
+    { name = "event-spec" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "event-spec", editable = "." }]
+
+[[package]]
+name = "event-spec-segment"
+version = "0.0.0"
+source = { editable = "packages/event-spec-segment" }
 dependencies = [
     { name = "event-spec" },
 ]

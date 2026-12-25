@@ -45,6 +45,7 @@ application code never depends on a vendor SDK directly.
 | [Segment](./segment.md)              | TypeScript |   ✅   |    ✅     |   ✅   |  ✅   |   ✅   | Available |
 | [Segment](./segment.md)              | Kotlin     |   ✅   |    ✅     |   ✅   |  ✅   |   ✅   | Available |
 | [Segment](./segment.md)              | Swift      |   ✅   |    ✅     |   ✅   |  ✅   |   ✅   | Available |
+| [Segment](./segment.md)              | Python     |   ✅   |    ✅     |   ✅   |  ✅   |   ✅   | Available |
 | GA4                                  | Go         |   ❌   |    ❌     |   ❌   |  ❌   |   ❌   | Planned   |
 | RudderStack                          | Go         |   ❌   |    ❌     |   ❌   |  ❌   |   ❌   | Planned   |
 
