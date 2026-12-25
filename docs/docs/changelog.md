@@ -18,6 +18,17 @@ version heading in a separate pull request just before the release is dispatched
 
 ## [Unreleased]
 
+### Added
+
+- **RudderStack provider (Go).** `provider/rudderstack` sends `track`, `identify`, `group`, `page`
+  and `alias` to the HTTP API of a RudderStack data plane, Cloud or self-hosted, as messages of
+  the same names, with the call's context in RudderStack's `context` object and the time
+  stamps RudderStack corrects for clock skew. Requests are batched by count and kept under
+  500 KB, and a call RudderStack would reject, such as one without an ID or larger than 32 KB,
+  fails when it is made. The write key can be read from an environment variable or a file. It
+  uses only the standard library. The registry server accepts `provider: rudderstack`
+  destinations.
+
 ## [0.13.0] - 2026-12-25
 
 Adds the Segment provider, in every SDK and on the registry server. It sends `track`,

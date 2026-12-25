@@ -23,6 +23,7 @@ import (
 	"github.com/dejanradmanovic/event-spec/provider/mixpanel"
 	"github.com/dejanradmanovic/event-spec/provider/noop"
 	"github.com/dejanradmanovic/event-spec/provider/posthog"
+	"github.com/dejanradmanovic/event-spec/provider/rudderstack"
 	"github.com/dejanradmanovic/event-spec/provider/segment"
 	"github.com/dejanradmanovic/event-spec/registry"
 	"github.com/dejanradmanovic/event-spec/spec"
@@ -244,6 +245,12 @@ func buildProvider(dest *spec.DestinationDef) (provider.Provider, error) {
 			return nil, err
 		}
 		return segment.New(cfg)
+	case "rudderstack":
+		cfg, err := rudderstackConfig(dest)
+		if err != nil {
+			return nil, err
+		}
+		return rudderstack.New(cfg)
 	case "noop":
 		return noop.New(), nil
 	default:

@@ -207,6 +207,7 @@ mock := testutil.NewMockProvider("test",
 | `provider/posthog` | PostHog capture API provider |
 | `provider/mixpanel` | Mixpanel track, import and profile API provider, for web apps and servers |
 | `provider/segment` | Segment HTTP Tracking API provider |
+| `provider/rudderstack` | RudderStack HTTP API provider, for RudderStack Cloud and self-hosted data planes |
 | `provider/noop` | No-op provider |
 | `hooks` | Hook interface, chain executor, UnimplementedHook |
 | `hooks/sampling` | Sampling hook |
