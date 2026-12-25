@@ -437,6 +437,7 @@ What happens when a track event arrives and `maxQueueSize` events are already bu
 When using the server registry, declare destination config in YAML:
 
 ```yaml title="destinations/amplitude.yaml"
+# yaml-language-server: $schema=https://event-spec.io/schemas/destination/v1
 name: amplitude
 provider: amplitude
 config:

@@ -22,6 +22,7 @@ mkdir my-project && cd my-project
 Create `event-spec.yaml`:
 
 ```yaml title="event-spec.yaml"
+# yaml-language-server: $schema=https://event-spec.io/schemas/workspace/v1
 version: 1
 workspace: "my-company"
 registry:
@@ -302,6 +303,7 @@ Install `event-spec` and `event-spec-amplitude` first; see [Python SDK](../sdks/
 Instead of passing `--lang` and `--out` every time, define a source file that captures your app's settings:
 
 ```yaml title="sources/web-app.yaml"
+# yaml-language-server: $schema=https://event-spec.io/schemas/source/v1
 name: web-app
 platform: web
 language: typescript

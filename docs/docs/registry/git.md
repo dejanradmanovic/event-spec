@@ -9,6 +9,7 @@ The git registry fetches event specs from a remote git repository. Useful when a
 ## Setup
 
 ```yaml title="event-spec.yaml"
+# yaml-language-server: $schema=https://event-spec.io/schemas/workspace/v1
 version: 1
 workspace: "my-company"
 registry:
@@ -81,6 +82,7 @@ A cache cloned before you added the pin is still shallow. When that is why a ref
 Source configs can pin individual events to a specific version:
 
 ```yaml title="sources/web-app.yaml"
+# yaml-language-server: $schema=https://event-spec.io/schemas/source/v1
 name: web-app
 platform: web
 language: typescript

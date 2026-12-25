@@ -41,6 +41,7 @@ Any other key is an error in `event-spec validate`.
 ### Local mode (simplest)
 
 ```yaml
+# yaml-language-server: $schema=https://event-spec.io/schemas/workspace/v1
 version: 1
 workspace: "my-company"
 registry:
@@ -53,6 +54,7 @@ destinations_dir: ./destinations
 ### Git mode
 
 ```yaml
+# yaml-language-server: $schema=https://event-spec.io/schemas/workspace/v1
 version: 1
 workspace: "my-company"
 registry:
@@ -64,6 +66,7 @@ registry:
 ### Server mode
 
 ```yaml
+# yaml-language-server: $schema=https://event-spec.io/schemas/workspace/v1
 version: 1
 workspace: "my-company"
 registry:
@@ -75,6 +78,7 @@ registry:
 ### With audit defaults
 
 ```yaml
+# yaml-language-server: $schema=https://event-spec.io/schemas/workspace/v1
 version: 1
 workspace: "my-company"
 registry:

@@ -50,6 +50,7 @@ events:
 ## Complete example
 
 ```yaml title="sources/web-app.yaml"
+# yaml-language-server: $schema=https://event-spec.io/schemas/source/v1
 name: web-app
 platform: web
 language: typescript

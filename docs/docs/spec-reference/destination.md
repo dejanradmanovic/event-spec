@@ -25,6 +25,7 @@ destinations/<destination_name>.yaml
 ## Amplitude config
 
 ```yaml title="destinations/amplitude.yaml"
+# yaml-language-server: $schema=https://event-spec.io/schemas/destination/v1
 name: amplitude
 provider: amplitude
 config:
@@ -48,6 +49,7 @@ Keys you leave out keep the provider's defaults. A value of the wrong type, such
 ## Generic HTTP config
 
 ```yaml title="destinations/collector.yaml"
+# yaml-language-server: $schema=https://event-spec.io/schemas/destination/v1
 name: collector
 provider: generic-http
 config:
@@ -68,6 +70,7 @@ config:
 ## PostHog config
 
 ```yaml title="destinations/product-analytics.yaml"
+# yaml-language-server: $schema=https://event-spec.io/schemas/destination/v1
 name: product-analytics
 provider: posthog
 config:
@@ -81,6 +84,7 @@ The [PostHog provider](../providers/posthog.md#destination-config-yaml) page lis
 ## Mixpanel config
 
 ```yaml title="destinations/product-analytics.yaml"
+# yaml-language-server: $schema=https://event-spec.io/schemas/destination/v1
 name: product-analytics
 provider: mixpanel
 config:
@@ -94,6 +98,7 @@ The [Mixpanel provider](../providers/mixpanel.md#destination-config-yaml) page l
 ## Segment config
 
 ```yaml title="destinations/segment.yaml"
+# yaml-language-server: $schema=https://event-spec.io/schemas/destination/v1
 name: segment
 provider: segment
 config:
@@ -106,6 +111,7 @@ The [Segment provider](../providers/segment.md#destination-config-yaml) page lis
 ## RudderStack config
 
 ```yaml title="destinations/rudderstack.yaml"
+# yaml-language-server: $schema=https://event-spec.io/schemas/destination/v1
 name: rudderstack
 provider: rudderstack
 config:
@@ -118,6 +124,7 @@ The [RudderStack provider](../providers/rudderstack.md#destination-config-yaml) 
 ## GA4 config
 
 ```yaml title="destinations/ga4.yaml"
+# yaml-language-server: $schema=https://event-spec.io/schemas/destination/v1
 name: ga4
 provider: ga4
 config:
