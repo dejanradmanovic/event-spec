@@ -38,6 +38,7 @@ application code never depends on a vendor SDK directly.
 | [Noop](./noop.md)                    | Python     |   ✅   |    ✅     |   ✅   |  ✅   |   ✅   | Available |
 | [Mixpanel](./mixpanel.md)            | Go         |   ✅   |    ✅     |   ✅   |  ❌   |   ❌   | Available |
 | [Mixpanel](./mixpanel.md)            | TypeScript |   ✅   |    ✅     |   ✅   |  ❌   |   ❌   | Available |
+| [Mixpanel](./mixpanel.md)            | Kotlin     |   ✅   |    ✅     |   ✅   |  ❌   |   ❌   | Available |
 | Segment                              | Go         |   ❌   |    ❌     |   ❌   |  ❌   |   ❌   | Planned   |
 | GA4                                  | Go         |   ❌   |    ❌     |   ❌   |  ❌   |   ❌   | Planned   |
 | RudderStack                          | Go         |   ❌   |    ❌     |   ❌   |  ❌   |   ❌   | Planned   |

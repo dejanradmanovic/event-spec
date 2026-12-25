@@ -15,6 +15,7 @@ The Kotlin SDK provides the analytics runtime for JVM and Android applications.
 | `provider-event-spec` | `io.event-spec:kotlin-provider-event-spec` | Forwards events to an event-spec runtime server |
 | `provider-generic-http` | `io.event-spec:kotlin-provider-generic-http` | [Generic HTTP provider](../providers/generic-http.md): JSON to endpoints you configure, with OAuth 2.0 tokens |
 | `provider-posthog` | `io.event-spec:kotlin-provider-posthog` | [PostHog provider](../providers/posthog.md): PostHog's capture API, on PostHog Cloud or self-hosted |
+| `provider-mixpanel` | `io.event-spec:kotlin-provider-mixpanel` | [Mixpanel provider](../providers/mixpanel.md): Mixpanel's track, import and profile APIs, in apps and on servers |
 | `hooks-logging` | `io.event-spec:kotlin-hooks-logging` | [Logging hook](../hooks/logging.md): SLF4J lines for every call and provider outcome |
 | `hooks-otel` | `io.event-spec:kotlin-hooks-otel` | [OpenTelemetry hook](../hooks/otel.md): spans for every call and provider, and trace context on provider requests |
 
