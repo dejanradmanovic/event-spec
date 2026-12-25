@@ -143,6 +143,7 @@ const sidebars: SidebarsConfig = {
         'providers/posthog',
         'providers/mixpanel',
         'providers/segment',
+        'providers/rudderstack',
         'providers/generic-http',
         'providers/event-spec',
         'providers/noop',
