@@ -69,7 +69,10 @@ data class TrackOptions(
 /**
  * Renames what one destination gets for a call. [eventName], when set, replaces a `track` call's
  * event name. [propertyMap] renames the properties (or traits) the provider gets, from the name the
- * event spec declares to the provider's name; a property it doesn't list keeps its name.
+ * event spec declares to the provider's name; a property it doesn't list keeps its name. A key with
+ * a dot is a path into an object property, such as `shipping_address.city`: that field moves to a
+ * top-level property of the new name, and an object the move leaves empty is removed. A path whose
+ * field is missing, or that goes through a value that isn't a map, is ignored.
  */
 data class ProviderOverride(
     val eventName: String? = null,
@@ -78,7 +81,8 @@ data class ProviderOverride(
 
 // applyOverride returns the envelope a provider gets under the override for its destination name,
 // else for its type name, or env itself without one. A renamed property replaces one the call
-// sends under the new name.
+// sends under the new name. A propertyMap key with a dot is a path into an object property: that
+// field moves to a top-level property of the new name. env and its properties are not changed.
 internal fun applyOverride(
     env: EventEnvelope,
     operation: String,
@@ -89,13 +93,48 @@ internal fun applyOverride(
   val o = overrides[destination] ?: overrides[typeName] ?: return env
   var out = env
   if (!o.eventName.isNullOrEmpty() && operation == "track") out = out.copy(eventName = o.eventName)
-  if (o.propertyMap.isNotEmpty()) {
-    val props = LinkedHashMap<String, Any?>(env.properties.size)
-    for ((k, v) in env.properties) if (k !in o.propertyMap) props[k] = v
-    for ((k, v) in env.properties) o.propertyMap[k]?.let { props[it] = v }
-    out = out.copy(properties = props)
-  }
+  if (o.propertyMap.isNotEmpty())
+      out = out.copy(properties = renameProperties(env.properties, o.propertyMap))
   return out
+}
+
+// renameProperties applies a propertyMap to props: first the dotted paths, in sorted order, then
+// the plain renames, then the moved fields, which replace a property of the same name.
+internal fun renameProperties(
+    props: Map<String, Any?>,
+    propertyMap: Map<String, String>,
+): Map<String, Any?> {
+  val work = LinkedHashMap<String, Any?>(props)
+  val moved = LinkedHashMap<String, Any?>()
+  for (path in propertyMap.keys.filter { '.' in it }.sorted()) {
+    val taken = takePath(work, path.split('.'))
+    if (taken != null) moved[propertyMap.getValue(path)] = taken.value
+  }
+  val out = LinkedHashMap<String, Any?>(work.size + moved.size)
+  for ((k, v) in work) if (k !in propertyMap) out[k] = v
+  for ((k, v) in work) propertyMap[k]?.let { out[it] = v }
+  out.putAll(moved)
+  return out
+}
+
+private class Taken(val value: Any?)
+
+// takePath removes the value at path from m and returns it. Each map on the path is copied before
+// it is changed, so the caller's maps are not, and a map left empty is removed from its parent. It
+// returns null, changing nothing, when a map on the path is missing or isn't a Map, or the field
+// isn't there.
+private fun takePath(m: MutableMap<String, Any?>, path: List<String>): Taken? {
+  val key = path[0]
+  if (path.size == 1) {
+    if (!m.containsKey(key)) return null
+    return Taken(m.remove(key))
+  }
+  val child = m[key] as? Map<*, *> ?: return null
+  val cp = LinkedHashMap<String, Any?>(child.size)
+  for ((k, v) in child) cp[k.toString()] = v
+  val taken = takePath(cp, path.subList(1, path.size)) ?: return null
+  if (cp.isEmpty()) m.remove(key) else m[key] = cp
+  return taken
 }
 
 /** Which value providers get when an event property and a context attribute share a name. */

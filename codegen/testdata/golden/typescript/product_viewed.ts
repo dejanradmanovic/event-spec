@@ -19,5 +19,5 @@ export function productViewed(client: Client, props: ProductViewedProperties, op
             product_id: props.productId,
             currency: props.currency,
         },
-    }, { destinations: ["amplitude"], propertyPriority: 'merge', providerOverrides: { "amplitude": { propertyMap: { "currency": "currency_code" } }, "ga4": { eventName: "view_item", propertyMap: { "category": "item_category", "product_id": "item_id" } } }, ...opts });
+    }, { destinations: ["amplitude"], propertyPriority: 'merge', providerOverrides: { "amplitude": { propertyMap: { "currency": "currency_code", "price.amount": "price_amount" } }, "ga4": { eventName: "view_item", propertyMap: { "category": "item_category", "product_id": "item_id" } } }, ...opts });
 }

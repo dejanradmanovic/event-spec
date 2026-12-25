@@ -132,9 +132,16 @@ func validateProviderOverrides(def *EventDef, add func(field, msg string)) {
 			add(field+".property_map", "an alias event has no properties to rename")
 			continue
 		}
-		// The names the provider gets: each property's, after the renames.
+		// The names the provider gets: each property's, after the renames, then each field a
+		// dotted path moves out of an object property.
 		owner := map[string]string{}
+		var paths []string
 		for _, from := range sortedKeys(o.PropertyMap) {
+			if strings.Contains(from, ".") {
+				paths = append(paths, from)
+				checkPropertyPath(def, field+".property_map."+from, from, add)
+				continue
+			}
 			if _, ok := def.Properties[from]; !ok {
 				add(field+".property_map."+from, "is not a property of this event")
 			}
@@ -154,6 +161,38 @@ func validateProviderOverrides(def *EventDef, add func(field, msg string)) {
 			}
 			owner[to] = prop
 		}
+		for _, path := range paths {
+			to := o.PropertyMap[path]
+			if strings.TrimSpace(to) == "" {
+				add(field+".property_map."+path, "must name the property the provider gets")
+				continue
+			}
+			if other, taken := owner[to]; taken {
+				add(field+".property_map", fmt.Sprintf("%q and %q would both be sent as %q", other, path, to))
+				continue
+			}
+			owner[to] = path
+		}
+	}
+}
+
+// checkPropertyPath checks a property_map key with a dot: a path into an object property,
+// such as shipping_address.city. Its first segment must be a declared object property; the
+// fields inside it can't be checked, since object properties don't declare them.
+func checkPropertyPath(def *EventDef, field, path string, add func(field, msg string)) {
+	segments := strings.Split(path, ".")
+	for _, seg := range segments {
+		if seg == "" {
+			add(field, "a path needs a name between each pair of dots, as in shipping_address.city")
+			return
+		}
+	}
+	prop, ok := def.Properties[segments[0]]
+	switch {
+	case !ok:
+		add(field, fmt.Sprintf("%q is not a property of this event", segments[0]))
+	case prop.Type != PropertyTypeObject:
+		add(field, fmt.Sprintf("a path goes into an object property; %q is a %s", segments[0], prop.Type))
 	}
 }
 

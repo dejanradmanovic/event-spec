@@ -36,6 +36,7 @@ type Provider struct {
 	web         bool
 	debug       bool
 	identify    bool
+	maxValue    int // longest a nested value's JSON may be
 	batchSize   int
 	users       *users
 	transport   *provider.Transport
@@ -96,9 +97,13 @@ func build(cfg Config) (*Provider, error) {
 		web:         measurementID != "",
 		debug:       cfg.Debug,
 		identify:    !cfg.DisableIdentifyUserProperties,
+		maxValue:    MaxValueLength,
 		batchSize:   cfg.BatchSize,
 		users:       newUsers(MaxRememberedUsers),
 		rateLimiter: provider.NewRateLimiter(cfg.RateLimitConfig),
+	}
+	if cfg.Analytics360 {
+		p.maxValue = MaxValueLength360
 	}
 	if p.batchSize <= 0 || p.batchSize > MaxEventsPerRequest {
 		p.batchSize = MaxEventsPerRequest
@@ -169,7 +174,7 @@ func (p *Provider) Alias(context.Context, provider.AliasMessage) error {
 
 // enqueue checks the call now, so a call GA4 would drop is reported for that call.
 func (p *Provider) enqueue(ctx context.Context, msg provider.QueuedMessage) error {
-	m, err := mapCall(msg, p.web)
+	m, err := mapCall(msg, p.web, p.maxValue)
 	if err != nil {
 		return err
 	}
@@ -234,7 +239,7 @@ func (p *Provider) flushBatch(ctx context.Context, queued []provider.QueuedMessa
 			p.users.merge(userKey(msg.Identify.UserID, msg.Identify.AnonymousID), msg.Identify.Traits)
 			continue
 		}
-		m, err := mapCall(msg, p.web)
+		m, err := mapCall(msg, p.web, p.maxValue)
 		if err != nil {
 			errs = append(errs, err)
 			continue

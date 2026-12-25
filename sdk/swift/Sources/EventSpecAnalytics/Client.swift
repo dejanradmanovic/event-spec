@@ -80,7 +80,9 @@ public struct ProviderOverride: Sendable, Equatable {
   /// When set, replaces a track call's event name.
   public var eventName: String?
   /// Renames the properties (or traits) the provider gets, from the name the event spec declares
-  /// to the provider's name. A property it doesn't list keeps its name.
+  /// to the provider's name. A property it doesn't list keeps its name. A key with a dot is a
+  /// path into an object property, such as `shipping_address.city`: that field moves to a
+  /// top-level property of the new name, and an object the move leaves empty is removed.
   public var propertyMap: [String: String]
 
   public init(eventName: String? = nil, propertyMap: [String: String] = [:]) {
@@ -96,13 +98,62 @@ public struct ProviderOverride: Sendable, Equatable {
       out.eventName = eventName
     }
     if !propertyMap.isEmpty {
-      var props: [String: Any?] = envelope.properties.filter { propertyMap[$0.key] == nil }
-      for (key, value) in envelope.properties {
-        if let renamed = propertyMap[key] { props[renamed] = value }
-      }
-      out.properties = props
+      out.properties = Self.rename(envelope.properties, propertyMap)
     }
     return out
+  }
+
+  /// Applies a property map: first the dotted paths, in sorted order, then the plain renames,
+  /// then the moved fields, which win over a property of the same name.
+  static func rename(_ properties: [String: Any?], _ propertyMap: [String: String])
+    -> [String: Any?]
+  {
+    var work = properties
+    var moved: [String: Any?] = [:]
+    for path in propertyMap.keys.filter({ $0.contains(".") }).sorted() {
+      let segments = path.split(separator: ".", omittingEmptySubsequences: false).map(String.init)
+      if let value = takePath(&work, segments[...]), let target = propertyMap[path] {
+        moved.updateValue(value, forKey: target)
+      }
+    }
+    var props: [String: Any?] = work.filter { propertyMap[$0.key] == nil }
+    for (key, value) in work {
+      if let renamed = propertyMap[key] { props[renamed] = value }
+    }
+    for (key, value) in moved {
+      props.updateValue(value, forKey: key)
+    }
+    return props
+  }
+
+  /// Removes the value at path from dict and returns it, or nil, changing nothing, when an
+  /// object on the path is missing or isn't a dictionary, or the field isn't there. An object
+  /// left empty is removed from its parent. The value comes back wrapped once, so a field
+  /// holding nil is told apart from a missing one.
+  private static func takePath(_ dict: inout [String: Any?], _ path: ArraySlice<String>)
+    -> Any??
+  {
+    guard let key = path.first else { return nil }
+    if path.count == 1 {
+      guard let value = dict[key] else { return nil }
+      dict.removeValue(forKey: key)
+      return .some(value)
+    }
+    guard let entry = dict[key], let unwrapped = entry, var child = asDictionary(unwrapped)
+    else { return nil }
+    guard let value = takePath(&child, path.dropFirst()) else { return nil }
+    if child.isEmpty {
+      dict.removeValue(forKey: key)
+    } else {
+      dict[key] = child
+    }
+    return value
+  }
+
+  private static func asDictionary(_ value: Any) -> [String: Any?]? {
+    if let d = value as? [String: Any?] { return d }
+    if let d = value as? [String: Any] { return d.mapValues { $0 } }
+    return nil
   }
 }
 

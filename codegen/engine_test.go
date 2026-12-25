@@ -395,7 +395,7 @@ func testProductViewedEvent() *spec.EventDef {
 				EventName:   "view_item",
 				PropertyMap: map[string]string{"product_id": "item_id", "category": "item_category"},
 			},
-			"amplitude": {PropertyMap: map[string]string{"currency": "currency_code"}},
+			"amplitude": {PropertyMap: map[string]string{"currency": "currency_code", "price.amount": "price_amount"}},
 		},
 	}
 }

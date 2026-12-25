@@ -72,6 +72,8 @@ analytics, err := ga4.New(ga4.Config{
     Region: ga4.RegionEU,
     // Send to the validation server and fail on what it reports (default: false)
     Debug: false,
+    // A GA4 360 property: a value sent as JSON may be 500 characters (default: false)
+    Analytics360: false,
     // Make identify fail as unsupported instead of keeping traits (default: false)
     DisableIdentifyUserProperties: false,
 
@@ -130,7 +132,7 @@ GA4 accepts a request with names it can't use and drops that data without an err
 - An event name GA4 reserves, such as `session_start`, `first_visit` or `user_engagement`. On a web data stream, also `ad_impression`, `in_app_purchase` and `screen_view`, which GA4 allows only for app data streams.
 - A parameter name that starts with `firebase_`, `ga_` or `google_`, or is `firebase_conversion`.
 - More than 25 parameters on one event.
-- A parameter value that is an object or an array. Values must be strings, numbers or booleans; the one array GA4 takes is `items`, a list of objects with such values, for ecommerce events. A `nil` value is left out.
+- A parameter value GA4 can't take. GA4 takes strings, numbers and booleans, and `items`, a list of objects for ecommerce events. A `nil` value is left out. See [Nested properties](#nested-properties) for objects and arrays.
 
 An event spec's [`provider_overrides`](../concepts/providers.md#provider-overrides) renames events and properties for GA4 alone, for example `Product Viewed` to GA4's recommended `view_item` and `product_id` to `item_id`, while the other providers keep the spec's names:
 
@@ -144,13 +146,38 @@ provider_overrides:
       product_name: item_name
 ```
 
+### Nested properties
+
+GA4 has no parameter type for an object or a list, so the provider sends a property whose value is an object, or an array other than `items`, as one parameter under its own name, with its JSON as the value. Its keys are sorted, so the same object always gives the same string:
+
+```text
+shipping_address: {city: Belgrade, zip: "11000"}
+→ shipping_address: "{\"city\":\"Belgrade\",\"zip\":\"11000\"}"
+```
+
+A nested value inside an item of `items` is sent the same way. GA4 takes a parameter value of at most 100 characters, or 500 on a Google Analytics 360 property, which the GA4 360 setting selects. A longer JSON value fails the call.
+
+To filter on a field in GA4's reports, or to send an object too large for one parameter, send its fields as parameters of their own: a [`provider_overrides`](../spec-reference/event.md#provider-overrides) key with a dot names a field inside an object property and the name GA4 gets for it.
+
+```yaml title="specs/ecommerce/checkout_completed/2-1-0.yaml"
+provider_overrides:
+  ga4:
+    event_name: purchase
+    property_map:
+      order_id: transaction_id
+      shipping_address.city: ship_city
+      shipping_address.country: ship_country
+```
+
+GA4 then gets `ship_city` and `ship_country` as parameters, and the rest of `shipping_address` as its JSON.
+
 ### User properties
 
 The Measurement Protocol has no call that only sets user properties: they travel with events. So `identify` keeps the user's traits, and the provider sends them as `user_properties` with that user's later `track` and `page` events. A later `identify` adds to them, a trait replacing one of the same name. Only events after the `identify` call get the traits.
 
 - A user is matched by user ID, or by anonymous ID when the `identify` call has no user ID.
 - The traits are kept in memory, for the 10,000 users identified or seen most recently. They are lost when the process restarts, and traits never reach GA4 for a user who sends no later event.
-- `identify` fails on what GA4 would drop: a name longer than 24 characters or not a letter followed by letters, digits and underscores, a reserved name such as `user_id` or `first_open_time`, a name starting with `firebase_`, `ga_` or `google_`, a string value longer than 36 characters, a value that isn't a string or a number, and more than 25 traits.
+- `identify` fails on what GA4 would drop: a name longer than 24 characters or not a letter followed by letters, digits and underscores, a reserved name such as `user_id` or `first_open_time`, a name starting with `firebase_`, `ga_` or `google_`, a value longer than 36 characters, and more than 25 traits. GA4 takes only strings and numbers as user property values, so a boolean trait is sent as `"true"` or `"false"`, and an object or array trait as its JSON.
 
 To have `identify` fail with the unsupported-operation error instead, turn the identify user properties setting off (`identify_user_properties: false` in YAML).
 
@@ -173,6 +200,7 @@ Each SDK names these settings in its own style; the code examples above show the
 | Firebase app ID | | An app data stream's Firebase app ID |
 | Region | global | `global` sends to `www.google-analytics.com`, `eu` to `region1.google-analytics.com`, which collects the data in the EU |
 | Debug | off | Send to the validation server and fail on what it reports |
+| GA4 360 | off | A Google Analytics 360 property: a value sent as JSON may be 500 characters instead of 100 |
 | Identify user properties | on | Keep `identify` traits and send them as `user_properties`; off makes `identify` fail as unsupported |
 | Batch size | 25 | Most events in one request, at most 25. A request is also kept under 130 kB |
 | Flush interval | 10 seconds | How often queued calls are sent |
@@ -214,6 +242,7 @@ config:
 | `firebase_app_id` | string | An app data stream's Firebase app ID. Set it or `measurement_id`, not both |
 | `region` | string | `global` (default) or `eu` |
 | `debug` | boolean | Send to the validation server. Default: `false` |
+| `analytics_360` | boolean | A Google Analytics 360 property, whose JSON values may be 500 characters. Default: `false` |
 | `identify_user_properties` | boolean | Keep `identify` traits as user properties. Default: `true` |
 | `batch_size`, `flush_interval`, `max_queue_size` | | As for [Amplitude](../spec-reference/destination.md#amplitude-config) |
 | `requests_per_second`, `burst_size` | integer | The rate limit |

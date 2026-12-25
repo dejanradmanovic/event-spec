@@ -62,6 +62,53 @@ func TestValidateEventDef_providerOverrides(t *testing.T) {
 			message:  "an alias event has no properties",
 		},
 		{
+			name:     "dotted path into an object",
+			props:    withAddress(),
+			override: map[string]ProviderOverride{"ga4": {PropertyMap: map[string]string{"address.city": "ship_city", "address.geo.lat": "ship_lat", "address": "addr"}}},
+		},
+		{
+			name:     "dotted path into a string",
+			props:    withAddress(),
+			override: map[string]ProviderOverride{"ga4": {PropertyMap: map[string]string{"product_id.x": "x"}}},
+			field:    "provider_overrides.ga4.property_map.product_id.x",
+			message:  `"product_id" is a string`,
+		},
+		{
+			name:     "dotted path into an unknown property",
+			props:    withAddress(),
+			override: map[string]ProviderOverride{"ga4": {PropertyMap: map[string]string{"shipping.city": "x"}}},
+			field:    "provider_overrides.ga4.property_map.shipping.city",
+			message:  `"shipping" is not a property`,
+		},
+		{
+			name:     "empty segment",
+			props:    withAddress(),
+			override: map[string]ProviderOverride{"ga4": {PropertyMap: map[string]string{"address..city": "x"}}},
+			field:    "provider_overrides.ga4.property_map.address..city",
+			message:  "a name between each pair of dots",
+		},
+		{
+			name:     "path onto a property",
+			props:    withAddress(),
+			override: map[string]ProviderOverride{"ga4": {PropertyMap: map[string]string{"address.city": "price"}}},
+			field:    "provider_overrides.ga4.property_map",
+			message:  `"price" and "address.city" would both be sent as "price"`,
+		},
+		{
+			name:     "two paths onto one name",
+			props:    withAddress(),
+			override: map[string]ProviderOverride{"ga4": {PropertyMap: map[string]string{"address.city": "c", "address.country": "c"}}},
+			field:    "provider_overrides.ga4.property_map",
+			message:  `"address.city" and "address.country" would both be sent as "c"`,
+		},
+		{
+			name:     "path with an empty target",
+			props:    withAddress(),
+			override: map[string]ProviderOverride{"ga4": {PropertyMap: map[string]string{"address.city": ""}}},
+			field:    "provider_overrides.ga4.property_map.address.city",
+			message:  "must name the property",
+		},
+		{
 			name:     "blank key",
 			override: map[string]ProviderOverride{" ": {EventName: "x"}},
 			field:    "provider_overrides",
@@ -93,4 +140,10 @@ func TestValidateEventDef_providerOverrides(t *testing.T) {
 			t.Fatalf("expected %s: %s, got %v", tc.field, tc.message, errs)
 		})
 	}
+}
+
+func withAddress() map[string]PropertyDef {
+	props := validProductViewedDef().Properties
+	props["address"] = PropertyDef{Type: PropertyTypeObject}
+	return props
 }

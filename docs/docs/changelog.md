@@ -20,16 +20,24 @@ version heading in a separate pull request just before the release is dispatched
 
 ### Added
 
+- **`provider_overrides` can move a field out of an object property.** A `property_map` key
+  with a dot, such as `shipping_address.city: ship_city`, sends that field as a property of
+  its own under the new name, and the rest of the object under its own name, for providers
+  such as GA4 that take no objects. It works in every language's runtime and in the registry
+  server's relay. `event-spec validate` checks that the path starts at a declared `object`
+  property.
 - **GA4 provider (Go).** `provider/ga4` sends `track` and `page` calls to a Google Analytics 4
   web or app data stream through the Measurement Protocol, globally or to the EU endpoint. A
   page call is a `page_view` event. `identify` keeps the user's traits and sends them as
   `user_properties` with that user's later events, unless that is turned off, when it fails as
   unsupported; `group` and `alias` fail as unsupported. A flush sends each user's events in
-  requests of up to 25 events under 130 kB, and a call GA4 would drop, such as an invalid or
-  reserved name or an object parameter, fails when it is made. A debug option sends to GA4's
-  validation server and fails on what it reports. The API secret can be read from an
-  environment variable or a file, and never appears in an error. It uses only the standard
-  library. The registry server accepts `provider: ga4` destinations.
+  requests of up to 25 events under 130 kB. An object or array property, other than `items`,
+  is sent as its JSON under its own name, within GA4's 100-character value limit, or 500 with
+  the GA4 360 setting; a boolean or object trait is sent as a string. A call GA4 would drop,
+  such as an invalid or reserved name or a value over the limit, fails when it is made. A
+  debug option sends to GA4's validation server and fails on what it reports. The API secret
+  can be read from an environment variable or a file, and never appears in an error. It uses
+  only the standard library. The registry server accepts `provider: ga4` destinations.
 
 ### Changed
 

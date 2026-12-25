@@ -7,6 +7,19 @@ private func strings(_ props: [String: Any?]) -> [String: String] {
   props.compactMapValues { $0.map { "\($0)" } }
 }
 
+/// A canonical rendering of a property value, nested dictionaries with sorted keys.
+private func canonical(_ value: Any?) -> String {
+  guard let value else { return "nil" }
+  if let d = value as? [String: Any?] {
+    return "{" + d.keys.sorted().map { "\($0):\(canonical(d[$0] ?? nil))" }.joined(separator: ",")
+      + "}"
+  }
+  if let d = value as? [String: Any] {
+    return canonical(d.mapValues { Optional($0) })
+  }
+  return "\(value)"
+}
+
 // Serialized: these tests share the process-wide global context and hooks.
 @Suite(.serialized)
 struct ProviderOverridesTests {
@@ -99,5 +112,40 @@ struct ProviderOverridesTests {
     let client = Client(providers: [c])
     try await client.track(Event(name: "E"), options: TrackOptions(providerOverrides: [:]))
     #expect(c.tracks.current.first?.eventName == "E")
+  }
+
+  @Test func dottedPaths() async throws {
+    let c = CaptureProvider(name: "ga4")
+    let client = Client(providers: [c])
+    let address: [String: Any?] = ["city": "Belgrade", "zip": "11000", "geo": ["lat": 44.8]]
+    let props: [String: Any?] = ["order_id": "o1", "shipping_address": address, "note": "x"]
+    try await client.track(
+      Event(name: "E", properties: props),
+      options: TrackOptions(providerOverrides: [
+        "ga4": ProviderOverride(propertyMap: [
+          "shipping_address.city": "ship_city",
+          "shipping_address.geo.lat": "ship_lat",
+          "shipping_address": "ship_rest",
+          "note.missing": "nothing",  // not an object: ignored
+          "order_id.x": "nothing2",
+          "absent.field": "nothing3",
+        ])
+      ]))
+    let got = try #require(c.tracks.current.first)
+    // geo was left empty by the move, so it's gone; the rest keeps its rename.
+    let want: [String: Any?] = [
+      "order_id": "o1", "note": "x", "ship_city": "Belgrade", "ship_lat": 44.8,
+      "ship_rest": ["zip": "11000"],
+    ]
+    #expect(canonical(got.properties) == canonical(want))
+    #expect(canonical(props["shipping_address"] ?? nil) == canonical(address))
+
+    // Moving every field removes the object.
+    try await client.track(
+      Event(name: "E", properties: ["a": ["b": 1]]),
+      options: TrackOptions(providerOverrides: ["ga4": ProviderOverride(propertyMap: ["a.b": "b"])])
+    )
+    let second = try #require(c.tracks.current.last)
+    #expect(canonical(second.properties) == canonical(["b": 1]))
   }
 }

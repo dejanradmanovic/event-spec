@@ -119,4 +119,78 @@ class ProviderOverridesTest {
     assertEquals("E", p.tracked.single().eventName)
     assertEquals(mapOf("a" to 1), p.tracked.single().properties)
   }
+
+  @Test
+  fun `dotted paths move fields out of object properties`() = runTest {
+    val c = CaptureProvider("ga4")
+    val client = Client(ClientOptions(providers = listOf(c)))
+    val address = mapOf("city" to "Belgrade", "zip" to "11000", "geo" to mapOf("lat" to 44.8))
+    val props = mapOf("order_id" to "o1", "shipping_address" to address, "note" to "x")
+    client.track(
+        Event("E", props),
+        TrackOptions(
+            providerOverrides =
+                mapOf(
+                    "ga4" to
+                        ProviderOverride(
+                            propertyMap =
+                                mapOf(
+                                    "shipping_address.city" to "ship_city",
+                                    "shipping_address.geo.lat" to "ship_lat",
+                                    "shipping_address" to "ship_rest",
+                                    "note.missing" to "nothing",
+                                    "order_id.x" to "nothing2",
+                                    "absent.field" to "nothing3",
+                                ),
+                        ),
+                ),
+        ),
+    )
+    assertEquals(
+        mapOf(
+            "order_id" to "o1",
+            "note" to "x",
+            "ship_city" to "Belgrade",
+            "ship_lat" to 44.8,
+            // geo was left empty by the move, so it's gone; the rest keeps its rename.
+            "ship_rest" to mapOf("zip" to "11000"),
+        ),
+        c.tracked.single().properties,
+    )
+    assertEquals(
+        mapOf("city" to "Belgrade", "zip" to "11000", "geo" to mapOf("lat" to 44.8)),
+        address,
+        "the caller's object was changed",
+    )
+
+    // Moving every field removes the object.
+    val c2 = CaptureProvider("ga4")
+    val client2 = Client(ClientOptions(providers = listOf(c2)))
+    client2.track(
+        Event("E", mapOf("a" to mapOf("b" to 1))),
+        TrackOptions(
+            providerOverrides = mapOf("ga4" to ProviderOverride(propertyMap = mapOf("a.b" to "b"))),
+        ),
+    )
+    assertEquals(mapOf("b" to 1), c2.tracked.single().properties)
+  }
+
+  @Test
+  fun `dotted paths don't change a caller's mutable map`() = runTest {
+    val c = CaptureProvider("ga4")
+    val client = Client(ClientOptions(providers = listOf(c)))
+    val inner = mutableMapOf<String, Any?>("city" to "Belgrade", "zip" to "11000")
+    client.track(
+        Event("E", mapOf("addr" to inner)),
+        TrackOptions(
+            providerOverrides =
+                mapOf("ga4" to ProviderOverride(propertyMap = mapOf("addr.city" to "city"))),
+        ),
+    )
+    assertEquals<Map<String, Any?>>(mapOf("city" to "Belgrade", "zip" to "11000"), inner)
+    assertEquals(
+        mapOf("addr" to mapOf("zip" to "11000"), "city" to "Belgrade"),
+        c.tracked.single().properties,
+    )
+  }
 }

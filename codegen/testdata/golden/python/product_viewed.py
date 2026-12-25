@@ -47,6 +47,7 @@ def product_viewed(
                 "amplitude": ProviderOverride(
                     property_map={
                         "currency": "currency_code",
+                        "price.amount": "price_amount",
                     },
                 ),
                 "ga4": ProviderOverride(

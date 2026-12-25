@@ -18,6 +18,7 @@ from contextlib import AbstractContextManager, ExitStack
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 from enum import StrEnum
+from typing import Any
 
 from .context import AnalyticsContext, TransactionContext, current_transaction, merge
 from .errors import EventDroppedError
@@ -77,7 +78,9 @@ class ProviderOverride:
     property_map: Mapping[str, str] = field(default_factory=dict)
     """Renames the properties (or traits) the provider gets, from the name the event spec
     declares to the provider's name. A property it doesn't list keeps its name; a renamed
-    property replaces one the call sends under the new name."""
+    property replaces one the call sends under the new name. A key with a dot, such as
+    ``shipping_address.city``, is a path into an object property: that field moves to a
+    top-level property of the new name, and an object the move leaves empty is removed."""
 
 
 @dataclass(frozen=True)
@@ -602,7 +605,7 @@ def _apply_override(
 ) -> EventEnvelope:
     """The envelope a provider gets under the override for its destination name, else for
     its type name; ``env`` itself without one. A renamed property replaces one the event
-    sends under the new name."""
+    sends under the new name. ``env`` and its properties are not changed."""
     if not overrides:
         return env
     o = overrides.get(dest)
@@ -614,11 +617,47 @@ def _apply_override(
     if o.event_name and operation == "track":
         out = replace(out, event_name=o.event_name)
     if o.property_map:
-        pm = o.property_map
-        props = {k: v for k, v in env.properties.items() if k not in pm}
-        props.update({pm[k]: v for k, v in env.properties.items() if k in pm})
-        out = replace(out, properties=props)
+        out = replace(out, properties=_rename_properties(env.properties, o.property_map))
     return out
+
+
+def _rename_properties(props: Mapping[str, Any], pm: Mapping[str, str]) -> dict[str, Any]:
+    """Applies a property map: first the dotted paths, in sorted order, moving each field to
+    a top-level property, then the plain renames."""
+    work: dict[str, Any] = dict(props)
+    moved: dict[str, Any] = {}
+    for path in sorted(k for k in pm if "." in k):
+        found, value = _take_path(work, path.split("."))
+        if found:
+            moved[pm[path]] = value
+    out = {k: v for k, v in work.items() if k not in pm}
+    out.update({pm[k]: v for k, v in work.items() if k in pm})
+    out.update(moved)
+    return out
+
+
+def _take_path(m: dict[str, Any], path: list[str]) -> tuple[bool, Any]:
+    """Removes the value at ``path`` from ``m`` and returns it. Each object on the path is
+    copied before it is changed, so the caller's are not, and an object left empty is removed
+    from its parent. Returns ``(False, None)``, changing nothing, when an object on the path
+    is missing or isn't a mapping, or the field isn't there."""
+    key = path[0]
+    if len(path) == 1:
+        if key not in m:
+            return False, None
+        return True, m.pop(key)
+    child = m.get(key)
+    if not isinstance(child, Mapping):
+        return False, None
+    cp: dict[str, Any] = dict(child)
+    found, value = _take_path(cp, path[1:])
+    if not found:
+        return False, None
+    if cp:
+        m[key] = cp
+    else:
+        del m[key]
+    return True, value
 
 
 def _resolve_collisions(env: EventEnvelope, options: TrackOptions | None) -> EventEnvelope:

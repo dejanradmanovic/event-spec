@@ -212,11 +212,11 @@ func TestTrack_rejectsWhatGA4Drops(t *testing.T) {
 		{"bad param", "ok", map[string]any{"a-b": 1}, "must start with a letter"},
 		{"reserved prefix", "ok", map[string]any{"ga_x": 1}, "reserved by GA4"},
 		{"reserved param", "ok", map[string]any{"firebase_conversion": 1}, "reserved by GA4"},
-		{"object param", "ok", map[string]any{"o": map[string]any{"a": 1}}, "is an object"},
-		{"array param", "ok", map[string]any{"l": []any{1}}, "is an array"},
+		{"long JSON param", "ok", map[string]any{"o": map[string]any{"a": strings.Repeat("x", 100)}}, `parameter "o" is 108 characters as JSON; GA4 takes at most 100`},
+		{"unencodable param", "ok", map[string]any{"c": make(chan int)}, "GA4 takes strings, numbers and booleans"},
 		{"items not array", "ok", map[string]any{"items": "x"}, "takes an array of objects"},
 		{"item not object", "ok", map[string]any{"items": []any{1}}, "items[0]"},
-		{"nested item value", "ok", map[string]any{"items": []any{map[string]any{"a": []any{}}}}, "items[0].a"},
+		{"long JSON item value", "ok", map[string]any{"items": []any{map[string]any{"a": []any{strings.Repeat("x", 100)}}}}, "items[0].a is 104 characters as JSON"},
 		{"too many params", "ok", many, "has 26 parameters"},
 	}
 	_, srv := newRecorder(t)
@@ -264,8 +264,7 @@ func TestIdentify_rejectsWhatGA4Drops(t *testing.T) {
 		{"reserved name", map[string]any{"first_open_time": 1}, "reserved by GA4"},
 		{"reserved prefix", map[string]any{"google_x": 1}, "reserved by GA4"},
 		{"long value", map[string]any{"plan": strings.Repeat("é", 37)}, "is 37 characters"},
-		{"boolean", map[string]any{"vip": true}, "is a boolean"},
-		{"object", map[string]any{"address": map[string]any{}}, "is an object"},
+		{"long JSON", map[string]any{"address": map[string]any{"city": strings.Repeat("x", 30)}}, `"address" is 41 characters`},
 		{"too many", many, "has 26 user properties"},
 	}
 	_, srv := newRecorder(t)
@@ -429,5 +428,66 @@ func TestPing(t *testing.T) {
 	}
 	if rec.urls[0] != "/mp/collect" {
 		t.Errorf("ping sent %s; it must not carry the secret", rec.urls[0])
+	}
+}
+
+func TestNestedValues_sentAsJSON(t *testing.T) {
+	rec, srv := newRecorder(t)
+	p := newProvider(t, srv, nil)
+	ctx := context.Background()
+	if err := p.Identify(ctx, provider.IdentifyMessage{AnonymousID: "client-1", Traits: map[string]any{
+		"opt_in": true, "tags": []any{"a", "b"}, "plan": "pro",
+	}}); err != nil {
+		t.Fatal(err)
+	}
+	if err := p.Track(ctx, trackMsg("checkout", map[string]any{
+		"address": map[string]any{"zip": "11000", "city": "Belgrade", "html": "<&>"},
+		"tags":    []string{"x", "y"},
+		"empty":   map[string]any{},
+		"items":   []any{map[string]any{"item_id": "a", "dims": map[string]any{"w": 2, "h": 1}}},
+	})); err != nil {
+		t.Fatal(err)
+	}
+	if err := p.Flush(ctx); err != nil {
+		t.Fatal(err)
+	}
+	body := rec.bodies[0]
+	params := body["events"].([]any)[0].(map[string]any)["params"].(map[string]any)
+	want := map[string]any{
+		"address": `{"city":"Belgrade","html":"<&>","zip":"11000"}`,
+		"tags":    `["x","y"]`,
+		"empty":   `{}`,
+	}
+	for k, v := range want {
+		if params[k] != v {
+			t.Errorf("param %s = %v, want %s", k, params[k], v)
+		}
+	}
+	item := params["items"].([]any)[0].(map[string]any)
+	if item["dims"] != `{"h":1,"w":2}` {
+		t.Errorf("item dims = %v", item["dims"])
+	}
+	props := body["user_properties"].(map[string]any)
+	for k, v := range map[string]string{"opt_in": "true", "tags": `["a","b"]`, "plan": "pro"} {
+		if got := props[k].(map[string]any)["value"]; got != v {
+			t.Errorf("user property %s = %v, want %s", k, got, v)
+		}
+	}
+}
+
+func TestAnalytics360_allowsLongerJSON(t *testing.T) {
+	_, srv := newRecorder(t)
+	long := map[string]any{"o": map[string]any{"a": strings.Repeat("x", 200)}}
+	p := newProvider(t, srv, nil)
+	if err := p.Track(context.Background(), trackMsg("ok", long)); err == nil {
+		t.Fatal("a 208-character JSON value passed a standard property's limit")
+	}
+	p360 := newProvider(t, srv, func(c *ga4.Config) { c.Analytics360 = true })
+	if err := p360.Track(context.Background(), trackMsg("ok", long)); err != nil {
+		t.Fatal(err)
+	}
+	long["o"] = map[string]any{"a": strings.Repeat("x", 500)}
+	if err := p360.Track(context.Background(), trackMsg("ok", long)); err == nil {
+		t.Fatal("a 508-character JSON value passed a 360 property's limit")
 	}
 }

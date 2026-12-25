@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"sort"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -440,7 +441,9 @@ func (c *Client) dispatchAll(ctx context.Context, operation, eventName, eventSta
 
 // applyOverride returns the envelope a provider gets under the override for its destination
 // name, else for its type name. Without one it returns env itself. A renamed property
-// replaces one the event sends under the new name.
+// replaces one the event sends under the new name. A property_map key with a dot is a path
+// into an object property: that field moves to a top-level property of the new name, and
+// an object the move leaves empty is removed. env and its properties are not changed.
 func applyOverride(env *hooks.EventEnvelope, operation string, overrides map[string]ProviderOverride, dest, typeName string) *hooks.EventEnvelope {
 	o, ok := overrides[dest]
 	if !ok {
@@ -454,20 +457,80 @@ func applyOverride(env *hooks.EventEnvelope, operation string, overrides map[str
 		out.EventName = o.EventName
 	}
 	if len(o.PropertyMap) > 0 && env.Properties != nil {
-		props := make(map[string]any, len(env.Properties))
-		for k, v := range env.Properties {
-			if _, renamed := o.PropertyMap[k]; !renamed {
-				props[k] = v
-			}
-		}
-		for k, v := range env.Properties {
-			if to, renamed := o.PropertyMap[k]; renamed {
-				props[to] = v
-			}
-		}
-		out.Properties = props
+		out.Properties = renameProperties(env.Properties, o.PropertyMap)
 	}
 	return &out
+}
+
+// renameProperties applies a property_map to props: first the dotted paths, in sorted
+// order, then the plain renames.
+func renameProperties(props map[string]any, propertyMap map[string]string) map[string]any {
+	work := make(map[string]any, len(props))
+	for k, v := range props {
+		work[k] = v
+	}
+	var paths []string
+	for from := range propertyMap {
+		if strings.Contains(from, ".") {
+			paths = append(paths, from)
+		}
+	}
+	sort.Strings(paths)
+	moved := map[string]any{}
+	for _, path := range paths {
+		if v, found := takePath(work, strings.Split(path, ".")); found {
+			moved[propertyMap[path]] = v
+		}
+	}
+
+	out := make(map[string]any, len(work)+len(moved))
+	for k, v := range work {
+		if _, renamed := propertyMap[k]; !renamed {
+			out[k] = v
+		}
+	}
+	for k, v := range work {
+		if to, renamed := propertyMap[k]; renamed {
+			out[to] = v
+		}
+	}
+	for k, v := range moved {
+		out[k] = v
+	}
+	return out
+}
+
+// takePath removes the value at path from m and returns it. Each object on the path is
+// copied before it is changed, so the caller's objects are not, and an object left empty
+// is removed from its parent. It reports false, changing nothing, when an object on the
+// path is missing or isn't a map[string]any, or the field isn't there.
+func takePath(m map[string]any, path []string) (any, bool) {
+	key := path[0]
+	if len(path) == 1 {
+		v, ok := m[key]
+		if ok {
+			delete(m, key)
+		}
+		return v, ok
+	}
+	child, ok := m[key].(map[string]any)
+	if !ok {
+		return nil, false
+	}
+	cp := make(map[string]any, len(child))
+	for k, v := range child {
+		cp[k] = v
+	}
+	v, found := takePath(cp, path[1:])
+	if !found {
+		return nil, false
+	}
+	if len(cp) == 0 {
+		delete(m, key)
+	} else {
+		m[key] = cp
+	}
+	return v, true
 }
 
 // complete runs Complete, in reverse order, on the hooks in hs that implement hooks.CompleteHook.
