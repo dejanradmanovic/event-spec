@@ -12,6 +12,7 @@ on:
       - 'provider/generic-http/testdata/**'
       - 'provider/posthog/testdata/**'
       - 'provider/mixpanel/testdata/**'
+      - 'provider/segment/testdata/**'
       - '.github/workflows/ci-python.yml'
   pull_request:
     branches: [main]
@@ -24,6 +25,7 @@ on:
       - 'provider/generic-http/testdata/**'
       - 'provider/posthog/testdata/**'
       - 'provider/mixpanel/testdata/**'
+      - 'provider/segment/testdata/**'
       - '.github/workflows/ci-python.yml'
 
 permissions:
