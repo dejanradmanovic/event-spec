@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="generator" content="Docusaurus v3.10.2">
 <title data-rh="true">Changelog | event-spec</title><meta data-rh="true" name="viewport" content="width=device-width,initial-scale=1"><meta data-rh="true" name="twitter:card" content="summary_large_image"><meta data-rh="true" property="og:image" content="https://event-spec.io/img/social-card.png"><meta data-rh="true" name="twitter:image" content="https://event-spec.io/img/social-card.png"><meta data-rh="true" property="og:url" content="https://event-spec.io/docs/changelog"><meta data-rh="true" property="og:locale" content="en"><meta data-rh="true" name="docusaurus_locale" content="en"><meta data-rh="true" name="docsearch:language" content="en"><meta data-rh="true" name="docusaurus_version" content="current"><meta data-rh="true" name="docusaurus_tag" content="docs-default-current"><meta data-rh="true" name="docsearch:version" content="current"><meta data-rh="true" name="docsearch:docusaurus_tag" content="docs-default-current"><meta data-rh="true" property="og:title" content="Changelog | event-spec"><meta data-rh="true" name="description" content="All notable changes to event-spec are recorded here."><meta data-rh="true" property="og:description" content="All notable changes to event-spec are recorded here."><link data-rh="true" rel="icon" href="/img/favicon.svg"><link data-rh="true" rel="canonical" href="https://event-spec.io/docs/changelog"><link data-rh="true" rel="alternate" href="https://event-spec.io/docs/changelog" hreflang="en"><link data-rh="true" rel="alternate" href="https://event-spec.io/docs/changelog" hreflang="x-default"><script data-rh="true" type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Changelog","item":"https://event-spec.io/docs/changelog"}]}</script><link rel="stylesheet" href="/assets/css/styles.4bce94fc.css">
-<script src="/assets/js/runtime~main.3eff8089.js" defer="defer"></script>
+<script src="/assets/js/runtime~main.a2dc088d.js" defer="defer"></script>
 <script src="/assets/js/main.7f928fc0.js" defer="defer"></script>
 </head>
 <body>
@@ -63,6 +63,13 @@ only the standard library. The registry server accepts <code>provider: ga4</code
 </ul>
 <h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="changed">Changed<a href="#changed" class="hash-link" aria-label="Direct link to Changed" title="Direct link to Changed" translate="no">​</a></h3>
 <ul>
+<li class=""><strong>The registry server checks a destination&#x27;s config when it is saved.</strong> Creating or
+updating a destination, in the admin UI or through <code>POST</code>/<code>PUT /v1/admin/destinations</code>, now
+fails with the provider&#x27;s error when the config is one it can&#x27;t use, such as a GA4
+destination with neither <code>measurement_id</code> nor <code>firebase_app_id</code>, or a <code>batch_size</code> that is
+not a number. Until now such a destination was saved and only failed when events were
+relayed to it. A <code>&quot;${VAR}&quot;</code> value counts as set, whether or not the variable is set on the
+server. The destination form&#x27;s YAML reference now covers <code>ga4</code> and <code>amplitude</code> too.</li>
 <li class=""><strong><code>provider_overrides</code> are applied.</strong> An event spec&#x27;s <code>provider_overrides</code> now rename the
 event and its properties for the providers they name, in generated code for every language
 and in the registry server&#x27;s relay. Until now the field was read but had no effect, so a
