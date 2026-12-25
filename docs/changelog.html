@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="generator" content="Docusaurus v3.10.2">
 <title data-rh="true">Changelog | event-spec</title><meta data-rh="true" name="viewport" content="width=device-width,initial-scale=1"><meta data-rh="true" name="twitter:card" content="summary_large_image"><meta data-rh="true" property="og:image" content="https://event-spec.io/img/social-card.png"><meta data-rh="true" name="twitter:image" content="https://event-spec.io/img/social-card.png"><meta data-rh="true" property="og:url" content="https://event-spec.io/docs/changelog"><meta data-rh="true" property="og:locale" content="en"><meta data-rh="true" name="docusaurus_locale" content="en"><meta data-rh="true" name="docsearch:language" content="en"><meta data-rh="true" name="docusaurus_version" content="current"><meta data-rh="true" name="docusaurus_tag" content="docs-default-current"><meta data-rh="true" name="docsearch:version" content="current"><meta data-rh="true" name="docsearch:docusaurus_tag" content="docs-default-current"><meta data-rh="true" property="og:title" content="Changelog | event-spec"><meta data-rh="true" name="description" content="All notable changes to event-spec are recorded here."><meta data-rh="true" property="og:description" content="All notable changes to event-spec are recorded here."><link data-rh="true" rel="icon" href="/img/favicon.svg"><link data-rh="true" rel="canonical" href="https://event-spec.io/docs/changelog"><link data-rh="true" rel="alternate" href="https://event-spec.io/docs/changelog" hreflang="en"><link data-rh="true" rel="alternate" href="https://event-spec.io/docs/changelog" hreflang="x-default"><script data-rh="true" type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Changelog","item":"https://event-spec.io/docs/changelog"}]}</script><link rel="stylesheet" href="/assets/css/styles.4bce94fc.css">
-<script src="/assets/js/runtime~main.7f0ecac0.js" defer="defer"></script>
+<script src="/assets/js/runtime~main.5aee603a.js" defer="defer"></script>
 <script src="/assets/js/main.f86ec724.js" defer="defer"></script>
 </head>
 <body>
@@ -21,6 +21,11 @@ version heading in a separate pull request just before the release is dispatched
 <h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="unreleased">[Unreleased]<a href="#unreleased" class="hash-link" aria-label="Direct link to [Unreleased]" title="Direct link to [Unreleased]" translate="no">​</a></h2>
 <h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="added">Added<a href="#added" class="hash-link" aria-label="Direct link to Added" title="Direct link to Added" translate="no">​</a></h3>
 <ul>
+<li class=""><strong>Mixpanel provider (Python).</strong> The <code>event-spec-mixpanel</code> distribution sends the same requests
+as the Go provider: <code>track</code> to Mixpanel&#x27;s track API by default, or its import API, and
+<code>identify</code> and <code>group</code> to its profile APIs, in the US, EU or India region. The token and a
+service account&#x27;s secret can be read from an environment variable or a file. It uses only the
+standard library.</li>
 <li class=""><strong>Mixpanel provider (Swift).</strong> The <code>EventSpecMixpanel</code> library sends the same requests as the
 Go provider, in apps and on servers: <code>track</code> to Mixpanel&#x27;s track API by default, or its import
 API, and <code>identify</code> and <code>group</code> to its profile APIs, in the US, EU or India region. It adds no
