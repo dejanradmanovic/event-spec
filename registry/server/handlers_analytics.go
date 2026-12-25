@@ -336,6 +336,9 @@ func (c destConfig) raw(key string) (value any, set bool, err error) {
 	if !set || value == nil {
 		return nil, false, nil
 	}
+	if _, isRef := value.(envRef); isRef {
+		return value, true, nil
+	}
 	if s, isStr := value.(string); isStr {
 		resolved, rerr := spec.ResolveSecret(s, "")
 		if rerr != nil {
@@ -388,6 +391,8 @@ func (c destConfig) strMap(key string) (map[string]string, error) {
 		switch x := v.(type) {
 		case string:
 			out[k] = x
+		case envRef:
+			out[k] = placeholderValue
 		case int, int64, uint64, float64, bool:
 			out[k] = fmt.Sprint(x)
 		default:
@@ -406,9 +411,14 @@ func (c destConfig) strList(key string) ([]string, error) {
 	switch x := v.(type) {
 	case string:
 		return strings.Fields(x), nil
+	case envRef:
+		return []string{placeholderValue}, nil
 	case []any:
 		out := make([]string, 0, len(x))
 		for _, item := range x {
+			if _, isRef := item.(envRef); isRef {
+				item = placeholderValue
+			}
 			s, isStr := item.(string)
 			if !isStr {
 				return nil, c.errorf(key, "want a list of strings, got %v", v)
@@ -430,6 +440,8 @@ func (c destConfig) boolean(key string) (bool, error) {
 	switch x := v.(type) {
 	case bool:
 		return x, nil
+	case envRef:
+		return false, nil
 	case string:
 		b, perr := strconv.ParseBool(strings.TrimSpace(x))
 		if perr != nil {
@@ -445,6 +457,9 @@ func (c destConfig) str(key string) (string, error) {
 	v, ok, err := c.raw(key)
 	if err != nil || !ok {
 		return "", err
+	}
+	if _, isRef := v.(envRef); isRef {
+		return placeholderString(key), nil
 	}
 	s, isStr := v.(string)
 	if !isStr {
@@ -467,6 +482,8 @@ func (c destConfig) positiveInt(key string) (int, error) {
 		n = int(x)
 	case uint64:
 		n = int(x)
+	case envRef:
+		n = 1
 	case float64:
 		if x != float64(int(x)) {
 			return 0, c.errorf(key, "want a whole number, got %v", x)
@@ -491,6 +508,9 @@ func (c destConfig) duration(key string) (time.Duration, error) {
 	v, ok, err := c.raw(key)
 	if err != nil || !ok {
 		return 0, err
+	}
+	if _, isRef := v.(envRef); isRef {
+		return time.Second, nil
 	}
 	s, isStr := v.(string)
 	if !isStr {

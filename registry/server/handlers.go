@@ -18,6 +18,7 @@ func (s *Server) routes() {
 		func() bool { return s.hooksEnabled.Load() },
 		func() time.Duration { return time.Since(s.startedAt) },
 		s.uiPinger,
+		checkDestination,
 	)
 	s.mux.Handle("/ui/", uiHandler)
 

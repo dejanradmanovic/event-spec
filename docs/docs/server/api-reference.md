@@ -474,6 +474,8 @@ Create a destination. Requires `admin`.
 
 **Response `201`** on success.
 
+**Response `400`** if the config is one the provider can't use, such as a missing required key, a value of the wrong type or two settings that exclude each other; the error names the problem. A `"${VAR}"` value counts as set even if the variable isn't set on the server, since SDKs that get the destination read it in their own environment.
+
 ---
 
 ### GET /v1/admin/destinations/\{name\}
@@ -484,7 +486,7 @@ Get a destination by name. Requires `admin`. Returns `404` if not found.
 
 ### PUT /v1/admin/destinations/\{name\}
 
-Update a destination. Requires `admin`. Full replacement — supply all fields.
+Update a destination. Requires `admin`. Full replacement — supply all fields. The config is checked as for `POST`.
 
 ---
 
