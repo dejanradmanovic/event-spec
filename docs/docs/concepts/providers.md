@@ -463,7 +463,7 @@ The registry server's relay registers each of a source's destinations under its 
 | [Noop](../providers/noop.md) | Go, TypeScript, Kotlin, Swift, Python | ✅ Available |
 | [PostHog](../providers/posthog.md) | Go, TypeScript, Kotlin, Swift, Python | ✅ Available |
 | [Mixpanel](../providers/mixpanel.md) | Go, TypeScript, Kotlin, Swift, Python | ✅ Available |
-| [Segment](../providers/segment.md) | Go, TypeScript, Kotlin | ✅ Available |
+| [Segment](../providers/segment.md) | Go, TypeScript, Kotlin, Swift | ✅ Available |
 | GA4 | Go | ❌ Planned |
 
 ## Writing a custom provider

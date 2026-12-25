@@ -20,6 +20,7 @@ let package = Package(
     .library(name: "EventSpecGenericHTTP", targets: ["EventSpecGenericHTTP"]),
     .library(name: "EventSpecPostHog", targets: ["EventSpecPostHog"]),
     .library(name: "EventSpecMixpanel", targets: ["EventSpecMixpanel"]),
+    .library(name: "EventSpecSegment", targets: ["EventSpecSegment"]),
     .library(name: "EventSpecLogging", targets: ["EventSpecLogging"]),
     .library(name: "EventSpecTracing", targets: ["EventSpecTracing"]),
   ],
@@ -80,6 +81,11 @@ let package = Package(
       path: "sdk/swift/Sources/EventSpecMixpanel"
     ),
     .target(
+      name: "EventSpecSegment",
+      dependencies: ["EventSpecAnalytics", "EventSpecHTTP"],
+      path: "sdk/swift/Sources/EventSpecSegment"
+    ),
+    .target(
       name: "EventSpecLogging",
       dependencies: [
         "EventSpecAnalytics",
@@ -131,6 +137,11 @@ let package = Package(
       name: "EventSpecMixpanelTests",
       dependencies: ["EventSpecMixpanel", "EventSpecAnalytics"],
       path: "sdk/swift/Tests/EventSpecMixpanelTests"
+    ),
+    .testTarget(
+      name: "EventSpecSegmentTests",
+      dependencies: ["EventSpecSegment", "EventSpecAnalytics"],
+      path: "sdk/swift/Tests/EventSpecSegmentTests"
     ),
     .testTarget(
       name: "EventSpecLoggingTests",
