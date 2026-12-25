@@ -170,9 +170,13 @@ jobs:
       - name: Test
         run: ./gradlew test
 
+  # On Linux, in the official Swift image, as ci-swift.yml: a macOS runner can wait in
+  # GitHub's queue for hours, and the release would wait with it.
   test-swift:
     name: Test — Swift
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
+    container: swift:latest
+    timeout-minutes: 30
 
     steps:
       - uses: actions/checkout@v7
