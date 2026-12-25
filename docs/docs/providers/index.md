@@ -49,6 +49,7 @@ application code never depends on a vendor SDK directly.
 | [GA4](./ga4.md)                      | Go         |   ✅   |    ✅     |   ❌   |  ✅   |   ❌   | Available |
 | [GA4](./ga4.md)                      | TypeScript |   ✅   |    ✅     |   ❌   |  ✅   |   ❌   | Available |
 | [GA4](./ga4.md)                      | Kotlin     |   ✅   |    ✅     |   ❌   |  ✅   |   ❌   | Available |
+| [GA4](./ga4.md)                      | Swift      |   ✅   |    ✅     |   ❌   |  ✅   |   ❌   | Available |
 | [RudderStack](./rudderstack.md)      | Go         |   ✅   |    ✅     |   ✅   |  ✅   |   ✅   | Available |
 | [RudderStack](./rudderstack.md)      | TypeScript |   ✅   |    ✅     |   ✅   |  ✅   |   ✅   | Available |
 | [RudderStack](./rudderstack.md)      | Kotlin     |   ✅   |    ✅     |   ✅   |  ✅   |   ✅   | Available |

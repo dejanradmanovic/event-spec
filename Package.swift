@@ -22,6 +22,7 @@ let package = Package(
     .library(name: "EventSpecMixpanel", targets: ["EventSpecMixpanel"]),
     .library(name: "EventSpecSegment", targets: ["EventSpecSegment"]),
     .library(name: "EventSpecRudderStack", targets: ["EventSpecRudderStack"]),
+    .library(name: "EventSpecGA4", targets: ["EventSpecGA4"]),
     .library(name: "EventSpecLogging", targets: ["EventSpecLogging"]),
     .library(name: "EventSpecTracing", targets: ["EventSpecTracing"]),
   ],
@@ -92,6 +93,11 @@ let package = Package(
       path: "sdk/swift/Sources/EventSpecRudderStack"
     ),
     .target(
+      name: "EventSpecGA4",
+      dependencies: ["EventSpecAnalytics", "EventSpecHTTP"],
+      path: "sdk/swift/Sources/EventSpecGA4"
+    ),
+    .target(
       name: "EventSpecLogging",
       dependencies: [
         "EventSpecAnalytics",
@@ -153,6 +159,11 @@ let package = Package(
       name: "EventSpecRudderStackTests",
       dependencies: ["EventSpecRudderStack", "EventSpecAnalytics"],
       path: "sdk/swift/Tests/EventSpecRudderStackTests"
+    ),
+    .testTarget(
+      name: "EventSpecGA4Tests",
+      dependencies: ["EventSpecGA4", "EventSpecAnalytics"],
+      path: "sdk/swift/Tests/EventSpecGA4Tests"
     ),
     .testTarget(
       name: "EventSpecLoggingTests",
