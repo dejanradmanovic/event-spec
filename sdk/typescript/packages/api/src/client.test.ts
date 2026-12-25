@@ -502,3 +502,86 @@ describe('unregistered destinations', () => {
     expect(warn).not.toHaveBeenCalled();
   });
 });
+
+describe('providerOverrides', () => {
+  class PropsHook extends UnimplementedHook {
+    readonly seen: Record<string, unknown>[] = [];
+    override async before(hc: HookContext): Promise<EventEnvelope | null> {
+      this.seen.push((hc.message as EventEnvelope).properties);
+      return null;
+    }
+  }
+
+  it('renames per destination name, else per type name', async () => {
+    const ga4 = new CaptureProvider('ga4');
+    const ga4Eu = new CaptureProvider('ga4');
+    const amp = new CaptureProvider('amplitude');
+    const hook = new PropsHook();
+    const client = new Client({
+      providers: [ga4, amp],
+      namedProviders: { 'ga4-eu': ga4Eu },
+      hooks: [hook],
+    });
+    const properties = { product_id: 'p1', price: 9.5 };
+    await client.track(
+      { name: 'Product Viewed', properties },
+      {
+        providerOverrides: {
+          ga4: { eventName: 'view_item', propertyMap: { product_id: 'item_id' } },
+          'ga4-eu': { eventName: 'view_item_eu', propertyMap: { product_id: 'item' } },
+        },
+      },
+    );
+    expect(ga4.tracked[0].eventName).toBe('view_item');
+    expect(ga4.tracked[0].properties).toEqual({ item_id: 'p1', price: 9.5 });
+    expect(ga4Eu.tracked[0].eventName).toBe('view_item_eu');
+    expect(ga4Eu.tracked[0].properties).toEqual({ item: 'p1', price: 9.5 });
+    expect(amp.tracked[0].eventName).toBe('Product Viewed');
+    expect(amp.tracked[0].properties).toEqual(properties);
+    expect(hook.seen).toEqual([properties]);
+    expect(properties).toEqual({ product_id: 'p1', price: 9.5 });
+  });
+
+  it('applies the type name override to a named provider', async () => {
+    const eu = new CaptureProvider('ga4');
+    const client = new Client({ namedProviders: { 'ga4-eu': eu } });
+    await client.track(
+      { name: 'A', properties: { a: 1 } },
+      { providerOverrides: { ga4: { eventName: 'b', propertyMap: { a: 'x' } } } },
+    );
+    expect(eu.tracked[0].eventName).toBe('b');
+    expect(eu.tracked[0].properties).toEqual({ x: 1 });
+  });
+
+  it('swaps names, and a renamed property replaces one under the new name', async () => {
+    const c = new CaptureProvider('ga4');
+    const client = new Client({ providers: [c] });
+    const properties = { a: 1, b: 2, c: 3 };
+    await client.track(
+      { name: 'E', properties },
+      { providerOverrides: { ga4: { propertyMap: { a: 'b', b: 'a', missing: 'm' } } } },
+    );
+    expect(c.tracked[0].properties).toEqual({ a: 2, b: 1, c: 3 });
+    await client.track(
+      { name: 'E', properties },
+      { providerOverrides: { ga4: { propertyMap: { a: 'c' } } } },
+    );
+    expect(c.tracked[1].properties).toEqual({ b: 2, c: 1 });
+  });
+
+  it('renames traits and page properties, and keeps their names', async () => {
+    const c = new CaptureProvider('ga4');
+    const client = new Client({ providers: [c] });
+    const opts: TrackOptions = {
+      providerOverrides: { ga4: { eventName: 'ignored', propertyMap: { plan: 'tier' } } },
+    };
+    await client.identify('u1', { plan: 'pro' }, opts);
+    await client.group('g1', { plan: 'pro' }, opts);
+    await client.page('Home', { plan: 'pro' }, opts);
+    expect(c.identified[0].traits).toEqual({ tier: 'pro' });
+    expect(c.grouped[0].groupId).toBe('g1');
+    expect(c.grouped[0].traits).toEqual({ tier: 'pro', group_id: 'g1' });
+    expect(c.paged[0].name).toBe('Home');
+    expect(c.paged[0].properties).toEqual({ tier: 'pro', name: 'Home' });
+  });
+});

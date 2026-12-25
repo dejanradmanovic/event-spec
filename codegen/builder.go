@@ -66,6 +66,7 @@ func buildEventData(def *spec.EventDef, lc LangConfig) EventTemplateData {
 	if def.PropertyPriority != "" && def.PropertyPriority != spec.PriorityEventWins {
 		ev.PropertyPriority = string(def.PropertyPriority)
 	}
+	ev.ProviderOverrides = buildProviderOverrides(def.ProviderOverrides)
 
 	for name, prop := range def.Properties {
 		pd := buildPropData(name, prop, className, lc)
@@ -194,4 +195,24 @@ func scopeToSource(events []EventTemplateData, sourceDests []string) error {
 		ev.Destinations = kept
 	}
 	return nil
+}
+
+// buildProviderOverrides returns the template data for an event's provider_overrides, sorted
+// by key, each property_map sorted by the name it renames. An override that renames nothing
+// is left out.
+func buildProviderOverrides(overrides map[string]spec.ProviderOverride) []ProviderOverrideTemplateData {
+	var out []ProviderOverrideTemplateData
+	for key, o := range overrides {
+		if o.EventName == "" && len(o.PropertyMap) == 0 {
+			continue
+		}
+		od := ProviderOverrideTemplateData{Key: key, EventName: o.EventName}
+		for from, to := range o.PropertyMap {
+			od.PropertyMap = append(od.PropertyMap, PropertyRenameData{From: from, To: to})
+		}
+		sort.Slice(od.PropertyMap, func(i, j int) bool { return od.PropertyMap[i].From < od.PropertyMap[j].From })
+		out = append(out, od)
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Key < out[j].Key })
+	return out
 }

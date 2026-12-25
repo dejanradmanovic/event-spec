@@ -39,7 +39,7 @@ public extension EventSpec {
                     "currency": props.currency,
                 ]
             ),
-            options: scopedOptions(options, destinations: ["amplitude"], propertyPriority: .merge)
+            options: scopedOptions(options, destinations: ["amplitude"], propertyPriority: .merge, providerOverrides: ["amplitude": ProviderOverride(propertyMap: ["currency": "currency_code"]), "ga4": ProviderOverride(eventName: "view_item", propertyMap: ["category": "item_category", "product_id": "item_id"])])
         )
     }
 }

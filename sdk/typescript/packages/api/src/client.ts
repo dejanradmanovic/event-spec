@@ -88,9 +88,27 @@ export interface TrackOptions {
    * event's own properties. Generated wrappers set it from the event spec's `property_priority`.
    */
   propertyPriority?: PropertyPriority;
+  /**
+   * Renames the event name and properties per destination, keyed by destination name or by
+   * provider type name, `metadata().name`. A provider takes the override under its destination
+   * name when there is one, else the one under its type name; with neither it gets the call
+   * unchanged. Hooks see the spec's own names. Generated wrappers set it from the event spec's
+   * `provider_overrides`.
+   */
+  providerOverrides?: Record<string, ProviderOverride>;
 }
 
 export type PropertyPriority = 'event_wins' | 'context_wins' | 'merge';
+
+/**
+ * What one destination gets under other names. `eventName`, when set, replaces a track call's
+ * event name. `propertyMap` renames the properties (or traits) the provider gets, from the name
+ * the event spec declares to the provider's name; a property it doesn't list keeps its name.
+ */
+export interface ProviderOverride {
+  eventName?: string;
+  propertyMap?: Record<string, string>;
+}
 
 export interface TransactionContext {
   userId?: string;
@@ -446,6 +464,8 @@ export class Client {
         hints,
         fn,
         opts?.destinations,
+        operation,
+        opts?.providerOverrides,
       );
       complete(hc);
       return result;
@@ -477,27 +497,31 @@ export class Client {
     hints: HookHints | undefined,
     fn: ProviderFn,
     destinations: string[] | undefined,
+    operation: string,
+    overrides: Record<string, ProviderOverride> | undefined,
   ): Promise<DispatchResult> {
     const wanted = destinations?.length ? new Set(destinations) : undefined;
-    const providers = this.providers
-      .filter((r) => !wanted || wanted.has(r.name ?? r.provider.metadata().name))
-      .map((r) => r.provider);
+    const registrations = this.providers.filter(
+      (r) => !wanted || wanted.has(r.name ?? r.provider.metadata().name),
+    );
     if (wanted) this.warnUnregistered(hc.eventName, wanted);
-    if (providers.length === 0) {
+    if (registrations.length === 0) {
       return { success: [], failed: [], partialSuccess: false };
     }
     const wrappers = allHooks.filter((h) => h.withProvider !== undefined);
 
     // Concurrent per-provider dispatch — mirrors Go's goroutine fan-out.
     const settled = await Promise.allSettled(
-      providers.map(async (p): Promise<ProviderResult> => {
+      registrations.map(async (r): Promise<ProviderResult> => {
+        const p = r.provider;
         const pName = p.metadata().name;
         const provHC: HookContext = { ...hc, provider: pName };
+        const sent = applyOverride(env, operation, overrides, r.name ?? pName, pName);
 
         const call = async (): Promise<ProviderResult> => {
           const start = Date.now();
           try {
-            await fn(p, generateMessageId(), new Date(), env);
+            await fn(p, generateMessageId(), new Date(), sent);
             const result: ProviderResult = {
               providerName: pName,
               state: 'delivered',
@@ -715,6 +739,37 @@ function buildMessageContext(ctx: AnalyticsContext): MessageContext {
 
 function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null && !Array.isArray(v);
+}
+
+// applyOverride returns the envelope a provider gets under the override for its destination
+// name, else for its type name. Without one it returns env itself. A renamed property
+// replaces one the event sends under the new name.
+function applyOverride(
+  env: EventEnvelope,
+  operation: string,
+  overrides: Record<string, ProviderOverride> | undefined,
+  dest: string,
+  typeName: string,
+): EventEnvelope {
+  if (!overrides) return env;
+  const has = (k: string): boolean => Object.prototype.hasOwnProperty.call(overrides, k);
+  const o = has(dest) ? overrides[dest] : has(typeName) ? overrides[typeName] : undefined;
+  if (!o) return env;
+  const out: EventEnvelope = { ...env };
+  if (o.eventName && operation === 'track') out.eventName = o.eventName;
+  const map = o.propertyMap;
+  if (map && Object.keys(map).length > 0) {
+    const renamed = (k: string): boolean => Object.prototype.hasOwnProperty.call(map, k);
+    const props: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(env.properties)) {
+      if (!renamed(k)) props[k] = v;
+    }
+    for (const [k, v] of Object.entries(env.properties)) {
+      if (renamed(k)) props[map[k]] = v;
+    }
+    out.properties = props;
+  }
+  return out;
 }
 
 // resolveCollisions returns props with each key that is also a context attribute set to the

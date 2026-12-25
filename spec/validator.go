@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/santhosh-tekuri/jsonschema/v5"
@@ -110,7 +111,59 @@ func ValidateEventDef(def *EventDef) []ValidationError {
 		}
 	}
 
+	validateProviderOverrides(def, add)
+
 	return errs
+}
+
+// validateProviderOverrides checks that each override renames only what the event sends and
+// that no two of its properties end up under one name.
+func validateProviderOverrides(def *EventDef, add func(field, msg string)) {
+	for _, key := range sortedKeys(def.ProviderOverrides) {
+		o := def.ProviderOverrides[key]
+		field := "provider_overrides." + key
+		if strings.TrimSpace(key) == "" {
+			add("provider_overrides", "a key must name a destination or a provider")
+		}
+		if o.EventName != "" && def.Type != TypeTrack && def.Type != "" {
+			add(field+".event_name", fmt.Sprintf("only a track event has an event name to override; this is a %s event", def.Type))
+		}
+		if len(o.PropertyMap) > 0 && def.Type == TypeAlias {
+			add(field+".property_map", "an alias event has no properties to rename")
+			continue
+		}
+		// The names the provider gets: each property's, after the renames.
+		owner := map[string]string{}
+		for _, from := range sortedKeys(o.PropertyMap) {
+			if _, ok := def.Properties[from]; !ok {
+				add(field+".property_map."+from, "is not a property of this event")
+			}
+		}
+		for _, prop := range sortedKeys(def.Properties) {
+			to := prop
+			if renamed, ok := o.PropertyMap[prop]; ok {
+				if strings.TrimSpace(renamed) == "" {
+					add(field+".property_map."+prop, "must name the property the provider gets")
+					continue
+				}
+				to = renamed
+			}
+			if other, taken := owner[to]; taken {
+				add(field+".property_map", fmt.Sprintf("properties %q and %q would both be sent as %q", other, prop, to))
+				continue
+			}
+			owner[to] = prop
+		}
+	}
+}
+
+func sortedKeys[V any](m map[string]V) []string {
+	keys := make([]string, 0, len(m))
+	for k := range m {
+		keys = append(keys, k)
+	}
+	slices.Sort(keys)
+	return keys
 }
 
 // BuildJSONSchema converts an EventDef's properties into a JSON Schema Draft-07

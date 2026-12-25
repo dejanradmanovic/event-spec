@@ -5,6 +5,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"sync"
 	"sync/atomic"
 	"testing"
 
@@ -124,5 +125,64 @@ func TestRelay_PropertyPriorityResolvesCollisions(t *testing.T) {
 	}
 	if got := batch.Events[0].EventProperties["plan"]; got != "context" {
 		t.Errorf("plan = %v, want the context's value under context_wins", got)
+	}
+}
+
+func TestRelay_ProviderOverridesRenamePerDestination(t *testing.T) {
+	var mu sync.Mutex
+	bodies := map[string][]byte{}
+	sink := func(name string) *httptest.Server {
+		s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			body, _ := io.ReadAll(r.Body)
+			mu.Lock()
+			bodies[name] = body
+			mu.Unlock()
+			_, _ = w.Write([]byte(`{"code":200}`))
+		}))
+		t.Cleanup(s.Close)
+		return s
+	}
+	a, b := sink("amp-a"), sink("amp-b")
+	ts, st := newTestSrvWithConfig(t, server.Config{HooksDisabled: true})
+	st.dests = map[string]*spec.DestinationDef{
+		"amp-a": {Name: "amp-a", Provider: "amplitude", Config: map[string]any{"api_key": "k", "proxy_url": a.URL}},
+		"amp-b": {Name: "amp-b", Provider: "amplitude", Config: map[string]any{"api_key": "k", "proxy_url": b.URL}},
+	}
+	st.sources["web-app"].Destinations = []string{"amp-a", "amp-b"}
+	// amp-a by its destination name, amp-b by its provider type.
+	st.events[0].ProviderOverrides = map[string]spec.ProviderOverride{
+		"amp-a":     {EventName: "view_item", PropertyMap: map[string]string{"sku": "item_id"}},
+		"amplitude": {PropertyMap: map[string]string{"sku": "product"}},
+	}
+
+	resp := postJSON(t, ts, "/v1/track", "viewer-tok", map[string]any{
+		"source": "web-app", "event_name": st.events[0].EventName,
+		"properties": map[string]any{"sku": "s1"},
+		"context":    map[string]any{"user_id": "u1"},
+	})
+	resp.Body.Close()
+	resp = postJSON(t, ts, "/v1/flush", "viewer-tok", map[string]any{"source": "web-app"})
+	resp.Body.Close()
+
+	want := map[string]struct{ event, prop string }{
+		"amp-a": {"view_item", "item_id"},
+		"amp-b": {st.events[0].EventName, "product"},
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	for name, w := range want {
+		var batch struct {
+			Events []struct {
+				EventType       string         `json:"event_type"`
+				EventProperties map[string]any `json:"event_properties"`
+			} `json:"events"`
+		}
+		if err := json.Unmarshal(bodies[name], &batch); err != nil || len(batch.Events) != 1 {
+			t.Fatalf("%s batch %s: %v", name, bodies[name], err)
+		}
+		got := batch.Events[0]
+		if got.EventType != w.event || got.EventProperties[w.prop] != "s1" || got.EventProperties["sku"] != nil {
+			t.Errorf("%s got %q %v, want %q with %s", name, got.EventType, got.EventProperties, w.event, w.prop)
+		}
 	}
 }

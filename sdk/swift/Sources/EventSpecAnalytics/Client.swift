@@ -47,6 +47,12 @@ public struct TrackOptions: Sendable {
   /// provider gets. `nil` means `.eventWins`. Hooks see the event's own properties. Generated
   /// wrappers set it from the event spec's `property_priority`.
   public var propertyPriority: PropertyPriority?
+  /// Renames the event name and properties per destination, keyed by destination name or by
+  /// provider type name, `metadata.name`. A provider takes the override under its destination
+  /// name when there is one, else the one under its type name; with neither it gets the call
+  /// unchanged. Hooks see the spec's own names. Empty: no overrides. Generated wrappers set it
+  /// from the event spec's `provider_overrides`.
+  public var providerOverrides: [String: ProviderOverride]
 
   public init(
     contextOverride: AnalyticsContext? = nil,
@@ -55,7 +61,8 @@ public struct TrackOptions: Sendable {
     status: EventStatus? = nil,
     destinations: [String]? = nil,
     contextProperties: [String]? = nil,
-    propertyPriority: PropertyPriority? = nil
+    propertyPriority: PropertyPriority? = nil,
+    providerOverrides: [String: ProviderOverride] = [:]
   ) {
     self.contextOverride = contextOverride
     self.hints = hints
@@ -64,6 +71,38 @@ public struct TrackOptions: Sendable {
     self.destinations = destinations
     self.contextProperties = contextProperties
     self.propertyPriority = propertyPriority
+    self.providerOverrides = providerOverrides
+  }
+}
+
+/// Renames what one destination gets for a call.
+public struct ProviderOverride: Sendable, Equatable {
+  /// When set, replaces a track call's event name.
+  public var eventName: String?
+  /// Renames the properties (or traits) the provider gets, from the name the event spec declares
+  /// to the provider's name. A property it doesn't list keeps its name.
+  public var propertyMap: [String: String]
+
+  public init(eventName: String? = nil, propertyMap: [String: String] = [:]) {
+    self.eventName = eventName
+    self.propertyMap = propertyMap
+  }
+
+  /// The envelope a provider gets under this override. A renamed property replaces one the
+  /// call sends under the new name.
+  func apply(to envelope: EventEnvelope, operation: AnalyticsOperation) -> EventEnvelope {
+    var out = envelope
+    if let eventName, !eventName.isEmpty, operation == .track {
+      out.eventName = eventName
+    }
+    if !propertyMap.isEmpty {
+      var props: [String: Any?] = envelope.properties.filter { propertyMap[$0.key] == nil }
+      for (key, value) in envelope.properties {
+        if let renamed = propertyMap[key] { props[renamed] = value }
+      }
+      out.properties = props
+    }
+    return out
   }
 }
 
@@ -416,14 +455,21 @@ public final class Client: Sendable {
       message: envelope
     )
     let scoped = hooks.compactMap(\.contextHook)
-    var providers = snapshot.providers
+    var targets = zip(snapshot.providers, snapshot.names).map {
+      (provider: $0.0, name: $0.1 ?? $0.0.metadata.name)
+    }
     if let wanted = opts.destinations.map(Set.init), !wanted.isEmpty {
-      providers = zip(snapshot.providers, snapshot.names)
-        .filter { wanted.contains($0.1 ?? $0.0.metadata.name) }
-        .map(\.0)
+      targets = targets.filter { wanted.contains($0.name) }
       let registered = Set(
         zip(snapshot.providers, snapshot.names).map { $0.1 ?? $0.0.metadata.name })
       warnUnregistered(eventName, wanted.subtracting(registered))
+    }
+    let overrides = opts.providerOverrides
+    let providers = targets.map { target -> (any Provider, ProviderOverride?) in
+      (
+        target.provider,
+        overrides[target.name] ?? overrides[target.provider.metadata.name]
+      )
     }
     return try await runHooks(
       from: 0, hooks, scoped, hc, envelope, providers: providers,
@@ -455,7 +501,7 @@ public final class Client: Sendable {
     _ scoped: [any ContextHook],
     _ hc: HookContext,
     _ envelope: EventEnvelope,
-    providers: [any Provider],
+    providers: [(any Provider, ProviderOverride?)],
     hints: HookHints,
     priority: PropertyPriority,
     send: @escaping Send
@@ -494,7 +540,7 @@ public final class Client: Sendable {
   }
 
   private func dispatchProviders(
-    _ providers: [any Provider],
+    _ providers: [(any Provider, ProviderOverride?)],
     _ hooks: [any Hook],
     _ scoped: [any ContextHook],
     _ finalHC: HookContext,
@@ -504,7 +550,9 @@ public final class Client: Sendable {
   ) async -> DispatchResult {
     if providers.isEmpty { return .empty }
     let results = await withTaskGroup(of: (Int, ProviderResult).self) { group in
-      for (index, provider) in providers.enumerated() {
+      for (index, (provider, override)) in providers.enumerated() {
+        let envelope =
+          override?.apply(to: finalEnvelope, operation: finalHC.operation) ?? finalEnvelope
         group.addTask {
           let name = provider.metadata.name
           var providerHC = finalHC
@@ -514,7 +562,7 @@ public final class Client: Sendable {
             let start = Date()
             var callError: (any Error)?
             do {
-              try await send(provider, base, finalEnvelope)
+              try await send(provider, base, envelope)
             } catch {
               callError = error
             }

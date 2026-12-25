@@ -357,6 +357,27 @@ es.product_viewed(props, TrackOptions(destinations=["amplitude-us"]))
 </TabItem>
 </Tabs>
 
+### Provider overrides
+
+Some providers expect their own names for an event or its properties: GA4's recommended ecommerce events, for example, are `view_item` with `item_id` and `item_name`. An event spec's [`provider_overrides`](../spec-reference/event.md#provider-overrides) renames them for those providers only, so the rest get the spec's names:
+
+```yaml title="specs/ecommerce/product_viewed/1-0-0.yaml"
+event_name: Product Viewed
+provider_overrides:
+  ga4:
+    event_name: view_item
+    property_map:
+      product_id: item_id
+      product_name: item_name
+```
+
+Each key is a destination name or a provider type name. A provider takes the override under its destination name when there is one, and otherwise the one under its type name, so `ga4` covers every GA4 provider and `ga4-eu` can give one of them its own. A provider that matches no key gets the event as the spec declares it.
+
+- `event_name` replaces the event name of a `track` event.
+- `property_map` renames properties, or the traits of an `identify` or `group` event, from the spec's name to the provider's. A property it doesn't list keeps its name.
+
+The client applies the override when it calls each provider, after the before hooks and the [property priority](context.md#property-priority), so hooks, validation among them, see the spec's names. A call can pass its own overrides in its track options, which replace the spec's. The registry server's relay applies the same overrides.
+
 ### Registering a source's destinations
 
 When you generate code for a source that lists [`destinations`](../spec-reference/source.md), the generated code declares each destination's name and a `Destinations` type with one provider per destination. Registering through it puts each provider under its destination's name, the same name the relay uses. A misnamed destination is a compile error; so is a missing one, except in Go, where `ClientOptions` returns an error naming it.

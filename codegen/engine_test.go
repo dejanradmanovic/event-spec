@@ -390,6 +390,13 @@ func testProductViewedEvent() *spec.EventDef {
 		},
 		Destinations:     []string{"amplitude", "warehouse"},
 		PropertyPriority: spec.PriorityMerge,
+		ProviderOverrides: map[string]spec.ProviderOverride{
+			"ga4": {
+				EventName:   "view_item",
+				PropertyMap: map[string]string{"product_id": "item_id", "category": "item_category"},
+			},
+			"amplitude": {PropertyMap: map[string]string{"currency": "currency_code"}},
+		},
 	}
 }
 

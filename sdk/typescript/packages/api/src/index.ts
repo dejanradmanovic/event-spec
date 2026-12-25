@@ -32,6 +32,7 @@ export type {
   TransactionContext,
   ClientOptions,
   PropertyPriority,
+  ProviderOverride,
 } from './client';
 export {
   Client,

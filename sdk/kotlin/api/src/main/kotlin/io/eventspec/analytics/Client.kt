@@ -56,7 +56,47 @@ data class TrackOptions(
      * properties. Generated wrappers set it from the event spec's `property_priority`.
      */
     val propertyPriority: PropertyPriority? = null,
+    /**
+     * What a destination gets under other names, keyed by destination name or by provider type
+     * name, `metadata().name`. A provider takes the override under its destination name when there
+     * is one, else the one under its type name; with neither it gets the call unchanged. Hooks see
+     * the event spec's own names. Empty: no overrides. Generated wrappers set it from the event
+     * spec's `provider_overrides`.
+     */
+    val providerOverrides: Map<String, ProviderOverride> = emptyMap(),
 )
+
+/**
+ * Renames what one destination gets for a call. [eventName], when set, replaces a `track` call's
+ * event name. [propertyMap] renames the properties (or traits) the provider gets, from the name the
+ * event spec declares to the provider's name; a property it doesn't list keeps its name.
+ */
+data class ProviderOverride(
+    val eventName: String? = null,
+    val propertyMap: Map<String, String> = emptyMap(),
+)
+
+// applyOverride returns the envelope a provider gets under the override for its destination name,
+// else for its type name, or env itself without one. A renamed property replaces one the call
+// sends under the new name.
+internal fun applyOverride(
+    env: EventEnvelope,
+    operation: String,
+    overrides: Map<String, ProviderOverride>,
+    destination: String,
+    typeName: String,
+): EventEnvelope {
+  val o = overrides[destination] ?: overrides[typeName] ?: return env
+  var out = env
+  if (!o.eventName.isNullOrEmpty() && operation == "track") out = out.copy(eventName = o.eventName)
+  if (o.propertyMap.isNotEmpty()) {
+    val props = LinkedHashMap<String, Any?>(env.properties.size)
+    for ((k, v) in env.properties) if (k !in o.propertyMap) props[k] = v
+    for ((k, v) in env.properties) o.propertyMap[k]?.let { props[it] = v }
+    out = out.copy(properties = props)
+  }
+  return out
+}
 
 /** Which value providers get when an event property and a context attribute share a name. */
 enum class PropertyPriority {
@@ -332,7 +372,7 @@ class Client(private var options: ClientOptions = ClientOptions()) {
     val registered = activeProviders()
     val hooks = allHooks(registered.map { it.second })
     val wanted = opts?.destinations.orEmpty().toSet()
-    val providers = registered.filter { wanted.isEmpty() || it.first in wanted }.map { it.second }
+    val providers = registered.filter { wanted.isEmpty() || it.first in wanted }
     warnUnregistered(eventName, wanted, registered.map { it.first }.toSet())
     val chain = HookChain(hooks)
     val merged =
@@ -368,7 +408,11 @@ class Client(private var options: ClientOptions = ClientOptions()) {
             env.copy(
                 properties = resolveCollisions(env.properties, env.context.attributes, priority),
             )
-        val result = dispatchProviders(providers, hooks, chain, hc, sent, send)
+        val overrides = opts?.providerOverrides.orEmpty()
+        val result =
+            dispatchProviders(providers, hooks, chain, hc, send) { dest, p ->
+              applyOverride(sent, operation, overrides, dest, p.metadata().name)
+            }
         complete(hc, null)
         return result
       }
@@ -391,22 +435,23 @@ class Client(private var options: ClientOptions = ClientOptions()) {
   }
 
   private suspend fun dispatchProviders(
-      providers: List<Provider>,
+      providers: List<Pair<String, Provider>>,
       hooks: List<Hook>,
       chain: HookChain,
       hc: HookContext,
-      env: EventEnvelope,
       send: suspend (Provider, EventEnvelope) -> Unit,
+      // The envelope each provider gets, by its destination name.
+      envFor: (String, Provider) -> EventEnvelope,
   ): DispatchResult = coroutineScope {
     val results =
         providers
-            .map { p ->
+            .map { (dest, p) ->
               async {
                 val name = p.metadata().name
                 val providerHC = hc.copy(provider = name)
                 val call: suspend () -> ProviderResult = {
                   val start = System.currentTimeMillis()
-                  val err = runCatching { send(p, env) }.exceptionOrNull()
+                  val err = runCatching { send(p, envFor(dest, p)) }.exceptionOrNull()
                   val latencyMs = System.currentTimeMillis() - start
                   if (err == null) {
                     val result = HookResult(delivered = true, dropped = false)
