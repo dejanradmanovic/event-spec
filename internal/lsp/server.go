@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"runtime"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -24,7 +25,18 @@ import (
 const (
 	CommandValidate = "event-spec.validate"
 	CommandGenerate = "event-spec.generate"
+
+	// The scaffolding commands. Each takes one object argument, of string values, writes a
+	// file and returns {"path", "uri"} for the client to open. See Config.Scaffold.
+	CommandInit           = "event-spec.init"
+	CommandNewEvent       = "event-spec.new.event"
+	CommandNewSource      = "event-spec.new.source"
+	CommandNewDestination = "event-spec.new.destination"
+	CommandNewVersion     = "event-spec.new.version"
 )
+
+// ScaffoldCommands are the scaffolding commands, in the order the server lists them.
+var ScaffoldCommands = []string{CommandInit, CommandNewEvent, CommandNewSource, CommandNewDestination, CommandNewVersion}
 
 // Config is what the server needs from the CLI.
 type Config struct {
@@ -40,6 +52,9 @@ type Config struct {
 	// Generate runs event-spec generate for the sources named, or every source when none are,
 	// and returns what it printed.
 	Generate func(sources []string) (string, error)
+	// Scaffold runs one of ScaffoldCommands with the client's arguments and returns the path
+	// of the file it wrote.
+	Scaffold func(command string, args map[string]string) (string, error)
 	// Debounce is how long after the last change diagnostics are computed. Default: 300ms.
 	Debounce time.Duration
 }
@@ -231,6 +246,9 @@ func (s *Server) initialize(raw json.RawMessage) (any, error) {
 	commands := []string{CommandValidate}
 	if s.cfg.Generate != nil {
 		commands = append(commands, CommandGenerate)
+	}
+	if s.cfg.Scaffold != nil {
+		commands = append(commands, ScaffoldCommands...)
 	}
 	return map[string]any{
 		"capabilities": map[string]any{
@@ -441,8 +459,45 @@ func (s *Server) executeCommand(p executeCommandParams) (any, error) {
 		}
 		_ = s.out.notify("window/showMessage", showMessageParams{Type: messageInfo, Message: "event-spec generate: " + output})
 		return map[string]any{"output": output}, nil
+	default:
+		if s.cfg.Scaffold != nil && slices.Contains(ScaffoldCommands, p.Command) {
+			return s.scaffold(p)
+		}
 	}
 	return nil, &rpcError{Code: codeInvalidParams, Message: "unknown command: " + p.Command}
+}
+
+// scaffold runs a scaffolding command, whose one argument is an object of strings, and
+// returns the file it wrote, for the client to open.
+func (s *Server) scaffold(p executeCommandParams) (any, error) {
+	args := map[string]string{}
+	if len(p.Arguments) > 1 {
+		return nil, &rpcError{Code: codeInvalidParams, Message: p.Command + " takes one object argument"}
+	}
+	if len(p.Arguments) == 1 {
+		obj, ok := p.Arguments[0].(map[string]any)
+		if !ok {
+			return nil, &rpcError{Code: codeInvalidParams, Message: p.Command + " takes one object argument"}
+		}
+		for k, v := range obj {
+			str, ok := v.(string)
+			if !ok {
+				return nil, &rpcError{Code: codeInvalidParams, Message: fmt.Sprintf("%s: %q must be a string", p.Command, k)}
+			}
+			if path, ok := uriToPath(str); k == "file" && ok {
+				str = path
+			}
+			args[k] = str
+		}
+	}
+	path, err := s.cfg.Scaffold(p.Command, args)
+	if err != nil {
+		message := p.Command + ": " + err.Error()
+		_ = s.out.notify("window/showMessage", showMessageParams{Type: messageError, Message: message})
+		return nil, &rpcError{Code: codeInvalidParams, Message: message}
+	}
+	s.schedule()
+	return map[string]any{"path": path, "uri": pathToURI(path)}, nil
 }
 
 func countText(errs, warns int) string {

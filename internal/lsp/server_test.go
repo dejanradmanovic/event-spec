@@ -458,3 +458,55 @@ func TestURIs(t *testing.T) {
 		t.Error("an untitled: URI is a file")
 	}
 }
+
+func TestScaffoldCommands(t *testing.T) {
+	dir, ws := workspace(t)
+	var gotCommand string
+	var gotArgs map[string]string
+	written := filepath.Join(dir, "sources", "web.yaml")
+	c := start(t, Config{Workspace: ws, Scaffold: func(command string, args map[string]string) (string, error) {
+		gotCommand, gotArgs = command, args
+		if args["name"] == "taken" {
+			return "", errors.New("file already exists")
+		}
+		return written, nil
+	}})
+	resp := c.request("initialize", map[string]any{"rootUri": pathToURI(dir)})
+	cmds := resp["result"].(map[string]any)["capabilities"].(map[string]any)["executeCommandProvider"].(map[string]any)["commands"]
+	want := []any{CommandValidate}
+	for _, s := range ScaffoldCommands {
+		want = append(want, s)
+	}
+	if !reflect.DeepEqual(cmds, want) {
+		t.Errorf("commands = %v", cmds)
+	}
+	c.notify("initialized", map[string]any{})
+
+	exec := func(command string, args ...any) map[string]any {
+		return c.request("workspace/executeCommand", map[string]any{"command": command, "arguments": args})
+	}
+	result := exec(CommandNewSource, map[string]any{"name": "web", "language": "go"})["result"].(map[string]any)
+	if result["path"] != written || result["uri"] != pathToURI(written) {
+		t.Errorf("new source = %v", result)
+	}
+	if gotCommand != CommandNewSource || !reflect.DeepEqual(gotArgs, map[string]string{"name": "web", "language": "go"}) {
+		t.Errorf("Scaffold got %s %v", gotCommand, gotArgs)
+	}
+
+	file := filepath.Join(dir, "specs", "a", "b", "1-0-0.yaml")
+	exec(CommandNewVersion, map[string]any{"file": pathToURI(file)})
+	if gotArgs["file"] != file {
+		t.Errorf("a file URI reaches Scaffold as %q, want %q", gotArgs["file"], file)
+	}
+
+	for _, bad := range [][]any{
+		{map[string]any{"name": "taken", "language": "go"}},
+		{"web"},
+		{map[string]any{"name": 1}},
+		{map[string]any{}, map[string]any{}},
+	} {
+		if resp := exec(CommandNewSource, bad...); resp["error"] == nil {
+			t.Errorf("new source %v = %v, want an error", bad, resp)
+		}
+	}
+}

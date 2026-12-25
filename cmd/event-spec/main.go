@@ -31,6 +31,7 @@ func newRootCmd() *cobra.Command {
 	root.AddCommand(newGenerateCmd())
 	root.AddCommand(newValidateCmd())
 	root.AddCommand(newDiffCmd())
+	root.AddCommand(newInitCmd())
 	root.AddCommand(newNewCmd())
 	root.AddCommand(newServeCmd())
 	root.AddCommand(newAuditCmd())

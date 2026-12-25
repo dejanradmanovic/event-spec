@@ -94,22 +94,16 @@ current directory, or can be specified explicitly with --workspace.`,
 
 			cfg, _ := spec.LoadWorkspaceConfig(filepath.Join(wsDir, "event-spec.yaml"))
 
-			content, err := spec.ScaffoldEventDef(namespace, name, opts)
-			if err != nil {
-				return fmt.Errorf("scaffold: %w", err)
-			}
-
 			if cfg != nil && cfg.Registry.Mode == spec.RegistryModeServer {
+				content, err := spec.ScaffoldEventDef(namespace, name, opts)
+				if err != nil {
+					return fmt.Errorf("scaffold: %w", err)
+				}
 				return publishEventToServer(cmd, cfg, content, namespace, name)
 			}
 
-			specsBase, err := resolveNewSpecsDir(cfg, wsDir)
+			outPath, err := scaffoldEvent(wsDir, cfg, namespace, name, opts)
 			if err != nil {
-				return err
-			}
-			outPath := filepath.Join(specsBase, namespace, name, "1-0-0.yaml")
-
-			if err := spec.WriteScaffoldFile(outPath, content); err != nil {
 				return err
 			}
 
@@ -134,7 +128,23 @@ current directory, or can be specified explicitly with --workspace.`,
 	cmd.Flags().StringVar(&description, "description", "", "event description")
 	cmd.Flags().StringVar(&displayName, "display-name", "", "human-readable display name (defaults to Title Case of event name)")
 	cmd.Flags().StringVar(&workspace, "workspace", "", "explicit path to workspace root containing event-spec.yaml")
+	cmd.AddCommand(newNewSourceCmd(), newNewDestinationCmd(), newNewVersionCmd())
 	return cmd
+}
+
+// scaffoldEvent writes the first version file of namespace/name into the workspace's specs
+// dir (a git registry's cache in git mode).
+func scaffoldEvent(wsDir string, cfg *spec.WorkspaceConfig, namespace, name string, opts spec.ScaffoldOpts) (string, error) {
+	content, err := spec.ScaffoldEventDef(namespace, name, opts)
+	if err != nil {
+		return "", fmt.Errorf("scaffold: %w", err)
+	}
+	specsBase, err := resolveNewSpecsDir(cfg, wsDir)
+	if err != nil {
+		return "", err
+	}
+	outPath := filepath.Join(specsBase, namespace, name, "1-0-0.yaml")
+	return outPath, spec.WriteScaffoldFile(outPath, content)
 }
 
 // resolveNSNameInteractive returns the namespace/event_name from args or stdin prompt.

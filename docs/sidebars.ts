@@ -108,6 +108,7 @@ const sidebars: SidebarsConfig = {
       collapsed: false,
       items: [
         'cli/index',
+        'cli/init',
         'cli/new',
         'cli/validate',
         'cli/diff',

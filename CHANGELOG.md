@@ -13,6 +13,19 @@ version heading in a separate pull request just before the release is dispatched
 
 ### Added
 
+- **Scaffolding commands for the whole workspace.** `event-spec init` writes `event-spec.yaml`
+  for a local, git or server registry and creates its folders. `event-spec new source <name>
+  --language <language>` writes a source that generates code for every event, and `event-spec
+  new destination <name> --provider <provider>` writes a destination with the config keys the
+  provider needs as `${VAR}` references, so no secret goes into the file. `event-spec new
+  version <namespace/name>` copies an event's latest version file to the next version
+  (`--minor` by default, or `--major` or `--patch`) as a draft with an empty changelog, keeping
+  its comments. Every file starts with its `$schema` key, passes `validate`, and is never
+  written over an existing one. The language server runs them as the commands
+  `event-spec.init`, `event-spec.new.event`, `event-spec.new.source`,
+  `event-spec.new.destination` and `event-spec.new.version`, which return the file to open, for
+  editors' "New" menus.
+
 - **A drop result any hook can return.** A `before` hook drops an event on purpose, such as
   for missing consent, bot traffic or a test account, by returning `hooks.Drop(reason)` in Go
   or throwing `EventDroppedError` in TypeScript, Kotlin, Swift and Python. No provider gets

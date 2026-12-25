@@ -139,3 +139,92 @@ func TestWriteScaffoldFile_CreatesDirectories(t *testing.T) {
 		t.Fatalf("file not created at expected path: %v", err)
 	}
 }
+
+func TestNextVersion(t *testing.T) {
+	latest := []byte(`$schema: https://event-spec.io/schemas/event/v1
+name: checkout_started
+# why this event exists
+version: 1-2-3
+changelog: Added coupon
+status: active
+namespace: ecommerce
+type: track
+event_name: Checkout Started
+properties:
+  coupon:
+    type: string # optional
+`)
+	for bump, want := range map[spec.VersionBump]string{
+		spec.BumpMajor: "2-0-0", spec.BumpMinor: "1-3-0", spec.BumpPatch: "1-2-4", "": "1-3-0",
+	} {
+		next, out, err := spec.NextVersion(latest, bump)
+		if err != nil {
+			t.Fatalf("%q: %v", bump, err)
+		}
+		if next != want {
+			t.Errorf("%q: next %s, want %s", bump, next, want)
+		}
+		def, err := spec.ParseEventDefBytes(out, "ecommerce/checkout_started/"+next+".yaml")
+		if err != nil {
+			t.Fatalf("%q: %v\n%s", bump, err, out)
+		}
+		if def.Version != want || def.Status != spec.StatusDraft || def.Changelog != "" || def.Properties["coupon"].Type != spec.PropertyTypeString {
+			t.Errorf("%q: %+v", bump, def)
+		}
+		for _, kept := range []string{"# why this event exists", "# optional", "  coupon:\n"} {
+			if !strings.Contains(string(out), kept) {
+				t.Errorf("%q: %q was not kept:\n%s", bump, kept, out)
+			}
+		}
+	}
+	if _, _, err := spec.NextVersion(latest, "huge"); err == nil {
+		t.Error("an unknown bump")
+	}
+	if _, _, err := spec.NextVersion([]byte("name: x\n"), spec.BumpMinor); err == nil {
+		t.Error("a file without a version")
+	}
+}
+
+func TestScaffoldSourcesAndDestinationsValidate(t *testing.T) {
+	dir := t.TempDir()
+	for _, lang := range spec.SourceLanguages {
+		content, err := spec.ScaffoldSource("app", lang)
+		if err != nil {
+			t.Fatal(err)
+		}
+		path := filepath.Join(dir, "source-"+lang+".yaml")
+		if err := os.WriteFile(path, content, 0o644); err != nil {
+			t.Fatal(err)
+		}
+		src, err := spec.LoadSourceDef(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if errs := spec.ValidateSourceDef(src); len(errs) != 0 {
+			t.Errorf("%s: %v", lang, errs)
+		}
+	}
+	for _, p := range spec.DestinationProviders {
+		content, err := spec.ScaffoldDestination("dest", p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		path := filepath.Join(dir, "dest-"+p+".yaml")
+		if err := os.WriteFile(path, content, 0o644); err != nil {
+			t.Fatal(err)
+		}
+		dest, err := spec.LoadDestinationDef(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if errs := spec.ValidateDestinationDef(dest); len(errs) != 0 {
+			t.Errorf("%s: %v", p, errs)
+		}
+		if strings.Contains(string(content), "config:") && !strings.Contains(string(content), "${") {
+			t.Errorf("%s: config without ${VAR} references:\n%s", p, content)
+		}
+	}
+	if _, err := spec.ScaffoldWorkspace("shop", spec.WorkspaceScaffoldOpts{Mode: "ftp"}); err == nil {
+		t.Error("an unknown registry mode")
+	}
+}

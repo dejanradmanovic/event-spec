@@ -17,14 +17,15 @@ This guide walks through the complete flow: write an event spec → validate →
 
 ```bash
 mkdir my-project && cd my-project
+event-spec init my-company
 ```
 
-Create `event-spec.yaml`:
+[`init`](../cli/init.md) creates `event-spec.yaml` and the folders it names:
 
 ```yaml title="event-spec.yaml"
 $schema: "https://event-spec.io/schemas/workspace/v1"
 version: 1
-workspace: "my-company"
+workspace: my-company
 registry:
   mode: local
 specs_dir: ./specs

@@ -18,7 +18,8 @@ The CLI looks for `event-spec.yaml` in the current directory and walks up to the
 
 | Command | Description |
 |---------|-------------|
-| [`new`](./new.md) | Scaffold a new event spec YAML file |
+| [`init`](./init.md) | Create `event-spec.yaml` and the workspace's folders |
+| [`new`](./new.md) | Scaffold an event spec, source, destination or new event version |
 | [`validate`](./validate.md) | Validate event specs, sources, destinations, and workspace config |
 | [`diff`](./diff.md) | Compare two event spec versions and detect breaking changes |
 | [`generate`](./generate.md) | Generate typed event wrappers for every supported SDK language |
