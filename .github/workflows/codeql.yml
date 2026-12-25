@@ -182,11 +182,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.swift == 'true' || github.event_name == 'schedule'
     name: Analyze (Swift)
-    # The official Swift image on Linux, as ci-swift.yml uses: macOS runners can wait in
-    # GitHub's queue until the job is cancelled.
-    runs-on: ubuntu-latest
-    container: swift:latest
-    timeout-minutes: 30
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v7
 
