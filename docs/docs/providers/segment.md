@@ -4,7 +4,7 @@ sidebar_position: 2.45
 
 # Segment Provider
 
-The Segment provider sends every call to [Segment](https://segment.com) through its HTTP Tracking API, in batches, to the workspace's US or EU region. Segment then forwards the data to the destinations connected to the source. The provider batches, retries and rate-limits like the other providers.
+The Segment provider sends every call to [Segment](https://segment.com) through its HTTP Tracking API, in batches, to the workspace's US or EU region. Segment then forwards the data to the destinations connected to the source. It works in web apps and on servers, and batches, retries and rate-limits like the other providers.
 
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
@@ -19,6 +19,15 @@ go get github.com/dejanradmanovic/event-spec@latest
 ```
 
 The Segment provider is included in the module at `provider/segment`. It uses only the standard library.
+
+</TabItem>
+<TabItem value="ts" label="TypeScript">
+
+```bash
+npm install @dejanradmanovic/event-spec-provider-segment
+```
+
+It needs `@dejanradmanovic/event-spec-api` and sends with `fetch`, in browsers and in Node.
 
 </TabItem>
 </Tabs>
@@ -46,6 +55,20 @@ sg, err := segment.New(segment.Config{
 ```
 
 `New` returns an error if the write key can't be read or the configuration is invalid.
+
+</TabItem>
+<TabItem value="ts" label="TypeScript">
+
+```typescript
+import { EU_HOST, SegmentProvider } from '@dejanradmanovic/event-spec-provider-segment';
+
+const segment = new SegmentProvider({
+  apiKey: 'YOUR_WRITE_KEY',
+  host: EU_HOST, // for a workspace in Segment's EU region
+});
+```
+
+The constructor throws if the configuration is invalid.
 
 </TabItem>
 </Tabs>
@@ -96,6 +119,38 @@ sg, err := segment.New(segment.Config{
         Timeout: 30 * time.Second,
     },
 })
+```
+
+</TabItem>
+<TabItem value="ts" label="TypeScript">
+
+```typescript
+import { SegmentProvider, US_HOST } from '@dejanradmanovic/event-spec-provider-segment';
+
+const segment = new SegmentProvider({
+  apiKey: process.env.SEGMENT_WRITE_KEY!,
+
+  // Segment API host: US_HOST or EU_HOST
+  host: US_HOST,
+
+  // Proxy through your domain to bypass ad-blockers (default: direct)
+  proxyUrl: 'https://analytics.yourcompany.com/segment',
+  proxyMode: 'reverse_proxy',
+
+  // Batching
+  batchSize: 100,
+  flushIntervalMs: 10_000,
+  maxQueueSize: 10_000,
+  overflowPolicy: 'drop_oldest',
+
+  // Retry
+  retryConfig: { maxRetries: 3, initialBackoffMs: 100, maxBackoffMs: 30_000 },
+
+  // Rate limiting
+  rateLimitConfig: { requestsPerSecond: 30 },
+
+  timeoutMs: 30_000,
+});
 ```
 
 </TabItem>
