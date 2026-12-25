@@ -11,6 +11,15 @@ version heading in a separate pull request just before the release is dispatched
 
 ## [Unreleased]
 
+### Changed
+
+- **The `validate` action's pull request comment lists changes as tables.** Each changed spec
+  version file gets a table of its changes, with the field, its value before and after, and
+  whether the change is breaking, plus what callers must do about each breaking change. A
+  version that doesn't cover its changes names the version to use instead. What fails the
+  check, the counts and the action's outputs are unchanged. The check now needs `jq` on the
+  runner, which GitHub-hosted runners have.
+
 ## [0.16.0] - 2026-12-25
 
 Adds editor support. `event-spec lsp` is a language server that reports `validate`'s findings
