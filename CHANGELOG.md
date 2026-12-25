@@ -13,6 +13,10 @@ version heading in a separate pull request just before the release is dispatched
 
 ### Added
 
+- **Segment provider (Kotlin).** The `io.event-spec:kotlin-provider-segment` module sends the
+  same requests as the Go provider: `track`, `identify`, `group`, `page` and `alias` to Segment's
+  HTTP Tracking API, in the US or EU region, with requests kept under Segment's 500 KB limit and a
+  call Segment would reject failing when it is made. It needs only `io.event-spec:kotlin-api`.
 - **Segment provider (TypeScript).** The `@dejanradmanovic/event-spec-provider-segment` package
   sends the same requests as the Go provider: `track`, `identify`, `group`, `page` and `alias`
   to Segment's HTTP Tracking API, in the US or EU region, with requests kept under Segment's
