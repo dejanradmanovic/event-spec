@@ -19,6 +19,7 @@ import (
 	"github.com/dejanradmanovic/event-spec/hooks/validation"
 	"github.com/dejanradmanovic/event-spec/provider"
 	"github.com/dejanradmanovic/event-spec/provider/amplitude"
+	"github.com/dejanradmanovic/event-spec/provider/ga4"
 	generichttp "github.com/dejanradmanovic/event-spec/provider/generic-http"
 	"github.com/dejanradmanovic/event-spec/provider/mixpanel"
 	"github.com/dejanradmanovic/event-spec/provider/noop"
@@ -265,6 +266,12 @@ func buildProvider(dest *spec.DestinationDef) (provider.Provider, error) {
 			return nil, err
 		}
 		return rudderstack.New(cfg)
+	case "ga4":
+		cfg, err := ga4Config(dest)
+		if err != nil {
+			return nil, err
+		}
+		return ga4.New(cfg)
 	case "noop":
 		return noop.New(), nil
 	default:
