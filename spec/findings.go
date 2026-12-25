@@ -3,7 +3,6 @@ package spec
 import (
 	"errors"
 	"fmt"
-	"os"
 	"path/filepath"
 	"regexp"
 	"sort"
@@ -54,6 +53,9 @@ type WorkspaceOptions struct {
 	SpecsDir        string
 	SourcesDir      string
 	DestinationsDir string
+
+	// Overlay, when set, is read in place of the files on disk it holds.
+	Overlay Overlay
 }
 
 // Report is the result of [ValidateWorkspace]: every finding, in the order the checks ran,
@@ -81,7 +83,7 @@ func (r Report) Count(s Severity) int {
 // destinations, and the references between them. The CLI and the language server both use
 // it, so an editor reports what CI reports.
 func ValidateWorkspace(opts WorkspaceOptions) Report {
-	c := collector{lines: map[string]*yaml.Node{}}
+	c := collector{lines: map[string]*yaml.Node{}, read: opts.Overlay.read}
 
 	if opts.ConfigPath != "" && opts.Config != nil {
 		for _, verr := range ValidateWorkspaceConfig(opts.Config, opts.ConfigPath) {
@@ -92,7 +94,7 @@ func ValidateWorkspace(opts WorkspaceOptions) Report {
 	var defs []*EventDef
 	if opts.SpecsDir != "" {
 		var walkErrs []error
-		defs, walkErrs = WalkEventDefs(opts.SpecsDir)
+		defs, walkErrs = walkEventDefs(c.read, opts.SpecsDir)
 		c.errs(walkErrs)
 		for _, def := range defs {
 			for _, verr := range ValidateEventDef(def) {
@@ -104,7 +106,7 @@ func ValidateWorkspace(opts WorkspaceOptions) Report {
 	var srcDefs []*SourceDef
 	if opts.SourcesDir != "" {
 		var srcErrs []error
-		srcDefs, srcErrs = WalkSourceDefs(opts.SourcesDir)
+		srcDefs, srcErrs = walkSourceDefs(c.read, opts.SourcesDir)
 		c.errs(srcErrs)
 		for _, def := range srcDefs {
 			for _, verr := range ValidateSourceDef(def) {
@@ -126,7 +128,7 @@ func ValidateWorkspace(opts WorkspaceOptions) Report {
 	var dstDefs []*DestinationDef
 	if opts.DestinationsDir != "" {
 		var dstErrs []error
-		dstDefs, dstErrs = WalkDestinationDefs(opts.DestinationsDir)
+		dstDefs, dstErrs = walkDestinationDefs(c.read, opts.DestinationsDir)
 		c.errs(dstErrs)
 		for _, def := range dstDefs {
 			for _, verr := range ValidateDestinationDef(def) {
@@ -163,6 +165,7 @@ func ValidateWorkspace(opts WorkspaceOptions) Report {
 type collector struct {
 	findings []Finding
 	lines    map[string]*yaml.Node // parsed files, for positions; nil when a file can't be parsed
+	read     readFunc
 }
 
 func (c *collector) add(sev Severity, path, field, message, text string) {
@@ -197,7 +200,11 @@ func (c *collector) errs(errs []error) {
 func (c *collector) position(path, field string) (line, column int) {
 	root, seen := c.lines[path]
 	if !seen {
-		root = parseNode(path)
+		read := c.read
+		if read == nil {
+			read = Overlay(nil).read
+		}
+		root = parseNode(read, path)
 		c.lines[path] = root
 	}
 	if root == nil {
@@ -218,8 +225,8 @@ func (c *collector) position(path, field string) (line, column int) {
 	return at.Line, at.Column
 }
 
-func parseNode(path string) *yaml.Node {
-	data, err := os.ReadFile(path)
+func parseNode(read readFunc, path string) *yaml.Node {
+	data, err := read(path)
 	if err != nil {
 		return nil
 	}

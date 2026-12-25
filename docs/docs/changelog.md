@@ -20,6 +20,12 @@ version heading in a separate pull request just before the release is dispatched
 
 ### Added
 
+- **`event-spec lsp`, a language server for editors.** An editor starts it over stdin and
+  stdout. It reports what `event-spec validate` reports, on the unsaved text and at the line
+  each finding is about. It completes and describes keys and values from the JSON Schemas,
+  including a destination's provider config, and runs `validate` and `generate` as the
+  commands `event-spec.validate` and `event-spec.generate`. The editor support page shows how
+  to set it up in Neovim, Helix, Emacs, Sublime Text, Vim and JetBrains IDEs.
 - **JSON Schemas for workspace files.** Event specs, sources, destinations and
   `event-spec.yaml` have a JSON Schema each, at `https://event-spec.io/schemas/<kind>/v1`, so an
   editor running a YAML language server completes their keys and values, shows each field's

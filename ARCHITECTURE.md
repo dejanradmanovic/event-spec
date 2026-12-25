@@ -273,8 +273,6 @@ property_priority: event_wins
 my-tracking-plan/
 ├── event-spec.yaml          Workspace config
 ├── specs/
-│   ├── _shared/             Reusable $ref fragments
-│   │   └── product.yaml
 │   ├── ecommerce/
 │   │   ├── product_viewed/
 │   │   │   ├── 1-0-0.yaml

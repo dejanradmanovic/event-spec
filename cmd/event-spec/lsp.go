@@ -1,0 +1,105 @@
+package main
+
+import (
+	"bytes"
+	"errors"
+	"io/fs"
+	"os"
+	"path/filepath"
+
+	"github.com/spf13/cobra"
+
+	"github.com/dejanradmanovic/event-spec/internal/lsp"
+	"github.com/dejanradmanovic/event-spec/spec"
+)
+
+func newLSPCmd() *cobra.Command {
+	cmd := &cobra.Command{
+		Use:   "lsp",
+		Short: "Run the language server, for editors, over stdin and stdout",
+		Long: `Run the event-spec language server over stdin and stdout. An editor starts it and
+talks to it in the Language Server Protocol: it reports what event-spec validate reports as you
+type, completes keys and values, shows each field's description on hover, and runs validate and
+generate as the event-spec.validate and event-spec.generate commands.
+
+It works on the workspace that holds the folder the editor opened.`,
+		Args: cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			return lsp.Serve(cmd.InOrStdin(), cmd.OutOrStdout(), lsp.Config{
+				Version:   version,
+				Open:      openLSPWorkspace,
+				Workspace: lspWorkspace,
+				Generate:  lspGenerate,
+			})
+		},
+	}
+	// Clients that start a server over stdio often pass --stdio; it is the only transport.
+	cmd.Flags().Bool("stdio", true, "talk over stdin and stdout (the default, and the only transport)")
+	return cmd
+}
+
+// openLSPWorkspace changes to the workspace that holds root, or to root when none does, so
+// that the paths in event-spec.yaml resolve as they do for the other commands.
+func openLSPWorkspace(root string) error {
+	dir := findWorkspaceDir(root)
+	if dir == "" {
+		dir = root
+	}
+	return os.Chdir(dir)
+}
+
+// lspWorkspace is what event-spec validate checks in the current workspace, with absolute
+// paths, reading event-spec.yaml from overlay when the editor has it open.
+func lspWorkspace(overlay spec.Overlay) (spec.WorkspaceOptions, error) {
+	dir, err := os.Getwd()
+	if err != nil {
+		return spec.WorkspaceOptions{}, err
+	}
+	abs := func(p string) string {
+		if filepath.IsAbs(p) {
+			return filepath.Clean(p)
+		}
+		return filepath.Join(dir, p)
+	}
+	opts := spec.WorkspaceOptions{
+		SpecsDir:        abs("specs"),
+		SourcesDir:      abs("sources"),
+		DestinationsDir: abs("destinations"),
+	}
+	cfgPath := filepath.Join(dir, "event-spec.yaml")
+	cfg, err := overlay.LoadWorkspaceConfig(cfgPath)
+	if errors.Is(err, fs.ErrNotExist) {
+		return opts, nil
+	}
+	if err != nil {
+		return opts, err
+	}
+	if cfg.SourcesDir != "" {
+		opts.SourcesDir = abs(cfg.SourcesDir)
+	}
+	if cfg.DestinationsDir != "" {
+		opts.DestinationsDir = abs(cfg.DestinationsDir)
+	}
+	opts.Config, opts.ConfigPath = cfg, cfgPath
+	specsDir, err := resolveSpecsPath(cfg)
+	if err != nil {
+		// A server registry, or a git cache not pulled yet: check the rest.
+		opts.SpecsDir = ""
+		return opts, err
+	}
+	opts.SpecsDir = abs(specsDir)
+	return opts, nil
+}
+
+// lspGenerate runs event-spec generate for sources, or every source, and returns its output.
+func lspGenerate(sources []string) (string, error) {
+	var out bytes.Buffer
+	cmd := newGenerateCmd()
+	// A nil slice would make cobra read the process's own arguments.
+	cmd.SetArgs(append([]string{}, sources...))
+	cmd.SetOut(&out)
+	cmd.SetErr(&out)
+	cmd.SilenceUsage, cmd.SilenceErrors = true, true
+	err := cmd.Execute()
+	return out.String(), err
+}
