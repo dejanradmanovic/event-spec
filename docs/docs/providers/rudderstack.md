@@ -30,6 +30,21 @@ npm install @dejanradmanovic/event-spec-provider-rudderstack
 It needs `@dejanradmanovic/event-spec-api` and sends with `fetch`.
 
 </TabItem>
+<TabItem value="kotlin" label="Kotlin">
+
+Add to `gradle/libs.versions.toml`:
+```toml
+[libraries]
+event-spec-provider-rudderstack = { module = "io.event-spec:kotlin-provider-rudderstack", version = "@@VERSION@@" }
+```
+
+```kotlin title="build.gradle.kts"
+dependencies {
+    implementation(libs.event.spec.provider.rudderstack)
+}
+```
+
+</TabItem>
 </Tabs>
 
 ## Basic setup
@@ -69,6 +84,21 @@ const rudderstack = new RudderStackProvider({
 ```
 
 The constructor throws if the configuration is invalid.
+
+</TabItem>
+<TabItem value="kotlin" label="Kotlin">
+
+```kotlin
+import io.eventspec.analytics.rudderstack.RudderStackConfig
+import io.eventspec.analytics.rudderstack.RudderStackProvider
+
+val rudderstack = RudderStackProvider(RudderStackConfig(
+    apiKey = "YOUR_WRITE_KEY",
+    dataPlaneUrl = "https://yourcompany.dataplane.rudderstack.com",
+))
+```
+
+The constructor throws `IllegalArgumentException` if the configuration is invalid.
 
 </TabItem>
 </Tabs>
@@ -157,6 +187,49 @@ const rudderstack = new RudderStackProvider({
 
   timeoutMs: 30_000,
 });
+```
+
+</TabItem>
+<TabItem value="kotlin" label="Kotlin">
+
+```kotlin
+import io.eventspec.analytics.OverflowPolicy
+import io.eventspec.analytics.ProviderConfig
+import io.eventspec.analytics.ProxyMode
+import io.eventspec.analytics.RateLimitConfig
+import io.eventspec.analytics.RetryConfig
+import io.eventspec.analytics.rudderstack.RudderStackConfig
+import io.eventspec.analytics.rudderstack.RudderStackProvider
+
+val rudderstack = RudderStackProvider(RudderStackConfig(
+    apiKey = System.getenv("RUDDERSTACK_WRITE_KEY"),
+
+    // The workspace's data plane, or your self-hosted rudder-server (required)
+    dataPlaneUrl = "https://yourcompany.dataplane.rudderstack.com",
+
+    // The channel every message carries (default: RudderStackConfig.DEFAULT_CHANNEL, "server")
+    channel = "server",
+
+    timeoutMs = 30_000,
+
+    providerConfig = ProviderConfig(
+        // Proxy through your domain (default: direct)
+        proxyUrl = "https://analytics.yourcompany.com/rudderstack",
+        proxyMode = ProxyMode.REVERSE_PROXY,
+
+        // Batching
+        batchSize = 100,
+        flushIntervalMs = 10_000,
+        maxQueueSize = 10_000,
+        overflowPolicy = OverflowPolicy.DROP_OLDEST,
+
+        // Retry
+        retryConfig = RetryConfig(maxRetries = 3, initialBackoffMs = 100, maxBackoffMs = 30_000),
+
+        // Rate limiting
+        rateLimitConfig = RateLimitConfig(requestsPerSecond = 30),
+    ),
+))
 ```
 
 </TabItem>

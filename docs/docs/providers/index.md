@@ -49,6 +49,7 @@ application code never depends on a vendor SDK directly.
 | GA4                                  | Go         |   ❌   |    ❌     |   ❌   |  ❌   |   ❌   | Planned   |
 | [RudderStack](./rudderstack.md)      | Go         |   ✅   |    ✅     |   ✅   |  ✅   |   ✅   | Available |
 | [RudderStack](./rudderstack.md)      | TypeScript |   ✅   |    ✅     |   ✅   |  ✅   |   ✅   | Available |
+| [RudderStack](./rudderstack.md)      | Kotlin     |   ✅   |    ✅     |   ✅   |  ✅   |   ✅   | Available |
 
 ## Provider error semantics
 
