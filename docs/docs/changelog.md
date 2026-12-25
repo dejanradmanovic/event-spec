@@ -20,6 +20,11 @@ version heading in a separate pull request just before the release is dispatched
 
 ### Added
 
+- **Mixpanel provider (Python).** The `event-spec-mixpanel` distribution sends the same requests
+  as the Go provider: `track` to Mixpanel's track API by default, or its import API, and
+  `identify` and `group` to its profile APIs, in the US, EU or India region. The token and a
+  service account's secret can be read from an environment variable or a file. It uses only the
+  standard library.
 - **Mixpanel provider (Swift).** The `EventSpecMixpanel` library sends the same requests as the
   Go provider, in apps and on servers: `track` to Mixpanel's track API by default, or its import
   API, and `identify` and `group` to its profile APIs, in the US, EU or India region. It adds no

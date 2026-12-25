@@ -15,6 +15,7 @@ The Python SDK provides the analytics runtime for Python services, workers and s
 | `event-spec-provider` | `event_spec_provider` | [event-spec server](../providers/event-spec.md) thin client |
 | `event-spec-generic-http` | `event_spec_generic_http` | [Generic HTTP provider](../providers/generic-http.md): JSON to endpoints you configure, with OAuth 2.0 tokens |
 | `event-spec-posthog` | `event_spec_posthog` | [PostHog provider](../providers/posthog.md): PostHog's capture API, on PostHog Cloud or self-hosted |
+| `event-spec-mixpanel` | `event_spec_mixpanel` | [Mixpanel provider](../providers/mixpanel.md): Mixpanel's track, import and profile APIs, in apps and on servers |
 | `event-spec-logging` | `event_spec_logging` | [Logging hook](../hooks/logging.md): structured `logging` lines for every call and provider outcome |
 | `event-spec-otel` | `event_spec_otel` | [OpenTelemetry hook](../hooks/otel.md): spans for every call and provider, and trace context on provider requests |
 

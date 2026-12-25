@@ -69,6 +69,19 @@ targets: [
 It sends with `URLSession`, uses no Mixpanel SDK and adds no package dependency.
 
 </TabItem>
+<TabItem value="python" label="Python">
+
+Install `event-spec-mixpanel` from PyPI. It requires the `event-spec` runtime of the same version, which it installs too, and uses only the standard library:
+
+```bash
+# uv
+uv add event-spec-mixpanel
+
+# pip
+pip install event-spec-mixpanel
+```
+
+</TabItem>
 </Tabs>
 
 ## Basic setup
@@ -139,6 +152,22 @@ let mixpanel = try MixpanelProvider(
 ```
 
 The initializer throws `MixpanelError.invalidConfiguration` if the configuration is invalid.
+
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python
+from event_spec_mixpanel import EU_HOST, MixpanelConfig, MixpanelProvider
+
+mixpanel = MixpanelProvider(
+    MixpanelConfig(
+        api_key="YOUR_PROJECT_TOKEN",
+        host=EU_HOST,  # for a project in Mixpanel's EU region
+    )
+)
+```
+
+The constructor raises `ConfigError`, a `ValueError`, if the configuration is invalid, and `SecretError` if the token can't be read.
 
 </TabItem>
 </Tabs>
@@ -364,6 +393,64 @@ let mixpanel = try MixpanelProvider(
             timeout: 30
         )
     ))
+```
+
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python
+from event_spec import (
+    OverflowPolicy,
+    ProviderConfig,
+    ProxyMode,
+    RateLimitConfig,
+    RetryConfig,
+    SecretType,
+)
+from event_spec_mixpanel import (
+    US_HOST,
+    MixpanelApi,
+    MixpanelConfig,
+    MixpanelProvider,
+    MixpanelServiceAccount,
+)
+
+mixpanel = MixpanelProvider(
+    MixpanelConfig(
+        # The token and the service account's secret are read as secret_type says
+        api_key="${MIXPANEL_TOKEN}",
+        secret_type=SecretType.ENV_VAR,
+        # Mixpanel API host: US_HOST, EU_HOST or IN_HOST
+        host=US_HOST,
+        # MixpanelApi.IMPORT for servers, which a service account needs
+        # (default: MixpanelApi.TRACK, or MixpanelApi.IMPORT with a service account)
+        api=MixpanelApi.IMPORT,
+        # A service account for importing events (default: none). It needs the import API,
+        # so never ship it in an app
+        service_account=MixpanelServiceAccount(
+            username="importer.123456.mp-service-account",
+            secret="${MIXPANEL_SERVICE_ACCOUNT_SECRET}",
+            project_id="123456",
+        ),
+        # The group key that group calls identify
+        group_key="company",
+        provider_config=ProviderConfig(
+            # Proxy through your domain to bypass ad-blockers (default: direct)
+            proxy_url="https://analytics.yourcompany.com/mixpanel",
+            proxy_mode=ProxyMode.REVERSE_PROXY,
+            # Batching
+            batch_size=100,
+            flush_interval=10.0,
+            max_queue_size=10_000,
+            overflow_policy=OverflowPolicy.DROP_OLDEST,
+            # Retry
+            retry=RetryConfig(max_retries=3, initial_backoff=0.1, max_backoff=30.0),
+            # Rate limiting
+            rate_limit=RateLimitConfig(requests_per_second=30),
+            timeout=30.0,
+        ),
+    )
+)
 ```
 
 </TabItem>
