@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -215,7 +216,8 @@ func TestTrack_rejectsWhatGA4Drops(t *testing.T) {
 		{"long JSON param", "ok", map[string]any{"o": map[string]any{"a": strings.Repeat("x", 100)}}, `parameter "o" is 108 characters as JSON; GA4 takes at most 100`},
 		{"unencodable param", "ok", map[string]any{"c": make(chan int)}, "GA4 takes strings, numbers and booleans"},
 		{"items not array", "ok", map[string]any{"items": "x"}, "takes an array of objects"},
-		{"item not object", "ok", map[string]any{"items": []any{1}}, "items[0]"},
+		{"item not object", "ok", map[string]any{"items": []any{1.5}}, "items[0] is a number"},
+		{"NaN param", "ok", map[string]any{"n": math.NaN()}, "is not a finite number"},
 		{"long JSON item value", "ok", map[string]any{"items": []any{map[string]any{"a": []any{strings.Repeat("x", 100)}}}}, "items[0].a is 104 characters as JSON"},
 		{"too many params", "ok", many, "has 26 parameters"},
 	}

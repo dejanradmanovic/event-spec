@@ -23,6 +23,15 @@ go get github.com/dejanradmanovic/event-spec@latest
 The GA4 provider is included in the module at `provider/ga4`. It uses only the standard library.
 
 </TabItem>
+<TabItem value="ts" label="TypeScript">
+
+```bash
+npm install @dejanradmanovic/event-spec-provider-ga4
+```
+
+It needs `@dejanradmanovic/event-spec-api` and sends with `fetch`.
+
+</TabItem>
 </Tabs>
 
 ## Basic setup
@@ -48,6 +57,20 @@ analytics, err := ga4.New(ga4.Config{
 ```
 
 `New` returns an error if the API secret can't be read or the configuration is invalid.
+
+</TabItem>
+<TabItem value="ts" label="TypeScript">
+
+```typescript
+import { GA4Provider } from '@dejanradmanovic/event-spec-provider-ga4';
+
+const ga4 = new GA4Provider({
+  apiKey: process.env.GA4_API_SECRET!,
+  measurementId: 'G-XXXXXXXXXX',
+});
+```
+
+The constructor throws if the configuration is invalid.
 
 </TabItem>
 </Tabs>
@@ -109,6 +132,46 @@ analytics, err := ga4.New(ga4.Config{
 ```
 
 </TabItem>
+<TabItem value="ts" label="TypeScript">
+
+```typescript
+import { GA4Provider } from '@dejanradmanovic/event-spec-provider-ga4';
+
+const ga4 = new GA4Provider({
+  apiKey: process.env.GA4_API_SECRET!,
+
+  // A web data stream's measurement ID, or firebaseAppId for an app data stream
+  measurementId: 'G-XXXXXXXXXX',
+  // 'global' (default) or 'eu', to collect the data in the EU
+  region: 'eu',
+  // Send to the validation server and fail on what it reports (default: false)
+  debug: false,
+  // A GA4 360 property: a value sent as JSON may be 500 characters (default: false)
+  analytics360: false,
+  // Make identify fail as unsupported instead of keeping traits (default: false)
+  disableIdentifyUserProperties: false,
+
+  // Proxy through your domain (default: direct)
+  proxyUrl: 'https://analytics.yourcompany.com/ga4',
+  proxyMode: 'reverse_proxy',
+
+  // Batching
+  batchSize: 25,
+  flushIntervalMs: 10_000,
+  maxQueueSize: 10_000,
+  overflowPolicy: 'drop_oldest',
+
+  // Retry
+  retryConfig: { maxRetries: 3, initialBackoffMs: 100, maxBackoffMs: 30_000 },
+
+  // Rate limiting
+  rateLimitConfig: { requestsPerSecond: 30 },
+
+  timeoutMs: 30_000,
+});
+```
+
+</TabItem>
 </Tabs>
 
 ## How calls are sent
@@ -132,7 +195,7 @@ GA4 accepts a request with names it can't use and drops that data without an err
 - An event name GA4 reserves, such as `session_start`, `first_visit` or `user_engagement`. On a web data stream, also `ad_impression`, `in_app_purchase` and `screen_view`, which GA4 allows only for app data streams.
 - A parameter name that starts with `firebase_`, `ga_` or `google_`, or is `firebase_conversion`.
 - More than 25 parameters on one event.
-- A parameter value GA4 can't take. GA4 takes strings, numbers and booleans, and `items`, a list of objects for ecommerce events. A `nil` value is left out. See [Nested properties](#nested-properties) for objects and arrays.
+- A parameter value GA4 can't take. GA4 takes strings, numbers and booleans, and `items`, a list of objects for ecommerce events. A null value is left out. See [Nested properties](#nested-properties) for objects and arrays.
 
 An event spec's [`provider_overrides`](../concepts/providers.md#provider-overrides) renames events and properties for GA4 alone, for example `Product Viewed` to GA4's recommended `view_item` and `product_id` to `item_id`, while the other providers keep the spec's names:
 

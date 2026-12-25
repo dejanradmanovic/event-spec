@@ -362,7 +362,15 @@ func kind(v any) string {
 		return "an object"
 	case []any:
 		return "an array"
-	case float32, float64:
+	case float32:
+		if scalar(v) {
+			return "a number"
+		}
+		return "not a finite number"
+	case float64:
+		if scalar(v) {
+			return "a number"
+		}
 		return "not a finite number"
 	}
 	return fmt.Sprintf("a %T", v)
