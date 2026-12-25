@@ -47,6 +47,28 @@ dependencies {
 It needs `io.event-spec:kotlin-api` and uses no Mixpanel SDK.
 
 </TabItem>
+<TabItem value="swift" label="Swift">
+
+Add the event-spec package and the `EventSpecMixpanel` library to your target. In Xcode: **File → Add Package Dependencies…**, enter `https://github.com/dejanradmanovic/event-spec`, and pick `EventSpecMixpanel`. Or in `Package.swift`:
+
+```swift title="Package.swift"
+dependencies: [
+    .package(url: "https://github.com/dejanradmanovic/event-spec", from: "@@VERSION@@"),
+],
+targets: [
+    .target(
+        name: "MyApp",
+        dependencies: [
+            .product(name: "EventSpecAnalytics", package: "event-spec"),
+            .product(name: "EventSpecMixpanel", package: "event-spec"),
+        ]
+    ),
+]
+```
+
+It sends with `URLSession`, uses no Mixpanel SDK and adds no package dependency.
+
+</TabItem>
 </Tabs>
 
 ## Basic setup
@@ -101,6 +123,22 @@ val mixpanel = MixpanelProvider(MixpanelConfig(
 ```
 
 The constructor throws `IllegalArgumentException` if the configuration is invalid.
+
+</TabItem>
+<TabItem value="swift" label="Swift">
+
+```swift
+import EventSpecAnalytics
+import EventSpecMixpanel
+
+let mixpanel = try MixpanelProvider(
+    config: MixpanelConfig(
+        apiKey: "YOUR_PROJECT_TOKEN",
+        host: MixpanelConfig.euHost  // for a project in Mixpanel's EU region
+    ))
+```
+
+The initializer throws `MixpanelError.invalidConfiguration` if the configuration is invalid.
 
 </TabItem>
 </Tabs>
@@ -273,6 +311,59 @@ val mixpanel = MixpanelProvider(MixpanelConfig(
         rateLimitConfig = RateLimitConfig(requestsPerSecond = 30),
     ),
 ))
+```
+
+</TabItem>
+<TabItem value="swift" label="Swift">
+
+```swift
+import EventSpecAnalytics
+import EventSpecMixpanel
+import Foundation
+
+let env = ProcessInfo.processInfo.environment
+let mixpanel = try MixpanelProvider(
+    config: MixpanelConfig(
+        apiKey: env["MIXPANEL_TOKEN"] ?? "",
+
+        // Mixpanel API host: MixpanelConfig.usHost, .euHost or .inHost
+        host: MixpanelConfig.usHost,
+
+        // .import for servers, which a service account needs
+        // (default: .track, or .import with a service account)
+        api: .import,
+
+        // A service account for importing events (default: none). It needs the import API,
+        // so never ship it in an app
+        serviceAccount: MixpanelServiceAccount(
+            username: "importer.123456.mp-service-account",
+            secret: env["MIXPANEL_SERVICE_ACCOUNT_SECRET"] ?? "",
+            projectID: "123456"
+        ),
+
+        // The group key that group calls identify
+        groupKey: "company",
+
+        providerConfig: ProviderConfig(
+            // Proxy through your domain to bypass ad-blockers (default: direct)
+            proxyURL: "https://analytics.yourcompany.com/mixpanel",
+            proxyMode: .reverseProxy,
+
+            // Batching
+            batchSize: 100,
+            flushInterval: 10,
+            maxQueueSize: 10_000,
+            overflowPolicy: .dropOldest,
+
+            // Retry
+            retry: RetryConfig(maxRetries: 3, initialBackoff: 0.1, maxBackoff: 30),
+
+            // Rate limiting
+            rateLimit: RateLimitConfig(requestsPerSecond: 30),
+
+            timeout: 30
+        )
+    ))
 ```
 
 </TabItem>
