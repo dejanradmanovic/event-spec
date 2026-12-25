@@ -60,6 +60,19 @@ jobs:
             esac
           done
 
+      # GitHub rejects the tag push when the released commit's workflow files differ from
+      # main's: the job's token has no `workflows` permission. Re-running an old run hits
+      # this, because a re-run stays on its original commit. Fail here, before the tests.
+      - name: Workflow files match main
+        run: |
+          git fetch --quiet --depth=1 origin main
+          changed=$(git diff --name-only HEAD FETCH_HEAD -- .github/workflows)
+          if [ -n "$changed" ]; then
+            echo "$changed"
+            echo "::error::workflow files on main differ from this run's commit, so GitHub would reject the tag push; start a new run from main instead of re-running this one"
+            exit 1
+          fi
+
       - name: CHANGELOG.md has a section for this version
         env:
           VERSION: ${{ inputs.version }}
