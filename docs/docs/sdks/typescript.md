@@ -15,6 +15,7 @@ The TypeScript SDK provides the analytics runtime for web, Node.js, and React Na
 | `@dejanradmanovic/event-spec-provider-generic-http` | Generic HTTP provider | JSON to endpoints you configure, with OAuth 2.0 tokens |
 | `@dejanradmanovic/event-spec-provider-posthog` | PostHog provider | PostHog's capture API, on PostHog Cloud or self-hosted |
 | `@dejanradmanovic/event-spec-provider-mixpanel` | [Mixpanel provider](../providers/mixpanel.md) | Mixpanel's track, import and profile APIs, in browsers and Node |
+| `@dejanradmanovic/event-spec-provider-segment` | [Segment provider](../providers/segment.md) | Segment's HTTP Tracking API, in browsers and Node |
 | `@dejanradmanovic/event-spec-hooks-logging` | [Logging hook](../hooks/logging.md) | Structured log lines for every call and provider outcome |
 | `@dejanradmanovic/event-spec-hooks-otel` | [OpenTelemetry hook](../hooks/otel.md) | Spans for every call and provider, and trace context on provider requests |
 

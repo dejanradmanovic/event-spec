@@ -42,6 +42,7 @@ application code never depends on a vendor SDK directly.
 | [Mixpanel](./mixpanel.md)            | Swift      |   ✅   |    ✅     |   ✅   |  ❌   |   ❌   | Available |
 | [Mixpanel](./mixpanel.md)            | Python     |   ✅   |    ✅     |   ✅   |  ❌   |   ❌   | Available |
 | [Segment](./segment.md)              | Go         |   ✅   |    ✅     |   ✅   |  ✅   |   ✅   | Available |
+| [Segment](./segment.md)              | TypeScript |   ✅   |    ✅     |   ✅   |  ✅   |   ✅   | Available |
 | GA4                                  | Go         |   ❌   |    ❌     |   ❌   |  ❌   |   ❌   | Planned   |
 | RudderStack                          | Go         |   ❌   |    ❌     |   ❌   |  ❌   |   ❌   | Planned   |
 

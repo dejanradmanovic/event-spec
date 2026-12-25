@@ -13,6 +13,11 @@ version heading in a separate pull request just before the release is dispatched
 
 ### Added
 
+- **Segment provider (TypeScript).** The `@dejanradmanovic/event-spec-provider-segment` package
+  sends the same requests as the Go provider: `track`, `identify`, `group`, `page` and `alias`
+  to Segment's HTTP Tracking API, in the US or EU region, with requests kept under Segment's
+  500 KB limit and a call Segment would reject failing when it is made. It sends with `fetch`,
+  in browsers and in Node, and needs only `@dejanradmanovic/event-spec-api`.
 - **Segment provider (Go).** `provider/segment` sends `track`, `identify`, `group`, `page` and
   `alias` to Segment's HTTP Tracking API as the Segment Spec messages of the same names, with the
   call's context in Segment's `context` object, to the US or EU region. Requests are batched by

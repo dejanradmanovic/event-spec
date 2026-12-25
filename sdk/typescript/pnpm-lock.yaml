@@ -426,6 +426,51 @@ importers:
         specifier: 'catalog:'
         version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@22.20.8)(@vitest/coverage-v8@5.1.2)(vite@8.4.4(@types/node@22.20.8))
 
+  packages/provider-segment:
+    devDependencies:
+      '@arethetypeswrong/cli':
+        specifier: 'catalog:'
+        version: 0.18.6
+      '@dejanradmanovic/event-spec-api':
+        specifier: workspace:*
+        version: link:../api
+      '@microsoft/api-extractor':
+        specifier: 'catalog:'
+        version: 7.61.2(@types/node@22.20.8)
+      '@types/node':
+        specifier: 'catalog:'
+        version: 22.20.8
+      '@vitest/coverage-v8':
+        specifier: 'catalog:'
+        version: 5.1.2(vitest@5.1.2)
+      eslint:
+        specifier: 'catalog:'
+        version: 10.17.0
+      eslint-config-prettier:
+        specifier: 'catalog:'
+        version: 10.2.0(eslint@10.17.0)
+      prettier:
+        specifier: 'catalog:'
+        version: 3.10.3
+      publint:
+        specifier: 'catalog:'
+        version: 0.3.25
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+      typescript-eslint:
+        specifier: 'catalog:'
+        version: 8.76.0(eslint@10.17.0)(typescript@6.0.3)
+      vite:
+        specifier: 'catalog:'
+        version: 8.4.4(@types/node@22.20.8)
+      vite-plugin-dts:
+        specifier: 'catalog:'
+        version: 5.1.2(@microsoft/api-extractor@7.61.2(@types/node@22.20.8))(rolldown@1.5.1)(typescript@6.0.3)(vite@8.4.4(@types/node@22.20.8))
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@22.20.8)(@vitest/coverage-v8@5.1.2)(vite@8.4.4(@types/node@22.20.8))
+
 packages:
 
   '@andrewbranch/untar.js@1.0.4':
