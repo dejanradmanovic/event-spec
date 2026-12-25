@@ -142,6 +142,7 @@ const sidebars: SidebarsConfig = {
         'providers/amplitude',
         'providers/posthog',
         'providers/mixpanel',
+        'providers/segment',
         'providers/generic-http',
         'providers/event-spec',
         'providers/noop',
