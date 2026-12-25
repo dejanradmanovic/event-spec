@@ -69,6 +69,19 @@ targets: [
 It sends with `URLSession`, uses no Google SDK and adds no package dependency.
 
 </TabItem>
+<TabItem value="python" label="Python">
+
+Install `event-spec-ga4` from PyPI. It requires the `event-spec` runtime of the same version, which it installs too, and uses only the standard library:
+
+```bash
+# uv
+uv add event-spec-ga4
+
+# pip
+pip install event-spec-ga4
+```
+
+</TabItem>
 </Tabs>
 
 ## Basic setup
@@ -140,6 +153,24 @@ let ga4 = try GA4Provider(
 ```
 
 The initializer throws `GA4Error.invalidConfiguration` if the configuration is invalid.
+
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python
+from event_spec import SecretType
+from event_spec_ga4 import GA4Config, GA4Provider
+
+ga4 = GA4Provider(
+    GA4Config(
+        api_key="GA4_API_SECRET",
+        secret_type=SecretType.ENV_VAR,
+        measurement_id="G-XXXXXXXXXX",
+    )
+)
+```
+
+The constructor raises `ConfigError`, a `ValueError`, if the configuration is invalid, and `SecretError` if the API secret can't be read.
 
 </TabItem>
 </Tabs>
@@ -332,6 +363,54 @@ let ga4 = try GA4Provider(
             timeout: 30
         )
     ))
+```
+
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python
+from event_spec import (
+    OverflowPolicy,
+    ProviderConfig,
+    ProxyMode,
+    RateLimitConfig,
+    RetryConfig,
+    SecretType,
+)
+from event_spec_ga4 import GA4Config, GA4Provider, Region
+
+ga4 = GA4Provider(
+    GA4Config(
+        # The API secret is read as secret_type says
+        api_key="GA4_API_SECRET",
+        secret_type=SecretType.ENV_VAR,
+        # A web data stream's measurement ID, or firebase_app_id for an app data stream
+        measurement_id="G-XXXXXXXXXX",
+        # Region.GLOBAL (default) or Region.EU, to collect the data in the EU
+        region=Region.EU,
+        # Send to the validation server and fail on what it reports (default: False)
+        debug=False,
+        # A GA4 360 property: a value sent as JSON may be 500 characters (default: False)
+        analytics_360=False,
+        # Make identify fail as unsupported instead of keeping traits (default: False)
+        disable_identify_user_properties=False,
+        provider_config=ProviderConfig(
+            # Proxy through your domain (default: direct)
+            proxy_url="https://analytics.yourcompany.com/ga4",
+            proxy_mode=ProxyMode.REVERSE_PROXY,
+            # Batching
+            batch_size=25,
+            flush_interval=10.0,
+            max_queue_size=10_000,
+            overflow_policy=OverflowPolicy.DROP_OLDEST,
+            # Retry
+            retry=RetryConfig(max_retries=3, initial_backoff=0.1, max_backoff=30.0),
+            # Rate limiting
+            rate_limit=RateLimitConfig(requests_per_second=30),
+            timeout=30.0,
+        ),
+    )
+)
 ```
 
 </TabItem>
