@@ -45,6 +45,10 @@ type Config struct {
 	// messages. Events sent there don't appear in reports.
 	Debug bool
 
+	// Analytics360 is for a Google Analytics 360 property: a parameter sent as JSON may
+	// then be up to MaxValueLength360 characters instead of MaxValueLength.
+	Analytics360 bool
+
 	// DisableIdentifyUserProperties makes identify fail with
 	// provider.ErrUnsupportedOperation. By default identify keeps the user's traits and
 	// sends them as user_properties with that user's later events, since the Measurement
@@ -66,6 +70,9 @@ func (c Config) String() string {
 	}
 	if c.Debug {
 		parts = append(parts, "Debug: true")
+	}
+	if c.Analytics360 {
+		parts = append(parts, "Analytics360: true")
 	}
 	if c.DisableIdentifyUserProperties {
 		parts = append(parts, "DisableIdentifyUserProperties: true")

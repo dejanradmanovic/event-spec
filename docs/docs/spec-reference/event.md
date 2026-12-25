@@ -128,9 +128,9 @@ provider_overrides:
 | Field | Description |
 |-------|-------------|
 | `event_name` | The event name the provider gets. Only a `track` event has one to replace. |
-| `property_map` | The spec's property name, mapped to the name the provider gets. A property it doesn't list keeps its name. |
+| `property_map` | The spec's property name, mapped to the name the provider gets. A property it doesn't list keeps its name. A key with a dot is a path into an object property, such as `shipping_address.city`: that field moves to a property of its own under the new name, and the rest of the object keeps its name. An object a move leaves empty is left out. |
 
-`event-spec validate` reports a `property_map` that names a property the event doesn't declare or renames to an empty name, one that would send two properties under the same name, an `event_name` on an event that isn't `track`, and a `property_map` on an `alias` event.
+`event-spec validate` reports a `property_map` that names a property the event doesn't declare or renames to an empty name, one that would send two properties under the same name, a path whose first part isn't a declared `object` property, an `event_name` on an event that isn't `track`, and a `property_map` on an `alias` event. It can't check the fields inside an object, which a spec doesn't declare; a path to a field a call doesn't have is skipped.
 
 ## SchemaVer bump rules
 

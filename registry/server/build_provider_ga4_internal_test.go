@@ -26,6 +26,7 @@ func TestGA4Config_DocumentedKeys(t *testing.T) {
   measurement_id: G-ABC123
   region: eu
   debug: true
+  analytics_360: true
   identify_user_properties: false
   batch_size: 20
   flush_interval: 2s
@@ -41,7 +42,7 @@ func TestGA4Config_DocumentedKeys(t *testing.T) {
 		"api_key":    cfg.APIKey == "secret-env",
 		"stream":     cfg.MeasurementID == "G-ABC123" && cfg.FirebaseAppID == "",
 		"region":     cfg.Region == "eu",
-		"debug":      cfg.Debug,
+		"debug":      cfg.Debug && cfg.Analytics360,
 		"identify":   cfg.DisableIdentifyUserProperties,
 		"batching":   cfg.BatchSize == 20 && cfg.MaxQueueSize == 500 && cfg.FlushInterval.String() == "2s",
 		"rate limit": cfg.RateLimitConfig.RequestsPerSecond == 5 && cfg.RateLimitConfig.BurstSize == 10,

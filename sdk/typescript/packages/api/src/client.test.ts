@@ -542,6 +542,46 @@ describe('providerOverrides', () => {
     expect(properties).toEqual({ product_id: 'p1', price: 9.5 });
   });
 
+  it('moves fields out of object properties with dotted paths', async () => {
+    const c = new CaptureProvider('ga4');
+    const client = new Client({ providers: [c] });
+    const address = { city: 'Belgrade', zip: '11000', geo: { lat: 44.8 } };
+    const properties = { order_id: 'o1', shipping_address: address, note: 'x' };
+    await client.track(
+      { name: 'E', properties },
+      {
+        providerOverrides: {
+          ga4: {
+            propertyMap: {
+              'shipping_address.city': 'ship_city',
+              'shipping_address.geo.lat': 'ship_lat',
+              shipping_address: 'ship_rest',
+              'note.missing': 'nothing', // not an object: ignored
+              'order_id.x': 'nothing2',
+              'absent.field': 'nothing3',
+            },
+          },
+        },
+      },
+    );
+    // geo was left empty by the move, so it's gone; the rest keeps its rename.
+    expect(c.tracked[0].properties).toEqual({
+      order_id: 'o1',
+      note: 'x',
+      ship_city: 'Belgrade',
+      ship_lat: 44.8,
+      ship_rest: { zip: '11000' },
+    });
+    expect(address).toEqual({ city: 'Belgrade', zip: '11000', geo: { lat: 44.8 } });
+
+    // Moving every field removes the object.
+    await client.track(
+      { name: 'E', properties: { a: { b: 1 } } },
+      { providerOverrides: { ga4: { propertyMap: { 'a.b': 'b' } } } },
+    );
+    expect(c.tracked[1].properties).toEqual({ b: 1 });
+  });
+
   it('applies the type name override to a named provider', async () => {
     const eu = new CaptureProvider('ga4');
     const client = new Client({ namedProviders: { 'ga4-eu': eu } });

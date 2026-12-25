@@ -104,6 +104,9 @@ export type PropertyPriority = 'event_wins' | 'context_wins' | 'merge';
  * What one destination gets under other names. `eventName`, when set, replaces a track call's
  * event name. `propertyMap` renames the properties (or traits) the provider gets, from the name
  * the event spec declares to the provider's name; a property it doesn't list keeps its name.
+ * A `propertyMap` key with a dot is a path into an object property, such as
+ * `shipping_address.city`: that field moves to a top-level property of the new name, and an
+ * object the move leaves empty is removed.
  */
 export interface ProviderOverride {
   eventName?: string;
@@ -759,17 +762,58 @@ function applyOverride(
   if (o.eventName && operation === 'track') out.eventName = o.eventName;
   const map = o.propertyMap;
   if (map && Object.keys(map).length > 0) {
-    const renamed = (k: string): boolean => Object.prototype.hasOwnProperty.call(map, k);
-    const props: Record<string, unknown> = {};
-    for (const [k, v] of Object.entries(env.properties)) {
-      if (!renamed(k)) props[k] = v;
-    }
-    for (const [k, v] of Object.entries(env.properties)) {
-      if (renamed(k)) props[map[k]] = v;
-    }
-    out.properties = props;
+    out.properties = renameProperties(env.properties, map);
   }
   return out;
+}
+
+// renameProperties applies a propertyMap to props: first the dotted paths, in sorted order,
+// then the plain renames, then the moved fields. props and its objects aren't changed.
+function renameProperties(
+  props: Record<string, unknown>,
+  map: Record<string, string>,
+): Record<string, unknown> {
+  const work: Record<string, unknown> = { ...props };
+  const moved: Record<string, unknown> = {};
+  const paths = Object.keys(map)
+    .filter((k) => k.includes('.'))
+    .sort();
+  for (const path of paths) {
+    const taken = takePath(work, path.split('.'));
+    if (taken.found) moved[map[path]] = taken.value;
+  }
+  const renamed = (k: string): boolean => Object.prototype.hasOwnProperty.call(map, k);
+  const result: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(work)) {
+    if (!renamed(k)) result[k] = v;
+  }
+  for (const [k, v] of Object.entries(work)) {
+    if (renamed(k)) result[map[k]] = v;
+  }
+  for (const [k, v] of Object.entries(moved)) result[k] = v;
+  return result;
+}
+
+// takePath removes the value at path from m and returns it. Each object on the path is
+// copied before it is changed, and an object left empty is removed from its parent. found is
+// false, with nothing changed, when an object on the path is missing or isn't a plain
+// object, or the field isn't there.
+function takePath(m: Record<string, unknown>, path: string[]): { found: boolean; value?: unknown } {
+  const key = path[0];
+  if (!Object.prototype.hasOwnProperty.call(m, key)) return { found: false };
+  if (path.length === 1) {
+    const value = m[key];
+    delete m[key];
+    return { found: true, value };
+  }
+  const child = m[key];
+  if (!isObject(child)) return { found: false };
+  const copy: Record<string, unknown> = { ...child };
+  const taken = takePath(copy, path.slice(1));
+  if (!taken.found) return taken;
+  if (Object.keys(copy).length === 0) delete m[key];
+  else m[key] = copy;
+  return taken;
 }
 
 // resolveCollisions returns props with each key that is also a context attribute set to the

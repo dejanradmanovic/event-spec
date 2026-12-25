@@ -1,4 +1,14 @@
 {
+  "analytics_360": [
+    {
+      "method": "POST",
+      "url": "/mp/collect?api_secret=secret-wire&measurement_id=G-WIRE",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": "{\"client_id\":\"client-1\",\"events\":[{\"name\":\"long_value\",\"params\":{\"notes\":\"[\\\"nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn\\\"]\"},\"timestamp_micros\":1767268800123456}]}"
+    }
+  ],
   "app_stream": [
     {
       "method": "POST",
@@ -83,6 +93,16 @@
       "body": "{\"client_id\":\"client-7\",\"user_properties\":{\"theme\":{\"value\":\"dark\"}},\"events\":[{\"name\":\"themed\",\"params\":{\"index\":0},\"timestamp_micros\":1767268800123456}]}"
     }
   ],
+  "identify_converted_traits": [
+    {
+      "method": "POST",
+      "url": "/mp/collect?api_secret=secret-wire&measurement_id=G-WIRE",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": "{\"client_id\":\"client-1\",\"user_id\":\"user-1\",\"user_properties\":{\"geo\":{\"value\":\"{\\\"cc\\\":\\\"RS\\\"}\"},\"opt_in\":{\"value\":\"true\"},\"opt_out\":{\"value\":\"false\"},\"tags\":{\"value\":\"[\\\"a\\\",\\\"b\\\"]\"}},\"events\":[{\"name\":\"after\",\"params\":{\"index\":0},\"timestamp_micros\":1767268800123456}]}"
+    }
+  ],
   "identify_then_track": [
     {
       "method": "POST",
@@ -149,6 +169,16 @@
         "Content-Type": "application/json"
       },
       "body": "{\"client_id\":\"client-1\",\"events\":[{\"name\":\"session_ping\",\"timestamp_micros\":1767268800123456}]}"
+    }
+  ],
+  "track_nested": [
+    {
+      "method": "POST",
+      "url": "/mp/collect?api_secret=secret-wire&measurement_id=G-WIRE",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": "{\"client_id\":\"client-1\",\"events\":[{\"name\":\"purchase\",\"params\":{\"deep\":\"{\\\"a\\\":{\\\"b\\\":[{\\\"c\\\":1}]}}\",\"empty_list\":\"[]\",\"empty_object\":\"{}\",\"items\":[{\"colors\":\"[\\\"red\\\"]\",\"dims\":\"{\\\"h\\\":1.5,\\\"w\\\":2}\",\"item_id\":\"SKU-1\"}],\"shipping_address\":\"{\\\"city\\\":\\\"Beograd é\\\",\\\"line\\\":\\\"<a & \\\\\\\"b\\\\\\\">\\\",\\\"none\\\":null,\\\"zip\\\":\\\"11000\\\"}\",\"tags\":\"[\\\"gift\\\",2,2.5,true,null]\"},\"timestamp_micros\":1767268800123456}]}"
     }
   ]
 }

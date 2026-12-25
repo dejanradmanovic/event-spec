@@ -5,8 +5,10 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
+	"reflect"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -25,6 +27,12 @@ const (
 	MaxUserProperties = 25
 	// MaxRequestBytes bounds a request body: GA4 takes bodies under 130 kB.
 	MaxRequestBytes = 130_000 - 1
+
+	// MaxValueLength is the longest a parameter sent as JSON may be, in characters: GA4's
+	// parameter value limit for a standard property.
+	MaxValueLength = 100
+	// MaxValueLength360 is the limit for a Google Analytics 360 property.
+	MaxValueLength360 = 500
 
 	maxNameLen         = 40
 	maxUserPropNameLen = 24
@@ -90,8 +98,9 @@ type mapped struct {
 	event event
 }
 
-// mapCall converts a track or page call. web is whether the stream is a web data stream.
-func mapCall(msg provider.QueuedMessage, web bool) (mapped, error) {
+// mapCall converts a track or page call. web is whether the stream is a web data stream;
+// maxValue is the longest a nested value's JSON may be.
+func mapCall(msg provider.QueuedMessage, web bool, maxValue int) (mapped, error) {
 	var m mapped
 	var anonymousID string
 	var ctx provider.MessageContext
@@ -140,7 +149,7 @@ func mapCall(msg provider.QueuedMessage, web bool) (mapped, error) {
 		m.head.AppInstanceID = anonymousID
 	}
 	m.head.IPOverride = ctx.IPAddress
-	params, err := checkParams(msg.Op, m.event.Params)
+	params, err := checkParams(msg.Op, m.event.Params, maxValue)
 	if err != nil {
 		return m, err
 	}
@@ -182,9 +191,10 @@ func reservedPrefix(name string, prefixes []string) string {
 	return ""
 }
 
-// checkParams checks an event's parameters and returns them without the nil ones, which
-// carry nothing.
-func checkParams(op string, params map[string]any) (map[string]any, error) {
+// checkParams checks an event's parameters and returns them as GA4 gets them: without the
+// nil ones, which carry nothing, and with each object or array other than items as its
+// JSON, a string of at most maxValue characters.
+func checkParams(op string, params map[string]any, maxValue int) (map[string]any, error) {
 	out := make(map[string]any, len(params))
 	for _, k := range sortedKeys(params) {
 		v := params[k]
@@ -198,15 +208,16 @@ func checkParams(op string, params map[string]any) (map[string]any, error) {
 			return nil, fmt.Errorf("ga4: the parameter name %q is reserved by GA4", k)
 		}
 		if k == "items" {
-			items, err := checkItems(op, v)
+			items, err := checkItems(op, v, maxValue)
 			if err != nil {
 				return nil, err
 			}
 			out[k] = items
 			continue
 		}
-		if !scalar(v) {
-			return nil, fmt.Errorf("ga4: the %s call's parameter %q is %s; GA4 takes strings, numbers and booleans, and an items array", op, k, kind(v))
+		v, err := paramValue(fmt.Sprintf("the %s call's parameter %q", op, k), v, maxValue)
+		if err != nil {
+			return nil, err
 		}
 		out[k] = v
 	}
@@ -220,8 +231,8 @@ func checkParams(op string, params map[string]any) (map[string]any, error) {
 }
 
 // checkItems checks an ecommerce items array: objects whose values are strings, numbers
-// and booleans.
-func checkItems(op string, v any) ([]map[string]any, error) {
+// and booleans, or nested values sent as their JSON.
+func checkItems(op string, v any, maxValue int) ([]map[string]any, error) {
 	var list []any
 	switch t := v.(type) {
 	case []any:
@@ -248,8 +259,9 @@ func checkItems(op string, v any) ([]map[string]any, error) {
 			if err := checkName("item parameter name", k, maxNameLen); err != nil {
 				return nil, err
 			}
-			if !scalar(iv) {
-				return nil, fmt.Errorf("ga4: the %s call's items[%d].%s is %s; GA4 takes strings, numbers and booleans", op, i, k, kind(iv))
+			iv, err := paramValue(fmt.Sprintf("the %s call's items[%d].%s", op, i, k), iv, maxValue)
+			if err != nil {
+				return nil, err
 			}
 			clean[k] = iv
 		}
@@ -258,8 +270,10 @@ func checkItems(op string, v any) ([]map[string]any, error) {
 	return out, nil
 }
 
-// checkUserProperties checks identify traits as GA4 user properties and returns them
-// without the nil ones.
+// checkUserProperties checks identify traits as GA4 user properties and returns them as
+// GA4 gets them: without the nil ones, a boolean as "true" or "false", and an object or
+// array as its JSON. GA4 takes only strings and numbers, a string of at most 36
+// characters.
 func checkUserProperties(traits map[string]any) (map[string]any, error) {
 	out := make(map[string]any, len(traits))
 	for _, k := range sortedKeys(traits) {
@@ -274,20 +288,58 @@ func checkUserProperties(traits map[string]any) (map[string]any, error) {
 			return nil, fmt.Errorf("ga4: the user property name %q is reserved by GA4", k)
 		}
 		switch t := v.(type) {
-		case string:
-			if n := utf8.RuneCountInString(t); n > maxUserPropValLen {
-				return nil, fmt.Errorf("ga4: the user property %q is %d characters; GA4 takes at most %d", k, n, maxUserPropValLen)
-			}
 		case bool:
-			return nil, fmt.Errorf("ga4: the user property %q is a boolean; GA4 takes a string or a number", k)
+			v = strconv.FormatBool(t)
+		case string:
 		default:
-			if !scalar(v) {
+			if nested(v) {
+				b, err := encode(v)
+				if err != nil {
+					return nil, fmt.Errorf("ga4: the user property %q can't be sent as JSON: %w", k, err)
+				}
+				v = string(b)
+			} else if !scalar(v) {
 				return nil, fmt.Errorf("ga4: the user property %q is %s; GA4 takes a string or a number", k, kind(v))
+			}
+		}
+		if s, ok := v.(string); ok {
+			if n := utf8.RuneCountInString(s); n > maxUserPropValLen {
+				return nil, fmt.Errorf("ga4: the user property %q is %d characters; GA4 takes at most %d", k, n, maxUserPropValLen)
 			}
 		}
 		out[k] = v
 	}
 	return out, nil
+}
+
+// paramValue returns v as a parameter value: a string, a boolean or a number as it is, and
+// an object or array as its JSON, which must be at most maxValue characters. what names
+// the value in errors.
+func paramValue(what string, v any, maxValue int) (any, error) {
+	if scalar(v) {
+		return v, nil
+	}
+	if !nested(v) {
+		return nil, fmt.Errorf("ga4: %s is %s; GA4 takes strings, numbers and booleans", what, kind(v))
+	}
+	b, err := encode(v)
+	if err != nil {
+		return nil, fmt.Errorf("ga4: %s can't be sent as JSON: %w", what, err)
+	}
+	if n := utf8.RuneCount(b); n > maxValue {
+		return nil, fmt.Errorf("ga4: %s is %d characters as JSON; GA4 takes at most %d. "+
+			"Send its fields as parameters of their own with dotted paths in provider_overrides", what, n, maxValue)
+	}
+	return string(b), nil
+}
+
+// nested reports whether v is an object or an array, which GA4 gets as its JSON.
+func nested(v any) bool {
+	if v == nil {
+		return false
+	}
+	k := reflect.TypeOf(v).Kind()
+	return k == reflect.Map || k == reflect.Slice || k == reflect.Array
 }
 
 // scalar reports whether v is a string, a boolean or a finite number.

@@ -374,7 +374,7 @@ provider_overrides:
 Each key is a destination name or a provider type name. A provider takes the override under its destination name when there is one, and otherwise the one under its type name, so `ga4` covers every GA4 provider and `ga4-eu` can give one of them its own. A provider that matches no key gets the event as the spec declares it.
 
 - `event_name` replaces the event name of a `track` event.
-- `property_map` renames properties, or the traits of an `identify` or `group` event, from the spec's name to the provider's. A property it doesn't list keeps its name.
+- `property_map` renames properties, or the traits of an `identify` or `group` event, from the spec's name to the provider's. A property it doesn't list keeps its name. A key with a dot, such as `shipping_address.city`, moves a field out of an object property into a property of its own, for a provider that can't take objects.
 
 The client applies the override when it calls each provider, after the before hooks and the [property priority](context.md#property-priority), so hooks, validation among them, see the spec's names. A call can pass its own overrides in its track options, which replace the spec's. The registry server's relay applies the same overrides.
 

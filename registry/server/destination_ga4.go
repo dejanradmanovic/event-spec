@@ -10,7 +10,7 @@ import (
 
 // ga4Config maps a ga4 destination's config to the provider's, as the destination
 // reference documents it: api_key (the data stream's Measurement Protocol API secret),
-// measurement_id or firebase_app_id, region, debug, identify_user_properties (default
+// measurement_id or firebase_app_id, region, debug, analytics_360, identify_user_properties (default
 // true), batch_size, flush_interval, max_queue_size, requests_per_second, burst_size and
 // proxy_url. A string of the form "${VAR}" is read from the server's environment. Unset
 // keys keep the provider's defaults; the provider itself checks the stream and region.
@@ -38,6 +38,9 @@ func ga4Config(dest *spec.DestinationDef) (ga4.Config, error) {
 		return cfg, err
 	}
 	if cfg.Debug, err = c.boolean("debug"); err != nil {
+		return cfg, err
+	}
+	if cfg.Analytics360, err = c.boolean("analytics_360"); err != nil {
 		return cfg, err
 	}
 	if _, set, rerr := c.raw("identify_user_properties"); rerr != nil {

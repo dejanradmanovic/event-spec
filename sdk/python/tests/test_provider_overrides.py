@@ -102,3 +102,34 @@ def test_no_overrides_send_unchanged() -> None:
         ("E", {"a": 1}),
         ("E", {"a": 1}),
     ]
+
+
+def test_dotted_paths_move_fields_out_of_objects() -> None:
+    ga4 = CaptureProvider("ga4")
+    client = Client([ga4])
+    address = {"city": "Belgrade", "zip": "11000", "geo": {"lat": 44.8}}
+    props = {"order_id": "o1", "shipping_address": address, "note": "x"}
+    pm = {
+        "shipping_address.city": "ship_city",
+        "shipping_address.geo.lat": "ship_lat",
+        "shipping_address": "ship_rest",
+        "note.missing": "nothing",
+        "order_id.x": "nothing2",
+        "absent.field": "nothing3",
+    }
+    client.track(Event("E", props), overrides(ga4=ProviderOverride(property_map=pm)))
+    assert ga4.tracks[0].properties == {
+        "order_id": "o1",
+        "note": "x",
+        "ship_city": "Belgrade",
+        "ship_lat": 44.8,
+        "ship_rest": {"zip": "11000"},
+    }
+    assert address == {"city": "Belgrade", "zip": "11000", "geo": {"lat": 44.8}}
+
+    ga4.tracks.clear()
+    client.track(
+        Event("E", {"a": {"b": 1}}),
+        overrides(ga4=ProviderOverride(property_map={"a.b": "b"})),
+    )
+    assert ga4.tracks[0].properties == {"b": 1}

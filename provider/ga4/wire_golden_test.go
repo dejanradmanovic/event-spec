@@ -103,6 +103,35 @@ func TestWireBodiesGolden(t *testing.T) {
 				MessageContext: provider.MessageContext{IPAddress: "1.2.3.4", Locale: "en-US"},
 			})
 		}},
+		{"track_nested", web, func(p *ga4.Provider) error {
+			return p.Track(ctx, provider.TrackMessage{
+				Timestamp: wireTime, EventName: "purchase", AnonymousID: "client-1",
+				Properties: map[string]any{
+					"shipping_address": map[string]any{"zip": "11000", "city": "Beograd é", "line": `<a & "b">`, "none": nil},
+					"tags":             []any{"gift", 2, 2.5, true, nil},
+					"deep":             map[string]any{"a": map[string]any{"b": []any{map[string]any{"c": 1}}}},
+					"empty_object":     map[string]any{},
+					"empty_list":       []any{},
+					"items": []any{map[string]any{
+						"item_id": "SKU-1", "dims": map[string]any{"w": 2, "h": 1.5}, "colors": []any{"red"},
+					}},
+				},
+			})
+		}},
+		{"identify_converted_traits", web, func(p *ga4.Provider) error {
+			if err := p.Identify(ctx, provider.IdentifyMessage{UserID: "user-1", Traits: map[string]any{
+				"opt_in": true, "opt_out": false, "tags": []any{"a", "b"}, "geo": map[string]any{"cc": "RS"},
+			}}); err != nil {
+				return err
+			}
+			return track(p, 0, "after", "user-1", "client-1")
+		}},
+		{"analytics_360", config(func(c *ga4.Config) { c.Analytics360 = true }), func(p *ga4.Provider) error {
+			return p.Track(ctx, provider.TrackMessage{
+				Timestamp: wireTime, EventName: "long_value", AnonymousID: "client-1",
+				Properties: map[string]any{"notes": []any{strings.Repeat("n", 150)}},
+			})
+		}},
 		{"track_minimal", web, func(p *ga4.Provider) error {
 			return p.Track(ctx, provider.TrackMessage{Timestamp: wireTime, EventName: "session_ping", AnonymousID: "client-1"})
 		}},
