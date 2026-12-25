@@ -17,7 +17,7 @@ destinations/<destination_name>.yaml
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
 | `name` | string | Yes | Machine-readable destination name, unique in the workspace. Sources and event specs refer to the destination by it, and the file is named after it. `event-spec validate` reports a duplicate name, and warns when the file name differs. |
-| `provider` | string | Yes | Provider: `amplitude` \| `generic-http` \| `posthog` \| `mixpanel` \| `segment` \| `rudderstack` \| `noop` \| (future providers) |
+| `provider` | string | Yes | Provider: `amplitude` \| `generic-http` \| `posthog` \| `mixpanel` \| `segment` \| `rudderstack` \| `ga4` \| `noop` \| (future providers) |
 | `config` | object | No | Provider-specific configuration. Keys depend on `provider`. |
 
 ## Amplitude config
@@ -112,6 +112,18 @@ config:
 ```
 
 The [RudderStack provider](../providers/rudderstack.md#destination-config-yaml) page lists every key.
+
+## GA4 config
+
+```yaml title="destinations/ga4.yaml"
+name: ga4
+provider: ga4
+config:
+  api_key: "${GA4_API_SECRET}"
+  measurement_id: G-XXXXXXXXXX
+```
+
+The [GA4 provider](../providers/ga4.md#destination-config-yaml) page lists every key.
 
 ## Environment variable expansion
 

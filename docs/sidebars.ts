@@ -144,6 +144,7 @@ const sidebars: SidebarsConfig = {
         'providers/mixpanel',
         'providers/segment',
         'providers/rudderstack',
+        'providers/ga4',
         'providers/generic-http',
         'providers/event-spec',
         'providers/noop',

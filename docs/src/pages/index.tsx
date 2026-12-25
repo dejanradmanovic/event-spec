@@ -139,7 +139,7 @@ const PROVIDERS = [
   { name: 'Generic HTTP', available: true },
   { name: 'Mixpanel', available: true },
   { name: 'Segment', available: true },
-  { name: 'GA4', available: false },
+  { name: 'GA4', available: true },
   { name: 'RudderStack', available: true },
 ];
 

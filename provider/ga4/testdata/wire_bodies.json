@@ -1,0 +1,154 @@
+{
+  "app_stream": [
+    {
+      "method": "POST",
+      "url": "/mp/collect?api_secret=secret-wire&firebase_app_id=1%3A123%3Aandroid%3Aabc",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": "{\"app_instance_id\":\"0123456789abcdef0123456789abcdef\",\"user_id\":\"user-1\",\"events\":[{\"name\":\"screen_view\",\"params\":{\"screen_name\":\"Home\"},\"timestamp_micros\":1767268800123456}]}"
+    }
+  ],
+  "batch_by_user": [
+    {
+      "method": "POST",
+      "url": "/mp/collect?api_secret=secret-wire&measurement_id=G-WIRE",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": "{\"client_id\":\"client-a\",\"events\":[{\"name\":\"step\",\"params\":{\"index\":0},\"timestamp_micros\":1767268800123456},{\"name\":\"step\",\"params\":{\"index\":2},\"timestamp_micros\":1767268800125456},{\"name\":\"step\",\"params\":{\"index\":4},\"timestamp_micros\":1767268800127456}]}"
+    },
+    {
+      "method": "POST",
+      "url": "/mp/collect?api_secret=secret-wire&measurement_id=G-WIRE",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": "{\"client_id\":\"client-b\",\"events\":[{\"name\":\"step\",\"params\":{\"index\":1},\"timestamp_micros\":1767268800124456},{\"name\":\"step\",\"params\":{\"index\":3},\"timestamp_micros\":1767268800126456}]}"
+    }
+  ],
+  "batch_max_events": [
+    {
+      "method": "POST",
+      "url": "/mp/collect?api_secret=secret-wire&measurement_id=G-WIRE",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": "{\"client_id\":\"client-1\",\"events\":[{\"name\":\"step\",\"params\":{\"index\":0},\"timestamp_micros\":1767268800123456},{\"name\":\"step\",\"params\":{\"index\":1},\"timestamp_micros\":1767268800124456},{\"name\":\"step\",\"params\":{\"index\":2},\"timestamp_micros\":1767268800125456},{\"name\":\"step\",\"params\":{\"index\":3},\"timestamp_micros\":1767268800126456},{\"name\":\"step\",\"params\":{\"index\":4},\"timestamp_micros\":1767268800127456},{\"name\":\"step\",\"params\":{\"index\":5},\"timestamp_micros\":1767268800128456},{\"name\":\"step\",\"params\":{\"index\":6},\"timestamp_micros\":1767268800129456},{\"name\":\"step\",\"params\":{\"index\":7},\"timestamp_micros\":1767268800130456},{\"name\":\"step\",\"params\":{\"index\":8},\"timestamp_micros\":1767268800131456},{\"name\":\"step\",\"params\":{\"index\":9},\"timestamp_micros\":1767268800132456},{\"name\":\"step\",\"params\":{\"index\":10},\"timestamp_micros\":1767268800133456},{\"name\":\"step\",\"params\":{\"index\":11},\"timestamp_micros\":1767268800134456},{\"name\":\"step\",\"params\":{\"index\":12},\"timestamp_micros\":1767268800135456},{\"name\":\"step\",\"params\":{\"index\":13},\"timestamp_micros\":1767268800136456},{\"name\":\"step\",\"params\":{\"index\":14},\"timestamp_micros\":1767268800137456},{\"name\":\"step\",\"params\":{\"index\":15},\"timestamp_micros\":1767268800138456},{\"name\":\"step\",\"params\":{\"index\":16},\"timestamp_micros\":1767268800139456},{\"name\":\"step\",\"params\":{\"index\":17},\"timestamp_micros\":1767268800140456},{\"name\":\"step\",\"params\":{\"index\":18},\"timestamp_micros\":1767268800141456},{\"name\":\"step\",\"params\":{\"index\":19},\"timestamp_micros\":1767268800142456},{\"name\":\"step\",\"params\":{\"index\":20},\"timestamp_micros\":1767268800143456},{\"name\":\"step\",\"params\":{\"index\":21},\"timestamp_micros\":1767268800144456},{\"name\":\"step\",\"params\":{\"index\":22},\"timestamp_micros\":1767268800145456},{\"name\":\"step\",\"params\":{\"index\":23},\"timestamp_micros\":1767268800146456},{\"name\":\"step\",\"params\":{\"index\":24},\"timestamp_micros\":1767268800147456}]}"
+    },
+    {
+      "method": "POST",
+      "url": "/mp/collect?api_secret=secret-wire&measurement_id=G-WIRE",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": "{\"client_id\":\"client-1\",\"events\":[{\"name\":\"step\",\"params\":{\"index\":25},\"timestamp_micros\":1767268800148456}]}"
+    }
+  ],
+  "batch_size": [
+    {
+      "method": "POST",
+      "url": "/mp/collect?api_secret=secret-wire&measurement_id=G-WIRE",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": "{\"client_id\":\"client-1\",\"events\":[{\"name\":\"step\",\"params\":{\"index\":0},\"timestamp_micros\":1767268800123456},{\"name\":\"step\",\"params\":{\"index\":1},\"timestamp_micros\":1767268800124456}]}"
+    },
+    {
+      "method": "POST",
+      "url": "/mp/collect?api_secret=secret-wire&measurement_id=G-WIRE",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": "{\"client_id\":\"client-1\",\"events\":[{\"name\":\"step\",\"params\":{\"index\":2},\"timestamp_micros\":1767268800125456}]}"
+    }
+  ],
+  "debug": [
+    {
+      "method": "POST",
+      "url": "/debug/mp/collect?api_secret=secret-wire&measurement_id=G-WIRE",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": "{\"client_id\":\"client-1\",\"events\":[{\"name\":\"session_ping\",\"timestamp_micros\":1767268800123456}]}"
+    }
+  ],
+  "identify_anonymous": [
+    {
+      "method": "POST",
+      "url": "/mp/collect?api_secret=secret-wire&measurement_id=G-WIRE",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": "{\"client_id\":\"client-7\",\"user_properties\":{\"theme\":{\"value\":\"dark\"}},\"events\":[{\"name\":\"themed\",\"params\":{\"index\":0},\"timestamp_micros\":1767268800123456}]}"
+    }
+  ],
+  "identify_then_track": [
+    {
+      "method": "POST",
+      "url": "/mp/collect?api_secret=secret-wire&measurement_id=G-WIRE",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": "{\"client_id\":\"client-1\",\"user_id\":\"user-1\",\"events\":[{\"name\":\"before\",\"params\":{\"index\":0},\"timestamp_micros\":1767268800123456}]}"
+    },
+    {
+      "method": "POST",
+      "url": "/mp/collect?api_secret=secret-wire&measurement_id=G-WIRE",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": "{\"client_id\":\"client-1\",\"user_id\":\"user-1\",\"user_properties\":{\"plan\":{\"value\":\"team\"},\"seats\":{\"value\":5}},\"events\":[{\"name\":\"after\",\"params\":{\"index\":1},\"timestamp_micros\":1767268800124456}]}"
+    }
+  ],
+  "page": [
+    {
+      "method": "POST",
+      "url": "/mp/collect?api_secret=secret-wire&measurement_id=G-WIRE",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": "{\"client_id\":\"client-1\",\"events\":[{\"name\":\"page_view\",\"params\":{\"page_location\":\"https://shop.example/pricing?plan=pro\",\"page_referrer\":\"https://example.com/\",\"page_title\":\"Pricing\",\"path\":\"/pricing\"},\"timestamp_micros\":1767268800123456}]}"
+    }
+  ],
+  "page_unnamed": [
+    {
+      "method": "POST",
+      "url": "/mp/collect?api_secret=secret-wire&measurement_id=G-WIRE",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": "{\"client_id\":\"client-1\",\"events\":[{\"name\":\"page_view\",\"timestamp_micros\":1767268800123456}]}"
+    }
+  ],
+  "proxy_with_path": [
+    {
+      "method": "POST",
+      "url": "/ga/mp/collect?api_secret=secret-wire&measurement_id=G-WIRE",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": "{\"client_id\":\"client-1\",\"events\":[{\"name\":\"session_ping\",\"timestamp_micros\":1767268800123456}]}"
+    }
+  ],
+  "track_all_types": [
+    {
+      "method": "POST",
+      "url": "/mp/collect?api_secret=secret-wire&measurement_id=G-WIRE",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": "{\"client_id\":\"client-99\",\"user_id\":\"user-42\",\"ip_override\":\"1.2.3.4\",\"events\":[{\"name\":\"view_item\",\"params\":{\"big\":9007199254740993,\"fraction\":9.5,\"html\":\"<a href=\\\"x\\\">&</a>\",\"huge\":1e+21,\"int\":3,\"items\":[{\"item_id\":\"SKU-1\",\"price\":9.99,\"quantity\":2},{\"item_id\":\"SKU-2\"}],\"no\":false,\"string\":\"signup\",\"tenth\":0.1,\"tiny\":1e-7,\"unicode\":\"é😀\",\"whole\":3,\"yes\":true},\"timestamp_micros\":1767268800123456}]}"
+    }
+  ],
+  "track_minimal": [
+    {
+      "method": "POST",
+      "url": "/mp/collect?api_secret=secret-wire&measurement_id=G-WIRE",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": "{\"client_id\":\"client-1\",\"events\":[{\"name\":\"session_ping\",\"timestamp_micros\":1767268800123456}]}"
+    }
+  ]
+}
