@@ -20,6 +20,7 @@ The package `event-spec` provides these libraries:
 | `EventSpecMixpanel` | [Mixpanel provider](../providers/mixpanel.md): Mixpanel's track, import and profile APIs, in apps and on servers |
 | `EventSpecSegment` | [Segment provider](../providers/segment.md): Segment's HTTP Tracking API, in the US or EU region |
 | `EventSpecRudderStack` | [RudderStack provider](../providers/rudderstack.md): a RudderStack data plane's HTTP API, Cloud or self-hosted |
+| `EventSpecGA4` | [Google Analytics 4 provider](../providers/ga4.md): GA4's Measurement Protocol, for web and app data streams |
 | `EventSpecLogging` | [Logging hook](../hooks/logging.md) through swift-log; needs the `SwiftLog` package trait |
 | `EventSpecTracing` | [OpenTelemetry hook](../hooks/otel.md) through swift-distributed-tracing; needs the `DistributedTracing` package trait |
 
