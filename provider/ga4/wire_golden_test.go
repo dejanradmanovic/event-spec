@@ -30,7 +30,8 @@ var updateWire = flag.Bool("update", false, "rewrite testdata/wire_bodies.json")
 // `go test ./provider/ga4 -update`.
 const wireBodiesPath = "testdata/wire_bodies.json"
 
-var wireTime = time.Date(2026, 1, 1, 12, 0, 0, 123_456_000, time.UTC)
+// Whole milliseconds, which every SDK's timestamps can hold.
+var wireTime = time.Date(2026, 1, 1, 12, 0, 0, 123_000_000, time.UTC)
 
 type wireRequest struct {
 	Method  string            `json:"method"`
