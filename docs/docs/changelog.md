@@ -20,6 +20,11 @@ version heading in a separate pull request just before the release is dispatched
 
 ### Added
 
+- **`event-spec validate --format json`.** Writes one JSON document to stdout, with `ok`,
+  the error and warning counts, and every finding: its severity, file, line and column, the
+  setting it is about, and its message. Nothing goes to stderr, and the exit code is unchanged.
+  A `validate` block in `event-spec.yaml` sets `format` and `strict` defaults, which the flags
+  override. Text output is unchanged.
 - **`provider_overrides` can move a field out of an object property.** A `property_map` key
   with a dot, such as `shipping_address.city: ship_city`, sends that field as a property of
   its own under the new name, and the rest of the object under its own name, for providers

@@ -1,244 +1,142 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
-	"sort"
 
 	"github.com/dejanradmanovic/event-spec/spec"
 	"github.com/spf13/cobra"
 )
 
 func newValidateCmd() *cobra.Command {
-	var strict bool
+	var (
+		strict    bool
+		format    string
+		formatSet bool
+		strictSet bool
+	)
 
 	cmd := &cobra.Command{
 		Use:   "validate [spec-dir]",
 		Short: "Validate event specs, sources, destinations, and workspace config",
 		Args:  cobra.MaximumNArgs(1),
+		PreRun: func(cmd *cobra.Command, _ []string) {
+			formatSet = cmd.Flags().Changed("format")
+			strictSet = cmd.Flags().Changed("strict")
+		},
 		RunE: func(cmd *cobra.Command, args []string) error {
+			cfg, cfgErr := spec.LoadWorkspaceConfig("event-spec.yaml")
+
+			// A flag wins, then the workspace config, then the built-in default. A format
+			// the config gets wrong falls back to text, so the finding about it can be shown.
+			if formatSet {
+				if format != "text" && format != "json" {
+					return fmt.Errorf("--format must be one of: text, json")
+				}
+			} else {
+				format = "text"
+				if cfgErr == nil && (cfg.Validate.Format == "text" || cfg.Validate.Format == "json") {
+					format = cfg.Validate.Format
+				}
+			}
+			if !strictSet && cfgErr == nil {
+				strict = cfg.Validate.Strict
+			}
+
 			// Explicit spec-dir: only validate event specs (backward-compat).
 			if len(args) > 0 {
-				return validateEventSpecs(cmd, args[0])
+				report := spec.ValidateWorkspace(spec.WorkspaceOptions{SpecsDir: args[0]})
+				return renderValidation(cmd, report, format, strict, false)
 			}
 
 			// No explicit arg: validate the whole workspace.
-			cfg, cfgErr := spec.LoadWorkspaceConfig("event-spec.yaml")
-
-			var specsDir, sourcesDir, destinationsDir string
+			opts := spec.WorkspaceOptions{
+				SpecsDir:        "./specs",
+				SourcesDir:      "./sources",
+				DestinationsDir: "./destinations",
+			}
 			if cfgErr == nil {
 				var err error
-				specsDir, err = resolveSpecsPath(cfg)
-				if err != nil {
+				if opts.SpecsDir, err = resolveSpecsPath(cfg); err != nil {
 					return err
 				}
-				sourcesDir = cfg.SourcesDir
-				if sourcesDir == "" {
-					sourcesDir = "./sources"
+				if cfg.SourcesDir != "" {
+					opts.SourcesDir = cfg.SourcesDir
 				}
-				destinationsDir = cfg.DestinationsDir
-				if destinationsDir == "" {
-					destinationsDir = "./destinations"
+				if cfg.DestinationsDir != "" {
+					opts.DestinationsDir = cfg.DestinationsDir
 				}
-			} else {
-				specsDir = "./specs"
-				sourcesDir = "./sources"
-				destinationsDir = "./destinations"
+				opts.Config, opts.ConfigPath = cfg, "event-spec.yaml"
 			}
-
-			var errorCount, warnCount int
-			report := func(format string, a ...any) {
-				_, _ = fmt.Fprintf(cmd.ErrOrStderr(), format+"\n", a...)
-			}
-
-			// Validate workspace config when present.
-			if cfgErr == nil {
-				for _, verr := range spec.ValidateWorkspaceConfig(cfg, "event-spec.yaml") {
-					report("error: %v", verr)
-					errorCount++
-				}
-			}
-
-			// Validate event specs.
-			defs, walkErrs := spec.WalkEventDefs(specsDir)
-			for _, err := range walkErrs {
-				report("error: %v", err)
-				errorCount++
-			}
-			for _, def := range defs {
-				for _, verr := range spec.ValidateEventDef(def) {
-					report("error: %v", verr)
-					errorCount++
-				}
-			}
-
-			// Validate sources.
-			srcDefs, srcErrs := spec.WalkSourceDefs(sourcesDir)
-			for _, err := range srcErrs {
-				report("error: %v", err)
-				errorCount++
-			}
-			for _, def := range srcDefs {
-				for _, verr := range spec.ValidateSourceDef(def) {
-					report("error: %v", verr)
-					errorCount++
-				}
-			}
-			pinErrs, pinWarns, pinNotes := checkPins(srcDefs, defs)
-			for _, msg := range pinErrs {
-				report("error: %s", msg)
-				errorCount++
-			}
-			for _, msg := range pinNotes {
-				report("note: %s", msg)
-			}
-			for _, msg := range pinWarns {
-				report("warning: %s", msg)
-				warnCount++
-			}
-
-			// Validate destinations.
-			dstDefs, dstErrs := spec.WalkDestinationDefs(destinationsDir)
-			for _, err := range dstErrs {
-				report("error: %v", err)
-				errorCount++
-			}
-			for _, def := range dstDefs {
-				for _, verr := range spec.ValidateDestinationDef(def) {
-					report("error: %v", verr)
-					errorCount++
-				}
-			}
-
-			// Check the destination names, and every reference to them.
-			nameErrs, nameWarns := spec.CheckDestinationNames(dstDefs)
-			refErrs := nameErrs
-			names := spec.DestinationNameSet(dstDefs)
-			for _, src := range srcDefs {
-				refErrs = append(refErrs, spec.CheckSourceDestinations(src, names)...)
-			}
-			for _, def := range defs {
-				refErrs = append(refErrs, spec.CheckEventDestinations(def, srcDefs, names)...)
-			}
-			for _, verr := range refErrs {
-				report("error: %v", verr)
-				errorCount++
-			}
-			for _, verr := range nameWarns {
-				report("warning: %v", verr)
-				warnCount++
-			}
-
-			if errorCount > 0 {
-				return fmt.Errorf("%d error(s)", errorCount)
-			}
-			if strict && warnCount > 0 {
-				return fmt.Errorf("%d warning(s) (strict mode)", warnCount)
-			}
-
-			msg := fmt.Sprintf("validated %d event spec(s)", len(defs))
-			if len(srcDefs) > 0 {
-				msg += fmt.Sprintf(", %d source(s)", len(srcDefs))
-			}
-			if len(dstDefs) > 0 {
-				msg += fmt.Sprintf(", %d destination(s)", len(dstDefs))
-			}
-			msg += ": ok"
-			_, _ = fmt.Fprintln(cmd.OutOrStdout(), msg)
-			return nil
+			return renderValidation(cmd, spec.ValidateWorkspace(opts), format, strict, true)
 		},
 	}
 
 	cmd.Flags().BoolVar(&strict, "strict", false, "fail on warnings (a source pins a deleted version, or a destination file is named differently from its destination)")
+	cmd.Flags().StringVar(&format, "format", "text", "output format: text or json")
 	return cmd
 }
 
-// validateEventSpecs validates only the event spec YAML files in specsDir.
-// Used when an explicit spec-dir argument is provided. Without sources there
-// is nothing for --strict to check.
-func validateEventSpecs(cmd *cobra.Command, specsDir string) error {
-	defs, walkErrs := spec.WalkEventDefs(specsDir)
+// validationResult is the JSON document --format json writes.
+type validationResult struct {
+	OK       bool           `json:"ok"`
+	Errors   int            `json:"errors"`
+	Warnings int            `json:"warnings"`
+	Findings []spec.Finding `json:"findings"`
+}
 
-	var errorCount int
-	for _, err := range walkErrs {
-		_, _ = fmt.Fprintf(cmd.ErrOrStderr(), "error: %v\n", err)
-		errorCount++
+// renderValidation writes the report in format and returns the error that sets the exit
+// code. Text writes each finding to stderr and a summary to stdout; JSON writes one
+// document to stdout and nothing to stderr. With strict, warnings fail as errors do.
+// workspace is whether sources and destinations were checked, for the summary.
+func renderValidation(cmd *cobra.Command, report spec.Report, format string, strict, workspace bool) error {
+	errorCount := report.Count(spec.SeverityError)
+	warnCount := report.Count(spec.SeverityWarning)
+	var failure error
+	switch {
+	case errorCount > 0:
+		failure = fmt.Errorf("%d error(s)", errorCount)
+	case strict && warnCount > 0:
+		failure = fmt.Errorf("%d warning(s) (strict mode)", warnCount)
 	}
-	for _, def := range defs {
-		for _, verr := range spec.ValidateEventDef(def) {
-			_, _ = fmt.Fprintf(cmd.ErrOrStderr(), "error: %v\n", verr)
-			errorCount++
+
+	if format == "json" {
+		findings := report.Findings
+		if findings == nil {
+			findings = []spec.Finding{}
+		}
+		enc := json.NewEncoder(cmd.OutOrStdout())
+		enc.SetIndent("", "  ")
+		if err := enc.Encode(validationResult{
+			OK: failure == nil, Errors: errorCount, Warnings: warnCount, Findings: findings,
+		}); err != nil {
+			return err
+		}
+		if failure != nil {
+			// The document says what failed; stderr stays empty.
+			cmd.SilenceErrors = true
+			cmd.SilenceUsage = true
+			return failure
+		}
+		return nil
+	}
+
+	for _, f := range report.Findings {
+		_, _ = fmt.Fprintf(cmd.ErrOrStderr(), "%s: %s\n", f.Severity, f)
+	}
+	if failure != nil {
+		return failure
+	}
+	msg := fmt.Sprintf("validated %d event spec(s)", report.EventSpecs)
+	if workspace {
+		if report.Sources > 0 {
+			msg += fmt.Sprintf(", %d source(s)", report.Sources)
+		}
+		if report.Destinations > 0 {
+			msg += fmt.Sprintf(", %d destination(s)", report.Destinations)
 		}
 	}
-
-	if errorCount > 0 {
-		return fmt.Errorf("%d error(s)", errorCount)
-	}
-
-	_, _ = fmt.Fprintf(cmd.OutOrStdout(), "validated %d event spec(s): ok\n", len(defs))
+	msg += ": ok"
+	_, _ = fmt.Fprintln(cmd.OutOrStdout(), msg)
 	return nil
-}
-
-// checkPins checks every source's version_pinning against the specs. Keeping
-// deprecated and deleted versions in the plan is normal lifecycle, and so is a
-// source staying on a deprecated version while it migrates: that gets a note
-// naming the version to move to, and never fails. A pin to a deleted version is
-// a warning, which --strict turns into a failure. A pin to a version no spec
-// defines is an error, since generate would drop the event.
-func checkPins(sources []*spec.SourceDef, defs []*spec.EventDef) (errs, warns, notes []string) {
-	versions := map[string]map[string]*spec.EventDef{}
-	for _, def := range defs {
-		key := def.Namespace + "/" + def.Name
-		if versions[key] == nil {
-			versions[key] = map[string]*spec.EventDef{}
-		}
-		versions[key][def.Version] = def
-	}
-
-	for _, src := range sources {
-		events := make([]string, 0, len(src.VersionPinning))
-		for event := range src.VersionPinning {
-			events = append(events, event)
-		}
-		sort.Strings(events)
-
-		for _, event := range events {
-			pinned := src.VersionPinning[event]
-			def, ok := versions[event][pinned]
-			switch {
-			case !ok:
-				errs = append(errs, fmt.Sprintf("%s: pins %s %s, which no spec defines", src.SourcePath, event, pinned))
-			case def.Status == spec.StatusDeprecated || def.Status == spec.StatusDeleted:
-				msg := fmt.Sprintf("%s: pins %s %s, which is %s", src.SourcePath, event, pinned, def.Status)
-				if latest := latestActive(versions[event]); latest != "" {
-					msg += "; the latest active version is " + latest
-				}
-				if def.Status == spec.StatusDeleted {
-					warns = append(warns, msg)
-				} else {
-					notes = append(notes, msg)
-				}
-			}
-		}
-	}
-	return errs, warns, notes
-}
-
-// latestActive returns the highest active version among an event's versions,
-// or "" when none is active.
-func latestActive(versions map[string]*spec.EventDef) string {
-	var best string
-	var bestVer spec.SchemaVer
-	for v, def := range versions {
-		if def.Status != spec.StatusActive {
-			continue
-		}
-		sv, err := spec.ParseSchemaVer(v)
-		if err != nil {
-			continue
-		}
-		if best == "" || spec.CompareSchemaVer(sv, bestVer) > 0 {
-			best, bestVer = v, sv
-		}
-	}
-	return best
 }

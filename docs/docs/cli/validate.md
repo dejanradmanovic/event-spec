@@ -17,6 +17,9 @@ event-spec validate [spec-dir] [flags]
 | Flag | Default | Description |
 |------|---------|-------------|
 | `--strict` | `false` | Exit 1 on warnings: a source that pins a deleted version, or a destination file named differently from its destination |
+| `--format` | `text` | `text` writes findings to stderr and a summary to stdout; `json` writes one JSON document to stdout (see [Output](#output)) |
+
+A flag you pass wins over the workspace's [`validate` defaults](#workspace-defaults); without either, the defaults above apply.
 
 ## Behavior
 
@@ -79,7 +82,7 @@ With a `spec-dir` argument there are no sources or destinations, so `--strict` h
 
 ## Output
 
-Errors, warnings and notes are written to stderr, one per line:
+With `--format text`, the default, errors, warnings and notes are written to stderr, one per line:
 
 ```
 error: specs/ecommerce/product_viewed/1-0-0.yaml: property "category" enum is empty
@@ -91,6 +94,59 @@ On success:
 ```
 validated 12 event spec(s), 3 source(s), 2 destination(s): ok
 ```
+
+### JSON
+
+With `--format json`, `validate` writes one JSON document to stdout and nothing to stderr. The exit code is the same as with text output.
+
+```json
+{
+  "ok": false,
+  "errors": 1,
+  "warnings": 1,
+  "findings": [
+    {
+      "severity": "error",
+      "path": "specs/ecommerce/product_viewed/1-0-0.yaml",
+      "line": 12,
+      "column": 5,
+      "field": "properties.category.type",
+      "message": "invalid value \"strin\"; must be one of: string, number, integer, boolean, object, array"
+    },
+    {
+      "severity": "warning",
+      "path": "sources/ios-app.yaml",
+      "line": 9,
+      "column": 3,
+      "field": "version_pinning.auth/user_logged_out",
+      "message": "pins auth/user_logged_out 1-0-0, which is deleted; the latest active version is 2-0-0"
+    }
+  ]
+}
+```
+
+| Key | Description |
+|-----|-------------|
+| `ok` | Whether validation passed: no errors, and no warnings with `--strict` |
+| `errors`, `warnings` | How many findings of each severity there are. Notes aren't counted. |
+| `findings` | Every finding, in the order the checks ran; an empty list when there are none |
+| `findings[].severity` | `error`, `warning` or `note` |
+| `findings[].path` | The file, with forward slashes. Left out when a finding isn't about one file. |
+| `findings[].line`, `findings[].column` | Where in the file, counting from 1: the setting the finding is about, or for a missing setting the closest one above it. Left out when the position isn't known; a file that doesn't parse has a line but no column. |
+| `findings[].field` | The setting the finding is about, as a dotted path such as `properties.category.type`. Left out when there is none. |
+| `findings[].message` | What is wrong, without the path and field |
+
+## Workspace defaults
+
+A `validate` block in `event-spec.yaml` sets the defaults, so CI, pre-commit hooks and Makefile targets don't each need the flags:
+
+```yaml
+validate:
+  format: json
+  strict: true
+```
+
+They apply with a `spec-dir` argument too. A `format` other than `text` or `json` is reported as an error in the workspace config, written as text. See [Workspace config](../spec-reference/workspace.md).
 
 ## CI usage
 

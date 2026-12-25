@@ -328,6 +328,14 @@ func ValidateWorkspaceConfig(cfg *WorkspaceConfig, path string) []ValidationErro
 		}
 	}
 
+	if cfg.Validate.Format != "" {
+		switch cfg.Validate.Format {
+		case "text", "json":
+		default:
+			add("validate.format", fmt.Sprintf("invalid value %q; must be one of: text, json", cfg.Validate.Format))
+		}
+	}
+
 	return errs
 }
 

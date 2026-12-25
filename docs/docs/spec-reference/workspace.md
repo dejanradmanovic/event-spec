@@ -29,6 +29,8 @@ sidebar_position: 4
 | `audit.report` | string | No | `text` | Default audit report format, for a source that doesn't set its own. |
 | `docs.format` | string | No | `html` | Default `event-spec docs` format: `html` \| `markdown`. |
 | `docs.out` | string | No | `./docs` | Default `event-spec docs` output directory. |
+| `validate.format` | string | No | `text` | Default `event-spec validate` output: `text` \| `json`. The `--format` flag overrides it. |
+| `validate.strict` | boolean | No | `false` | Make `event-spec validate` fail on warnings by default. `--strict` and `--strict=false` override it. |
 
 Any other key is an error in `event-spec validate`.
 
