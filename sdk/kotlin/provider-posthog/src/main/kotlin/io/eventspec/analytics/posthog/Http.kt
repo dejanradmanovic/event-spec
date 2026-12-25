@@ -63,7 +63,8 @@ internal class Transport(private val pc: ProviderConfig, private val timeoutMs: 
         val path =
             if (proxyPath.isEmpty() || proxyPath == "/") t.rawPath.orEmpty()
             else proxyPath.trimEnd('/') + "/" + t.rawPath.orEmpty().trimStart('/')
-        "${proxy.scheme}://${proxy.rawAuthority}$path"
+        val query = t.rawQuery?.let { "?$it" }.orEmpty()
+        "${proxy.scheme}://${proxy.rawAuthority}$path$query"
       }
     }
   }

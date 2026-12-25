@@ -153,7 +153,7 @@ class AmplitudeProvider(
 }
 
 // resolveEndpoint computes the effective HTTP endpoint, applying proxy rewriting from pc.
-private fun resolveEndpoint(endpoint: String, pc: ProviderConfig): String {
+internal fun resolveEndpoint(endpoint: String, pc: ProviderConfig): String {
   val proxyUrl = pc.proxyUrl ?: return endpoint
   return when (pc.proxyMode) {
     ProxyMode.REVERSE_PROXY -> {
@@ -164,7 +164,8 @@ private fun resolveEndpoint(endpoint: String, pc: ProviderConfig): String {
         val provPath = target.path.trimStart('/')
         val newPath = if (basePath.isEmpty()) "/$provPath" else "$basePath/$provPath"
         val port = if (proxy.port != -1) ":${proxy.port}" else ""
-        "${proxy.protocol}://${proxy.host}${port}${newPath}"
+        val query = target.query?.let { "?$it" }.orEmpty()
+        "${proxy.protocol}://${proxy.host}${port}${newPath}$query"
       } catch (e: Exception) {
         endpoint
       }

@@ -248,4 +248,20 @@ class AmplitudeProviderTest {
         ),
     )
   }
+
+  // ── proxy ──────────────────────────────────────────────────────────────────
+
+  @Test
+  fun `a reverse proxy keeps the query`() {
+    val pc =
+        ProviderConfig(proxyUrl = "https://proxy.example/base", proxyMode = ProxyMode.REVERSE_PROXY)
+    assertEquals(
+        "https://proxy.example/base/2/httpapi?a=1&b=x%20y",
+        resolveEndpoint("https://api2.amplitude.com/2/httpapi?a=1&b=x%20y", pc),
+    )
+    assertEquals(
+        "https://proxy.example/base/2/httpapi",
+        resolveEndpoint("https://api2.amplitude.com/2/httpapi", pc),
+    )
+  }
 }

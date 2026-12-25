@@ -236,7 +236,7 @@ class EventSpecProvider(private val config: EventSpecConfig) : Provider {
 }
 
 // resolveEndpoint computes the effective base URL, applying proxy rewriting from pc.
-private fun resolveEndpoint(baseUrl: String, pc: ProviderConfig): String {
+internal fun resolveEndpoint(baseUrl: String, pc: ProviderConfig): String {
   val proxyUrl = pc.proxyUrl ?: return baseUrl
   return when (pc.proxyMode) {
     ProxyMode.REVERSE_PROXY -> {
@@ -253,7 +253,8 @@ private fun resolveEndpoint(baseUrl: String, pc: ProviderConfig): String {
               else -> "$basePath/$provPath"
             }
         val port = if (proxy.port != -1) ":${proxy.port}" else ""
-        "${proxy.protocol}://${proxy.host}${port}${newPath}"
+        val query = target.query?.let { "?$it" }.orEmpty()
+        "${proxy.protocol}://${proxy.host}${port}${newPath}$query"
       } catch (e: Exception) {
         baseUrl
       }
