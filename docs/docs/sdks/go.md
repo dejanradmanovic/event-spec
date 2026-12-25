@@ -206,6 +206,7 @@ mock := testutil.NewMockProvider("test",
 | `provider/generic-http` | Generic HTTP provider: JSON to endpoints you configure |
 | `provider/posthog` | PostHog capture API provider |
 | `provider/mixpanel` | Mixpanel track, import and profile API provider, for web apps and servers |
+| `provider/segment` | Segment HTTP Tracking API provider |
 | `provider/noop` | No-op provider |
 | `hooks` | Hook interface, chain executor, UnimplementedHook |
 | `hooks/sampling` | Sampling hook |

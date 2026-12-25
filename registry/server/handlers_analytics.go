@@ -23,6 +23,7 @@ import (
 	"github.com/dejanradmanovic/event-spec/provider/mixpanel"
 	"github.com/dejanradmanovic/event-spec/provider/noop"
 	"github.com/dejanradmanovic/event-spec/provider/posthog"
+	"github.com/dejanradmanovic/event-spec/provider/segment"
 	"github.com/dejanradmanovic/event-spec/registry"
 	"github.com/dejanradmanovic/event-spec/spec"
 )
@@ -237,6 +238,12 @@ func buildProvider(dest *spec.DestinationDef) (provider.Provider, error) {
 			return nil, err
 		}
 		return mixpanel.New(cfg)
+	case "segment":
+		cfg, err := segmentConfig(dest)
+		if err != nil {
+			return nil, err
+		}
+		return segment.New(cfg)
 	case "noop":
 		return noop.New(), nil
 	default:

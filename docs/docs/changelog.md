@@ -18,6 +18,16 @@ version heading in a separate pull request just before the release is dispatched
 
 ## [Unreleased]
 
+### Added
+
+- **Segment provider (Go).** `provider/segment` sends `track`, `identify`, `group`, `page` and
+  `alias` to Segment's HTTP Tracking API as the Segment Spec messages of the same names, with the
+  call's context in Segment's `context` object, to the US or EU region. Requests are batched by
+  count and kept under Segment's 500 KB limit, and a call Segment would reject, such as one
+  without an ID or larger than 32 KB, fails when it is made. The write key can be read from an
+  environment variable or a file. It uses only the standard library. The registry server
+  accepts `provider: segment` destinations.
+
 ### Fixed
 
 - **A Kotlin reverse proxy keeps the request's query string.** With `proxyMode` set to
