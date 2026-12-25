@@ -565,7 +565,7 @@ The token and the service account secret never appear in the provider's errors o
 On the registry server, declare the destination in YAML. Any string can be a `${VAR}` reference to the server's environment.
 
 ```yaml title="destinations/product-analytics.yaml"
-# yaml-language-server: $schema=https://event-spec.io/schemas/destination/v1
+$schema: "https://event-spec.io/schemas/destination/v1"
 name: product-analytics
 provider: mixpanel
 config:
@@ -586,7 +586,7 @@ config:
 | `proxy_url` | string | A reverse proxy that requests go through |
 
 ```yaml title="destinations/product-analytics.yaml"
-# yaml-language-server: $schema=https://event-spec.io/schemas/destination/v1
+$schema: "https://event-spec.io/schemas/destination/v1"
 name: product-analytics
 provider: mixpanel
 config:

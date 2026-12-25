@@ -164,6 +164,8 @@ type SourceOutput struct {
 
 // SourceDef is the parsed representation of a source YAML file.
 type SourceDef struct {
+	// Schema names the file's JSON Schema, for editors: SchemaURL("source"). Optional.
+	Schema         string            `yaml:"$schema,omitempty" json:"$schema,omitempty"`
 	Name           string            `yaml:"name" json:"name"`
 	Platform       string            `yaml:"platform,omitempty" json:"platform,omitempty"`
 	Language       string            `yaml:"language" json:"language"`
@@ -183,6 +185,8 @@ type SourceDef struct {
 
 // DestinationDef is the parsed representation of a destination YAML file.
 type DestinationDef struct {
+	// Schema names the file's JSON Schema, for editors: SchemaURL("destination"). Optional.
+	Schema   string         `yaml:"$schema,omitempty" json:"$schema,omitempty"`
 	Name     string         `yaml:"name" json:"name"`
 	Provider string         `yaml:"provider" json:"provider"`
 	Config   map[string]any `yaml:"config,omitempty" json:"config,omitempty"`
@@ -252,6 +256,8 @@ type ValidateConfig struct {
 
 // WorkspaceConfig is the top-level event-spec.yaml configuration.
 type WorkspaceConfig struct {
+	// Schema names the file's JSON Schema, for editors: SchemaURL("workspace"). Optional.
+	Schema          string         `yaml:"$schema,omitempty"`
 	Version         int            `yaml:"version"`
 	Workspace       string         `yaml:"workspace"`
 	Registry        RegistryConfig `yaml:"registry"`

@@ -6,8 +6,6 @@ sidebar_position: 3
 
 Destination definitions declare an analytics provider configuration — the credentials, batching settings, and other parameters for a specific backend.
 
-The file's JSON Schema is `https://event-spec.io/schemas/destination/v1`. See [Editor Support](../editors/index.md) to have your editor complete and check it.
-
 ## File location
 
 ```
@@ -18,6 +16,7 @@ destinations/<destination_name>.yaml
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
+| `$schema` | string | No | The file's [JSON Schema](../editors/index.md): `"https://event-spec.io/schemas/destination/v1"`. Editors complete and check the file from it. `validate` reports any other value. |
 | `name` | string | Yes | Machine-readable destination name, unique in the workspace. Sources and event specs refer to the destination by it, and the file is named after it. `event-spec validate` reports a duplicate name, and warns when the file name differs. |
 | `provider` | string | Yes | Provider: `amplitude` \| `generic-http` \| `posthog` \| `mixpanel` \| `segment` \| `rudderstack` \| `ga4` \| `noop` \| (future providers) |
 | `config` | object | No | Provider-specific configuration. Keys depend on `provider`. |
@@ -25,7 +24,7 @@ destinations/<destination_name>.yaml
 ## Amplitude config
 
 ```yaml title="destinations/amplitude.yaml"
-# yaml-language-server: $schema=https://event-spec.io/schemas/destination/v1
+$schema: "https://event-spec.io/schemas/destination/v1"
 name: amplitude
 provider: amplitude
 config:
@@ -49,7 +48,7 @@ Keys you leave out keep the provider's defaults. A value of the wrong type, such
 ## Generic HTTP config
 
 ```yaml title="destinations/collector.yaml"
-# yaml-language-server: $schema=https://event-spec.io/schemas/destination/v1
+$schema: "https://event-spec.io/schemas/destination/v1"
 name: collector
 provider: generic-http
 config:
@@ -70,7 +69,7 @@ config:
 ## PostHog config
 
 ```yaml title="destinations/product-analytics.yaml"
-# yaml-language-server: $schema=https://event-spec.io/schemas/destination/v1
+$schema: "https://event-spec.io/schemas/destination/v1"
 name: product-analytics
 provider: posthog
 config:
@@ -84,7 +83,7 @@ The [PostHog provider](../providers/posthog.md#destination-config-yaml) page lis
 ## Mixpanel config
 
 ```yaml title="destinations/product-analytics.yaml"
-# yaml-language-server: $schema=https://event-spec.io/schemas/destination/v1
+$schema: "https://event-spec.io/schemas/destination/v1"
 name: product-analytics
 provider: mixpanel
 config:
@@ -98,7 +97,7 @@ The [Mixpanel provider](../providers/mixpanel.md#destination-config-yaml) page l
 ## Segment config
 
 ```yaml title="destinations/segment.yaml"
-# yaml-language-server: $schema=https://event-spec.io/schemas/destination/v1
+$schema: "https://event-spec.io/schemas/destination/v1"
 name: segment
 provider: segment
 config:
@@ -111,7 +110,7 @@ The [Segment provider](../providers/segment.md#destination-config-yaml) page lis
 ## RudderStack config
 
 ```yaml title="destinations/rudderstack.yaml"
-# yaml-language-server: $schema=https://event-spec.io/schemas/destination/v1
+$schema: "https://event-spec.io/schemas/destination/v1"
 name: rudderstack
 provider: rudderstack
 config:
@@ -124,7 +123,7 @@ The [RudderStack provider](../providers/rudderstack.md#destination-config-yaml) 
 ## GA4 config
 
 ```yaml title="destinations/ga4.yaml"
-# yaml-language-server: $schema=https://event-spec.io/schemas/destination/v1
+$schema: "https://event-spec.io/schemas/destination/v1"
 name: ga4
 provider: ga4
 config:

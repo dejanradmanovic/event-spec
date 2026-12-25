@@ -491,7 +491,7 @@ The API key never appears in the provider's errors or logs, or when you print it
 On the registry server, declare the destination in YAML. Any string can be a `${VAR}` reference to the server's environment.
 
 ```yaml title="destinations/product-analytics.yaml"
-# yaml-language-server: $schema=https://event-spec.io/schemas/destination/v1
+$schema: "https://event-spec.io/schemas/destination/v1"
 name: product-analytics
 provider: posthog
 config:

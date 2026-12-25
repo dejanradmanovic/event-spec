@@ -10,6 +10,13 @@
     "language"
   ],
   "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "The file's JSON Schema, for editors. Optional.",
+      "enum": [
+        "https://event-spec.io/schemas/source/v1"
+      ]
+    },
     "name": {
       "type": "string",
       "description": "The machine-readable source name, used as the argument to generate, audit and diff."

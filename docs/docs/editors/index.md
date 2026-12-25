@@ -6,27 +6,26 @@ sidebar_position: 1
 
 event-spec publishes a JSON Schema for each kind of file in a workspace. An editor that runs a YAML language server uses them to complete keys and values, show each field's description on hover, and mark a key or value the file can't have, as you type.
 
-## Event specs
+## Naming a file's schema
 
-Nothing to set up. Every event spec starts with:
+Each file names its schema in a `$schema` key. A YAML language server reads it and loads the schema from it, with nothing else to set up.
 
-```yaml
+```yaml title="specs/ecommerce/product_viewed/1-0-0.yaml"
 $schema: "https://event-spec.io/schemas/event/v1"
+name: product_viewed
 ```
 
-A YAML language server reads that key and loads the schema from it. Specs created with [`event-spec new`](../cli/new.md) already have it.
-
-## Sources, destinations and `event-spec.yaml`
-
-These files have no `$schema` key. Name the schema in a comment on the file's first line:
-
 ```yaml title="sources/web-app.yaml"
-# yaml-language-server: $schema=https://event-spec.io/schemas/source/v1
+$schema: "https://event-spec.io/schemas/source/v1"
 name: web-app
 language: typescript
 ```
 
-Or map the files to their schemas once in your editor's settings. With the YAML language server's `yaml.schemas` setting:
+An event spec must have the key: a file without it isn't read as one. Specs created with [`event-spec new`](../cli/new.md) already have it. In a source, a destination and `event-spec.yaml` the key is optional, and [`event-spec validate`](../cli/validate.md) reports a value other than that file's own schema.
+
+## Without the key
+
+To leave the key out of sources, destinations and `event-spec.yaml`, map the files to their schemas once in your editor's settings instead. With the YAML language server's `yaml.schemas` setting:
 
 ```json
 {

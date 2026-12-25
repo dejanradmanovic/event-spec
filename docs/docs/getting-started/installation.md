@@ -116,7 +116,7 @@ Use `event-spec-provider` instead of `event-spec-amplitude` for the [event-spec 
 Create an `event-spec.yaml` in your project root to configure the registry mode and directory layout:
 
 ```yaml title="event-spec.yaml"
-# yaml-language-server: $schema=https://event-spec.io/schemas/workspace/v1
+$schema: "https://event-spec.io/schemas/workspace/v1"
 version: 1
 workspace: "my-company"
 registry:

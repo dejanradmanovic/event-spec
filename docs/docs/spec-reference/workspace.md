@@ -6,12 +6,11 @@ sidebar_position: 4
 
 `event-spec.yaml` is the root configuration file for a project. See [Getting Started — Workspace](../getting-started/workspace.md) for an introduction.
 
-The file's JSON Schema is `https://event-spec.io/schemas/workspace/v1`. See [Editor Support](../editors/index.md) to have your editor complete and check it.
-
 ## Fields
 
 | Field | Type | Required | Default | Description |
 |-------|------|----------|---------|-------------|
+| `$schema` | string | No | — | The file's [JSON Schema](../editors/index.md): `"https://event-spec.io/schemas/workspace/v1"`. Editors complete and check the file from it. `validate` reports any other value. |
 | `version` | integer | Yes | — | Config schema version. Always `1`. |
 | `workspace` | string | Yes | — | Logical workspace name. Used in generated package/module names and registry grouping. |
 | `registry.mode` | string | No | `local` | Registry backend: `local` \| `git` \| `server`. |
@@ -41,7 +40,7 @@ Any other key is an error in `event-spec validate`.
 ### Local mode (simplest)
 
 ```yaml
-# yaml-language-server: $schema=https://event-spec.io/schemas/workspace/v1
+$schema: "https://event-spec.io/schemas/workspace/v1"
 version: 1
 workspace: "my-company"
 registry:
@@ -54,7 +53,7 @@ destinations_dir: ./destinations
 ### Git mode
 
 ```yaml
-# yaml-language-server: $schema=https://event-spec.io/schemas/workspace/v1
+$schema: "https://event-spec.io/schemas/workspace/v1"
 version: 1
 workspace: "my-company"
 registry:
@@ -66,7 +65,7 @@ registry:
 ### Server mode
 
 ```yaml
-# yaml-language-server: $schema=https://event-spec.io/schemas/workspace/v1
+$schema: "https://event-spec.io/schemas/workspace/v1"
 version: 1
 workspace: "my-company"
 registry:
@@ -78,7 +77,7 @@ registry:
 ### With audit defaults
 
 ```yaml
-# yaml-language-server: $schema=https://event-spec.io/schemas/workspace/v1
+$schema: "https://event-spec.io/schemas/workspace/v1"
 version: 1
 workspace: "my-company"
 registry:

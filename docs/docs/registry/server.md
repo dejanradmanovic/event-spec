@@ -9,7 +9,7 @@ The server registry mode connects your workspace to a running event-spec server.
 ## Workspace config
 
 ```yaml title="event-spec.yaml"
-# yaml-language-server: $schema=https://event-spec.io/schemas/workspace/v1
+$schema: "https://event-spec.io/schemas/workspace/v1"
 version: 1
 workspace: "my-company"
 registry:

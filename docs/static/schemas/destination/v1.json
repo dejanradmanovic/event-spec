@@ -10,6 +10,13 @@
     "provider"
   ],
   "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "The file's JSON Schema, for editors. Optional.",
+      "enum": [
+        "https://event-spec.io/schemas/destination/v1"
+      ]
+    },
     "name": {
       "type": "string",
       "description": "The destination's name, unique in the workspace. Sources and event specs refer to it by this name, and the file is named after it."

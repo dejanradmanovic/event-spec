@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"regexp"
+	"sort"
 	"strconv"
 	"strings"
 	"testing"
@@ -184,6 +185,11 @@ func TestJSONSchemasAcceptWhatValidateAccepts(t *testing.T) {
 // fixtureKind is which schema a YAML file is for, from its name and content, or "".
 func fixtureKind(name string, data []byte) string {
 	name = filepath.ToSlash(name)
+	for _, kind := range SchemaKinds {
+		if bytes.Contains(data, []byte(SchemaURL(kind))) {
+			return kind
+		}
+	}
 	switch {
 	case bytes.Contains(data, []byte("$schema:")):
 		return "event"
@@ -304,4 +310,80 @@ func TestPublishedSchemasMatch(t *testing.T) {
 			}
 		}
 	}
+}
+
+// TestSchemaKey covers the optional $schema key of sources, destinations and the workspace
+// config: its own kind's URL is accepted, another's is reported, and a file that names one
+// isn't taken for an event spec when it sits in the specs directory.
+func TestSchemaKey(t *testing.T) {
+	dir := t.TempDir()
+	write := func(name, body string) string {
+		t.Helper()
+		path := filepath.Join(dir, name)
+		if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		return path
+	}
+	files := map[string]string{
+		"event-spec.yaml":  "$schema: " + SchemaURL("workspace") + "\nversion: 1\nworkspace: shop\n",
+		"web.yaml":         "$schema: " + SchemaURL("source") + "\nname: web\nlanguage: go\n",
+		"amplitude.yaml":   "$schema: " + SchemaURL("destination") + "\nname: amplitude\nprovider: amplitude\n",
+		"wrong-src.yaml":   "$schema: " + SchemaURL("event") + "\nname: wrong-src\nlanguage: go\n",
+		"wrong-dest.yaml":  "$schema: " + SchemaURL("source") + "\nname: wrong-dest\nprovider: noop\n",
+		"wrong-space.yaml": "$schema: https://example.com/x\nversion: 1\nworkspace: shop\n",
+	}
+	paths := map[string]string{}
+	for name, body := range files {
+		paths[name] = write(name, body)
+	}
+
+	defs, errs := WalkEventDefs(dir)
+	var names []string
+	for _, d := range defs {
+		names = append(names, filepath.Base(d.SourcePath))
+	}
+	// Only another kind's schema keeps a file out: wrong-src names the event schema, and
+	// wrong-space a URL that is no kind's, so both are read as event specs and reported.
+	sort.Strings(names)
+	if len(errs) != 0 || strings.Join(names, " ") != "wrong-space.yaml wrong-src.yaml" {
+		t.Errorf("WalkEventDefs found %v, errors %v; want wrong-space.yaml and wrong-src.yaml", names, errs)
+	}
+
+	check := func(name string, wantErr bool) {
+		t.Helper()
+		var got []ValidationError
+		switch {
+		case strings.Contains(files[name], "provider:"):
+			def, err := LoadDestinationDef(paths[name])
+			if err != nil {
+				t.Fatal(err)
+			}
+			got = ValidateDestinationDef(def)
+		case strings.Contains(files[name], "language:"):
+			def, err := LoadSourceDef(paths[name])
+			if err != nil {
+				t.Fatal(err)
+			}
+			got = ValidateSourceDef(def)
+		default:
+			cfg, err := LoadWorkspaceConfig(paths[name])
+			if err != nil {
+				t.Fatal(err)
+			}
+			got = ValidateWorkspaceConfig(cfg, paths[name])
+		}
+		if !wantErr && len(got) != 0 {
+			t.Errorf("%s: %v", name, got)
+		}
+		if wantErr && (len(got) != 1 || got[0].Field != "$schema") {
+			t.Errorf("%s: want one $schema error, got %v", name, got)
+		}
+	}
+	check("event-spec.yaml", false)
+	check("web.yaml", false)
+	check("amplitude.yaml", false)
+	check("wrong-src.yaml", true)
+	check("wrong-dest.yaml", true)
+	check("wrong-space.yaml", true)
 }

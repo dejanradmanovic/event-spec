@@ -6,8 +6,6 @@ sidebar_position: 2
 
 Source definitions describe a consuming application — which events it tracks, which language it uses, and where generated code should be written.
 
-The file's JSON Schema is `https://event-spec.io/schemas/source/v1`. See [Editor Support](../editors/index.md) to have your editor complete and check it.
-
 ## File location
 
 ```
@@ -18,6 +16,7 @@ sources/<source_name>.yaml
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
+| `$schema` | string | No | The file's [JSON Schema](../editors/index.md): `"https://event-spec.io/schemas/source/v1"`. Editors complete and check the file from it. `validate` reports any other value. |
 | `name` | string | Yes | Machine-readable source name. Used as the CLI argument to `generate`, `audit`, `diff`. |
 | `platform` | string | No | Platform hint: `web`, `mobile`, `server`, `cli`. Informational. |
 | `language` | string | Yes | Target language for codegen: `go` \| `typescript` \| `swift` \| `kotlin` \| `python` |
@@ -50,7 +49,7 @@ events:
 ## Complete example
 
 ```yaml title="sources/web-app.yaml"
-# yaml-language-server: $schema=https://event-spec.io/schemas/source/v1
+$schema: "https://event-spec.io/schemas/source/v1"
 name: web-app
 platform: web
 language: typescript

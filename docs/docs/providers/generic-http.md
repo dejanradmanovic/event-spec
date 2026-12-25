@@ -599,7 +599,7 @@ When the provider runs in a browser, two things matter:
 On the registry server, declare the destination in YAML. `endpoints`, `headers` and `auth` are nested maps, and any string at any level can be a `${VAR}` reference to the server's environment.
 
 ```yaml title="destinations/collector.yaml"
-# yaml-language-server: $schema=https://event-spec.io/schemas/destination/v1
+$schema: "https://event-spec.io/schemas/destination/v1"
 name: collector
 provider: generic-http
 config:

@@ -297,6 +297,7 @@ func ValidateWorkspaceConfig(cfg *WorkspaceConfig, path string) []ValidationErro
 		errs = append(errs, ValidationError{File: path, Field: field, Message: msg})
 	}
 	errs = append(errs, unknownFieldErrors(path, cfg.UnknownFields, nil)...)
+	validateSchemaURL(cfg.Schema, "workspace", add)
 
 	if cfg.Version == 0 {
 		add("version", "required; must be >= 1")
@@ -346,6 +347,7 @@ func ValidateSourceDef(def *SourceDef) []ValidationError {
 		errs = append(errs, ValidationError{File: def.SourcePath, Field: field, Message: msg})
 	}
 	errs = append(errs, unknownFieldErrors(def.SourcePath, def.UnknownFields, nil)...)
+	validateSchemaURL(def.Schema, "source", add)
 	validateAuditConfig(def.Audit, add)
 
 	if def.Name == "" {
@@ -375,6 +377,7 @@ func ValidateDestinationDef(def *DestinationDef) []ValidationError {
 		errs = append(errs, ValidationError{File: def.SourcePath, Field: field, Message: msg})
 	}
 	errs = append(errs, unknownFieldErrors(def.SourcePath, def.UnknownFields, destinationFieldHints)...)
+	validateSchemaURL(def.Schema, "destination", add)
 
 	if def.Name == "" {
 		add("name", "required")
@@ -420,5 +423,12 @@ func validateAuditConfig(a AuditConfig, add func(field, msg string)) {
 	}
 	if a.CoverageMin < 0 || a.CoverageMin > 100 {
 		add("audit.coverage_min", fmt.Sprintf("must be between 0 and 100, got %g", a.CoverageMin))
+	}
+}
+
+// validateSchemaURL checks a file's optional $schema key names the JSON Schema of its kind.
+func validateSchemaURL(url, kind string, add func(field, msg string)) {
+	if url != "" && url != SchemaURL(kind) {
+		add("$schema", fmt.Sprintf("invalid value %q; a %s file's schema is %s", url, kind, SchemaURL(kind)))
 	}
 }
