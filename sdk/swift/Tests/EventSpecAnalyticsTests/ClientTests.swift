@@ -143,10 +143,10 @@ struct ClientTests {
     let log = Box<[String]>([])
     let a = CaptureProvider(name: "a", hooks: [RecordingHook("pa", log: log)])
     let b = CaptureProvider(name: "b")
-    addGlobalHooks(RecordingHook("global", log: log))
+    addGlobalHooks(RecordingHook("global", log: log, only: "Hook Ordering"))
     let client = Client(providers: [a, b], hooks: [RecordingHook("client", log: log)])
 
-    try await client.track(Event(name: "E"))
+    try await client.track(Event(name: "Hook Ordering"))
 
     let entries = log.current
     #expect(entries.prefix(3) == ["global.before", "client.before", "pa.before"])

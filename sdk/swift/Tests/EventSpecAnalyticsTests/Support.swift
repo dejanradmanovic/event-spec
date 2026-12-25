@@ -82,40 +82,51 @@ final class CaptureProvider: Provider, @unchecked Sendable {
   func shutdown() async throws { shutdowns.update { $0 += 1 } }
 }
 
-/// Appends "<label>.<stage>[:provider]" to a shared log for every stage it sees.
+/// Appends "<label>.<stage>[:provider]" to a shared log for every stage it sees. With `only`,
+/// it records only that event's calls: a global hook sees the calls of tests running at the
+/// same time in other suites.
 struct RecordingHook: Hook {
   let label: String
   let log: Box<[String]>
   var replace: (@Sendable (EventEnvelope) -> EventEnvelope)?
   var seen: Box<[HookContext]>?
+  var only: String?
 
   init(
     _ label: String,
     log: Box<[String]>,
     seen: Box<[HookContext]>? = nil,
+    only: String? = nil,
     replace: (@Sendable (EventEnvelope) -> EventEnvelope)? = nil
   ) {
     self.label = label
     self.log = log
     self.seen = seen
+    self.only = only
     self.replace = replace
   }
 
+  private func records(_ hc: HookContext) -> Bool { only == nil || hc.eventName == only }
+
   func before(_ hc: HookContext, hints: HookHints) async throws -> EventEnvelope? {
+    guard records(hc) else { return nil }
     log.update { $0.append("\(label).before") }
     seen?.update { $0.append(hc) }
     return replace?(hc.message)
   }
 
   func after(_ hc: HookContext, result: HookResult, hints: HookHints) async throws {
+    guard records(hc) else { return }
     log.update { $0.append("\(label).after:\(hc.provider ?? "")") }
   }
 
   func error(_ hc: HookContext, error: any Error, hints: HookHints) {
+    guard records(hc) else { return }
     log.update { $0.append("\(label).error:\(hc.provider ?? "")") }
   }
 
   func finally(_ hc: HookContext, result: HookResult, hints: HookHints) {
+    guard records(hc) else { return }
     log.update { $0.append("\(label).finally:\(hc.provider ?? "")") }
   }
 }
