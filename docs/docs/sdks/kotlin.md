@@ -18,6 +18,7 @@ The Kotlin SDK provides the analytics runtime for JVM and Android applications.
 | `provider-mixpanel` | `io.event-spec:kotlin-provider-mixpanel` | [Mixpanel provider](../providers/mixpanel.md): Mixpanel's track, import and profile APIs, in apps and on servers |
 | `provider-segment` | `io.event-spec:kotlin-provider-segment` | [Segment provider](../providers/segment.md): Segment's HTTP Tracking API, in apps and on servers |
 | `provider-rudderstack` | `io.event-spec:kotlin-provider-rudderstack` | [RudderStack provider](../providers/rudderstack.md): a RudderStack data plane's HTTP API, Cloud or self-hosted |
+| `provider-ga4` | `io.event-spec:kotlin-provider-ga4` | [Google Analytics 4 provider](../providers/ga4.md): GA4's Measurement Protocol, for web and app data streams |
 | `hooks-logging` | `io.event-spec:kotlin-hooks-logging` | [Logging hook](../hooks/logging.md): SLF4J lines for every call and provider outcome |
 | `hooks-otel` | `io.event-spec:kotlin-hooks-otel` | [OpenTelemetry hook](../hooks/otel.md): spans for every call and provider, and trace context on provider requests |
 

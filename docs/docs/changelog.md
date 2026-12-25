@@ -26,6 +26,11 @@ version heading in a separate pull request just before the release is dispatched
   such as GA4 that take no objects. It works in every language's runtime and in the registry
   server's relay. `event-spec validate` checks that the path starts at a declared `object`
   property.
+- **GA4 provider (Kotlin).** The `io.event-spec:kotlin-provider-ga4` artifact sends the same
+  requests as the Go provider: `track` and `page` calls to a Google Analytics 4 web or app data
+  stream through the Measurement Protocol, with `identify` traits sent as `user_properties` on
+  the user's later events, nested properties sent as JSON, and a call GA4 would drop failing
+  when it is made. It depends only on `kotlin-api`.
 - **GA4 provider (TypeScript).** The `@dejanradmanovic/event-spec-provider-ga4` package sends
   the same requests as the Go provider: `track` and `page` calls to a Google Analytics 4 web or
   app data stream through the Measurement Protocol, with `identify` traits sent as
