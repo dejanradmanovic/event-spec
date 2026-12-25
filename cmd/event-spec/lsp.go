@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"errors"
+	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -20,7 +21,8 @@ func newLSPCmd() *cobra.Command {
 		Long: `Run the event-spec language server over stdin and stdout. An editor starts it and
 talks to it in the Language Server Protocol: it reports what event-spec validate reports as you
 type, completes keys and values, shows each field's description on hover, and runs validate and
-generate as the event-spec.validate and event-spec.generate commands.
+generate as the event-spec.validate and event-spec.generate commands. Its scaffolding commands
+create a workspace, an event, a source, a destination or an event's next version.
 
 It works on the workspace that holds the folder the editor opened.`,
 		Args: cobra.NoArgs,
@@ -30,6 +32,7 @@ It works on the workspace that holds the folder the editor opened.`,
 				Open:      openLSPWorkspace,
 				Workspace: lspWorkspace,
 				Generate:  lspGenerate,
+				Scaffold:  lspScaffold,
 			})
 		},
 	}
@@ -102,4 +105,49 @@ func lspGenerate(sources []string) (string, error) {
 	cmd.SilenceUsage, cmd.SilenceErrors = true, true
 	err := cmd.Execute()
 	return out.String(), err
+}
+
+// lspScaffold runs one of the language server's scaffolding commands in the workspace the
+// server runs in, and returns the path of the file it wrote. An event goes into the specs dir
+// in every registry mode; the editor publishes it to a server registry.
+func lspScaffold(command string, args map[string]string) (string, error) {
+	wsDir, cfg, err := scaffoldWorkspaceAt("")
+	if err != nil {
+		return "", err
+	}
+	switch command {
+	case lsp.CommandInit:
+		name := args["name"]
+		if name == "" {
+			name = filepath.Base(wsDir)
+		}
+		return scaffoldInit(wsDir, name, spec.WorkspaceScaffoldOpts{
+			Mode: args["registry"], Remote: args["remote"], URL: args["url"],
+		})
+	case lsp.CommandNewEvent:
+		namespace, name, err := splitNSName(args["event"])
+		if err != nil {
+			return "", err
+		}
+		return scaffoldEvent(wsDir, cfg, namespace, name, spec.ScaffoldOpts{
+			Type:        spec.EventType(args["type"]),
+			Status:      spec.EventStatus(args["status"]),
+			Owner:       args["owner"],
+			Description: args["description"],
+			DisplayName: args["display_name"],
+		})
+	case lsp.CommandNewSource:
+		return scaffoldSource(wsDir, cfg, args["name"], args["language"])
+	case lsp.CommandNewDestination:
+		return scaffoldDestination(wsDir, cfg, args["name"], args["provider"])
+	case lsp.CommandNewVersion:
+		event := args["event"]
+		if event == "" && args["file"] != "" {
+			if event, err = eventOfFile(wsDir, cfg, args["file"]); err != nil {
+				return "", err
+			}
+		}
+		return scaffoldVersion(wsDir, cfg, event, spec.VersionBump(args["bump"]))
+	}
+	return "", fmt.Errorf("unknown command %s", command)
 }

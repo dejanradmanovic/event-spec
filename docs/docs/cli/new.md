@@ -4,12 +4,15 @@ sidebar_position: 2
 
 # new
 
-Scaffold a new event spec YAML file with the required boilerplate.
+Scaffold a new event spec, source or destination file, or the next version of an event spec. Every file it writes starts with its `$schema` key, passes `event-spec validate`, and is never written over an existing one.
 
 ## Synopsis
 
 ```
 event-spec new [<namespace/event_name>] [flags]
+event-spec new source <name> --language <language>
+event-spec new destination <name> --provider <provider>
+event-spec new version <namespace/event_name> [--major | --minor | --patch]
 ```
 
 ## Flags
@@ -75,22 +78,72 @@ Status is `draft` by default. Change to `active` when the spec is finalized and 
 
 ## Server mode
 
-When the workspace is configured in `server` registry mode, `new` auto-publishes the scaffold to the registry after creating the local file:
+When the workspace is configured in `server` registry mode, `new` publishes the scaffold to the registry instead of writing a file:
 
 ```bash
 event-spec new ecommerce/product_viewed
-# Created: specs/ecommerce/product_viewed/1-0-0.yaml
-# Published to registry: https://registry.example.com
+# Published ecommerce/product_viewed 1-0-0 to https://registry.example.com
 ```
 
 ## Git mode
 
-In git mode, the file is written locally. A reminder is printed to commit and push the new file to the registry repository:
+In git mode, the file is written into the local copy of the tracking plan repository, and a reminder is printed to commit and push it:
 
 ```
-Created: specs/ecommerce/product_viewed/1-0-0.yaml
-Don't forget to commit and push the new spec to the registry repository.
+Created specs/ecommerce/product_viewed/1-0-0.yaml
+Note: git mode — commit the new file and push to git@github.com:acme/tracking-plan.git to publish.
 ```
+
+## Sources
+
+`new source` writes `<sources_dir>/<name>.yaml`, a source that generates code in `--language` (`go`, `typescript`, `kotlin`, `swift` or `python`) for every event:
+
+```bash
+event-spec new source web-app --language typescript
+```
+
+```yaml title="sources/web-app.yaml"
+$schema: "https://event-spec.io/schemas/source/v1"
+name: web-app
+language: typescript
+# The events this source tracks, as namespace/name patterns: ecommerce/** or auth/user_signed_up.
+events:
+  - "**"
+output:
+  path: ./generated
+```
+
+Narrow `events` to what the app sends, and set `output`; see the [source reference](../spec-reference/source.md).
+
+## Destinations
+
+`new destination` writes `<destinations_dir>/<name>.yaml` for `--provider` (`amplitude`, `posthog`, `mixpanel`, `segment`, `rudderstack`, `ga4`, `generic-http`, `event-spec` or `noop`). The config keys the provider needs are written as `${VAR}` references, named after the provider and the key, so no secret goes into the file:
+
+```bash
+event-spec new destination ga4-prod --provider ga4
+```
+
+```yaml title="destinations/ga4-prod.yaml"
+$schema: "https://event-spec.io/schemas/destination/v1"
+name: ga4-prod
+provider: ga4
+config:
+  api_key: "${GA4_API_KEY}"
+  measurement_id: "${GA4_MEASUREMENT_ID}"
+```
+
+See the [destination reference](../spec-reference/destination.md) and each [provider's page](../providers/index.md) for the other settings.
+
+## New versions
+
+A published version never changes: every change is a new version. `new version` copies the event's latest version file to the next version, as a `draft` with an empty `changelog`, keeping its comments:
+
+```bash
+event-spec new version ecommerce/product_viewed           # 1-0-0 → 1-1-0
+event-spec new version ecommerce/product_viewed --major   # 1-1-0 → 2-0-0
+```
+
+`--minor` is the default. Pick the bump the change needs: `--major` for a breaking change, `--minor` for one that breaks no caller, `--patch` for descriptions and metadata. [`validate`](./validate.md) and [`diff`](./diff.md) check it; see [versioning](../concepts/event-contract.md).
 
 ## Next steps after scaffolding
 
