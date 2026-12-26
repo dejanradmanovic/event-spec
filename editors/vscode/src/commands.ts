@@ -353,7 +353,12 @@ export function registerCommands(
     }),
 
     register('eventSpec.openText', async (target?: Target) => {
-      const uri = target instanceof vscode.Uri ? target : activeFile();
+      const uri =
+        target instanceof vscode.Uri
+          ? target
+          : isNode(target) && target.uri
+            ? vscode.Uri.parse(target.uri)
+            : activeFile();
       if (uri) await vscode.commands.executeCommand('vscode.openWith', uri, 'default');
     }),
   ];

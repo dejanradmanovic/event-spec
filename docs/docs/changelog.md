@@ -23,6 +23,10 @@ version heading in a separate pull request just before the release is dispatched
 - **The VS Code extension reverts a source or destination to the last commit.** One whose file has changed since then has a revert button in the Sources or Destinations view, which puts the file back as committed, unsaved changes included. Reverting a file that was never committed moves it to the trash.
 - **The language server completes the workspace's events, versions, destinations and properties in YAML**, where the form offers them: a source's events and version pins, the destinations of a source or an event, an event's `provider_overrides` keys, by destination or provider type, and the keys of an override's `property_map`, the event's properties. A space triggers completion too, so it opens after `- `. The form offers the same `provider_overrides` and `property_map` keys as dropdowns.
 
+### Changed
+
+- **The VS Code extension opens a workspace file from its views in the form editor.** Clicking an event version, a source or a destination opened its YAML; it now opens the form, and **Open as Text** in the item's right-click menu opens the YAML.
+
 ### Fixed
 
 - **The registry server no longer fails a write on a locked SQLite database.** `event-spec publish` of several specs could fail with `database is locked (SQLITE_BUSY)`, since the database was opened with no busy timeout and a write failed at once when another connection, such as the one that reads the webhooks after each publish, held the lock. The server now opens a SQLite database with a 5-second busy timeout and in WAL mode, unless the DSN sets them. WAL keeps `-wal` and `-shm` files next to the database.

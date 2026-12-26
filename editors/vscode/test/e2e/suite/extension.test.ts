@@ -202,6 +202,30 @@ describe('Event Spec', () => {
     await vscode.commands.executeCommand('eventSpec.validate');
   });
 
+  it('opens a workspace file from the views in the form editor, or as text', async () => {
+    const uri = file('sources', 'web.yaml');
+    const node = {
+      id: 'source:web',
+      label: 'web',
+      icon: 'package',
+      contextValue: 'source file',
+      uri: uri.toString(),
+    };
+    await vscode.commands.executeCommand('eventSpec.openItem', node);
+    const form = await until('the form tab', () => {
+      const input = vscode.window.tabGroups.activeTabGroup.activeTab?.input;
+      return (
+        input instanceof vscode.TabInputCustom && input.uri.toString() === uri.toString() && input
+      );
+    });
+    assert.equal(form.viewType, 'eventSpec.form');
+    await vscode.commands.executeCommand('eventSpec.openText', node);
+    await until('the text tab', () => {
+      const input = vscode.window.tabGroups.activeTabGroup.activeTab?.input;
+      return input instanceof vscode.TabInputText && input.uri.toString() === uri.toString();
+    });
+  });
+
   it('opens a file in the form editor', async () => {
     const uri = file('destinations', 'amp.yaml');
     await vscode.commands.executeCommand('eventSpec.openForm', uri);
