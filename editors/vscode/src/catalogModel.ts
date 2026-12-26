@@ -162,25 +162,35 @@ export function eventNodes(c: Catalog, filter = ''): CatalogNode[] {
   }));
 }
 
-export function sourceNodes(c: Catalog): CatalogNode[] {
+// FileStates says how a workspace file differs from the last commit: 'changed' or
+// 'uncommitted', which the node's contextValue carries so it can be reverted.
+export type FileStates = (uri: string) => string | undefined;
+
+function fileWords(kind: string, readOnly: boolean, uri: string, states?: FileStates): string {
+  if (readOnly) return `${kind} readonly`;
+  const state = states?.(uri);
+  return state ? `${kind} file ${state}` : `${kind} file`;
+}
+
+export function sourceNodes(c: Catalog, states?: FileStates): CatalogNode[] {
   return c.sources.map((s) => ({
     id: `source:${s.name}`,
     label: s.name,
     description: s.language,
     tooltip: s.events.length ? `${s.name} sends ${s.events.join(', ')}` : s.name,
     icon: 'package',
-    contextValue: `source ${s.readOnly ? 'readonly' : 'file'}`,
+    contextValue: fileWords('source', s.readOnly, s.uri, states),
     uri: s.uri,
   }));
 }
 
-export function destinationNodes(c: Catalog): CatalogNode[] {
+export function destinationNodes(c: Catalog, states?: FileStates): CatalogNode[] {
   return c.destinations.map((d) => ({
     id: `destination:${d.name}`,
     label: d.name,
     description: d.provider,
     icon: 'send',
-    contextValue: `destination ${d.readOnly ? 'readonly' : 'file'}`,
+    contextValue: fileWords('destination', d.readOnly, d.uri, states),
     uri: d.uri,
   }));
 }

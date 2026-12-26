@@ -192,4 +192,16 @@ describe('sources and destinations', () => {
       contextValue: 'destination readonly',
     });
   });
+
+  it('mark a file changed since the last commit, or never committed, so it can be reverted', () => {
+    const states = (state: string | undefined) => (uri: string) =>
+      uri === 'file:///w/sources/web.yaml' ? state : undefined;
+    expect(sourceNodes(catalog, states('changed'))[0].contextValue).toBe('source file changed');
+    expect(sourceNodes(catalog, states('uncommitted'))[0].contextValue).toBe(
+      'source file uncommitted',
+    );
+    expect(sourceNodes(catalog, states(undefined))[0].contextValue).toBe('source file');
+    // A registry's copy is never reverted.
+    expect(destinationNodes(catalog, () => 'changed')[0].contextValue).toBe('destination readonly');
+  });
 });

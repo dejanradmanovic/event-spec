@@ -7,6 +7,7 @@ import {
   sourceNodes,
   type CatalogNode,
 } from './catalogModel';
+import type { GitChanges } from './git';
 import { DocumentScheme, MethodCatalog, MethodDocument, type Catalog } from './protocol';
 import { exists, WorkspaceFile, type Server } from './server';
 
@@ -62,7 +63,10 @@ export class CatalogViews implements vscode.Disposable {
   // filter is the Events view's search: only events matching it are listed.
   filter = '';
 
-  constructor(private readonly server: Server) {
+  constructor(
+    private readonly server: Server,
+    private readonly git: GitChanges,
+  ) {
     this.eventsView = vscode.window.createTreeView('eventSpec.events', {
       treeDataProvider: this.events,
       showCollapseAll: true,
@@ -84,6 +88,7 @@ export class CatalogViews implements vscode.Disposable {
       }),
       vscode.commands.registerCommand('eventSpec.openItem', (node: CatalogNode) => open(node)),
       server.onCatalogChanged(() => void this.refresh()),
+      git.onDidChange(() => this.showFiles()),
     );
   }
 
@@ -115,8 +120,17 @@ export class CatalogViews implements vscode.Disposable {
       catalog.registry.mode,
     );
     this.showEvents();
-    this.sources.set(sourceNodes(catalog));
-    this.destinations.set(destinationNodes(catalog));
+    this.showFiles();
+  }
+
+  // showFiles lists the sources and destinations, marking the files changed since the last
+  // commit.
+  private showFiles(): void {
+    const catalog = this.catalog;
+    if (!catalog) return;
+    const states = (uri: string) => this.git.state(uri);
+    this.sources.set(sourceNodes(catalog, states));
+    this.destinations.set(destinationNodes(catalog, states));
   }
 
   // setFilter lists only the events matching filter; empty lists them all.

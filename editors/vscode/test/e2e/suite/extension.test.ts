@@ -264,4 +264,50 @@ describe('Event Spec', () => {
       /is a secret/,
     );
   });
+
+  // Last: these put files back as committed, undoing what the tests before them changed.
+  it('reverts a source to the last commit, dropping unsaved changes', async () => {
+    const uri = file('sources', 'web.yaml');
+    const committed = new TextDecoder().decode(await vscode.workspace.fs.readFile(uri));
+    await vscode.workspace.fs.writeFile(uri, new TextEncoder().encode(`${committed}# saved\n`));
+    const doc = await vscode.workspace.openTextDocument(uri);
+    const editor = await vscode.window.showTextDocument(doc);
+    await editor.edit((e) => e.insert(new vscode.Position(0, 0), '# unsaved\n'));
+    await until('the source to show as changed', () => api.git.state(uri.toString()) === 'changed');
+    const node = {
+      id: 'source:web',
+      label: 'web',
+      icon: 'package',
+      contextValue: 'source file changed',
+      uri: uri.toString(),
+    };
+    await vscode.commands.executeCommand('eventSpec.revert', node, { confirmed: true });
+    const text = new TextDecoder().decode(await vscode.workspace.fs.readFile(uri));
+    assert.equal(text, committed);
+    const dirty = vscode.workspace.textDocuments.some(
+      (d) => d.uri.toString() === uri.toString() && d.isDirty,
+    );
+    assert.equal(dirty, false, 'no unsaved changes are left');
+    await until('the source to show as committed', () => !api.git.state(uri.toString()));
+  });
+
+  it('reverts a destination never committed by deleting it', async () => {
+    const uri = file('destinations', 'new.yaml');
+    await vscode.workspace.fs.writeFile(
+      uri,
+      new TextEncoder().encode('provider: amplitude\nconfig:\n  api_key: ${AMP_KEY}\n'),
+    );
+    await until('the destination to show as uncommitted', () =>
+      api.git.state(uri.toString()) === 'uncommitted' ? true : undefined,
+    );
+    const node = {
+      id: 'destination:new',
+      label: 'new',
+      icon: 'send',
+      contextValue: 'destination file uncommitted',
+      uri: uri.toString(),
+    };
+    await vscode.commands.executeCommand('eventSpec.revert', node, { confirmed: true });
+    assert.equal(await exists(uri), false);
+  });
 });

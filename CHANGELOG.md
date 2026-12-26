@@ -11,6 +11,10 @@ version heading in a separate pull request just before the release is dispatched
 
 ## [Unreleased]
 
+### Added
+
+- **The VS Code extension reverts a source or destination to the last commit.** One whose file has changed since then has a revert button in the Sources or Destinations view, which puts the file back as committed, unsaved changes included. Reverting a file that was never committed moves it to the trash.
+
 ### Fixed
 
 - **The TypeScript OpenTelemetry hook's spans are exported in browsers.** With a context manager that doesn't keep the active context across an `await`, such as the browser's `StackContextManager`, a call's span and its provider spans were started but never ended, so they were never exported, and the spans of requests a provider made pointed to a parent that didn't exist. Each span now ends when its call or provider settles, with its outcome, under any context manager. The OpenTelemetry hook page shows a browser setup with `@opentelemetry/sdk-trace`, in place of the deprecated `@opentelemetry/sdk-trace-web`.

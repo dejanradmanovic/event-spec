@@ -5,7 +5,7 @@
 ## Features
 
 - **Checks as you type.** What `event-spec validate` reports appears on each file at the line it's about, for event specs, sources, destinations and `event-spec.yaml`, with completion and hover from their JSON Schemas.
-- **The Event Spec view.** The activity bar lists the workspace's events, with each version and its status, and the sources that call them or don't, along with its sources and destinations. It reads whichever registry the workspace uses: local, git or server. Pull a git registry, or publish a version to a server registry, from the view. Delete a source or destination, or deprecate or delete an event, which makes its next version with that status.
+- **The Event Spec view.** The activity bar lists the workspace's events, with each version and its status, and the sources that call them or don't, along with its sources and destinations. It reads whichever registry the workspace uses: local, git or server. Pull a git registry, or publish a version to a server registry, from the view. Delete a source or destination, revert one to the last commit, or deprecate or delete an event, which makes its next version with that status.
 - **New, from the explorer.** Right-click in the explorer, or use the command palette, to make a workspace, an event, a source, a destination with its provider's keys, or the next version of an event.
 - **A form editor.** Open any workspace file with **Open with Event Spec Editor** to edit it in a form, laid out like VS Code's settings. A destination's settings follow its provider. Edits keep the file's comments and formatting, and undo works as it does in the text editor. Secrets stay `${VAR}` references. A published version is read-only, and the form offers its next version instead.
 
