@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -306,5 +307,85 @@ func TestReport_WriteHTML(t *testing.T) {
 	}
 	if !strings.Contains(out, "my-app") {
 		t.Error("HTML report should contain source name")
+	}
+}
+
+// methodLines and rawLines give each name found with its lines, for compact assertions.
+func methodLines(m map[string][]audit.Location) map[string][]int {
+	out := map[string][]int{}
+	for name, locs := range m {
+		for _, l := range locs {
+			out[name] = append(out[name], l.Line)
+		}
+	}
+	return out
+}
+
+func TestTypeScriptMatcher_SkipsCommentsAndStrings(t *testing.T) {
+	src := []byte(`const a = 1; // es.trailingComment()
+/* es.blockComment()
+   es.blockComment() */
+const s = "es.inString()";
+const t = ` + "`es.inTemplate() ${es.interpolated()}`" + `;
+es
+  .acrossLines(
+    {});
+es?.optionalChain();
+client.track('Product Viewed', { productId: '1' });
+client.track({
+  context: { name: 'not this one' },
+  name: 'Checkout Started',
+});
+`)
+	methods, rawTracks, err := audit.NewTypeScriptMatcher().FindUsages("app.ts", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := methodLines(methods)
+	want := map[string][]int{"interpolated": {5}, "acrossLines": {7}, "optionalChain": {9}}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("methods = %v, want %v", got, want)
+	}
+	if got := methodLines(rawTracks); !reflect.DeepEqual(got, map[string][]int{"Product Viewed": {10}, "Checkout Started": {11}}) {
+		t.Errorf("raw tracks = %v", got)
+	}
+}
+
+func TestTypeScriptMatcher_LongLine(t *testing.T) {
+	// A minified bundle: one line far past bufio.Scanner's 64 KB limit.
+	src := []byte(strings.Repeat("var x=1;", 20000) + "es.productViewed({});")
+	methods, _, err := audit.NewTypeScriptMatcher().FindUsages("bundle.js", src)
+	if err != nil || len(methods["productViewed"]) != 1 {
+		t.Errorf("methods = %v, %v", methods, err)
+	}
+}
+
+func TestSwiftMatcher_SkipsCommentsAndStrings(t *testing.T) {
+	src := []byte(`// es.lineComment()
+/* outer /* es.nested() */ es.stillComment() */
+let s = "es.inString() \(es.interpolated())"
+let r = #"es.inRawString()"#
+let m = """
+es.inMultiline()
+"""
+try await es
+    .acrossLines(Props())
+try await client.track(Event(
+    name: "Product Viewed",
+    properties: ["a": 1]
+))
+try await client.track(Event("Checkout Started"))
+client.track(event: "Legacy Event")
+`)
+	methods, rawTracks, err := audit.NewSwiftMatcher().FindUsages("App.swift", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := methodLines(methods); !reflect.DeepEqual(got, map[string][]int{"interpolated": {3}, "acrossLines": {9}}) {
+		t.Errorf("methods = %v", got)
+	}
+	want := map[string][]int{"Product Viewed": {10}, "Checkout Started": {14}, "Legacy Event": {15}}
+	if got := methodLines(rawTracks); !reflect.DeepEqual(got, want) {
+		t.Errorf("raw tracks = %v, want %v", got, want)
 	}
 }
