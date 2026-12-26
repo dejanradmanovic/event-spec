@@ -312,7 +312,7 @@ func (s *Server) initialize(raw json.RawMessage) (any, error) {
 	s.opts = opts
 	s.idle = p.InitializationOptions.RequireWorkspace && opts.ConfigPath == ""
 	s.codeActionsOn = p.InitializationOptions.CodeActions
-	s.canShowDocument = p.Capabilities.Window.ShowDocument.Support
+	s.canShowDocument = p.Capabilities.Window.ShowDocument.Support || p.InitializationOptions.ShowDocument
 	s.mu.Unlock()
 
 	commands := []string{CommandValidate}

@@ -35,10 +35,13 @@ type initializeParams struct {
 	// CodeActions turns on the code actions that run the server's commands, for a client that
 	// has no other way to run them. RequireWorkspace makes the server wait, answering nothing,
 	// until the folder is in a workspace, for a client that starts it for every YAML file.
+	// ShowDocument says the client opens a file the server asks it to, for one that does but
+	// doesn't say so in its capabilities.
 	InitializationOptions struct {
 		Root             string `json:"root"`
 		CodeActions      bool   `json:"codeActions"`
 		RequireWorkspace bool   `json:"requireWorkspace"`
+		ShowDocument     bool   `json:"showDocument"`
 	} `json:"initializationOptions"`
 	Capabilities struct {
 		Window struct {

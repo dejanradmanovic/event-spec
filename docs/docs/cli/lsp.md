@@ -30,12 +30,13 @@ The folder the editor opened is the first of its workspace folders, else its `ro
 { "initializationOptions": { "root": "file:///home/me/shop" } }
 ```
 
-Two more options are for editors that start the server for every YAML file and run commands only as code actions:
+More options are for editors that start the server for every YAML file and run commands only as code actions:
 
 | Option | What it does |
 |---|---|
 | `requireWorkspace` | Without a workspace, the server waits: it reports nothing, and completes and describes nothing. When a file is opened or saved, or files change, it looks for the workspace again, so `event-spec.yaml` made later takes effect |
 | `codeActions` | The server offers its commands as [code actions](#code-actions), and opens a file a command writes, with `window/showDocument`, when the editor supports it |
+| `showDocument` | The editor opens a file the server asks it to, with `window/showDocument`, though its capabilities don't say so. With `codeActions`, the server then opens a file a command writes |
 
 - **Diagnostics.** The server reports what [`validate`](./validate.md) reports, on each file at the line it's about: errors, warnings and notes. It checks the text in the editor, saved or not, a moment after you stop typing, so an unsaved change to one file shows up in the others it affects.
 - **Completion.** Keys and values from the file's [JSON Schema](../editors/index.md#schemas): an event spec's keys, a property's `type`, a source's `language`, a destination's `provider`, and the provider's `config` keys once `provider` is set. Where a source or an event spec names what the workspace has, it completes that instead, as the form offers it:

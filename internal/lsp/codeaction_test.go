@@ -211,3 +211,40 @@ func TestRequireWorkspace(t *testing.T) {
 		t.Error("no diagnostics for the invalid language once the workspace exists")
 	}
 }
+
+// A client that opens files the server asks it to, but doesn't say so in its capabilities,
+// says so in initializationOptions.showDocument. Without either, the server doesn't ask.
+func TestShowDocumentOption(t *testing.T) {
+	for _, tc := range []struct {
+		options map[string]any
+		want    bool
+	}{
+		{map[string]any{"codeActions": true}, false},
+		{map[string]any{"codeActions": true, "showDocument": true}, true},
+	} {
+		dir, ws := workspace(t)
+		written := filepath.Join(dir, "specs", "shop", "cart_viewed", "1-0-0.yaml")
+		c := start(t, Config{
+			Workspace: ws,
+			Scaffold:  func(string, map[string]string) (string, error) { return written, nil },
+		})
+		c.request("initialize", map[string]any{"rootUri": pathToURI(dir), "initializationOptions": tc.options})
+		c.notify("initialized", map[string]any{})
+		c.skipped = nil
+		resp := c.request("workspace/executeCommand", map[string]any{
+			"command": CommandNewEvent, "arguments": []any{map[string]any{"event": "shop/cart_viewed"}},
+		})
+		if resp["error"] != nil {
+			t.Fatalf("new event: %v", resp["error"])
+		}
+		shown := false
+		for _, m := range c.skipped {
+			if m["method"] == "window/showDocument" {
+				shown = m["params"].(map[string]any)["uri"] == pathToURI(written)
+			}
+		}
+		if shown != tc.want {
+			t.Errorf("options %v: showDocument sent = %v, want %v", tc.options, shown, tc.want)
+		}
+	}
+}
