@@ -193,7 +193,11 @@ func TestBuildReport_UsedUnusedRogue(t *testing.T) {
 			"ProductViewed": {{File: "app.go", Line: 10}},
 			"RogueMethod":   {{File: "app.go", Line: 20}},
 		},
-		RawTrackCalls: map[string][]audit.Location{},
+		RawTrackCalls: map[string][]audit.Location{
+			// A spec event's name, sent raw, bypasses its wrapper: still rogue.
+			"Product Viewed": {{File: "app.go", Line: 30}},
+			"Legacy Event":   {{File: "app.go", Line: 40}},
+		},
 	}
 
 	report := audit.BuildReport("test-source", "go", defs, result)
@@ -207,8 +211,9 @@ func TestBuildReport_UsedUnusedRogue(t *testing.T) {
 	if !report.Unused[0].Required {
 		t.Error("order_completed should be marked required")
 	}
-	if len(report.Rogue) != 1 || report.Rogue[0].EventName != "RogueMethod" {
-		t.Errorf("expected 1 rogue event, got %+v", report.Rogue)
+	// RogueMethod is any method the app calls, such as fmt.Println: not an event.
+	if len(report.Rogue) != 2 || report.Rogue[0].EventName != "Legacy Event" || report.Rogue[1].EventName != "Product Viewed" {
+		t.Errorf("rogue = %+v, want the two raw track calls", report.Rogue)
 	}
 
 	expected := 50.0

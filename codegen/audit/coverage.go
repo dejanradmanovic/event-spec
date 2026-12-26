@@ -29,7 +29,7 @@ type UnusedEvent struct {
 	Required bool
 }
 
-// RogueEvent describes a call found in code that has no matching spec event.
+// RogueEvent is an event sent with a raw track call, past the typed wrappers, by its name.
 type RogueEvent struct {
 	EventName string // as it appears in code (method name or raw Track name)
 	Locations []Location
@@ -95,13 +95,8 @@ func BuildReport(source, language string, defs []*spec.EventDef, result *ScanRes
 		}
 	}
 
-	// Any method call in the scan result not matching a spec event is rogue.
-	for methodName, locs := range result.MethodCalls {
-		if _, inSpec := specEvents[methodName]; !inSpec {
-			r.Rogue = append(r.Rogue, RogueEvent{EventName: methodName, Locations: locs})
-		}
-	}
-	// Raw Track calls are always rogue (bypass typed API).
+	// Only raw track calls are rogue: events sent past the typed wrappers. A method call that
+	// matches no spec event is just a method; the matchers can't tell it from a wrapper.
 	for eventName, locs := range result.RawTrackCalls {
 		r.Rogue = append(r.Rogue, RogueEvent{EventName: eventName, Locations: locs})
 	}

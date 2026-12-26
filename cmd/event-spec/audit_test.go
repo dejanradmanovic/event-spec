@@ -87,3 +87,37 @@ func TestAuditCmd_WorkspaceSettingsWithoutSourceBlock(t *testing.T) {
 		t.Errorf("want the workspace coverage_min of 10, got err=%v stderr=%s", err, stderr)
 	}
 }
+
+// TestAudit_OrdinaryMethodCallsAreNotRogue: an app calls far more methods than event wrappers,
+// and none of them is an event sent outside the spec.
+func TestAudit_OrdinaryMethodCallsAreNotRogue(t *testing.T) {
+	dir := t.TempDir()
+	withWorkDir(t, dir)
+	for _, args := range [][]string{{"init", "shop"}, {"new", "shop/viewed"}} {
+		if out, err := runRoot(t, args...); err != nil {
+			t.Fatalf("%v: %v\n%s", args, err, out)
+		}
+	}
+	main := "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tfmt.Println(\"hi\")\n\tes.Viewed(nil)\n\tclient.Track(ctx, analytics.Event{Name: \"Legacy Event\"})\n}\n"
+	if err := os.WriteFile(filepath.Join(dir, "main.go"), []byte(main), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	out, err := runRoot(t, "audit", "--report", "json")
+	if err != nil {
+		t.Fatalf("audit: %v\n%s", err, out)
+	}
+	var report struct {
+		Rogue []struct {
+			Event string `json:"event_name"`
+		} `json:"rogue"`
+		Coverage struct {
+			UsedEvents int `json:"used_events"`
+		} `json:"coverage"`
+	}
+	if err := json.Unmarshal([]byte(out), &report); err != nil {
+		t.Fatalf("%v\n%s", err, out)
+	}
+	if len(report.Rogue) != 1 || report.Rogue[0].Event != "Legacy Event" || report.Coverage.UsedEvents != 1 {
+		t.Errorf("report = %s", out)
+	}
+}

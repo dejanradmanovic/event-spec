@@ -33,6 +33,12 @@ event-spec audit [source] [flags]
 
 The scanner is language-aware and understands generated wrapper naming conventions so it doesn't require manual annotation.
 
+## Used, unused and rogue events
+
+- **Used:** the code calls the event's generated wrapper.
+- **Unused:** no call to the wrapper was found.
+- **Rogue:** the code sends an event with a raw `track` call and a literal name, such as `client.track({ name: "Promo Clicked" })`, past the typed wrappers. That event may not be in the spec at all, and even one that is gets none of the wrapper's checks, so a raw call is rogue whatever its name. Other method calls are just methods, and aren't reported.
+
 ## Usage
 
 ```bash
