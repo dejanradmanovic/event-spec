@@ -204,6 +204,20 @@ describe('renderForm', () => {
     ]);
   });
 
+  it('removes any optional setting the file has', () => {
+    renderForm(root, destination(), host);
+    control(['provider'], 'remove').click();
+    control(['config'], 'remove').click();
+    expect(edits).toEqual([
+      [{ path: ['provider'], value: null }],
+      [{ path: ['config'], value: null }],
+    ]);
+    // Not a required one, nor one the file doesn't have.
+    expect(byKey(root, keyOf(['name'], 'remove'))).toBeNull();
+    expect(byKey(root, keyOf(['config', 'api_key'], 'remove'))).toBeNull();
+    expect(byKey(root, keyOf(['config', 'region'], 'remove'))).toBeNull();
+  });
+
   it('collapses map entries and keeps what the user opened', () => {
     renderForm(root, destination(), host);
     const entry = () =>

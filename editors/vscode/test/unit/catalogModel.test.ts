@@ -109,6 +109,12 @@ describe('eventNodes', () => {
     expect(ios.description).toBe('not called');
   });
 
+  it('tells menus what an event can do', () => {
+    expect(order.contextValue).toBe('event local latest-draft');
+    // Only in the registry: there is no file to make the next version from.
+    expect(cart.contextValue).toBe('event latest-deprecated');
+  });
+
   it('marks an event no source calls', () => {
     expect(order.description).toBe('Order Placed');
     expect(cart.description).toBe('unused');

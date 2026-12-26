@@ -18,6 +18,11 @@ version heading in a separate pull request just before the release is dispatched
 
 ## [Unreleased]
 
+### Added
+
+- **`event-spec new version --status`** makes the next version with a status other than `draft`, such as `--status deprecated`, or `--major --status deleted` to delete an event while its earlier versions stay. The language server's `event-spec.new.version` takes `status` too.
+- **The VS Code extension deletes and retires.** Delete a source or destination from the Event Spec view, and deprecate or delete an event, as its next version with that status. The form editor has a remove button on every optional setting the file has.
+
 ## [0.17.0] - 2026-12-26
 
 Brings the tracking plan into the editor. A VS Code extension shows the workspace's events,

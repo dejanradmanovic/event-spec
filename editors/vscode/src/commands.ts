@@ -182,6 +182,7 @@ export function registerCommands(server: Server, views: CatalogViews): vscode.Di
         if (!active) throw new Error('Open an event spec version to make the next one from.');
         args.file = active.toString();
       }
+      if (given.status) args.status = given.status;
       const c = await getChoices();
       args.bump =
         given.bump ??
@@ -191,6 +192,39 @@ export function registerCommands(server: Server, views: CatalogViews): vscode.Di
           patch: 'A fix that changes no property, such as a description',
         }));
       return scaffold(ServerCommand.newVersion, args, openWith);
+    }),
+
+    // Deprecating or deleting an event is its next version with that status, by the bump the
+    // status change needs: the files of the versions before it stay.
+    register('eventSpec.deprecateEvent', (target?: Target, options?: Confirm) =>
+      retire(target, 'deprecated', 'minor', options),
+    ),
+    register('eventSpec.deleteEvent', (target?: Target, options?: Confirm) =>
+      retire(target, 'deleted', 'major', options),
+    ),
+
+    // Deletes a source's or destination's file, to the trash.
+    register('eventSpec.delete', async (target?: Target, options?: Confirm) => {
+      if (!isNode(target) || !target.uri || target.contextValue.includes('readonly')) return;
+      const kind = target.contextValue.split(' ')[0];
+      const uri = vscode.Uri.parse(target.uri);
+      const choice = options?.confirmed
+        ? 'Delete'
+        : await vscode.window.showWarningMessage(
+            `Delete ${kind} “${target.label}”?`,
+            {
+              modal: true,
+              detail: `Its file, ${vscode.workspace.asRelativePath(uri)}, moves to the trash. Event specs and sources that refer to it will show an error until you change them.`,
+            },
+            'Delete',
+          );
+      if (choice !== 'Delete') return;
+      try {
+        await vscode.workspace.fs.delete(uri, { useTrash: true });
+      } catch {
+        await vscode.workspace.fs.delete(uri, { useTrash: false });
+      }
+      await views.refresh();
     }),
 
     register('eventSpec.openForm', async (target?: Target) => {
@@ -209,9 +243,39 @@ export function registerCommands(server: Server, views: CatalogViews): vscode.Di
       if (uri) await vscode.commands.executeCommand('vscode.openWith', uri, 'default');
     }),
   ];
+
+  async function retire(
+    target: Target,
+    status: 'deprecated' | 'deleted',
+    bump: string,
+    options?: Confirm,
+  ) {
+    if (!isNode(target)) return undefined;
+    const event = target.id.replace(/^event:/, '');
+    const choice = options?.confirmed
+      ? true
+      : await vscode.window.showWarningMessage(
+          status === 'deleted' ? `Delete ${event}?` : `Deprecate ${event}?`,
+          {
+            modal: true,
+            detail:
+              status === 'deleted'
+                ? `This makes the event's next major version, with status deleted: the versions before it stay, so sources that pin one keep working. Generated code leaves a deleted event out.`
+                : `This makes the event's next minor version, with status deprecated. Tracking it still works, with a warning.`,
+          },
+          status === 'deleted' ? 'Delete' : 'Deprecate',
+        );
+    if (!choice) return undefined;
+    return vscode.commands.executeCommand('eventSpec.newVersion', { event, bump, status });
+  }
 }
 
 class Cancelled extends Error {}
+
+// Confirm, from a caller that has already asked, such as a test, skips the confirmation.
+interface Confirm {
+  confirmed?: boolean;
+}
 
 function isNode(t: Target): t is CatalogNode {
   return !!t && typeof t === 'object' && 'contextValue' in t && 'id' in t;

@@ -26,6 +26,8 @@ The Event Spec icon in the activity bar opens three lists, from whichever [regis
 
 The Events list's title shows the registry: `local`, the git ref and commit, or the server's host. Click an item to open its file. A registry item without a file in the workspace, such as an event in a git registry's cache or on a server, opens read-only.
 
+Right-click a source or destination, or use its trash button, to **Delete** it: its file moves to the trash. Right-click an event to **Deprecate** or **Delete** it. Every change to an event is a new version, so these make its next version with that status, minor for deprecated and major for deleted, and open it. The versions before it stay, and sources that pin one keep working.
+
 With a git registry, **Pull** in the Events list fetches it. With a server registry, a version the server doesn't have yet is marked *not published*, and **Publish** on it sends it to the server. The lists update when files change.
 
 ## New
@@ -46,7 +48,7 @@ Each writes the file [`init`](../cli/init.md) or [`new`](../cli/new.md) would an
 
 Right-click a workspace file and choose **Open With… → Event Spec Editor**, or use the editor's **Open with Event Spec Editor** button, to edit the file in a form laid out like VS Code's settings. **Open as Text** switches back.
 
-- Every setting the file can have is listed, with its description, from the file's JSON Schema: a destination's settings follow its provider. Lists and maps have **Add** and remove buttons. A setting the schema doesn't describe is listed too, so you can remove it.
+- Every setting the file can have is listed, with its description, from the file's JSON Schema: a destination's settings follow its provider. Lists and maps have **Add** buttons. Every optional setting the file has, and every list item and map entry, has a remove button, which deletes it from the file. A setting the schema doesn't describe is listed too, so you can remove it.
 - What `validate` reports appears on the setting it's about.
 - A change is an ordinary edit of the file: comments, key order and formatting stay as they are, the file shows as modified until you save it, and undo works.
 - A secret, such as a provider's API key, takes only a `${VAR}` reference. Set the variable in the environment.

@@ -234,8 +234,9 @@ function adder(ctx: Context, f: FormField, path: PathSegment[]): HTMLElement {
 function fieldElement(ctx: Context, f: FormField, depth: number, removable = false): HTMLElement {
   const path = f.path ?? [];
   const container = f.type === 'object' || f.type === 'list' || f.type === 'map';
+  // Any optional setting the file has can be removed, which deletes its key.
   const remove =
-    removable || (f.set && !f.required && !f.readOnly && (container || f.unknown))
+    removable || (f.set && !f.required && !f.readOnly)
       ? removeButton(ctx, path, f.label || f.key)
       : undefined;
 

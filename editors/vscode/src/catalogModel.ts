@@ -98,6 +98,12 @@ function eventNode(ev: CatalogEvent): CatalogNode {
     });
   }
   const unused = ev.usage.length > 0 && ev.usage.every((u) => !u.used);
+  // Menus match these: "local" when the workspace has a version file to make the next one
+  // from, and the latest version's status.
+  const words = ['event'];
+  if (ev.versions.some((v) => !v.readOnly)) words.push('local');
+  const latest = ev.versions[ev.versions.length - 1];
+  if (latest) words.push(`latest-${latest.status}`);
   return {
     id,
     label: ev.name,
@@ -107,7 +113,7 @@ function eventNode(ev: CatalogEvent): CatalogNode {
       : `${ev.namespace}/${ev.name}`,
     icon: 'symbol-event',
     color: unused ? 'list.warningForeground' : undefined,
-    contextValue: 'event',
+    contextValue: words.join(' '),
     children,
   };
 }

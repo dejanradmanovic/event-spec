@@ -36,7 +36,7 @@ The server works on the workspace that holds the folder the editor opened: the n
   | `event-spec.new.event` | `event` (`namespace/name`), and optionally `type`, `status`, `owner`, `description`, `display_name` |
   | `event-spec.new.source` | `name`, `language` |
   | `event-spec.new.destination` | `name`, `provider` |
-  | `event-spec.new.version` | `event` (`namespace/name`), or `file` (a version file's path or URI); `bump` (`major`, `minor` or `patch`, default `minor`) |
+  | `event-spec.new.version` | `event` (`namespace/name`), or `file` (a version file's path or URI); `bump` (`major`, `minor` or `patch`, default `minor`); `status` (default `draft`) |
 
   `event-spec.new.event` writes the file into the specs directory in every registry mode, so the event can be edited before it's [published](./publish.md).
 

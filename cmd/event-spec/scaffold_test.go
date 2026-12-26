@@ -148,3 +148,32 @@ func sameFile(t *testing.T, a, b string) bool {
 	ib, errB := os.Stat(b)
 	return errA == nil && errB == nil && os.SameFile(ia, ib)
 }
+
+// TestNewVersionStatus: deprecating and deleting an event are new versions with that status.
+func TestNewVersionStatus(t *testing.T) {
+	dir := t.TempDir()
+	withWorkDir(t, dir)
+	for _, args := range [][]string{
+		{"init", "shop"},
+		{"new", "ecommerce/checkout_started", "--status", "active"},
+		{"new", "version", "ecommerce/checkout_started", "--status", "deprecated"},
+		{"new", "version", "ecommerce/checkout_started", "--major", "--status", "deleted"},
+	} {
+		if out, err := runRoot(t, args...); err != nil {
+			t.Fatalf("%v: %v\n%s", args, err, out)
+		}
+	}
+	for v, status := range map[string]spec.EventStatus{"1-1-0": spec.StatusDeprecated, "2-0-0": spec.StatusDeleted} {
+		def, err := spec.LoadEventDef(filepath.Join(dir, "specs", "ecommerce", "checkout_started", v+".yaml"))
+		if err != nil || def.Status != status {
+			t.Errorf("%s: %+v, %v", v, def, err)
+		}
+	}
+	if out, err := runRoot(t, "validate"); err != nil {
+		t.Fatalf("validate: %v\n%s", err, out)
+	}
+
+	if out, err := runRoot(t, "new", "version", "ecommerce/checkout_started", "--status", "gone"); err == nil {
+		t.Errorf("an unknown status: %s", out)
+	}
+}

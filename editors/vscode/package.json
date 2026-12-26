@@ -2,7 +2,7 @@
   "name": "event-spec",
   "displayName": "Event Spec",
   "description": "Tracking plans as code: diagnostics, completion and hover for event-spec files, a catalog of events, sources and destinations, New menus and a form editor.",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "publisher": "dejanradmanovic",
   "license": "AGPL-3.0-only",
   "repository": {
@@ -130,6 +130,23 @@
         "command": "eventSpec.restartServer",
         "title": "Restart Language Server",
         "category": "Event Spec"
+      },
+      {
+        "command": "eventSpec.deprecateEvent",
+        "title": "Deprecate Event…",
+        "category": "Event Spec"
+      },
+      {
+        "command": "eventSpec.deleteEvent",
+        "title": "Delete Event…",
+        "category": "Event Spec",
+        "icon": "$(trash)"
+      },
+      {
+        "command": "eventSpec.delete",
+        "title": "Delete",
+        "category": "Event Spec",
+        "icon": "$(trash)"
       }
     ],
     "submenus": [
@@ -246,6 +263,26 @@
           "command": "eventSpec.generate",
           "when": "view == eventSpec.sources && viewItem =~ /\\bsource\\b/",
           "group": "1_actions"
+        },
+        {
+          "command": "eventSpec.deprecateEvent",
+          "when": "view == eventSpec.events && viewItem =~ /\\blocal\\b/ && viewItem =~ /\\blatest-(draft|active)\\b/",
+          "group": "3_lifecycle@1"
+        },
+        {
+          "command": "eventSpec.deleteEvent",
+          "when": "view == eventSpec.events && viewItem =~ /\\blocal\\b/ && viewItem =~ /\\blatest-(draft|active|deprecated)\\b/",
+          "group": "3_lifecycle@2"
+        },
+        {
+          "command": "eventSpec.delete",
+          "when": "view =~ /^eventSpec\\.(sources|destinations)$/ && viewItem =~ /\\bfile\\b/",
+          "group": "inline"
+        },
+        {
+          "command": "eventSpec.delete",
+          "when": "view =~ /^eventSpec\\.(sources|destinations)$/ && viewItem =~ /\\bfile\\b/",
+          "group": "3_lifecycle"
         }
       ],
       "commandPalette": [
@@ -264,6 +301,18 @@
         {
           "command": "eventSpec.publish",
           "when": "eventSpec.registryMode == server"
+        },
+        {
+          "command": "eventSpec.deprecateEvent",
+          "when": "false"
+        },
+        {
+          "command": "eventSpec.deleteEvent",
+          "when": "false"
+        },
+        {
+          "command": "eventSpec.delete",
+          "when": "false"
         }
       ]
     },

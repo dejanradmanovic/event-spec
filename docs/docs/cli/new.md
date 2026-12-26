@@ -12,7 +12,7 @@ Scaffold a new event spec, source or destination file, or the next version of an
 event-spec new [<namespace/event_name>] [flags]
 event-spec new source <name> --language <language>
 event-spec new destination <name> --provider <provider>
-event-spec new version <namespace/event_name> [--major | --minor | --patch]
+event-spec new version <namespace/event_name> [--major | --minor | --patch] [--status <status>]
 ```
 
 ## Flags
@@ -144,6 +144,15 @@ event-spec new version ecommerce/product_viewed --major   # 1-1-0 → 2-0-0
 ```
 
 `--minor` is the default. Pick the bump the change needs: `--major` for a breaking change, `--minor` for one that breaks no caller, `--patch` for descriptions and metadata. [`validate`](./validate.md) and [`diff`](./diff.md) check it; see [versioning](../concepts/event-contract.md).
+
+### Deprecating and deleting an event
+
+An event is deprecated or deleted by a new version with that status, so the versions before it stay and sources that pin one keep working. `--status` sets the new version's status, `draft` by default. Deprecating is a minor change; deleting is a major one:
+
+```bash
+event-spec new version ecommerce/product_viewed --status deprecated        # 2-0-0 → 2-1-0
+event-spec new version ecommerce/product_viewed --major --status deleted   # 2-1-0 → 3-0-0
+```
 
 ## Next steps after scaffolding
 

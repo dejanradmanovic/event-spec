@@ -157,7 +157,7 @@ properties:
 	for bump, want := range map[spec.VersionBump]string{
 		spec.BumpMajor: "2-0-0", spec.BumpMinor: "1-3-0", spec.BumpPatch: "1-2-4", "": "1-3-0",
 	} {
-		next, out, err := spec.NextVersion(latest, bump)
+		next, out, err := spec.NextVersion(latest, bump, "")
 		if err != nil {
 			t.Fatalf("%q: %v", bump, err)
 		}
@@ -177,10 +177,23 @@ properties:
 			}
 		}
 	}
-	if _, _, err := spec.NextVersion(latest, "huge"); err == nil {
+	for _, status := range []spec.EventStatus{spec.StatusDeprecated, spec.StatusDeleted} {
+		_, out, err := spec.NextVersion(latest, spec.BumpMajor, status)
+		if err != nil {
+			t.Fatal(err)
+		}
+		def, err := spec.ParseEventDefBytes(out, "ecommerce/checkout_started/2-0-0.yaml")
+		if err != nil || def.Status != status {
+			t.Errorf("%s: %+v, %v", status, def, err)
+		}
+	}
+	if _, _, err := spec.NextVersion(latest, spec.BumpMinor, "gone"); err == nil {
+		t.Error("an unknown status")
+	}
+	if _, _, err := spec.NextVersion(latest, "huge", ""); err == nil {
 		t.Error("an unknown bump")
 	}
-	if _, _, err := spec.NextVersion([]byte("name: x\n"), spec.BumpMinor); err == nil {
+	if _, _, err := spec.NextVersion([]byte("name: x\n"), spec.BumpMinor, ""); err == nil {
 		t.Error("a file without a version")
 	}
 }

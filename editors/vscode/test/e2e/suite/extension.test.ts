@@ -115,6 +115,41 @@ describe('Event Spec', () => {
     assert.match(text, /status: draft/);
   });
 
+  it('deletes an event as its next major version, with status deleted', async () => {
+    const node = {
+      id: 'event:shop/cart_viewed',
+      label: 'cart_viewed',
+      icon: 'symbol-event',
+      contextValue: 'event local latest-draft',
+    };
+    await vscode.commands.executeCommand('eventSpec.deleteEvent', node, { confirmed: true });
+    const next = file('specs', 'shop', 'cart_viewed', '2-0-0.yaml');
+    assert.ok(await exists(next));
+    assert.ok(
+      await exists(file('specs', 'shop', 'cart_viewed', '1-0-0.yaml')),
+      'earlier versions stay',
+    );
+    assert.match((await vscode.workspace.openTextDocument(next)).getText(), /status: deleted/);
+  });
+
+  it('deletes a destination file', async () => {
+    const uri = file('destinations', 'ph.yaml');
+    const node = {
+      id: 'destination:ph',
+      label: 'ph',
+      icon: 'send',
+      contextValue: 'destination file',
+      uri: uri.toString(),
+    };
+    await vscode.commands.executeCommand('eventSpec.delete', node, { confirmed: true });
+    assert.equal(await exists(uri), false);
+    await api.views.refresh();
+    assert.deepEqual(
+      api.views.catalog!.destinations.map((d) => d.name),
+      ['amp'],
+    );
+  });
+
   it('runs validate', async () => {
     await vscode.commands.executeCommand('eventSpec.validate');
   });

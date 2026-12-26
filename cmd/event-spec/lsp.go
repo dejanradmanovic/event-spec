@@ -158,7 +158,7 @@ func lspScaffold(command string, args map[string]string) (string, error) {
 				return "", err
 			}
 		}
-		return scaffoldVersion(wsDir, cfg, event, spec.VersionBump(args["bump"]))
+		return scaffoldVersion(wsDir, cfg, event, spec.VersionBump(args["bump"]), spec.EventStatus(args["status"]))
 	}
 	return "", fmt.Errorf("unknown command %s", command)
 }

@@ -108,7 +108,7 @@ func scaffoldDestination(wsDir string, cfg *spec.WorkspaceConfig, name, provider
 
 // scaffoldVersion writes the version of the event nsName after its latest version file, for
 // bump.
-func scaffoldVersion(wsDir string, cfg *spec.WorkspaceConfig, nsName string, bump spec.VersionBump) (string, error) {
+func scaffoldVersion(wsDir string, cfg *spec.WorkspaceConfig, nsName string, bump spec.VersionBump, status spec.EventStatus) (string, error) {
 	namespace, name, err := splitNSName(nsName)
 	if err != nil {
 		return "", err
@@ -126,7 +126,7 @@ func scaffoldVersion(wsDir string, cfg *spec.WorkspaceConfig, nsName string, bum
 	if err != nil {
 		return "", err
 	}
-	next, out, err := spec.NextVersion(content, bump)
+	next, out, err := spec.NextVersion(content, bump, status)
 	if err != nil {
 		return "", fmt.Errorf("%s: %w", latest, err)
 	}
