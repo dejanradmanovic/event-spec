@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="generator" content="Docusaurus v3.10.2">
 <title data-rh="true">Changelog | event-spec</title><meta data-rh="true" name="viewport" content="width=device-width,initial-scale=1"><meta data-rh="true" name="twitter:card" content="summary_large_image"><meta data-rh="true" property="og:image" content="https://event-spec.io/img/social-card.png"><meta data-rh="true" name="twitter:image" content="https://event-spec.io/img/social-card.png"><meta data-rh="true" property="og:url" content="https://event-spec.io/docs/changelog"><meta data-rh="true" property="og:locale" content="en"><meta data-rh="true" name="docusaurus_locale" content="en"><meta data-rh="true" name="docsearch:language" content="en"><meta data-rh="true" name="docusaurus_version" content="current"><meta data-rh="true" name="docusaurus_tag" content="docs-default-current"><meta data-rh="true" name="docsearch:version" content="current"><meta data-rh="true" name="docsearch:docusaurus_tag" content="docs-default-current"><meta data-rh="true" property="og:title" content="Changelog | event-spec"><meta data-rh="true" name="description" content="All notable changes to event-spec are recorded here."><meta data-rh="true" property="og:description" content="All notable changes to event-spec are recorded here."><link data-rh="true" rel="icon" href="/img/favicon.svg"><link data-rh="true" rel="canonical" href="https://event-spec.io/docs/changelog"><link data-rh="true" rel="alternate" href="https://event-spec.io/docs/changelog" hreflang="en"><link data-rh="true" rel="alternate" href="https://event-spec.io/docs/changelog" hreflang="x-default"><script data-rh="true" type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Changelog","item":"https://event-spec.io/docs/changelog"}]}</script><link rel="stylesheet" href="/assets/css/styles.4bce94fc.css">
-<script src="/assets/js/runtime~main.ae907cd7.js" defer="defer"></script>
+<script src="/assets/js/runtime~main.82b061d4.js" defer="defer"></script>
 <script src="/assets/js/main.77652adb.js" defer="defer"></script>
 </head>
 <body>
@@ -26,6 +26,9 @@ version heading in a separate pull request just before the release is dispatched
 </ul>
 <h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="fixed">Fixed<a href="#fixed" class="hash-link" aria-label="Direct link to Fixed" title="Direct link to Fixed" translate="no">​</a></h3>
 <ul>
+<li class="">
+<p><strong>The registry server no longer fails a write on a locked SQLite database.</strong> <code>event-spec publish</code> of several specs could fail with <code>database is locked (SQLITE_BUSY)</code>, since the database was opened with no busy timeout and a write failed at once when another connection, such as the one that reads the webhooks after each publish, held the lock. The server now opens a SQLite database with a 5-second busy timeout and in WAL mode, unless the DSN sets them. WAL keeps <code>-wal</code> and <code>-shm</code> files next to the database.</p>
+</li>
 <li class="">
 <p><strong>The VS Code extension deletes a version that deprecating or deleting an event just made.</strong> With a local or git registry, only a latest version still in <code>draft</code> could be deleted, so the version <strong>Deprecate</strong> or <strong>Delete</strong> made, which has its new status, couldn&#x27;t be. A latest version whose file has never been committed can now be deleted too, whatever its status. The extension also reads git&#x27;s status again when it refreshes its views, so a file a command just wrote shows as uncommitted at once.</p>
 </li>
