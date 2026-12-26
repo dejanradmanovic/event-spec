@@ -66,7 +66,7 @@ jobs:
         run: go build -o "$RUNNER_TEMP/event-spec" ./cmd/event-spec
 
       - name: Cache VS Code
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: editors/vscode/.vscode-test
           key: vscode-test-${{ runner.os }}-stable
