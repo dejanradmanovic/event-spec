@@ -1,0 +1,22 @@
+[
+	{ "caption": "Event Spec: Go to Event", "command": "event_spec_go_to_event" },
+	{ "caption": "Event Spec: Go to Source", "command": "event_spec_go_to_source" },
+	{ "caption": "Event Spec: Go to Destination", "command": "event_spec_go_to_destination" },
+	{ "caption": "Event Spec: New Workspace", "command": "event_spec_new_workspace" },
+	{ "caption": "Event Spec: New Event", "command": "event_spec_new_event" },
+	{ "caption": "Event Spec: New Source", "command": "event_spec_new_source" },
+	{ "caption": "Event Spec: New Destination", "command": "event_spec_new_destination" },
+	{ "caption": "Event Spec: New Version", "command": "event_spec_new_version" },
+	{ "caption": "Event Spec: Validate", "command": "event_spec_validate" },
+	{ "caption": "Event Spec: Generate", "command": "event_spec_generate" },
+	{ "caption": "Event Spec: Pull", "command": "event_spec_pull" },
+	{ "caption": "Event Spec: Publish This File", "command": "event_spec_publish" },
+	{
+		"caption": "Preferences: LSP-event-spec Settings",
+		"command": "edit_settings",
+		"args": {
+			"base_file": "${packages}/LSP-event-spec/LSP-event-spec.sublime-settings",
+			"default": "// Settings in here override those in \"LSP-event-spec/LSP-event-spec.sublime-settings\"\n{\n\t$0\n}\n",
+		},
+	},
+]

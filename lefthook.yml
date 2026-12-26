@@ -34,6 +34,15 @@ pre-commit:
         else
           echo stylua unavailable - skipping neovim-fmt
         fi
+    # Guarded on uv, as neovim-fmt is on StyLua; CI (ci-sublime.yml) is the enforcement point.
+    sublime-fmt:
+      glob: "editors/sublime/**"
+      run: |
+        if command -v uvx >/dev/null 2>&1; then
+          cd editors/sublime && uvx ruff check . && uvx ruff format --check .
+        else
+          echo uvx unavailable - skipping sublime-fmt
+        fi
     # Guarded on Rust, as neovim-fmt is on StyLua; CI (ci-zed.yml) is the enforcement point.
     zed-fmt:
       glob: "editors/zed/**"
@@ -108,6 +117,14 @@ pre-push:
           cd editors/neovim && nvim --headless --clean -l tests/run.lua
         else
           echo nvim unavailable - skipping neovim-tests
+        fi
+    sublime-tests:
+      glob: "editors/sublime/**"
+      run: |
+        if command -v uv >/dev/null 2>&1; then
+          cd editors/sublime && uv run --no-project --python 3.8 python -m unittest discover -s tests
+        else
+          echo uv unavailable - skipping sublime-tests
         fi
     # Guarded on the toolchain as well as the glob: on the first push of a branch the
     # glob is ignored (see above), and this repo must stay pushable without Swift.

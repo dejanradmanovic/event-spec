@@ -1,0 +1,9 @@
+{
+	// The event-spec CLI's language server. To run another event-spec than the one on
+	// your PATH, give its path: ["/path/to/event-spec", "lsp"].
+	"command": ["event-spec", "lsp"],
+	// YAML files in an Event Spec workspace: a folder, from the file's up, with an
+	// event-spec.yaml.
+	"selector": "source.yaml",
+	"initialization_options": {},
+}
