@@ -73,7 +73,7 @@ type Registry interface {
 
 // Catalog is implemented by registries that can list their sources and destinations, for
 // tools that show the whole workspace, such as the language server. Each list is sorted by
-// name. A server registry lists destinations without their config, since it may hold secrets.
+// name.
 type Catalog interface {
 	Sources(ctx context.Context) ([]spec.SourceDef, error)
 	Destinations(ctx context.Context) ([]spec.DestinationDef, error)

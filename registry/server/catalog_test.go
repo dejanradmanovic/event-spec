@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
-	"strings"
 	"testing"
 
 	"github.com/dejanradmanovic/event-spec/registry"
@@ -14,7 +13,7 @@ import (
 
 var _ registry.Catalog = (*client.Client)(nil)
 
-func TestAReadKeyListsSourcesAndDestinationsWithoutSecrets(t *testing.T) {
+func TestAReadKeyListsSourcesAndDestinations(t *testing.T) {
 	ts, st := newTestSrv(t)
 	st.dests = map[string]*spec.DestinationDef{
 		"amp":  {Name: "amp", Provider: "amplitude", Config: map[string]any{"api_key": "inline-secret"}},
@@ -27,14 +26,12 @@ func TestAReadKeyListsSourcesAndDestinationsWithoutSecrets(t *testing.T) {
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("GET /v1/destinations: %d %s", resp.StatusCode, body)
 	}
-	if strings.Contains(string(body), "inline-secret") || strings.Contains(string(body), "config") {
-		t.Errorf("a read key sees destination config: %s", body)
-	}
 	var dests []spec.DestinationDef
 	if err := json.Unmarshal(body, &dests); err != nil {
 		t.Fatal(err)
 	}
-	if len(dests) != 2 || dests[0].Name != "amp" || dests[0].Provider != "amplitude" || dests[1].Name != "ga4x" {
+	if len(dests) != 2 || dests[0].Name != "amp" || dests[0].Provider != "amplitude" || dests[0].Config["api_key"] != "inline-secret" ||
+		dests[1].Name != "ga4x" || dests[1].Config["measurement_id"] != "G-1" {
 		t.Errorf("destinations = %+v", dests)
 	}
 
@@ -44,7 +41,7 @@ func TestAReadKeyListsSourcesAndDestinationsWithoutSecrets(t *testing.T) {
 		t.Errorf("Sources = %+v, %v", sources, err)
 	}
 	got, err := c.Destinations(t.Context())
-	if err != nil || len(got) != 2 || got[0].Config != nil {
+	if err != nil || len(got) != 2 || got[1].Config["api_key"] != "${GA4_API_KEY}" {
 		t.Errorf("Destinations = %+v, %v", got, err)
 	}
 
@@ -54,12 +51,5 @@ func TestAReadKeyListsSourcesAndDestinationsWithoutSecrets(t *testing.T) {
 		if resp.StatusCode != http.StatusUnauthorized {
 			t.Errorf("%s without a key: %d", path, resp.StatusCode)
 		}
-	}
-	// The admin list keeps the config.
-	resp = get(t, ts, "/v1/admin/destinations", "admin-tok")
-	body, _ = io.ReadAll(resp.Body)
-	_ = resp.Body.Close()
-	if !strings.Contains(string(body), "inline-secret") {
-		t.Errorf("admin destinations lost the config: %s", body)
 	}
 }

@@ -170,8 +170,7 @@ func (c *Client) Sources(ctx context.Context) ([]spec.SourceDef, error) {
 }
 
 // Destinations calls GET /v1/destinations and returns every destination on the server, with
-// its name and provider but not its config, which may hold secrets (viewer role). Use
-// ListDestinations, with an admin key, for the config.
+// its config (viewer role).
 func (c *Client) Destinations(ctx context.Context) ([]spec.DestinationDef, error) {
 	var dests []spec.DestinationDef
 	if err := c.get(ctx, c.cfg.BaseURL+"/v1/destinations", &dests); err != nil {

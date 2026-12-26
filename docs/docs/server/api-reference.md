@@ -475,14 +475,22 @@ Delete a source. Requires `admin`. Returns `204 No Content`.
 
 ### GET /v1/destinations
 
-List all registered destinations, sorted by name, with their `name` and `provider` only. Any key can call it. A destination's `config` may hold secrets, so only the admin endpoints return it.
+List all registered destinations, sorted by name, with their config. Any key can call it.
 
-**Response `200`**
+**Response `200`** — an array of destination definitions:
 
 ```json
 [
-  { "name": "amplitude-prod", "provider": "amplitude" },
-  { "name": "ga4-web", "provider": "ga4" }
+  {
+    "name": "amplitude-prod",
+    "provider": "amplitude",
+    "config": { "api_key": "${AMPLITUDE_API_KEY}" }
+  },
+  {
+    "name": "ga4-web",
+    "provider": "ga4",
+    "config": { "api_key": "${GA4_API_KEY}", "measurement_id": "G-XXXXXXXXXX" }
+  }
 ]
 ```
 
@@ -490,7 +498,7 @@ List all registered destinations, sorted by name, with their `name` and `provide
 
 ### GET /v1/admin/destinations
 
-List all registered destinations, with their config. Requires `admin`.
+List all registered destinations. Requires `admin`.
 
 ---
 

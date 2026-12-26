@@ -14,8 +14,7 @@ version heading in a separate pull request just before the release is dispatched
 ### Added
 
 - **Any API key can list the registry server's sources and destinations.** `GET /v1/sources`
-  returns every source, and `GET /v1/destinations` every destination's name and provider,
-  without its config, which may hold secrets; the admin endpoints still return the config. In
+  returns every source, and `GET /v1/destinations` every destination, with its config. In
   Go, the local, git and server registries implement a new `registry.Catalog` interface, with
   `Sources` and `Destinations` sorted by name, for tools that show the whole workspace.
 
