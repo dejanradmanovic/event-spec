@@ -13,6 +13,10 @@ version heading in a separate pull request just before the release is dispatched
 
 ### Added
 
+- **Docs for Helix, Kakoune and Kate**, whose own language server clients run `event-spec lsp` with no plugin: the setup for each, with yaml-language-server alongside, the server's commands as code actions, and, in Helix and Kakoune, the commands to run by name, with their JSON arguments, to make a new event, source or destination.
+
+- **The language server's `initializationOptions.showDocument`**, for an editor that opens a file the server asks it to but doesn't say so in its capabilities, such as Helix and Kate: with `codeActions`, the server then opens the file a command writes, such as a new event's.
+
 - **Emacs package** (`editors/emacs`), for Emacs 29 or later, with eglot or lsp-mode: the language server for an Event Spec workspace's YAML files, from the nearest `event-spec.yaml` up, so in a monorepo too, with `event-spec-eglot-setup` or `event-spec-lsp-setup`. Elsewhere, eglot keeps the server it had for YAML files. `event-spec-find-event`, `-source` and `-destination` list the workspace with `completing-read` and open the one chosen, a registry copy without a file in a read-only buffer; `event-spec-dispatch` is a menu of the new commands, for a workspace, an event, a source, a destination or an event's next version, and of validate, generate, pull and publish. It runs the `event-spec` on `PATH`, or `event-spec-executable`.
 
 - **Sublime Text package** (`editors/sublime`), for Sublime Text 4 on the LSP package, published for Package Control as `dejanradmanovic/LSP-event-spec`: the language server for an Event Spec workspace's YAML files, from the nearest `event-spec.yaml` up, so in a monorepo too, and commands that go to an event's versions, a source or a destination, make a workspace, an event, a source, a destination or an event's next version and open it, and validate, generate, pull and publish. A registry copy without a file opens read-only. It runs the `event-spec` on `PATH`, or the `command` its settings give.

@@ -60,19 +60,9 @@ vim.lsp.config('event_spec', {
 vim.lsp.enable('event_spec')
 ```
 
-### Helix
+### Helix, Kakoune and Kate
 
-In `languages.toml`:
-
-```toml
-[language-server.event-spec]
-command = "event-spec"
-args = ["lsp"]
-
-[[language]]
-name = "yaml"
-language-servers = ["yaml-language-server", "event-spec"]
-```
+These need no plugin: their language server clients run it, with its commands as code actions. See [Helix, Kakoune and Kate](./lsp-editors.md) for the setup of each.
 
 ### Emacs
 
