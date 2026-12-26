@@ -160,6 +160,26 @@ func (c *Client) GetDestination(ctx context.Context, name string) (*spec.Destina
 	return &dest, nil
 }
 
+// Sources calls GET /v1/sources and returns every source on the server (viewer role).
+func (c *Client) Sources(ctx context.Context) ([]spec.SourceDef, error) {
+	var sources []spec.SourceDef
+	if err := c.get(ctx, c.cfg.BaseURL+"/v1/sources", &sources); err != nil {
+		return nil, err
+	}
+	return sources, nil
+}
+
+// Destinations calls GET /v1/destinations and returns every destination on the server, with
+// its name and provider but not its config, which may hold secrets (viewer role). Use
+// ListDestinations, with an admin key, for the config.
+func (c *Client) Destinations(ctx context.Context) ([]spec.DestinationDef, error) {
+	var dests []spec.DestinationDef
+	if err := c.get(ctx, c.cfg.BaseURL+"/v1/destinations", &dests); err != nil {
+		return nil, err
+	}
+	return dests, nil
+}
+
 // PublishEvent publishes a new event version to the server.
 func (c *Client) PublishEvent(ctx context.Context, event spec.EventDef) error {
 	return c.post(ctx, c.cfg.BaseURL+"/v1/events", event, nil)

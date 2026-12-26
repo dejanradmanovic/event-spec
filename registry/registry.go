@@ -70,3 +70,11 @@ type Registry interface {
 	// Full computation is implemented alongside the event-spec diff CLI command.
 	Diff(ctx context.Context, namespace, name, from, to string) ([]spec.Change, error)
 }
+
+// Catalog is implemented by registries that can list their sources and destinations, for
+// tools that show the whole workspace, such as the language server. Each list is sorted by
+// name. A server registry lists destinations without their config, since it may hold secrets.
+type Catalog interface {
+	Sources(ctx context.Context) ([]spec.SourceDef, error)
+	Destinations(ctx context.Context) ([]spec.DestinationDef, error)
+}

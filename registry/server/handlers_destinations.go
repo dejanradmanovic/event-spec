@@ -21,6 +21,21 @@ func (s *Server) handleListDestinations(w http.ResponseWriter, r *http.Request) 
 	jsonOK(w, dests)
 }
 
+// handleListDestinationsPublic lists every destination for any key: its name and provider,
+// without the config, which may hold secrets. The admin endpoint returns the config.
+func (s *Server) handleListDestinationsPublic(w http.ResponseWriter, r *http.Request) {
+	dests, err := s.st.ListDestinationsFull(r.Context())
+	if err != nil {
+		jsonError(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	out := make([]spec.DestinationDef, 0, len(dests))
+	for _, d := range dests {
+		out = append(out, spec.DestinationDef{Name: d.Name, Provider: d.Provider})
+	}
+	jsonOK(w, out)
+}
+
 func (s *Server) handleGetDestination(w http.ResponseWriter, r *http.Request) {
 	name := r.PathValue("name")
 	def, err := s.st.GetDestination(r.Context(), name)

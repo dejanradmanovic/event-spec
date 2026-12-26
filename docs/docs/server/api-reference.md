@@ -406,6 +406,14 @@ Revoke an API key immediately. Requires `admin`. Returns `204 No Content`.
 
 ## Sources (apps)
 
+### GET /v1/sources
+
+List all registered sources, sorted by name. Any key can call it.
+
+**Response `200`** — an array of source definitions.
+
+---
+
 ### GET /v1/admin/sources
 
 List all registered sources. Requires `admin`.
@@ -452,9 +460,24 @@ Delete a source. Requires `admin`. Returns `204 No Content`.
 
 ## Destinations
 
+### GET /v1/destinations
+
+List all registered destinations, sorted by name, with their `name` and `provider` only. Any key can call it. A destination's `config` may hold secrets, so only the admin endpoints return it.
+
+**Response `200`**
+
+```json
+[
+  { "name": "amplitude-prod", "provider": "amplitude" },
+  { "name": "ga4-web", "provider": "ga4" }
+]
+```
+
+---
+
 ### GET /v1/admin/destinations
 
-List all registered destinations. Requires `admin`.
+List all registered destinations, with their config. Requires `admin`.
 
 ---
 

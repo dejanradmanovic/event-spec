@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 
@@ -258,4 +259,28 @@ func walkDestinations(dir string, out map[string]*spec.DestinationDef) error {
 		out[def.Name] = def
 		return nil
 	})
+}
+
+// Sources returns every source, sorted by name.
+func (r *Resolver) Sources(_ context.Context) ([]spec.SourceDef, error) {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	out := make([]spec.SourceDef, 0, len(r.srcs))
+	for _, def := range r.srcs {
+		out = append(out, *def)
+	}
+	slices.SortFunc(out, func(a, b spec.SourceDef) int { return strings.Compare(a.Name, b.Name) })
+	return out, nil
+}
+
+// Destinations returns every destination, sorted by name.
+func (r *Resolver) Destinations(_ context.Context) ([]spec.DestinationDef, error) {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	out := make([]spec.DestinationDef, 0, len(r.dsts))
+	for _, def := range r.dsts {
+		out = append(out, *def)
+	}
+	slices.SortFunc(out, func(a, b spec.DestinationDef) int { return strings.Compare(a.Name, b.Name) })
+	return out, nil
 }

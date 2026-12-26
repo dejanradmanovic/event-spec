@@ -381,3 +381,22 @@ func TestResolver_Diff_bothVersionsMustExist(t *testing.T) {
 		t.Errorf("Diff missing 'to' version: want ErrNotFound, got %v", err)
 	}
 }
+
+var _ registry.Catalog = (*local.Resolver)(nil)
+
+func TestResolver_SourcesAndDestinations_sortedByName(t *testing.T) {
+	r := newResolver(t, func(_, sourcesDir, destsDir string) {
+		writeYAML(t, sourcesDir, "web.yaml", sourceYAML("web"))
+		writeYAML(t, sourcesDir, "api.yaml", sourceYAML("api"))
+		writeYAML(t, destsDir, "seg.yaml", destinationYAML("seg", "segment"))
+		writeYAML(t, destsDir, "amp.yaml", destinationYAML("amp", "amplitude"))
+	})
+	sources, err := r.Sources(context.Background())
+	if err != nil || len(sources) != 2 || sources[0].Name != "api" || sources[1].Name != "web" {
+		t.Errorf("Sources = %+v, %v", sources, err)
+	}
+	dests, err := r.Destinations(context.Background())
+	if err != nil || len(dests) != 2 || dests[0].Name != "amp" || dests[0].Provider != "amplitude" || dests[1].Name != "seg" {
+		t.Errorf("Destinations = %+v, %v", dests, err)
+	}
+}

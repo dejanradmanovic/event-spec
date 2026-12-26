@@ -953,6 +953,16 @@ func (r *Resolver) GetDestination(ctx context.Context, name string) (*spec.Desti
 	return r.snapshot().GetDestination(ctx, name)
 }
 
+// Sources implements registry.Catalog by delegating to the cached local resolver.
+func (r *Resolver) Sources(ctx context.Context) ([]spec.SourceDef, error) {
+	return r.snapshot().Sources(ctx)
+}
+
+// Destinations implements registry.Catalog by delegating to the cached local resolver.
+func (r *Resolver) Destinations(ctx context.Context) ([]spec.DestinationDef, error) {
+	return r.snapshot().Destinations(ctx)
+}
+
 // PublishEvent always returns ErrReadOnly. Publish by committing to the shared
 // tracking-plan repository and running event-spec pull to sync the cache.
 func (r *Resolver) PublishEvent(_ context.Context, _ spec.EventDef) error {

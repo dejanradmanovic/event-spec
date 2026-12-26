@@ -141,7 +141,12 @@ func (m *mockStore) ListDestinations(_ context.Context) ([]string, error) {
 }
 
 func (m *mockStore) ListDestinationsFull(_ context.Context) ([]spec.DestinationDef, error) {
-	return nil, nil
+	var out []spec.DestinationDef
+	for _, d := range m.dests {
+		out = append(out, *d)
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
+	return out, nil
 }
 
 func (m *mockStore) CreateDestination(_ context.Context, _ spec.DestinationDef, _ string) error {

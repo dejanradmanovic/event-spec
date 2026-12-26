@@ -13,6 +13,12 @@ version heading in a separate pull request just before the release is dispatched
 
 ### Added
 
+- **Any API key can list the registry server's sources and destinations.** `GET /v1/sources`
+  returns every source, and `GET /v1/destinations` every destination's name and provider,
+  without its config, which may hold secrets; the admin endpoints still return the config. In
+  Go, the local, git and server registries implement a new `registry.Catalog` interface, with
+  `Sources` and `Destinations` sorted by name, for tools that show the whole workspace.
+
 - **Scaffolding commands for the whole workspace.** `event-spec init` writes `event-spec.yaml`
   for a local, git or server registry and creates its folders. `event-spec new source <name>
   --language <language>` writes a source that generates code for every event, and `event-spec
