@@ -76,7 +76,7 @@ language-servers = ["yaml-language-server", "event-spec"]
 
 ### Emacs
 
-With Eglot:
+The [event-spec package](./emacs.md) runs the language server with eglot or lsp-mode, and adds commands that list the workspace's events, sources and destinations and make new ones. Without it, with Eglot:
 
 ```elisp
 (with-eval-after-load 'eglot
