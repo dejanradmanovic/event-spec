@@ -149,6 +149,12 @@
         "icon": "$(trash)"
       },
       {
+        "command": "eventSpec.revert",
+        "title": "Revert to Last Commit",
+        "category": "Event Spec",
+        "icon": "$(discard)"
+      },
+      {
         "command": "eventSpec.searchEvents",
         "title": "Search Events",
         "category": "Event Spec",
@@ -356,6 +362,16 @@
           "group": "3_lifecycle@2"
         },
         {
+          "command": "eventSpec.revert",
+          "when": "view =~ /^eventSpec\\.(sources|destinations)$/ && viewItem =~ /\\b(changed|uncommitted)\\b/",
+          "group": "inline"
+        },
+        {
+          "command": "eventSpec.revert",
+          "when": "view =~ /^eventSpec\\.(sources|destinations)$/ && viewItem =~ /\\b(changed|uncommitted)\\b/",
+          "group": "3_lifecycle"
+        },
+        {
           "command": "eventSpec.delete",
           "when": "view =~ /^eventSpec\\.(sources|destinations)$/ && viewItem =~ /\\bfile\\b/",
           "group": "inline"
@@ -418,6 +434,10 @@
         },
         {
           "command": "eventSpec.delete",
+          "when": "false"
+        },
+        {
+          "command": "eventSpec.revert",
           "when": "false"
         },
         {

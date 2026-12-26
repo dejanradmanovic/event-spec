@@ -5,6 +5,7 @@ import * as vscode from 'vscode';
 import { ExecuteCommandRequest } from 'vscode-languageclient/node';
 import type { CatalogNode } from './catalogModel';
 import type { CatalogViews } from './catalogView';
+import type { GitChanges } from './git';
 import { MethodChoices, ServerCommand, type Choices, type ScaffoldResult } from './protocol';
 import { exists, workspaceRoot, WorkspaceFile, type Server } from './server';
 
@@ -15,7 +16,11 @@ type Target = CatalogNode | vscode.Uri | Args | undefined;
 
 const eventRef = /^[a-z0-9_-]+\/[a-z0-9_-]+$/i;
 
-export function registerCommands(server: Server, views: CatalogViews): vscode.Disposable[] {
+export function registerCommands(
+  server: Server,
+  views: CatalogViews,
+  git: GitChanges,
+): vscode.Disposable[] {
   const run = async (command: string, args: unknown[] = []): Promise<unknown> => {
     const client = await server.need();
     return client.sendRequest(ExecuteCommandRequest.type, { command, arguments: args });
@@ -285,6 +290,43 @@ export function registerCommands(server: Server, views: CatalogViews): vscode.Di
         await vscode.workspace.fs.delete(uri, { useTrash: true });
       } catch {
         await vscode.workspace.fs.delete(uri, { useTrash: false });
+      }
+      await views.refresh();
+    }),
+
+    // Puts a source's or destination's file back as it was in the last commit, dropping its
+    // changes since, saved or not. A file never committed has nothing to go back to, so
+    // reverting it deletes it, to the trash.
+    register('eventSpec.revert', async (target?: Target, options?: Confirm) => {
+      if (!isNode(target) || !target.uri) return;
+      const uncommitted = /\buncommitted\b/.test(target.contextValue);
+      if (!uncommitted && !/\bchanged\b/.test(target.contextValue)) return;
+      const kind = target.contextValue.split(' ')[0];
+      const uri = vscode.Uri.parse(target.uri);
+      const file = vscode.workspace.asRelativePath(uri);
+      const action = uncommitted ? 'Delete' : 'Revert';
+      const choice = options?.confirmed
+        ? action
+        : await vscode.window.showWarningMessage(
+            `Revert ${kind} \u201c${target.label}\u201d?`,
+            {
+              modal: true,
+              detail: uncommitted
+                ? `${file} has never been committed, so there is no earlier version to go back to: reverting it moves the file to the trash.`
+                : `${file} goes back to how it was in the last commit. Its changes since, saved or not, are lost.`,
+            },
+            action,
+          );
+      if (choice !== action) return;
+      await discardEditors(uri);
+      if (uncommitted) {
+        try {
+          await vscode.workspace.fs.delete(uri, { useTrash: true });
+        } catch {
+          await vscode.workspace.fs.delete(uri, { useTrash: false });
+        }
+      } else {
+        await git.restore(uri);
       }
       await views.refresh();
     }),
