@@ -38,7 +38,7 @@ A source or destination whose file has changed since the last git commit has a r
 
 Right-click an event to **Deprecate** or **Delete** it. Every change to an event is a new version, so these make its next version with that status, minor for deprecated and major for deleted, and open it. They need an `event-spec` CLI of the extension's version or later.
 
-A version that hasn't been released yet can be deleted instead, if you change your mind about it: right-click it, or use its trash button, and **Delete Version**. With a server registry that's a version the server doesn't have yet; with a local registry, the event's latest version while it's a `draft`. A released version never changes, so it can't be deleted, only followed by a new one. The versions before it stay, and sources that pin one keep working.
+A version that hasn't been released yet can be deleted instead, if you change your mind about it: right-click it, or use its trash button, and **Delete Version**. With a server registry that's a version the server doesn't have yet. With a local or git registry, it's the event's latest version while it's a `draft`, or while its file has never been committed, such as the version **Deprecate** or **Delete** just made. A released version never changes, so it can't be deleted, only followed by a new one. The versions before it stay, and sources that pin one keep working.
 
 To change the workspace's own settings, `event-spec.yaml`, click the gear in the title bar of the Events, Sources or Destinations list, or run **Event Spec: Open Workspace Settings**: it opens the file in the form editor.
 

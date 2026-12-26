@@ -24,6 +24,8 @@ version heading in a separate pull request just before the release is dispatched
 
 ### Fixed
 
+- **The VS Code extension deletes a version that deprecating or deleting an event just made.** With a local or git registry, only a latest version still in `draft` could be deleted, so the version **Deprecate** or **Delete** made, which has its new status, couldn't be. A latest version whose file has never been committed can now be deleted too, whatever its status. The extension also reads git's status again when it refreshes its views, so a file a command just wrote shows as uncommitted at once.
+
 - **The TypeScript OpenTelemetry hook's spans are exported in browsers.** With a context manager that doesn't keep the active context across an `await`, such as the browser's `StackContextManager`, a call's span and its provider spans were started but never ended, so they were never exported, and the spans of requests a provider made pointed to a parent that didn't exist. Each span now ends when its call or provider settles, with its outcome, under any context manager. The OpenTelemetry hook page shows a browser setup with `@opentelemetry/sdk-trace`, in place of the deprecated `@opentelemetry/sdk-trace-web`.
 
 ## [0.18.0] - 2026-12-26
