@@ -393,3 +393,31 @@ func compareVersions(a, b string) int {
 	}
 	return strings.Compare(a, b)
 }
+
+// lspPublished reports whether the workspace's git or server registry holds the event spec
+// version in content. In local mode the workspace is the registry: none is published.
+func lspPublished(path string, content []byte) (bool, error) {
+	opts, err := lspWorkspace(nil)
+	cfg := opts.Config
+	if cfg == nil || cfg.Registry.Mode == "" || cfg.Registry.Mode == spec.RegistryModeLocal {
+		return false, err
+	}
+	ev, err := spec.ParseEventDefBytes(content, path)
+	if err != nil {
+		return false, err
+	}
+	r, err := openRegistry(cfg)
+	if err != nil {
+		return false, err
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	_, err = r.GetEvent(ctx, ev.Namespace, ev.Name, ev.Version)
+	switch {
+	case err == nil:
+		return true, nil
+	case errors.Is(err, registry.ErrNotFound):
+		return false, nil
+	}
+	return false, err
+}

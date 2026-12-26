@@ -100,3 +100,69 @@ A notification, with no params, that the server sends when the catalog may have 
 | `event-spec.publish` | one or more event spec files, as paths or URIs | Runs [`publish`](./publish.md) on the saved files, to a server registry. |
 
 Each returns `{"output"}`, what the command printed, and shows it to the user. They refuse what the commands refuse, with the same message, such as a publish in a git registry or a change to a published version. A git registry stays read-only: publish to it by committing to the tracking plan repository.
+
+## Forms
+
+For editing a file in a form instead of as text, the server describes an event spec, a source, a destination or `event-spec.yaml` as a tree of fields, and turns changed values into an edit of the YAML. The fields come from the file's [JSON Schema](../editors/index.md#schemas), so a destination's `config` fields follow its `provider`, and a new provider or setting needs no change in the editor. A server that offers them says so in its `initialize` result, under `capabilities.experimental.eventSpec.form`.
+
+### `event-spec/form`
+
+A request, with params `{"uri"}`, a file's URI. It reads the text in the editor when the file is open, else the file. The result, for a destination:
+
+```json
+{
+  "uri": "file:///shop/destinations/ga4-web.yaml",
+  "kind": "destination",
+  "readOnly": false,
+  "actions": [],
+  "fields": [
+    { "path": ["name"], "key": "name", "label": "Name", "type": "text", "required": true, "value": "ga4-web", "set": true, "description": "The destination's name, unique in the workspace. …" },
+    { "path": ["provider"], "key": "provider", "label": "Provider", "type": "enum", "required": true, "enum": ["amplitude", "posthog", "…"], "allowOther": true, "value": "ga4", "set": true },
+    {
+      "path": ["config"], "key": "config", "label": "Config", "type": "object", "required": false, "value": null, "set": true,
+      "fields": [
+        { "path": ["config", "api_key"], "key": "api_key", "label": "API key", "type": "text", "secret": true, "required": false, "value": "${GA4_API_SECRET}", "set": true },
+        { "path": ["config", "debug"], "key": "debug", "label": "Debug", "type": "boolean", "reference": true, "required": false, "value": null, "set": false },
+        { "path": ["config", "region"], "key": "region", "label": "Region", "type": "text", "required": false, "value": "eu", "set": true }
+      ]
+    }
+  ],
+  "findings": []
+}
+```
+
+- **`kind`.** `event`, `source`, `destination` or `workspace`. A file the server can't place, or whose YAML doesn't parse, is an error.
+- **`fields`.** The schema's settings, in its order, then any keys the file has that the schema doesn't describe, with `unknown: true`. Each field has:
+  - `path`, its place in the file: keys, and list indexes as numbers;
+  - `key`, `label` and `description`;
+  - `type`: `text`, `enum`, `boolean`, `number`, `list`, `map` or `object`;
+  - `required`, whether the schema requires it;
+  - `enum`, the values an `enum` allows, and `allowOther` when it takes others too, such as a custom provider;
+  - `value`, a scalar's current value, and `set`, whether the file has the key at all;
+  - `findings` on the field.
+
+  An `object` has `fields`. A `list` has `items` and a `map` has `entries`, each a field, and `template`, the field a new item or entry starts from; its `path` is null, so append the index or key.
+- **`secret`.** The value is a credential. The form takes a `"${VAR}"` reference only, never the secret itself, which stays in the environment.
+- **`reference`.** A `boolean` or `number` that also takes a `"${VAR}"` reference.
+- **`readOnly`.** A field the form doesn't change, such as `$schema`, or an event spec's `namespace`, `name` and `version`, which are where its file is.
+- **`findings`.** What [`validate`](./validate.md) reports on the file, the same as the diagnostics, each on the field it's about, as `{"severity", "message", "line"}`. The result's own `findings` are those about no one field.
+
+Every change to an event spec is a new version. When the version is already in the workspace's git or server [registry](../concepts/registry.md), the whole form has `readOnly: true` and a `readOnlyReason`. `actions` offers `event-spec.new.version` instead, with the version file as its argument: run it with `workspace/executeCommand`, open the file it returns, and edit that. In a local registry the specs directory is the registry, so a version is edited in place.
+
+### `event-spec/formEdit`
+
+A request, with params `{"uri", "changes"}`. Each change is `{"path", "value"}`: the field's path and its new value, a scalar, a list or an object. A `null` value removes the key or the list item. A path past the file's keys adds them, and a list index one past the end appends an item.
+
+```json
+{
+  "uri": "file:///shop/destinations/ga4-web.yaml",
+  "changes": [
+    { "path": ["config", "region"], "value": "global" },
+    { "path": ["config", "debug"], "value": true }
+  ]
+}
+```
+
+The result is a `WorkspaceEdit` for the client to apply with `workspace/applyEdit`, or as it applies any edit. It changes only those values: comments, key order, quoting, flow lists such as `[a, b]` and line endings stay as they are. Changes apply in order, so a later one sees an earlier one's result.
+
+It refuses, with the reason, a change to a `readOnly` field, a secret set to anything but a `"${VAR}"` reference, and any change to a published event spec version.

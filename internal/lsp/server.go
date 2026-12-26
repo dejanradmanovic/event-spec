@@ -63,6 +63,9 @@ type Config struct {
 	Pull func() (string, error)
 	// Publish runs event-spec publish on files and returns what it printed.
 	Publish func(files []string) (string, error)
+	// Published reports whether the event spec version in the file at path, with content, is
+	// published, so a form doesn't edit it. Nil: none is.
+	Published func(path string, content []byte) (bool, error)
 	// Debounce is how long after the last change diagnostics are computed. Default: 300ms.
 	Debounce time.Duration
 }
@@ -190,6 +193,18 @@ func (s *Server) handle(msg incoming, isRequest bool) (any, error) {
 			return nil, &rpcError{Code: codeMethodNotFound, Message: "method not found: " + msg.Method}
 		}
 		return s.catalog()
+	case MethodForm:
+		var p formParams
+		if err := json.Unmarshal(msg.Params, &p); err != nil {
+			return nil, &rpcError{Code: codeInvalidParams, Message: err.Error()}
+		}
+		return s.form(p)
+	case MethodFormEdit:
+		var p formEditParams
+		if err := json.Unmarshal(msg.Params, &p); err != nil {
+			return nil, &rpcError{Code: codeInvalidParams, Message: err.Error()}
+		}
+		return s.formEdit(p)
 	case MethodDocument:
 		if s.cfg.Document == nil {
 			return nil, &rpcError{Code: codeMethodNotFound, Message: "method not found: " + msg.Method}
@@ -282,7 +297,7 @@ func (s *Server) initialize(raw json.RawMessage) (any, error) {
 		"capabilities": map[string]any{
 			// What the server offers beyond the protocol, for clients that show a catalog.
 			"experimental": map[string]any{
-				"eventSpec": map[string]any{"catalog": s.cfg.Catalog != nil},
+				"eventSpec": map[string]any{"catalog": s.cfg.Catalog != nil, "form": true},
 			},
 			"textDocumentSync": map[string]any{
 				"openClose": true,

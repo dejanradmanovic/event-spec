@@ -232,3 +232,37 @@ func TestLSPCatalogUsage(t *testing.T) {
 		t.Errorf("bought locations = %+v", bought[0].Locations)
 	}
 }
+
+func TestLSPPublished(t *testing.T) {
+	root := newPublishWorkspace(t)
+	file := writePublishSpec(t, root, "1-0-0", "string")
+	content, err := os.ReadFile(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ok, err := lspPublished(file, content); ok || err != nil {
+		t.Fatalf("before publishing: %v, %v", ok, err)
+	}
+	if _, err := lspPublish([]string{file}); err != nil {
+		t.Fatal(err)
+	}
+	if ok, err := lspPublished(file, content); !ok || err != nil {
+		t.Errorf("after publishing: %v, %v", ok, err)
+	}
+	next := writePublishSpec(t, root, "1-1-0", "string")
+	nextContent, _ := os.ReadFile(next)
+	if ok, err := lspPublished(next, nextContent); ok || err != nil {
+		t.Errorf("an unpublished version: %v, %v", ok, err)
+	}
+}
+
+func TestLSPPublishedLocal(t *testing.T) {
+	root := t.TempDir()
+	if err := os.WriteFile(filepath.Join(root, "event-spec.yaml"), []byte("version: 1\nworkspace: t\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	withWorkDir(t, root)
+	if ok, err := lspPublished("x.yaml", []byte("name: x\n")); ok || err != nil {
+		t.Errorf("local mode: %v, %v", ok, err)
+	}
+}
