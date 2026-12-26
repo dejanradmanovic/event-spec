@@ -33,6 +33,7 @@ export class AmplitudeProvider implements Provider {
     const retry = config.retryConfig ?? {};
     const rateLimit = config.rateLimitConfig ?? {};
 
+    if (!config.apiKey) throw new Error('amplitude: apiKey is required: the Amplitude API key');
     this.apiKey = config.apiKey;
     this.endpoint = resolveEndpoint(config);
     this.fetchImpl = config.fetch;

@@ -52,6 +52,10 @@ class AmplitudeError(EventSpecError):
         self.status = status
 
 
+class ConfigError(EventSpecError, ValueError):
+    """The configuration is invalid; the message names the setting."""
+
+
 class AmplitudeProvider:
     """Sends events to Amplitude's batch HTTP API.
 
@@ -67,6 +71,8 @@ class AmplitudeProvider:
     def __init__(self, config: AmplitudeConfig) -> None:
         pc = config.provider_config
         self._api_key = resolve_secret(config.api_key, config.secret_type)
+        if not self._api_key:
+            raise ConfigError("amplitude: api_key is required: the Amplitude API key")
         self._transport = Transport(pc)
         self._url = self._transport.rewrite_url(config.endpoint)
         self._rate_limiter = RateLimiter(pc.rate_limit)

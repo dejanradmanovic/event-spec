@@ -264,4 +264,13 @@ class AmplitudeProviderTest {
         resolveEndpoint("https://api2.amplitude.com/2/httpapi", pc),
     )
   }
+
+  @Test
+  fun `an empty API key is refused`() {
+    val e =
+        assertFailsWith<IllegalArgumentException> {
+          AmplitudeProvider(AmplitudeConfig(apiKey = ""))
+        }
+    assertEquals("amplitude: apiKey is required: the Amplitude API key", e.message)
+  }
 }

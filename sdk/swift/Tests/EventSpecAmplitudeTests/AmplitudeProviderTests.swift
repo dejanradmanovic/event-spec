@@ -243,6 +243,14 @@ struct AmplitudeProviderTests {
     #expect(provider.hooks.isEmpty)
   }
 
+  @Test func anEmptyAPIKeyIsRefused() {
+    #expect(
+      throws: AmplitudeError.invalidConfiguration("apiKey is required: the Amplitude API key")
+    ) {
+      _ = try AmplitudeProvider(config: AmplitudeConfig(apiKey: ""), transport: FakeTransport())
+    }
+  }
+
   @Test func pageIsUnsupported() async throws {
     let transport = FakeTransport()
     let provider = try makeProvider(transport)

@@ -505,3 +505,11 @@ func TestBatchContainsMultipleEvents(t *testing.T) {
 		t.Errorf("events count = %d, want 5", len(events))
 	}
 }
+
+// TestNew_missingAPIKey verifies that New refuses an empty API key, as the other providers do.
+func TestNew_missingAPIKey(t *testing.T) {
+	_, err := amplitude.New(amplitude.Config{})
+	if err == nil || !strings.Contains(err.Error(), "api_key is required") {
+		t.Errorf("New() error = %v, want api_key is required", err)
+	}
+}

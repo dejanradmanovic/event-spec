@@ -74,6 +74,7 @@ version heading in a separate pull request just before the release is dispatched
 
 ### Changed
 
+- The Amplitude provider refuses an empty API key when it is created, in every SDK, as the other providers do. It used to start and send batches Amplitude rejects. In Swift, `AmplitudeError` has a new `invalidConfiguration` case; in Python, the error is `event_spec_amplitude.ConfigError`.
 - `event-spec validate` checks that a destination's `config` sets the keys its provider needs: `api_key` for Amplitude, PostHog, Mixpanel, Segment, RudderStack and Google Analytics 4, RudderStack's `data_plane_url`, GA4's `measurement_id` or `firebase_app_id` (one, not both), and Generic HTTP's `base_url`. A `"${VAR}"` reference counts as set. A destination without them used to pass and now fails. The destination JSON Schema marks the same keys `required`.
 - **A sampled-out event is no longer an error in Go, TypeScript, Kotlin and Swift.** Sampling
   drops events through the new drop result, so `track` and the other calls return normally for

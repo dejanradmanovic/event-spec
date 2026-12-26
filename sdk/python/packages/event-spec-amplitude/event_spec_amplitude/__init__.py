@@ -11,6 +11,12 @@
 from __future__ import annotations
 
 from .config import DEFAULT_ENDPOINT, AmplitudeConfig
-from .provider import AmplitudeError, AmplitudeProvider
+from .provider import AmplitudeError, AmplitudeProvider, ConfigError
 
-__all__ = ["DEFAULT_ENDPOINT", "AmplitudeConfig", "AmplitudeError", "AmplitudeProvider"]
+__all__ = [
+    "DEFAULT_ENDPOINT",
+    "AmplitudeConfig",
+    "AmplitudeError",
+    "AmplitudeProvider",
+    "ConfigError",
+]

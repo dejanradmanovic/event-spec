@@ -6,6 +6,8 @@ import Foundation
 
 /// Errors `AmplitudeProvider` reports. None of them carries the API key.
 public enum AmplitudeError: Error, Equatable, CustomStringConvertible {
+  /// The configuration is invalid, such as an empty API key.
+  case invalidConfiguration(String)
   /// The endpoint or proxy URL could not be parsed.
   case invalidURL(String)
   /// Amplitude (or the proxy) answered with a status other than 200, after any retries.
@@ -17,6 +19,7 @@ public enum AmplitudeError: Error, Equatable, CustomStringConvertible {
 
   public var description: String {
     switch self {
+    case .invalidConfiguration(let message): return "amplitude: \(message)"
     case .invalidURL(let url): return "amplitude: invalid URL \(url)"
     case .unexpectedStatus(let code): return "amplitude: unexpected status \(code)"
     case .requestFailed(let reason): return "amplitude: request failed: \(reason)"
@@ -59,8 +62,12 @@ public final class AmplitudeProvider: Provider {
   private let sender: Sender
   private let queue: EventQueue<MappedEvent>
 
-  /// Throws `AmplitudeError.invalidURL` when the endpoint or proxy URL is malformed.
+  /// Throws `AmplitudeError.invalidConfiguration` when the API key is empty, and
+  /// `AmplitudeError.invalidURL` when the endpoint or proxy URL is malformed.
   public init(config: AmplitudeConfig, transport: (any HTTPTransport)? = nil) throws {
+    guard !config.apiKey.isEmpty else {
+      throw AmplitudeError.invalidConfiguration("apiKey is required: the Amplitude API key")
+    }
     let pc = config.providerConfig
     let sender = Sender(
       apiKey: config.apiKey,
