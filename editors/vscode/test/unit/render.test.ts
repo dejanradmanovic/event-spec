@@ -134,12 +134,17 @@ describe('renderForm', () => {
     expect(control<HTMLInputElement>(['name']).value).toBe('amp');
     expect(control(['config', 'debug']).tagName).toBe('SELECT');
     expect(control(['config', 'region']).tagName).toBe('SELECT');
-    // An enum that takes other values is a text box with suggestions.
-    const provider = control<HTMLInputElement>(['provider']);
-    expect(provider.tagName).toBe('INPUT');
-    expect(
-      root.querySelector(`#${provider.getAttribute('list')} option`)?.getAttribute('value'),
-    ).toBe('amplitude');
+    // An enum that takes other values lists every value, whatever is set, and Other….
+    const provider = control<HTMLSelectElement>(['provider']);
+    expect(provider.tagName).toBe('SELECT');
+    expect([...provider.options].map((o) => o.textContent)).toEqual([
+      '(not set)',
+      'amplitude',
+      'posthog',
+      'Other\u2026',
+    ]);
+    expect(provider.value).toBe('amplitude');
+    expect(control<HTMLInputElement>(['provider'], 'other').hidden).toBe(true);
     expect(control<HTMLInputElement>(['config', 'api_key']).placeholder).toBe('${VAR}');
     expect(root.textContent).toContain('API key');
     expect(root.querySelector('.required')).not.toBeNull();
@@ -202,6 +207,26 @@ describe('renderForm', () => {
       [{ path: ['properties', 'total'], value: null }],
       [{ path: ['legacy'], value: null }],
     ]);
+  });
+
+  it('takes a value the list does not have', () => {
+    renderForm(root, destination(), host);
+    change(control(['provider']), 'posthog');
+    const other = control<HTMLInputElement>(['provider'], 'other');
+    change(control(['provider']), '\u0000other');
+    expect(other.hidden).toBe(false);
+    change(other, 'acme-analytics');
+    expect(edits).toEqual([
+      [{ path: ['provider'], value: 'posthog' }],
+      [{ path: ['provider'], value: 'acme-analytics' }],
+    ]);
+
+    // A value the list doesn't have shows in the text box.
+    const form = destination();
+    form.fields[1].value = 'acme-analytics';
+    renderForm(root, form, host);
+    expect(control<HTMLSelectElement>(['provider']).value).toBe('\u0000other');
+    expect(control<HTMLInputElement>(['provider'], 'other').value).toBe('acme-analytics');
   });
 
   it('removes any optional setting the file has', () => {

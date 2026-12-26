@@ -145,6 +145,8 @@ function scalarControl(ctx: Context, f: FormField, path: PathSegment[]): HTMLEle
     return select;
   }
 
+  if (choices) return otherControl(ctx, f, path, choices);
+
   const input = el('input', {
     type: 'text',
     value: current,
@@ -155,21 +157,69 @@ function scalarControl(ctx: Context, f: FormField, path: PathSegment[]): HTMLEle
     placeholder: f.secret ? '${VAR}' : f.reference ? 'a value or ${VAR}' : undefined,
   });
   input.value = current;
-  if (choices) {
-    // An enum that takes other values too, or a boolean that takes a reference.
-    const id = `choices-${key.replace(/[^A-Za-z0-9]/g, '_')}`;
-    input.setAttribute('list', id);
-    const list = el('datalist', { id });
-    for (const o of choices) list.append(el('option', { value: o }));
-    const wrap = el('div', { class: 'combo' }, input, list);
-    input.addEventListener('change', () => commit(ctx, f, path, input.value, input));
-    return wrap;
-  }
   input.addEventListener('change', () => commit(ctx, f, path, input.value, input));
   input.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') commit(ctx, f, path, input.value, input);
   });
   return input;
+}
+
+// OTHER is the select option that reveals a text box, for a value the list doesn't have.
+const OTHER = '\u0000other';
+
+// otherControl is the control for an enum that takes other values too, or a boolean that takes
+// a reference: a select of every listed value, whatever is set, and Other…, which shows a text
+// box for any other value. (A datalist would only suggest values matching the one set.)
+function otherControl(
+  ctx: Context,
+  f: FormField,
+  path: PathSegment[],
+  choices: string[],
+): HTMLElement {
+  const disabled = ctx.disabled || !!f.readOnly;
+  const current = display(f.value);
+  const label = f.label || f.key;
+  const custom = current !== '' && !choices.includes(current);
+  const select = el('select', { disabled, 'data-key': keyOf(path), 'aria-label': label });
+  select.append(el('option', { value: '' }, f.required ? 'Choose\u2026' : '(not set)'));
+  for (const o of choices) select.append(el('option', { value: o, selected: o === current }, o));
+  select.append(
+    el(
+      'option',
+      { value: OTHER, selected: custom },
+      f.reference ? 'A value or ${VAR}\u2026' : 'Other\u2026',
+    ),
+  );
+  select.value = custom ? OTHER : current;
+
+  const input = el('input', {
+    type: 'text',
+    value: custom ? current : '',
+    disabled,
+    hidden: !custom,
+    'data-key': keyOf(path, 'other'),
+    'aria-label': `${label}, other value`,
+    spellcheck: 'false',
+    placeholder: f.reference ? 'a value or ${VAR}' : 'Value',
+  });
+  input.value = custom ? current : '';
+  select.addEventListener('change', () => {
+    if (select.value === OTHER) {
+      input.hidden = false;
+      input.focus();
+      return;
+    }
+    input.hidden = true;
+    commit(ctx, f, path, select.value, select);
+  });
+  const send = () => {
+    if (input.value.trim()) commit(ctx, f, path, input.value, input);
+  };
+  input.addEventListener('change', send);
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') send();
+  });
+  return el('div', { class: 'combo' }, select, input);
 }
 
 // adder is the row that adds a list item or map entry.
