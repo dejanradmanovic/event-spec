@@ -209,7 +209,8 @@ A request the server fails signals a `user-error' with the server's message."
   (let ((client (event-spec--client)))
     (condition-case err
         (pcase client
-          (`(eglot . ,server) (jsonrpc-request server method params))
+          ;; A keyword: the jsonrpc of Emacs 29.1 sends no method for a string.
+          (`(eglot . ,server) (jsonrpc-request server (intern (concat ":" method)) params))
           (`(lsp . ,workspace)
            (let ((lsp--cur-workspace workspace))
              (lsp-request method params))))

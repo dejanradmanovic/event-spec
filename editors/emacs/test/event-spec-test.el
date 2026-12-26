@@ -21,6 +21,8 @@
 
 (defconst event-spec-test--executable (getenv "EVENT_SPEC"))
 
+(defvar trusted-content)
+
 (defun event-spec-test--write (dir file text)
   "Write TEXT to FILE under DIR."
   (let ((path (expand-file-name file dir)))
@@ -143,7 +145,7 @@
 (defun event-spec-test--print-events ()
   "Print the end of each eglot server's events buffer, to see what the server said."
   (dolist (server (event-spec-test--eglot-servers))
-    (with-current-buffer (eglot-events-buffer server)
+    (with-current-buffer (jsonrpc-events-buffer server)
       (message "--- eglot events:\n%s"
                (buffer-substring-no-properties (max (point-min) (- (point-max) 6000)) (point-max))))))
 
@@ -152,6 +154,8 @@
   (event-spec-test--with-dir dir
     (event-spec-test--workspace dir)
     (let ((event-spec-executable event-spec-test--executable)
+          ;; Eglot runs Flymake only for trusted files, in an Emacs with `trusted-content'.
+          (trusted-content :all)
           (eglot-sync-connect t)
           (eglot-autoreconnect nil)
           (source (expand-file-name "sources/web.yaml" dir)))
