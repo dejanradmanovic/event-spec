@@ -1,0 +1,66 @@
+name: CI - JetBrains plugin
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'editors/jetbrains/**'
+      # The language server the plugin is a client of.
+      - 'internal/lsp/**'
+      - 'cmd/event-spec/lsp*.go'
+      - '.github/workflows/ci-jetbrains.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'editors/jetbrains/**'
+      - 'internal/lsp/**'
+      - 'cmd/event-spec/lsp*.go'
+      - '.github/workflows/ci-jetbrains.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  jetbrains:
+    name: JetBrains plugin
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: editors/jetbrains
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+
+      - name: Format check
+        run: ./gradlew ktfmtCheck
+
+      - name: Build event-spec
+        working-directory: .
+        run: go build -o "$RUNNER_TEMP/event-spec" ./cmd/event-spec
+
+      # Unit tests, and integration tests in a headless IDE with the language server built above.
+      - name: Test
+        run: ./gradlew test
+        env:
+          EVENT_SPEC: ${{ runner.temp }}/event-spec
+
+      - name: Build
+        run: ./gradlew buildPlugin verifyPluginStructure
+
+      - name: Verify compatibility
+        run: ./gradlew verifyPlugin
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: event-spec-jetbrains
+          path: editors/jetbrains/build/distributions/*.zip

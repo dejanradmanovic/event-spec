@@ -118,7 +118,7 @@ endif
 
 ### JetBrains IDEs
 
-With the LSP4IJ plugin, add a language server with the command `event-spec lsp`, and map it to YAML files.
+The [Event Spec plugin](./jetbrains.md) runs the language server through LSP4IJ, and adds a tool window of the workspace's events, sources and destinations, New menus, and a form editor.
 
 ### VS Code
 

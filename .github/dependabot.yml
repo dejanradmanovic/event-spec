@@ -73,6 +73,16 @@ updates:
       - dependencies
       - kotlin
 
+  - package-ecosystem: gradle
+    directory: /editors/jetbrains
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    labels:
+      - dependencies
+      - kotlin
+
   - package-ecosystem: github-actions
     directory: /
     schedule:

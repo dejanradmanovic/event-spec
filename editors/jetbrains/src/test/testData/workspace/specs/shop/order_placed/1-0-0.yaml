@@ -1,0 +1,11 @@
+$schema: "https://event-spec.io/schemas/event/v1"
+namespace: shop
+name: order_placed
+event_name: Order Placed
+version: 1-0-0
+status: active
+type: track
+properties:
+  total:
+    type: number
+    required: true
