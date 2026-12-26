@@ -53,6 +53,8 @@
             description="Edit event-spec.yaml in the form editor" icon="AllIcons.General.Settings"/>
     <action id="EventSpec.OpenForm" class="io.eventspec.intellij.OpenFormAction" text="Open in Form Editor"
             description="Edit the file in a form" icon="AllIcons.Actions.EditSource"/>
+    <action id="EventSpec.OpenText" class="io.eventspec.intellij.OpenTextAction" text="Open as Text"
+            description="Edit the file as YAML" icon="AllIcons.FileTypes.Yaml"/>
     <action id="EventSpec.RestartServer" class="io.eventspec.intellij.RestartServerAction" text="Restart Language Server"
             description="Stop and start event-spec lsp" icon="AllIcons.Actions.Restart"/>
     <action id="EventSpec.OpenSettings" class="io.eventspec.intellij.OpenSettingsAction" text="Event Spec Settings…"
@@ -145,6 +147,7 @@
 
     <group id="EventSpec.CatalogPopup">
       <reference ref="EventSpec.OpenForm"/>
+      <reference ref="EventSpec.OpenText"/>
       <reference ref="EventSpec.Validate"/>
       <reference ref="EventSpec.Generate"/>
       <reference ref="EventSpec.Publish"/>

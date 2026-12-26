@@ -325,6 +325,16 @@ class OpenFormAction : EventSpecAction() {
   }
 }
 
+/** Opens the tool window item's file in its Text tab. */
+class OpenTextAction : EventSpecAction() {
+  override fun isFor(e: AnActionEvent) = e.node()?.let { it.has("file") && it.uri != null } == true
+
+  override suspend fun perform(project: Project, e: AnActionEvent) {
+    val file = e.node()?.uri?.let { fileAt(it) } ?: return
+    openText(project, file)
+  }
+}
+
 class NewWorkspaceAction : AnAction(), DumbAware {
   override fun getActionUpdateThread() = ActionUpdateThread.BGT
 

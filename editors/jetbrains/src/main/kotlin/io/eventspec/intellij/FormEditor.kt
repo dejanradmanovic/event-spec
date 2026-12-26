@@ -49,7 +49,7 @@ val FORM_EDITOR: DataKey<FormEditor> = DataKey.create("eventSpec.formEditor")
 const val FORM_EDITOR_TYPE = "event-spec-form"
 
 /** The platform's text editor, a file's Text tab. */
-private const val TEXT_EDITOR_TYPE = "text-editor"
+const val TEXT_EDITOR_TYPE = "text-editor"
 
 /** Opens the file's Form tab. */
 fun selectForm(project: Project, file: VirtualFile) {

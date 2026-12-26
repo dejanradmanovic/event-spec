@@ -77,7 +77,7 @@ class EventSpecToolWindowFactory : ToolWindowFactory, DumbAware {
 fun iconOf(icon: NodeIcon): Icon =
     when (icon) {
       NodeIcon.NAMESPACE -> AllIcons.Nodes.Folder
-      NodeIcon.EVENT -> AllIcons.Nodes.Tag
+      NodeIcon.EVENT -> AllIcons.Actions.Lightning
       NodeIcon.DRAFT -> AllIcons.Actions.Edit
       NodeIcon.ACTIVE -> AllIcons.RunConfigurations.TestPassed
       NodeIcon.DEPRECATED -> AllIcons.General.Warning
@@ -306,7 +306,7 @@ class CatalogPanel(private val project: Project, val tab: CatalogTab) :
 
   private fun open(node: CatalogNode) {
     val uri = node.uri ?: return
-    service.scope.launch { runReporting(project) { openUri(project, uri, node.line) } }
+    service.scope.launch { runReporting(project) { openItem(project, node) } }
   }
 
   override fun uiDataSnapshot(sink: DataSink) {

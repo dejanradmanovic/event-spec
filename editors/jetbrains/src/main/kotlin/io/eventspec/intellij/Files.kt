@@ -53,6 +53,31 @@ suspend fun openUri(project: Project, uri: String, line: Int? = null) {
 }
 
 /**
+ * Opens a tool window item: a workspace file in its Form tab, a call in the code at its line, and a
+ * registry item without a file read-only.
+ */
+suspend fun openItem(project: Project, node: CatalogNode) {
+  val uri = node.uri ?: return
+  val file = if (node.has("file")) fileAt(uri) else null
+  if (file == null) {
+    openUri(project, uri, node.line)
+    return
+  }
+  withContext(Dispatchers.EDT) {
+    OpenFileDescriptor(project, file).navigate(true)
+    selectForm(project, file)
+  }
+}
+
+/** Opens a workspace file in its Text tab. */
+suspend fun openText(project: Project, file: VirtualFile) {
+  withContext(Dispatchers.EDT) {
+    OpenFileDescriptor(project, file).navigate(true)
+    FileEditorManager.getInstance(project).setSelectedEditor(file, TEXT_EDITOR_TYPE)
+  }
+}
+
+/**
  * How a workspace file differs from the last commit: "changed" when it has, "uncommitted" when it
  * has never been committed, null when it hasn't changed or isn't in a repository.
  */

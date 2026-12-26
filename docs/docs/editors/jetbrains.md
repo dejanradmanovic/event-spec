@@ -30,7 +30,7 @@ The Event Spec tool window has three tabs, from whichever [registry](../concepts
 - **Sources**, with their language.
 - **Destinations**, with their provider.
 
-The Events tab shows the registry: `local`, the git ref and commit, or the server's host. Double-click an item, or select it and press Enter, to open its file. A registry item without a file in the project, such as an event in a git registry's cache or on a server, opens read-only.
+The Events tab shows the registry: `local`, the git ref and commit, or the server's host. Double-click an event version, a source or a destination, or select it and press Enter, to open its file in the [form editor](#the-form-editor); right-click it and choose **Open as Text** for its YAML. A source under an event opens its code where it calls the event. A registry item without a file in the project, such as an event in a git registry's cache or on a server, opens read-only, as text.
 
 To find an event, type in the search field above the Events tab: the tab shows only the events whose `namespace/name` or event name has every word you type. In any tab, you can also start typing with the list focused to jump to an item.
 
@@ -62,7 +62,7 @@ Each writes the file [`init`](../cli/init.md) or [`new`](../cli/new.md) would an
 
 ## The form editor
 
-Each workspace file opens with two tabs at the bottom of the editor: **Text** and **Form**. Click **Form** to edit the file in a form, or right-click it in the Project view or the tool window and choose **Open in Form Editor**.
+Each workspace file opens with two tabs at the bottom of the editor: **Text** and **Form**. Click **Form** to edit the file in a form, or right-click it in the Project view and choose **Open in Form Editor**. From the Event Spec tool window, a file opens in its Form tab.
 
 - Every setting the file can have is listed, with its description, from the file's JSON Schema: a destination's settings follow its provider. Objects, lists and maps are groups you can expand and collapse. Lists and maps have **Add** buttons. Every optional setting the file has, and every list item and map entry, has a remove button, which deletes it from the file. A setting the schema doesn't describe is listed too, so you can remove it.
 - A source's events, version pins and destinations are drop-down lists of what the workspace has: its events, each namespace as `namespace/**`, each event's versions and its destinations, as is an event's destinations. Type in the list for any other value, such as a glob of your own.
