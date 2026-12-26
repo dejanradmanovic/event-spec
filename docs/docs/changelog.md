@@ -20,6 +20,7 @@ version heading in a separate pull request just before the release is dispatched
 
 ### Added
 
+- `event-spec lsp` describes an event spec, a source, a destination or `event-spec.yaml` as a form, a tree of fields from its JSON Schema with their values and findings, and turns changed values into an edit of the YAML that keeps its comments and formatting (`event-spec/form`, `event-spec/formEdit`). A published event spec version is read-only in a form, which offers a new version instead.
 - **`event-spec audit` scans Kotlin.** A Kotlin source gets a coverage report, from `.kt` and
   `.kts` files: calls to the generated wrappers count as uses, and raw
   `track(Event(name = "Event Name"))` and `track(Event("Event Name"))` calls are reported as
