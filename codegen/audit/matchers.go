@@ -39,6 +39,9 @@ func NewTypeScriptMatcher() Matcher { return &tsMatcher{} }
 // NewSwiftMatcher returns a Matcher for Swift source files.
 func NewSwiftMatcher() Matcher { return &swiftMatcher{} }
 
+// NewPythonMatcher returns a Matcher for Python source files.
+func NewPythonMatcher() Matcher { return &pythonMatcher{} }
+
 // ─── Go matcher ──────────────────────────────────────────────────────────────
 
 type goMatcher struct{}
@@ -134,5 +137,17 @@ func (swiftMatcher) FileExtensions() []string { return []string{".swift"} }
 
 func (swiftMatcher) FindUsages(path string, content []byte) (methodCalls, rawTrackCalls map[string][]Location, err error) {
 	methodCalls, rawTrackCalls = findCalls(path, tokenize(content, swiftSyntax))
+	return methodCalls, rawTrackCalls, nil
+}
+
+// ─── Python matcher ───────────────────────────────────────────────────────────
+
+type pythonMatcher struct{}
+
+func (pythonMatcher) Language() string         { return "python" }
+func (pythonMatcher) FileExtensions() []string { return []string{".py"} }
+
+func (pythonMatcher) FindUsages(path string, content []byte) (methodCalls, rawTrackCalls map[string][]Location, err error) {
+	methodCalls, rawTrackCalls = findPythonCalls(path, tokenizePython(content))
 	return methodCalls, rawTrackCalls, nil
 }

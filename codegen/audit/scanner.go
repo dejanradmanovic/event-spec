@@ -42,6 +42,8 @@ func matcherForLanguage(lang string) (Matcher, bool) {
 		return NewTypeScriptMatcher(), true
 	case "swift":
 		return NewSwiftMatcher(), true
+	case "python":
+		return NewPythonMatcher(), true
 	default:
 		return nil, false
 	}
@@ -65,7 +67,7 @@ func (s *Scanner) ScanDir(dir string) (*ScanResult, error) {
 			// Skip hidden directories and common vendor/dependency directories.
 			name := d.Name()
 			if name != "." && (strings.HasPrefix(name, ".") ||
-				name == "node_modules" || name == "vendor" ||
+				name == "node_modules" || name == "vendor" || name == "venv" || name == "site-packages" ||
 				name == "dist" || name == "build" || name == ".git") {
 				return filepath.SkipDir
 			}

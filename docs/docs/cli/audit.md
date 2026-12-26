@@ -30,6 +30,7 @@ event-spec audit [source] [flags]
 | Go | AST-based (parses generated wrapper call sites) |
 | TypeScript | AST-based (parses import and call expressions) |
 | Swift | AST-based (planned) |
+| Python | Tokenized: skips comments and strings, and matches calls to the generated functions |
 
 The scanner is language-aware and understands generated wrapper naming conventions so it doesn't require manual annotation.
 

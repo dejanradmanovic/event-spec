@@ -119,13 +119,19 @@ func BuildReport(source, language string, defs []*spec.EventDef, result *ScanRes
 	return r
 }
 
-// methodNameForLanguage converts a snake_case event name to the generated
-// method name convention for the target language.
+// methodNameForLanguage is the name language's codegen engine gives rawName's wrapper. It
+// asks the engine's namer, so the scan and the generated code agree, escaped keywords
+// included; without the engine registered, it applies the same case rule.
 func methodNameForLanguage(language, rawName string) string {
+	if cfg, err := codegen.LookupLang(strings.ToLower(language)); err == nil && cfg.Namer != nil {
+		return cfg.Namer.MethodName(rawName)
+	}
 	switch strings.ToLower(language) {
 	case "go":
 		return codegen.ToPascalCase(rawName)
-	default: // typescript, swift, kotlin, python → camelCase
+	case "python":
+		return codegen.ToSnakeCase(rawName)
+	default: // typescript, swift, kotlin → camelCase
 		return codegen.ToCamelCase(rawName)
 	}
 }
