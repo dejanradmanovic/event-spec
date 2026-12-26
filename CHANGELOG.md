@@ -11,7 +11,13 @@ version heading in a separate pull request just before the release is dispatched
 
 ## [Unreleased]
 
+### Added
+
+- **The VS Code extension reverts a source or destination to the last commit.** One whose file has changed since then has a revert button in the Sources or Destinations view, which puts the file back as committed, unsaved changes included. Reverting a file that was never committed moves it to the trash.
+
 ### Fixed
+
+- **The VS Code extension deletes a version that deprecating or deleting an event just made.** With a local or git registry, only a latest version still in `draft` could be deleted, so the version **Deprecate** or **Delete** made, which has its new status, couldn't be. A latest version whose file has never been committed can now be deleted too, whatever its status. The extension also reads git's status again when it refreshes its views, so a file a command just wrote shows as uncommitted at once.
 
 - **The TypeScript OpenTelemetry hook's spans are exported in browsers.** With a context manager that doesn't keep the active context across an `await`, such as the browser's `StackContextManager`, a call's span and its provider spans were started but never ended, so they were never exported, and the spans of requests a provider made pointed to a parent that didn't exist. Each span now ends when its call or provider settles, with its outcome, under any context manager. The OpenTelemetry hook page shows a browser setup with `@opentelemetry/sdk-trace`, in place of the deprecated `@opentelemetry/sdk-trace-web`.
 - **The event-spec provider sends every context attribute to the relay.** It sent only `user_agent`, `ip_address` and attributes with names of its own, so `locale`, `timezone`, `library`, `app`, `device`, `os`, `network` and `screen` were lost on the way: an app moved from a vendor's provider to the relay lost them, and so did an event whose `context_properties` listed one. Each is now sent under its own name in every SDK, and the relay's providers get the same context a provider in the app would.

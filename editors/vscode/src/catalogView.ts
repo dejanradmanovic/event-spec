@@ -7,6 +7,7 @@ import {
   sourceNodes,
   type CatalogNode,
 } from './catalogModel';
+import type { GitChanges } from './git';
 import { DocumentScheme, MethodCatalog, MethodDocument, type Catalog } from './protocol';
 import { exists, WorkspaceFile, type Server } from './server';
 
@@ -18,6 +19,16 @@ class NodeProvider implements vscode.TreeDataProvider<CatalogNode> {
   set(nodes: CatalogNode[]): void {
     this.nodes = nodes;
     this.changed.fire();
+  }
+
+  // find is the node with id, at any depth.
+  find(id: string, nodes = this.nodes): CatalogNode | undefined {
+    for (const n of nodes) {
+      if (n.id === id) return n;
+      const found = n.children && this.find(id, n.children);
+      if (found) return found;
+    }
+    return undefined;
   }
 
   getChildren(node?: CatalogNode): CatalogNode[] {
@@ -62,7 +73,10 @@ export class CatalogViews implements vscode.Disposable {
   // filter is the Events view's search: only events matching it are listed.
   filter = '';
 
-  constructor(private readonly server: Server) {
+  constructor(
+    private readonly server: Server,
+    private readonly git: GitChanges,
+  ) {
     this.eventsView = vscode.window.createTreeView('eventSpec.events', {
       treeDataProvider: this.events,
       showCollapseAll: true,
@@ -84,11 +98,16 @@ export class CatalogViews implements vscode.Disposable {
       }),
       vscode.commands.registerCommand('eventSpec.openItem', (node: CatalogNode) => open(node)),
       server.onCatalogChanged(() => void this.refresh()),
+      git.onDidChange(() => {
+        this.showEvents();
+        this.showFiles();
+      }),
     );
   }
 
   async refresh(): Promise<void> {
     const client = await this.server.ready();
+    await this.git.refresh();
     const root = this.server.root;
     const hasWorkspace = !!root && (await exists(vscode.Uri.joinPath(root, WorkspaceFile)));
     await vscode.commands.executeCommand('setContext', 'eventSpec.hasWorkspace', hasWorkspace);
@@ -115,8 +134,22 @@ export class CatalogViews implements vscode.Disposable {
       catalog.registry.mode,
     );
     this.showEvents();
-    this.sources.set(sourceNodes(catalog));
-    this.destinations.set(destinationNodes(catalog));
+    this.showFiles();
+  }
+
+  // showFiles lists the sources and destinations, marking the files changed since the last
+  // commit.
+  private showFiles(): void {
+    const catalog = this.catalog;
+    if (!catalog) return;
+    const states = (uri: string) => this.git.state(uri);
+    this.sources.set(sourceNodes(catalog, states));
+    this.destinations.set(destinationNodes(catalog, states));
+  }
+
+  // node is the node with id the views show now, for the end-to-end tests.
+  node(id: string): CatalogNode | undefined {
+    return this.events.find(id) ?? this.sources.find(id) ?? this.destinations.find(id);
   }
 
   // setFilter lists only the events matching filter; empty lists them all.
@@ -129,7 +162,7 @@ export class CatalogViews implements vscode.Disposable {
   private showEvents(): void {
     const catalog = this.catalog;
     if (!catalog) return;
-    const nodes = eventNodes(catalog, this.filter);
+    const nodes = eventNodes(catalog, this.filter, (uri) => this.git.state(uri));
     const registry = registryLabel(catalog.registry);
     this.eventsView.description = this.filter
       ? `\u201c${this.filter}\u201d${registry ? ` · ${registry}` : ''}`
