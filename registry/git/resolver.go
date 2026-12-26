@@ -973,3 +973,13 @@ func (r *Resolver) PublishEvent(_ context.Context, _ spec.EventDef) error {
 func (r *Resolver) Diff(ctx context.Context, namespace, name, from, to string) ([]spec.Change, error) {
 	return r.snapshot().Diff(ctx, namespace, name, from, to)
 }
+
+// CacheCommit returns the commit the cache at cacheDir has checked out, or "" when it has
+// none, such as before the first pull.
+func CacheCommit(ctx context.Context, cacheDir string) string {
+	out, err := gitResolveCommit(ctx, cacheDir, "HEAD")
+	if err != nil {
+		return ""
+	}
+	return strings.TrimSpace(out)
+}

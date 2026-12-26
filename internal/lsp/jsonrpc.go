@@ -53,7 +53,7 @@ type errorResponse struct {
 type notification struct {
 	JSONRPC string `json:"jsonrpc"`
 	Method  string `json:"method"`
-	Params  any    `json:"params"`
+	Params  any    `json:"params,omitempty"`
 }
 
 // readMessage reads one message: headers, a blank line, then Content-Length bytes of JSON.

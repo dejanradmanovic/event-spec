@@ -22,7 +22,9 @@ func newLSPCmd() *cobra.Command {
 talks to it in the Language Server Protocol: it reports what event-spec validate reports as you
 type, completes keys and values, shows each field's description on hover, and runs validate and
 generate as the event-spec.validate and event-spec.generate commands. Its scaffolding commands
-create a workspace, an event, a source, a destination or an event's next version.
+create a workspace, an event, a source, a destination or an event's next version. For a
+sidebar, it lists the workspace's events, sources and destinations from whichever registry it
+uses, and pulls a git registry or publishes to a server one.
 
 It works on the workspace that holds the folder the editor opened.`,
 		Args: cobra.NoArgs,
@@ -33,6 +35,10 @@ It works on the workspace that holds the folder the editor opened.`,
 				Workspace: lspWorkspace,
 				Generate:  lspGenerate,
 				Scaffold:  lspScaffold,
+				Catalog:   lspCatalog,
+				Document:  lspDocument,
+				Pull:      lspPull,
+				Publish:   lspPublish,
 			})
 		},
 	}
@@ -96,10 +102,14 @@ func lspWorkspace(overlay spec.Overlay) (spec.WorkspaceOptions, error) {
 
 // lspGenerate runs event-spec generate for sources, or every source, and returns its output.
 func lspGenerate(sources []string) (string, error) {
+	return runSubcommand(newGenerateCmd(), sources)
+}
+
+// runSubcommand runs cmd with args and returns what it printed.
+func runSubcommand(cmd *cobra.Command, args []string) (string, error) {
 	var out bytes.Buffer
-	cmd := newGenerateCmd()
 	// A nil slice would make cobra read the process's own arguments.
-	cmd.SetArgs(append([]string{}, sources...))
+	cmd.SetArgs(append([]string{}, args...))
 	cmd.SetOut(&out)
 	cmd.SetErr(&out)
 	cmd.SilenceUsage, cmd.SilenceErrors = true, true
