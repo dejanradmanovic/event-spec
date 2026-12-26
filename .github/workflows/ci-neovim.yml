@@ -1,0 +1,70 @@
+name: CI - Neovim plugin
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'editors/neovim/**'
+      # The language server the plugin is a client of.
+      - 'internal/lsp/**'
+      - 'cmd/event-spec/lsp*.go'
+      - '.github/workflows/ci-neovim.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'editors/neovim/**'
+      - 'internal/lsp/**'
+      - 'cmd/event-spec/lsp*.go'
+      - '.github/workflows/ci-neovim.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  neovim:
+    # The oldest Neovim the plugin supports, and the latest release.
+    name: Neovim plugin (${{ matrix.neovim }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        neovim: [v0.11.0, stable]
+    defaults:
+      run:
+        working-directory: editors/neovim
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Format check
+        if: matrix.neovim == 'stable'
+        uses: JohnnyMorganz/stylua-action@v5
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          version: 2.7.0
+          args: --config-path editors/neovim/.stylua.toml --check editors/neovim
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - name: Build event-spec
+        working-directory: .
+        run: go build -o "$RUNNER_TEMP/event-spec" ./cmd/event-spec
+
+      - name: Install Neovim
+        env:
+          NEOVIM: ${{ matrix.neovim }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "$NEOVIM" --repo neovim/neovim --pattern nvim-linux-x86_64.tar.gz --dir "$RUNNER_TEMP"
+          tar -xzf "$RUNNER_TEMP/nvim-linux-x86_64.tar.gz" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/nvim-linux-x86_64/bin" >> "$GITHUB_PATH"
+
+      # Unit tests, and integration tests with the language server built above.
+      - name: Test
+        run: |
+          nvim --version | head -1
+          nvim --headless --clean -l tests/run.lua
+        env:
+          EVENT_SPEC: ${{ runner.temp }}/event-spec

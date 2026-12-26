@@ -24,6 +24,16 @@ pre-commit:
     eclipse-fmt:
       glob: "editors/eclipse/**"
       run: ./editors/eclipse/mvnw -B -q -f editors/eclipse spotless:check
+    # Guarded like the Swift hooks: contributors without StyLua can still commit, and CI
+    # (ci-neovim.yml) is the enforcement point.
+    neovim-fmt:
+      glob: "editors/neovim/**"
+      run: |
+        if command -v stylua >/dev/null 2>&1; then
+          stylua --config-path editors/neovim/.stylua.toml --check editors/neovim
+        else
+          echo stylua unavailable - skipping neovim-fmt
+        fi
     # Guarded on the toolchain as well as the glob, so contributors without Swift can
     # still commit; CI (ci-swift.yml) is the enforcement point. `swift format` is only
     # a toolchain subcommand on recent Swift releases, hence the --version probe.
@@ -81,6 +91,15 @@ pre-push:
     eclipse-tests:
       glob: "editors/eclipse/**"
       run: ./editors/eclipse/mvnw -B -q -f editors/eclipse verify
+    # Guarded on Neovim, as neovim-fmt is on StyLua.
+    neovim-tests:
+      glob: "editors/neovim/**"
+      run: |
+        if command -v nvim >/dev/null 2>&1; then
+          cd editors/neovim && nvim --headless --clean -l tests/run.lua
+        else
+          echo nvim unavailable - skipping neovim-tests
+        fi
     # Guarded on the toolchain as well as the glob: on the first push of a branch the
     # glob is ignored (see above), and this repo must stay pushable without Swift.
     # if/then/else, not `cmd && cmd || echo`: the latter returns 0 when swift test
