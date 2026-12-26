@@ -39,6 +39,7 @@ It works on the workspace that holds the folder the editor opened.`,
 				Document:  lspDocument,
 				Pull:      lspPull,
 				Publish:   lspPublish,
+				Published: lspPublished,
 			})
 		},
 	}

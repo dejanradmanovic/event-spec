@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -13,6 +14,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"gopkg.in/yaml.v3"
 
 	"github.com/dejanradmanovic/event-spec/spec"
 )
@@ -635,5 +638,243 @@ func TestNoCatalog(t *testing.T) {
 		if e, _ := resp["error"].(map[string]any); e == nil || e["code"] != float64(codeMethodNotFound) {
 			t.Errorf("%s without a catalog = %v", method, resp)
 		}
+	}
+}
+
+// formFields indexes a form's fields by dotted path.
+func formFields(t *testing.T, form map[string]any) map[string]map[string]any {
+	t.Helper()
+	out := map[string]map[string]any{}
+	var walk func(list any)
+	walk = func(list any) {
+		items, _ := list.([]any)
+		for _, it := range items {
+			f := it.(map[string]any)
+			var parts []string
+			for _, p := range f["path"].([]any) {
+				parts = append(parts, fmt.Sprint(p))
+			}
+			out[strings.Join(parts, ".")] = f
+			walk(f["fields"])
+			walk(f["items"])
+			walk(f["entries"])
+		}
+	}
+	walk(form["fields"])
+	return out
+}
+
+func formOf(t *testing.T, c *client, uri string) map[string]any {
+	t.Helper()
+	resp := c.request(MethodForm, map[string]any{"uri": uri})
+	if resp["error"] != nil {
+		t.Fatalf("form %s: %v", uri, resp["error"])
+	}
+	return resp["result"].(map[string]any)
+}
+
+func TestForm(t *testing.T) {
+	dir, ws := workspace(t)
+	c := start(t, Config{Workspace: ws, Scaffold: func(string, map[string]string) (string, error) { return "", nil }})
+	c.initialize(dir)
+
+	// An event spec: the schema's order, a map of properties, read-only identity.
+	event := formOf(t, c, pathToURI(filepath.Join(dir, "specs", "shop", "order_placed", "1-0-0.yaml")))
+	if event["kind"] != "event" || event["readOnly"] != false {
+		t.Errorf("event form = %v", event)
+	}
+	var order []string
+	for _, f := range event["fields"].([]any) {
+		order = append(order, f.(map[string]any)["key"].(string))
+	}
+	if strings.Join(order[:5], " ") != "$schema name display_name description version" {
+		t.Errorf("field order = %v", order)
+	}
+	fields := formFields(t, event)
+	if f := fields["version"]; f["readOnly"] != true || f["value"] != "1-0-0" || f["required"] != true {
+		t.Errorf("version = %v", f)
+	}
+	if f := fields["status"]; f["type"] != "enum" || f["value"] != "active" || !slices.Contains(f["enum"].([]any), any("deprecated")) {
+		t.Errorf("status = %v", f)
+	}
+	if f := fields["properties"]; f["type"] != "map" || f["template"] == nil {
+		t.Errorf("properties = %v", f)
+	}
+	if f := fields["properties.total.type"]; f["type"] != "enum" || f["value"] != "number" {
+		t.Errorf("properties.total.type = %v", f)
+	}
+	if f := fields["properties.total.required"]; f["type"] != "boolean" || f["value"] != true {
+		t.Errorf("properties.total.required = %v", f)
+	}
+	actions := event["actions"].([]any)
+	if len(actions) != 1 || actions[0].(map[string]any)["command"] != CommandNewVersion {
+		t.Errorf("actions = %v", actions)
+	}
+
+	// A source: its finding is on the field it's about, as validate reports it.
+	source := formOf(t, c, pathToURI(filepath.Join(dir, "sources", "web.yaml")))
+	lang := formFields(t, source)["language"]
+	findings, _ := lang["findings"].([]any)
+	if source["kind"] != "source" || lang["type"] != "enum" || len(findings) == 0 {
+		t.Errorf("language = %v, form findings %v", lang, source["findings"])
+	}
+	report := spec.ValidateWorkspace(func() spec.WorkspaceOptions { o, _ := ws(nil); return o }())
+	var want, got []string
+	for _, f := range report.Findings {
+		if strings.HasSuffix(f.Path, "sources/web.yaml") {
+			want = append(want, f.Message)
+		}
+	}
+	for _, f := range formFields(t, source) {
+		for _, fd := range anyList(f["findings"]) {
+			got = append(got, fd.(map[string]any)["message"].(string))
+		}
+	}
+	for _, fd := range anyList(source["findings"]) {
+		got = append(got, fd.(map[string]any)["message"].(string))
+	}
+	sort.Strings(want)
+	sort.Strings(got)
+	if len(want) == 0 || !reflect.DeepEqual(got, want) {
+		t.Errorf("form findings %v, validate's %v", got, want)
+	}
+
+	// A destination: provider config, labels, and booleans that take a ${VAR} too.
+	dest := formFields(t, formOf(t, c, pathToURI(filepath.Join(dir, "destinations", "ga4.yaml"))))
+	if f := dest["config.api_key"]; f["label"] != "API key" || f["secret"] != true || f["value"] != "secret" {
+		t.Errorf("config.api_key = %v", f)
+	}
+	if f := dest["config.debug"]; f["type"] != "boolean" || f["reference"] != true || f["set"] != false {
+		t.Errorf("config.debug = %v", f)
+	}
+
+	// event-spec.yaml.
+	wsForm := formOf(t, c, pathToURI(filepath.Join(dir, "event-spec.yaml")))
+	if f := formFields(t, wsForm)["registry"]; wsForm["kind"] != "workspace" || f["type"] != "object" {
+		t.Errorf("workspace form = %v", wsForm)
+	}
+	if f := formFields(t, wsForm)["registry.mode"]; f["type"] != "enum" {
+		t.Errorf("registry.mode = %v", f)
+	}
+}
+
+func anyList(v any) []any {
+	l, _ := v.([]any)
+	return l
+}
+
+// TestFormDestinationConfigFollowsProvider: every built-in provider's config is described,
+// including each key a scaffolded destination for it has.
+func TestFormDestinationConfigFollowsProvider(t *testing.T) {
+	dir, ws := workspace(t)
+	c := start(t, Config{Workspace: ws})
+	c.initialize(dir)
+	for _, provider := range spec.DestinationProviders {
+		content, err := spec.ScaffoldDestination("d-"+provider, provider)
+		if err != nil {
+			t.Fatal(err)
+		}
+		uri := c.open(filepath.Join(dir, "destinations", "d-"+provider+".yaml"), string(content))
+		form := formOf(t, c, uri)
+		fields := formFields(t, form)
+		// event-spec and noop are set up in code: their config is free-form.
+		wantConfig := "object"
+		if provider == "event-spec" || provider == "noop" {
+			wantConfig = "map"
+		}
+		if form["kind"] != "destination" || fields["provider"]["value"] != provider || fields["config"]["type"] != wantConfig {
+			t.Errorf("%s: form = %v", provider, form)
+			continue
+		}
+		var scaffolded struct {
+			Config map[string]any `yaml:"config"`
+		}
+		if err := yaml.Unmarshal(content, &scaffolded); err != nil {
+			t.Fatal(err)
+		}
+		for key := range scaffolded.Config {
+			f := fields["config."+key]
+			if f == nil || f["set"] != true {
+				t.Errorf("%s: config.%s = %v", provider, key, f)
+			}
+			if secretKeys[key] && f["secret"] != true {
+				t.Errorf("%s: config.%s isn't secret", provider, key)
+			}
+		}
+		if f, _ := fields["config"]["fields"].([]any); len(f) == 0 && wantConfig == "object" {
+			t.Errorf("%s: config has no fields", provider)
+		}
+	}
+}
+
+func TestFormEdit(t *testing.T) {
+	dir, ws := workspace(t)
+	published := false
+	c := start(t, Config{Workspace: ws, Published: func(string, []byte) (bool, error) { return published, nil }})
+	c.initialize(dir)
+	eventPath := filepath.Join(dir, "specs", "shop", "order_placed", "1-0-0.yaml")
+	edit := func(uri string, changes ...map[string]any) map[string]any {
+		return c.request(MethodFormEdit, map[string]any{"uri": uri, "changes": changes})
+	}
+	apply := func(text string, resp map[string]any, uri string) string {
+		t.Helper()
+		if resp["error"] != nil {
+			t.Fatalf("formEdit: %v", resp["error"])
+		}
+		for _, e := range resp["result"].(map[string]any)["changes"].(map[string]any)[uri].([]any) {
+			em := e.(map[string]any)
+			raw, _ := json.Marshal(em["range"])
+			var r lspRange
+			_ = json.Unmarshal(raw, &r)
+			text = applyChange(text, &r, em["newText"].(string))
+		}
+		return text
+	}
+
+	uri := c.open(eventPath, eventSpec)
+	got := apply(eventSpec, edit(uri,
+		map[string]any{"path": []any{"status"}, "value": "deprecated"},
+		map[string]any{"path": []any{"properties", "total", "required"}, "value": false},
+	), uri)
+	want := strings.Replace(strings.Replace(eventSpec, "status: active", "status: deprecated", 1), "    required: true", "    required: false", 1)
+	if got != want {
+		t.Errorf("edited:\n%s\nwant:\n%s", got, want)
+	}
+
+	for _, tc := range []struct {
+		path  []any
+		value any
+		want  string
+	}{
+		{[]any{"version"}, "2-0-0", "can't be changed"},
+		{[]any{}, "x", "needs a path"},
+		{[]any{"tags", -1}, "x", "isn't a list index"},
+	} {
+		resp := edit(uri, map[string]any{"path": tc.path, "value": tc.value})
+		if e, _ := resp["error"].(map[string]any); e == nil || !strings.Contains(e["message"].(string), tc.want) {
+			t.Errorf("%v = %v: %v, want %q", tc.path, tc.value, resp, tc.want)
+		}
+	}
+
+	// A secret takes a ${VAR} reference only.
+	destURI := pathToURI(filepath.Join(dir, "destinations", "ga4.yaml"))
+	resp := edit(destURI, map[string]any{"path": []any{"config", "api_key"}, "value": "plain-secret"})
+	if e, _ := resp["error"].(map[string]any); e == nil || !strings.Contains(e["message"].(string), "is a secret") {
+		t.Errorf("a literal secret: %v", resp)
+	}
+	destText := "name: ga4\nprovider: ga4\nconfig:\n  api_key: secret\n  measurement_id: G-1\n"
+	if got := apply(destText, edit(destURI, map[string]any{"path": []any{"config", "api_key"}, "value": "${GA4_API_KEY}"}), destURI); got != strings.Replace(destText, "api_key: secret", "api_key: ${GA4_API_KEY}", 1) {
+		t.Errorf("a reference: %q", got)
+	}
+
+	// A published version is read-only, and offers the next version instead.
+	published = true
+	form := formOf(t, c, uri)
+	if form["readOnly"] != true || !strings.Contains(form["readOnlyReason"].(string), "1-0-0 is published") {
+		t.Errorf("published form = %v", form)
+	}
+	resp = edit(uri, map[string]any{"path": []any{"status"}, "value": "deprecated"})
+	if e, _ := resp["error"].(map[string]any); e == nil || !strings.Contains(e["message"].(string), "new version") {
+		t.Errorf("editing a published version: %v", resp)
 	}
 }

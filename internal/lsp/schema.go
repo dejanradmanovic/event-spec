@@ -8,6 +8,8 @@ import (
 	"sort"
 	"strings"
 
+	"gopkg.in/yaml.v3"
+
 	"github.com/dejanradmanovic/event-spec/spec"
 )
 
@@ -21,11 +23,74 @@ func loadSchemas() map[string]schema {
 			continue
 		}
 		var s schema
-		if json.Unmarshal(data, &s) == nil {
-			out[kind] = s
+		if json.Unmarshal(data, &s) != nil {
+			continue
 		}
+		// JSON is YAML: its node tree keeps the key order a map loses.
+		var node yaml.Node
+		if yaml.Unmarshal(data, &node) == nil && len(node.Content) == 1 {
+			annotateOrder(node.Content[0], s)
+		}
+		out[kind] = s
 	}
 	return out
+}
+
+// orderKey holds, in a schema with properties, their names in the order the schema lists them.
+const orderKey = "x-order"
+
+// annotateOrder records the order of every properties object in v, the decoded form of node.
+func annotateOrder(node *yaml.Node, v any) {
+	switch val := v.(type) {
+	case map[string]any:
+		if node.Kind != yaml.MappingNode {
+			return
+		}
+		for i := 0; i+1 < len(node.Content); i += 2 {
+			key, child := node.Content[i].Value, node.Content[i+1]
+			if key == "properties" && child.Kind == yaml.MappingNode {
+				order := make([]any, 0, len(child.Content)/2)
+				for j := 0; j < len(child.Content); j += 2 {
+					order = append(order, child.Content[j].Value)
+				}
+				val[orderKey] = order
+			}
+			annotateOrder(child, val[key])
+		}
+	case []any:
+		if node.Kind != yaml.SequenceNode {
+			return
+		}
+		for i, item := range val {
+			if i < len(node.Content) {
+				annotateOrder(node.Content[i], item)
+			}
+		}
+	}
+}
+
+// propertyOrder is s's property names in the schema's order; any without a recorded place,
+// sorted, after them.
+func propertyOrder(s schema) []string {
+	props, _ := s["properties"].(map[string]any)
+	seen := map[string]bool{}
+	var out []string
+	if order, ok := s[orderKey].([]any); ok {
+		for _, k := range order {
+			if name, ok := k.(string); ok && props[name] != nil && !seen[name] {
+				out = append(out, name)
+				seen[name] = true
+			}
+		}
+	}
+	var rest []string
+	for name := range props {
+		if !seen[name] {
+			rest = append(rest, name)
+		}
+	}
+	sort.Strings(rest)
+	return append(out, rest...)
 }
 
 var topLevel = regexp.MustCompile(`^([^\s#'"-][^:]*|"[^"]*"|'[^']*'):(?:\s+(.*))?$`)
@@ -143,6 +208,21 @@ func merge(a, b schema) schema {
 		}
 	}
 	out["properties"] = props
+	order := append([]any{}, toAnySlice(propertyOrder(a))...)
+	for _, k := range propertyOrder(b) {
+		if _, inA := ap[k]; !inA {
+			order = append(order, k)
+		}
+	}
+	out[orderKey] = order
+	return out
+}
+
+func toAnySlice(names []string) []any {
+	out := make([]any, len(names))
+	for i, n := range names {
+		out[i] = n
+	}
 	return out
 }
 
