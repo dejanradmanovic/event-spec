@@ -333,9 +333,40 @@ jobs:
         env:
           EVENT_SPEC: ${{ runner.temp }}/event-spec
 
+  test-neovim:
+    name: Test — Neovim plugin
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: editors/neovim
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - name: Build event-spec
+        working-directory: .
+        run: go build -o "$RUNNER_TEMP/event-spec" ./cmd/event-spec
+
+      - name: Install Neovim
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download stable --repo neovim/neovim --pattern nvim-linux-x86_64.tar.gz --dir "$RUNNER_TEMP"
+          tar -xzf "$RUNNER_TEMP/nvim-linux-x86_64.tar.gz" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/nvim-linux-x86_64/bin" >> "$GITHUB_PATH"
+
+      - name: Test
+        run: nvim --headless --clean -l tests/run.lua
+        env:
+          EVENT_SPEC: ${{ runner.temp }}/event-spec
+
   gate:
     name: Gate — all checks passed
-    needs: [preflight, test-go, test-ts, test-kotlin, test-swift, test-python, test-vscode, test-jetbrains, test-eclipse]
+    needs: [preflight, test-go, test-ts, test-kotlin, test-swift, test-python, test-vscode, test-jetbrains, test-eclipse, test-neovim]
     runs-on: ubuntu-latest
     steps:
       - name: All release checks passed
@@ -611,6 +642,40 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VERSION: ${{ inputs.version }}
         run: gh release upload "v$VERSION" "sites/io.eventspec.eclipse.site/target/event-spec-eclipse-$VERSION.zip"
+
+  # ── Neovim plugin: its own repository, for plugin managers ───────────────
+  # Plugin managers install a plugin from a repository's root, so each release pushes
+  # editors/neovim, with its history, to event-spec.nvim's main branch and tags it v{version}.
+  # The deploy key is a write key of that repository.
+  release-neovim:
+    name: Neovim plugin — push to event-spec.nvim
+    needs: [gate, tag]
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Push editors/neovim
+        env:
+          VERSION: ${{ inputs.version }}
+          DEPLOY_KEY: ${{ secrets.NEOVIM_DEPLOY_KEY }}
+          REPO: git@github.com:dejanradmanovic/event-spec.nvim.git
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/event-spec-nvim
+          chmod 600 ~/.ssh/event-spec-nvim
+          ssh-keyscan github.com >> ~/.ssh/known_hosts
+          export GIT_SSH_COMMAND="ssh -i ~/.ssh/event-spec-nvim -o IdentitiesOnly=yes"
+          git subtree split --prefix=editors/neovim -b neovim
+          git push "$REPO" neovim:refs/heads/main
+          # A re-run leaves a tag already pushed as it is.
+          if git ls-remote --exit-code --tags "$REPO" "refs/tags/v$VERSION" >/dev/null; then
+            echo "v$VERSION is already tagged"
+          else
+            git push "$REPO" "neovim:refs/tags/v$VERSION"
+          fi
 
   # ── TypeScript: all packages ─────────────────────────────────────────────
   release-ts:

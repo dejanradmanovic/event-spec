@@ -60,7 +60,7 @@ const sidebars: SidebarsConfig = {
     {
       type: 'category',
       label: 'Editors',
-      items: ['editors/index', 'editors/vscode', 'editors/jetbrains', 'editors/eclipse'],
+      items: ['editors/index', 'editors/vscode', 'editors/jetbrains', 'editors/eclipse', 'editors/neovim'],
     },
     {
       type: 'category',

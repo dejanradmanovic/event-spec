@@ -1,0 +1,7 @@
+$schema: "https://event-spec.io/schemas/destination/v1"
+# Amplitude, for production.
+name: amp
+provider: amplitude
+config:
+  api_key: "${AMPLITUDE_API_KEY}" # set in CI
+  batch_size: 50

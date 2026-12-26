@@ -1,0 +1,159 @@
+*event-spec.txt*  Event Spec for Neovim
+
+                                                                  *event-spec*
+event-spec keeps a tracking plan as code: event specs, sources and
+destinations in YAML, checked like code and turned into typed tracking calls.
+This plugin runs the event-spec language server in Neovim 0.11 or later, and
+adds |:EventSpec|, which lists the workspace's events, sources and
+destinations and makes new ones.
+
+https://event-spec.io/docs/editors/neovim
+
+==============================================================================
+CONTENTS                                                 *event-spec-contents*
+
+  Setup ............................................. |event-spec-setup|
+  The language server ............................... |event-spec-lsp|
+  Commands .......................................... |event-spec-commands|
+  Events ............................................ |event-spec-events|
+  Lua API ........................................... |event-spec-api|
+
+==============================================================================
+SETUP                                                       *event-spec-setup*
+
+Install event-spec, the same version as the plugin or later, and make sure
+it's on your PATH:
+https://event-spec.io/docs/getting-started/installation
+
+The plugin works with no setup. To run another event-spec executable: >lua
+
+    require('event-spec').setup({ path = '/path/to/event-spec' })
+<
+or, before the plugin loads: >lua
+
+    vim.g.event_spec_path = '/path/to/event-spec'
+<
+|:checkhealth| event-spec shows what the plugin found.
+
+==============================================================================
+THE LANGUAGE SERVER                                           *event-spec-lsp*
+
+The plugin enables the `event_spec` language server with |vim.lsp.enable()|.
+It starts for YAML files in a workspace: the nearest folder, from the file's
+up, with an event-spec.yaml. Event specs, sources, destinations and
+event-spec.yaml get what `event-spec validate` reports as diagnostics, as you
+type, and completion and hover from their JSON Schemas and from the
+workspace: a source's events, version pins and destinations, among others.
+Other YAML files get nothing from it.
+
+Change its settings as for any server, with |vim.lsp.config()|: >lua
+
+    vim.lsp.config('event_spec', { cmd = { '/opt/event-spec', 'lsp' } })
+<
+Run it alongside a YAML language server, such as yaml-language-server, for
+YAML syntax checks and formatting.
+
+==============================================================================
+COMMANDS                                                 *event-spec-commands*
+
+                                                                  *:EventSpec*
+:EventSpec [events] [{words}]
+    Pick an event of the workspace, from whichever registry it uses: local,
+    git or server. With {words}, only the events whose namespace/name or
+    event name has every word. Choosing an event offers:
+    - each version, newest first, with its status, to open;
+    - each source that includes it, and where its code calls it, or "not
+      called";
+    - New version, Deprecate and Delete, which make its next version;
+    - Publish, for a version a server registry doesn't have yet;
+    - Delete version, for a version that hasn't been released.
+    A registry item with no file in the workspace, such as an event in a git
+    registry's cache or on a server, opens read-only.
+
+:EventSpec sources
+:EventSpec destinations
+    Pick a source or a destination, and open its file.
+
+:EventSpec new workspace
+    Make event-spec.yaml in the working directory, asking for a name and
+    where the specs are kept: in the repository, a git registry or a server
+    registry.
+
+:EventSpec new event
+:EventSpec new source
+:EventSpec new destination
+    Make an event spec, asking for its namespace/name and type; a source,
+    asking for its name and language; or a destination, asking for its name
+    and provider. The file has the provider's required settings, as ${VAR}
+    references. Each opens the file.
+
+:EventSpec new version [{event}]
+    Make the next version of {event} (namespace/name), else of the current
+    buffer's event spec, else of one you pick, asking which part of the
+    version to bump.
+
+:EventSpec deprecate [{event}]
+:EventSpec delete [{event}]
+    Every change to an event is a new version, so these make its next
+    version with status deprecated (a minor version) or deleted (a major
+    one), and open it. The versions before it stay, so sources that pin one
+    keep working.
+
+:EventSpec delete-version
+    Delete a version that hasn't been released, the current buffer's or one
+    you pick: with a server registry, one the server doesn't have yet; with a
+    local or git registry, an event's latest version while it's a draft, or
+    while its file has never been committed. A released version can't be
+    deleted, only followed by a new one.
+
+:EventSpec validate [{source}]
+    Check the workspace, or only what concerns {source}.
+
+:EventSpec generate [{source} ...]
+    Generate the tracking code of the given sources, or of all of them.
+
+:EventSpec pull
+    Fetch a git registry into the local cache.
+
+:EventSpec publish [{file} ...]
+    Publish event spec versions to a server registry: the files given, else
+    the current buffer's, else one you pick of those the server doesn't have
+    yet, or all of them.
+
+:EventSpec refresh
+    Tell the language servers that files changed outside Neovim. The plugin
+    does it when Neovim gets the focus back and after a shell command.
+
+Pickers use |vim.ui.select()| and prompts |vim.ui.input()|, which
+Telescope, fzf-lua, snacks.nvim or dressing.nvim take over when they're
+installed.
+
+==============================================================================
+EVENTS                                                     *event-spec-events*
+
+                                                     *EventSpecCatalogChanged*
+User EventSpecCatalogChanged
+    The workspace's events, sources or destinations may have changed: a file
+    saved, a file made, a pull or a publish. For example, to refresh a
+    statusline.
+
+==============================================================================
+LUA API                                                       *event-spec-api*
+
+require('event-spec').setup({opts})                        *event-spec.setup()*
+    {opts}:
+    - path: the event-spec executable. Default: event-spec on PATH.
+
+require('event-spec.commands')                          *event-spec.commands*
+    The functions behind |:EventSpec|, to map to keys: >lua
+
+    local es = require('event-spec.commands')
+    vim.keymap.set('n', '<leader>ee', es.events, { desc = 'Event Spec events' })
+    vim.keymap.set('n', '<leader>en', es.new_version, { desc = 'New version' })
+<
+    events([{words}]), sources(), destinations(), new_workspace(),
+    new_event(), new_source(), new_destination(), new_version(),
+    retire({event}, "deprecated"|"deleted"), delete_version_command(),
+    validate([{source}]), generate({sources}), pull(), publish([{files}]).
+
+ vim:tw=78:ts=8:ft=help:norl:

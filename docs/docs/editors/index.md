@@ -49,7 +49,7 @@ Your editor starts it: the `event-spec` CLI must be on your `PATH`. Run it along
 
 ### Neovim
 
-Neovim 0.11 or later, in your `init.lua`:
+The [Event Spec plugin](./neovim.md) runs the language server, and adds `:EventSpec`, which lists the workspace's events, sources and destinations in pickers and makes new ones. Without it, Neovim 0.11 or later, in your `init.lua`:
 
 ```lua
 vim.lsp.config('event_spec', {
@@ -104,17 +104,7 @@ With the LSP package, in Preferences › Package Settings › LSP › Settings:
 
 ### Vim
 
-With vim-lsp, in your `vimrc`:
-
-```vim
-if executable('event-spec')
-  au User lsp_setup call lsp#register_server({
-    \ 'name': 'event-spec',
-    \ 'cmd': {server_info->['event-spec', 'lsp']},
-    \ 'allowlist': ['yaml'],
-    \ })
-endif
-```
+With vim-lsp or coc.nvim: see [Vim](./neovim.md#vim).
 
 ### Eclipse
 
