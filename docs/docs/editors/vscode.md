@@ -1,0 +1,62 @@
+---
+sidebar_position: 2
+---
+
+# VS Code
+
+The Event Spec extension runs the event-spec [language server](../cli/lsp.md) in VS Code, and in editors built on it, such as VSCodium and Cursor. On top of what the language server reports, it lists the workspace's events, sources and destinations, makes new ones, and edits any workspace file in a form.
+
+## Install
+
+Install **Event Spec** from the Visual Studio Marketplace, or from Open VSX in VSCodium and other editors that use it. The extension runs `event-spec lsp`, so [install the CLI](../getting-started/installation.md) too: it must be on your `PATH`, or set **Event Spec: Server Path** (`eventSpec.server.path`) to it.
+
+The extension starts in a folder with an `event-spec.yaml`, at its root or below it, as in a monorepo. In a folder without one, the Event Spec view offers **New Workspace**.
+
+## Checks, completion and hover
+
+Event specs, sources, destinations and `event-spec.yaml` get what [`event-spec validate`](../cli/validate.md) reports, on each file at the line it's about, as you type. Keys and values complete, and hover shows their descriptions, from the [JSON Schemas](./index.md#schemas). **Event Spec: Validate Workspace** and **Event Spec: Generate Code** run `validate` and `generate`.
+
+## The Event Spec view
+
+The Event Spec icon in the activity bar opens three lists, from whichever [registry](../concepts/registry.md) the workspace uses:
+
+- **Events**, by namespace. Each event shows its versions, newest first, with their status, and each source that includes it: how many times its code calls the event, from the scan [`audit`](../cli/audit.md) runs, or *not called*. An event no source calls is marked *unused*.
+- **Sources**, with their language.
+- **Destinations**, with their provider.
+
+The Events list's title shows the registry: `local`, the git ref and commit, or the server's host. Click an item to open its file. A registry item without a file in the workspace, such as an event in a git registry's cache or on a server, opens read-only.
+
+With a git registry, **Pull** in the Events list fetches it. With a server registry, a version the server doesn't have yet is marked *not published*, and **Publish** on it sends it to the server. The lists update when files change.
+
+## New
+
+Right-click in the explorer and choose **Event Spec**, or use the command palette, to make:
+
+| Command | What it asks for |
+|---|---|
+| New Workspace | A name, and where the specs are kept: in the repository, a git registry or a server registry |
+| New Event | `namespace/name` and its type |
+| New Source | A name and its language |
+| New Destination | A name and its provider. The file has the provider's required settings, as `${VAR}` references |
+| New Version | On an event spec file or an event: which part of the version to bump |
+
+Each writes the file [`init`](../cli/init.md) or [`new`](../cli/new.md) would and opens it.
+
+## The form editor
+
+Right-click a workspace file and choose **Open With… → Event Spec Editor**, or use the editor's **Open with Event Spec Editor** button, to edit the file in a form laid out like VS Code's settings. **Open as Text** switches back.
+
+- Every setting the file can have is listed, with its description, from the file's JSON Schema: a destination's settings follow its provider. Lists and maps have **Add** and remove buttons. A setting the schema doesn't describe is listed too, so you can remove it.
+- What `validate` reports appears on the setting it's about.
+- A change is an ordinary edit of the file: comments, key order and formatting stay as they are, the file shows as modified until you save it, and undo works.
+- A secret, such as a provider's API key, takes only a `${VAR}` reference. Set the variable in the environment.
+- An event's namespace, name and version are where its file is, so the form doesn't change them. Every change to an event is a new version: a version already in the workspace's git or server registry is read-only, and the form offers **New version** instead.
+
+## Settings
+
+| Setting | Default | What it does |
+|---|---|---|
+| `eventSpec.server.path` | `event-spec` on `PATH` | The `event-spec` executable that runs the language server |
+| `eventSpec.trace.server` | `off` | Log the messages between VS Code and the language server in the **Event Spec** output: `messages` or `verbose` |
+
+If the language server doesn't start, the Event Spec view says so. Check `eventSpec.server.path`, then run **Event Spec: Restart Language Server**. The **Event Spec** output shows why it stopped.

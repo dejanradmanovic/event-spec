@@ -1,0 +1,132 @@
+import { describe, expect, it } from 'vitest';
+import { destinationNodes, eventNodes, registryLabel, sourceNodes } from '../../src/catalogModel';
+import type { Catalog } from '../../src/protocol';
+
+const catalog: Catalog = {
+  registry: { mode: 'server', url: 'https://registry.example/api' },
+  events: [
+    {
+      namespace: 'shop',
+      name: 'order_placed',
+      eventName: 'Order Placed',
+      versions: [
+        {
+          version: '1-0-0',
+          status: 'active',
+          uri: 'file:///w/specs/shop/order_placed/1-0-0.yaml',
+          readOnly: false,
+          published: true,
+        },
+        {
+          version: '1-1-0',
+          status: 'draft',
+          uri: 'file:///w/specs/shop/order_placed/1-1-0.yaml',
+          readOnly: false,
+          published: false,
+        },
+      ],
+      usage: [
+        {
+          source: 'web',
+          used: true,
+          locations: [
+            { uri: 'file:///w/src/a.ts', line: 3 },
+            { uri: 'file:///w/src/b.ts', line: 9 },
+          ],
+        },
+        { source: 'ios', used: false, locations: [] },
+      ],
+    },
+    {
+      namespace: 'shop',
+      name: 'cart_viewed',
+      versions: [
+        {
+          version: '1-0-0',
+          status: 'deprecated',
+          uri: 'event-spec:/server/shop/cart_viewed/1-0-0.yaml',
+          readOnly: true,
+        },
+      ],
+      usage: [{ source: 'web', used: false, locations: [] }],
+    },
+  ],
+  sources: [
+    {
+      name: 'web',
+      language: 'typescript',
+      events: ['shop/**'],
+      uri: 'file:///w/sources/web.yaml',
+      readOnly: false,
+    },
+  ],
+  destinations: [
+    {
+      name: 'amp',
+      provider: 'amplitude',
+      uri: 'event-spec:/server/destinations/amp.yaml',
+      readOnly: true,
+    },
+  ],
+};
+
+describe('registryLabel', () => {
+  it.each([
+    [{ mode: 'local' }, 'local'],
+    [{ mode: 'git', ref: 'main', commit: '3baa54e9f00' }, 'git · main @ 3baa54e'],
+    [{ mode: 'server', url: 'https://registry.example/api' }, 'server · registry.example'],
+    [{ mode: 'server', url: 'not a url' }, 'server · not a url'],
+  ])('%o', (registry, want) => expect(registryLabel(registry)).toBe(want));
+});
+
+describe('eventNodes', () => {
+  const [ns] = eventNodes(catalog);
+  const [order, cart] = ns.children!;
+
+  it('groups by namespace', () => {
+    expect(ns.label).toBe('shop');
+    expect(ns.description).toBe('2 events');
+    expect(order.label).toBe('order_placed');
+  });
+
+  it('lists versions newest first, marking what can be published', () => {
+    const [newest, oldest] = order.children!;
+    expect(newest.label).toBe('1-1-0');
+    expect(newest.description).toBe('draft · not published');
+    expect(newest.contextValue).toBe('version file unpublished');
+    expect(oldest.contextValue).toBe('version file');
+    expect(cart.children![0].contextValue).toBe('version readonly');
+    expect(cart.children![0].description).toBe('deprecated · read-only');
+  });
+
+  it('shows usage per source, with the calls', () => {
+    const web = order.children!.find((n) => n.label === 'web')!;
+    expect(web.description).toBe('2 calls');
+    expect(web.uri).toBe('file:///w/src/a.ts');
+    expect(web.line).toBe(3);
+    expect(web.children!.map((c) => c.label)).toEqual(['a.ts:3', 'b.ts:9']);
+    const ios = order.children!.find((n) => n.label === 'ios')!;
+    expect(ios.description).toBe('not called');
+  });
+
+  it('marks an event no source calls', () => {
+    expect(order.description).toBe('Order Placed');
+    expect(cart.description).toBe('unused');
+    expect(cart.color).toBe('list.warningForeground');
+  });
+});
+
+describe('sources and destinations', () => {
+  it('describe each by language and provider', () => {
+    expect(sourceNodes(catalog)[0]).toMatchObject({
+      label: 'web',
+      description: 'typescript',
+      contextValue: 'source file',
+    });
+    expect(destinationNodes(catalog)[0]).toMatchObject({
+      label: 'amp',
+      description: 'amplitude',
+      contextValue: 'destination readonly',
+    });
+  });
+});

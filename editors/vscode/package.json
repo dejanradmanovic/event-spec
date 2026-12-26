@@ -1,0 +1,368 @@
+{
+  "name": "event-spec",
+  "displayName": "Event Spec",
+  "description": "Tracking plans as code: diagnostics, completion and hover for event-spec files, a catalog of events, sources and destinations, New menus and a form editor.",
+  "version": "0.1.0",
+  "publisher": "dejanradmanovic",
+  "license": "AGPL-3.0-only",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/dejanradmanovic/event-spec.git",
+    "directory": "editors/vscode"
+  },
+  "homepage": "https://event-spec.io/docs/editors/vscode",
+  "bugs": "https://github.com/dejanradmanovic/event-spec/issues",
+  "icon": "media/icon.png",
+  "categories": [
+    "Programming Languages",
+    "Linters",
+    "Other"
+  ],
+  "keywords": [
+    "analytics",
+    "tracking plan",
+    "event-spec",
+    "yaml",
+    "schema"
+  ],
+  "engines": {
+    "vscode": "^1.91.0"
+  },
+  "main": "./dist/extension.js",
+  "activationEvents": [
+    "workspaceContains:event-spec.yaml",
+    "workspaceContains:**/event-spec.yaml"
+  ],
+  "contributes": {
+    "configuration": {
+      "title": "Event Spec",
+      "properties": {
+        "eventSpec.server.path": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "The `event-spec` executable that runs the language server. Empty: `event-spec` on `PATH`.",
+          "scope": "machine-overridable"
+        },
+        "eventSpec.trace.server": {
+          "type": "string",
+          "enum": [
+            "off",
+            "messages",
+            "verbose"
+          ],
+          "default": "off",
+          "description": "Log the messages between VS Code and the language server, in the Event Spec output."
+        }
+      }
+    },
+    "commands": [
+      {
+        "command": "eventSpec.validate",
+        "title": "Validate Workspace",
+        "category": "Event Spec",
+        "icon": "$(check-all)"
+      },
+      {
+        "command": "eventSpec.generate",
+        "title": "Generate Code",
+        "category": "Event Spec",
+        "icon": "$(code)"
+      },
+      {
+        "command": "eventSpec.pull",
+        "title": "Pull Registry",
+        "category": "Event Spec",
+        "icon": "$(cloud-download)"
+      },
+      {
+        "command": "eventSpec.publish",
+        "title": "Publish",
+        "category": "Event Spec",
+        "icon": "$(cloud-upload)"
+      },
+      {
+        "command": "eventSpec.refresh",
+        "title": "Refresh",
+        "category": "Event Spec",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "eventSpec.newWorkspace",
+        "title": "New Workspace…",
+        "category": "Event Spec"
+      },
+      {
+        "command": "eventSpec.newEvent",
+        "title": "New Event…",
+        "category": "Event Spec",
+        "icon": "$(add)"
+      },
+      {
+        "command": "eventSpec.newSource",
+        "title": "New Source…",
+        "category": "Event Spec",
+        "icon": "$(add)"
+      },
+      {
+        "command": "eventSpec.newDestination",
+        "title": "New Destination…",
+        "category": "Event Spec",
+        "icon": "$(add)"
+      },
+      {
+        "command": "eventSpec.newVersion",
+        "title": "New Version…",
+        "category": "Event Spec"
+      },
+      {
+        "command": "eventSpec.openForm",
+        "title": "Open with Event Spec Editor",
+        "category": "Event Spec",
+        "icon": "$(preview)"
+      },
+      {
+        "command": "eventSpec.openText",
+        "title": "Open as Text",
+        "category": "Event Spec",
+        "icon": "$(go-to-file)"
+      },
+      {
+        "command": "eventSpec.restartServer",
+        "title": "Restart Language Server",
+        "category": "Event Spec"
+      }
+    ],
+    "submenus": [
+      {
+        "id": "eventSpec.new",
+        "label": "Event Spec"
+      }
+    ],
+    "menus": {
+      "explorer/context": [
+        {
+          "submenu": "eventSpec.new",
+          "group": "navigation@9"
+        }
+      ],
+      "eventSpec.new": [
+        {
+          "command": "eventSpec.newEvent",
+          "group": "1_new@1",
+          "when": "eventSpec.hasWorkspace"
+        },
+        {
+          "command": "eventSpec.newSource",
+          "group": "1_new@2",
+          "when": "eventSpec.hasWorkspace"
+        },
+        {
+          "command": "eventSpec.newDestination",
+          "group": "1_new@3",
+          "when": "eventSpec.hasWorkspace"
+        },
+        {
+          "command": "eventSpec.newVersion",
+          "group": "1_new@4",
+          "when": "eventSpec.hasWorkspace && resourceExtname =~ /^\\.ya?ml$/"
+        },
+        {
+          "command": "eventSpec.newWorkspace",
+          "group": "2_workspace",
+          "when": "!eventSpec.hasWorkspace"
+        },
+        {
+          "command": "eventSpec.openForm",
+          "group": "3_open",
+          "when": "resourceExtname =~ /^\\.ya?ml$/"
+        }
+      ],
+      "editor/title": [
+        {
+          "command": "eventSpec.openForm",
+          "group": "navigation",
+          "when": "eventSpec.hasWorkspace && resourceLangId == yaml && activeCustomEditorId != eventSpec.form"
+        },
+        {
+          "command": "eventSpec.openText",
+          "group": "navigation",
+          "when": "activeCustomEditorId == eventSpec.form"
+        }
+      ],
+      "view/title": [
+        {
+          "command": "eventSpec.newEvent",
+          "when": "view == eventSpec.events && eventSpec.hasWorkspace",
+          "group": "navigation@1"
+        },
+        {
+          "command": "eventSpec.pull",
+          "when": "view == eventSpec.events && eventSpec.registryMode == git",
+          "group": "navigation@2"
+        },
+        {
+          "command": "eventSpec.refresh",
+          "when": "view == eventSpec.events",
+          "group": "navigation@3"
+        },
+        {
+          "command": "eventSpec.validate",
+          "when": "view == eventSpec.events && eventSpec.hasWorkspace",
+          "group": "1_actions@1"
+        },
+        {
+          "command": "eventSpec.generate",
+          "when": "view == eventSpec.events && eventSpec.hasWorkspace",
+          "group": "1_actions@2"
+        },
+        {
+          "command": "eventSpec.newSource",
+          "when": "view == eventSpec.sources && eventSpec.hasWorkspace",
+          "group": "navigation@1"
+        },
+        {
+          "command": "eventSpec.newDestination",
+          "when": "view == eventSpec.destinations && eventSpec.hasWorkspace",
+          "group": "navigation@1"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "eventSpec.publish",
+          "when": "view == eventSpec.events && viewItem =~ /\\bunpublished\\b/",
+          "group": "inline"
+        },
+        {
+          "command": "eventSpec.newVersion",
+          "when": "view == eventSpec.events && viewItem =~ /\\b(event|version)\\b/",
+          "group": "1_new"
+        },
+        {
+          "command": "eventSpec.openForm",
+          "when": "viewItem =~ /\\bfile\\b/",
+          "group": "2_open"
+        },
+        {
+          "command": "eventSpec.generate",
+          "when": "view == eventSpec.sources && viewItem =~ /\\bsource\\b/",
+          "group": "1_actions"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "eventSpec.refresh",
+          "when": "false"
+        },
+        {
+          "command": "eventSpec.openText",
+          "when": "activeCustomEditorId == eventSpec.form"
+        },
+        {
+          "command": "eventSpec.pull",
+          "when": "eventSpec.registryMode == git"
+        },
+        {
+          "command": "eventSpec.publish",
+          "when": "eventSpec.registryMode == server"
+        }
+      ]
+    },
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "eventSpec",
+          "title": "Event Spec",
+          "icon": "media/activity.svg"
+        }
+      ]
+    },
+    "views": {
+      "eventSpec": [
+        {
+          "id": "eventSpec.events",
+          "name": "Events"
+        },
+        {
+          "id": "eventSpec.sources",
+          "name": "Sources"
+        },
+        {
+          "id": "eventSpec.destinations",
+          "name": "Destinations"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "eventSpec.events",
+        "contents": "This folder has no event-spec workspace.\n[New Workspace](command:eventSpec.newWorkspace)\n[Read the quickstart](https://event-spec.io/docs/getting-started/quickstart)",
+        "when": "eventSpec.started && !eventSpec.hasWorkspace"
+      },
+      {
+        "view": "eventSpec.events",
+        "contents": "No events yet.\n[New Event](command:eventSpec.newEvent)",
+        "when": "eventSpec.hasWorkspace"
+      },
+      {
+        "view": "eventSpec.sources",
+        "contents": "No sources yet.\n[New Source](command:eventSpec.newSource)",
+        "when": "eventSpec.hasWorkspace"
+      },
+      {
+        "view": "eventSpec.destinations",
+        "contents": "No destinations yet.\n[New Destination](command:eventSpec.newDestination)",
+        "when": "eventSpec.hasWorkspace"
+      },
+      {
+        "view": "eventSpec.events",
+        "contents": "The Event Spec language server isn't running.\n[Restart Language Server](command:eventSpec.restartServer)\n[Install event-spec](https://event-spec.io/docs/getting-started/installation)",
+        "when": "eventSpec.serverFailed"
+      }
+    ],
+    "customEditors": [
+      {
+        "viewType": "eventSpec.form",
+        "displayName": "Event Spec Editor",
+        "selector": [
+          {
+            "filenamePattern": "*.yaml"
+          },
+          {
+            "filenamePattern": "*.yml"
+          }
+        ],
+        "priority": "option"
+      }
+    ]
+  },
+  "scripts": {
+    "build": "node esbuild.mjs",
+    "watch": "node esbuild.mjs --watch",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src webview test/unit test/e2e",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "vitest run",
+    "test:e2e": "node esbuild.mjs --e2e && node test/e2e/out/run.js",
+    "package": "node esbuild.mjs --production && vsce package --no-dependencies"
+  },
+  "dependencies": {
+    "vscode-languageclient": "^12.0.0"
+  },
+  "devDependencies": {
+    "@types/mocha": "^10.0.10",
+    "@types/node": "^22.0.0",
+    "@types/vscode": "1.91.0",
+    "@vscode/test-electron": "^4.0.0",
+    "@vscode/vsce": "^4.1.1",
+    "esbuild": "^0.28.2",
+    "eslint": "^10.17.0",
+    "eslint-config-prettier": "^10.2.0",
+    "happy-dom": "^21.0.4",
+    "mocha": "^12.0.3",
+    "prettier": "^3.10.3",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.76.0",
+    "vitest": "^5.1.2"
+  }
+}

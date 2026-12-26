@@ -153,6 +153,7 @@ context:
 		{[]any{"events", 0}, "shop/*"},
 		{[]any{"language"}, map[string]any{"odd": true}},
 		{[]any{"output", "path"}, "./generated"},
+		{[]any{"audit", "exclude"}, []any{}},
 		{[]any{"context", 0, "name"}, nil},
 		{[]any{"context", 1, "name"}, map[string]any{"first": "a"}},
 		{[]any{"context", 0, "type"}, nil},
@@ -172,6 +173,33 @@ context:
 		if tc.path[0] != "context" && !strings.Contains(got, "# the UI's") {
 			t.Errorf("%v dropped a comment:\n%s", tc.path, got)
 		}
+	}
+}
+
+// TestApplyFormChangeFillsAnEmptyEntry: a form adds {} and then sets its keys, which become a
+// block mapping.
+func TestApplyFormChangeFillsAnEmptyEntry(t *testing.T) {
+	doc := "properties:\n  total:\n    type: number\n"
+	steps := []struct {
+		path  []any
+		value any
+	}{
+		{[]any{"properties", "currency"}, map[string]any{}},
+		{[]any{"properties", "currency", "type"}, "string"},
+		{[]any{"properties", "currency", "required"}, true},
+		{[]any{"context"}, []any{}},
+		{[]any{"context", 0}, map[string]any{}},
+		{[]any{"context", 0, "name"}, "locale"},
+	}
+	for _, s := range steps {
+		var err error
+		if doc, err = applyFormChange(doc, s.path, s.value); err != nil {
+			t.Fatalf("%v: %v", s.path, err)
+		}
+	}
+	want := "properties:\n  total:\n    type: number\n  currency:\n    type: string\n    required: true\ncontext:\n  - name: locale\n"
+	if doc != want {
+		t.Errorf("got:\n%s\nwant:\n%s", doc, want)
 	}
 }
 

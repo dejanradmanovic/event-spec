@@ -15,6 +15,7 @@ forks while allowing commercial teams to freely adopt the client SDKs in their a
 | Registry server (`registry/`) | AGPL-3.0 | `AGPL-3.0-only` |
 | Schema engine (`spec/`) | AGPL-3.0 | `AGPL-3.0-only` |
 | Codegen engine (`codegen/`) | AGPL-3.0 | `AGPL-3.0-only` |
+| Editor extensions (`editors/`) | AGPL-3.0 | `AGPL-3.0-only` |
 | Analytics client runtime (`analytics/`) | Apache-2.0 | `Apache-2.0` |
 | Provider adapters (`provider/`) | Apache-2.0 | `Apache-2.0` |
 | Hook implementations (`hooks/`) | Apache-2.0 | `Apache-2.0` |

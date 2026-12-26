@@ -120,9 +120,13 @@ endif
 
 With the LSP4IJ plugin, add a language server with the command `event-spec lsp`, and map it to YAML files.
 
-### VS Code and Zed
+### VS Code
 
-These editors start a language server only through an extension made for it, so they don't run `event-spec lsp`. With their YAML support, the Red Hat YAML extension in VS Code and Zed's built-in YAML language server, you get the schemas: completion, hover and the checks on each file. Run [`event-spec validate`](../cli/validate.md) for the rest.
+The [Event Spec extension](./vscode.md) runs the language server, and adds a view of the workspace's events, sources and destinations, New menus, and a form editor.
+
+### Zed
+
+Zed starts a language server only through an extension made for it, so it doesn't run `event-spec lsp`. Its built-in YAML language server gives you the schemas: completion, hover and the checks on each file. Run [`event-spec validate`](../cli/validate.md) for the rest.
 
 ## Schemas
 

@@ -293,8 +293,9 @@ func replaceValue(lines []string, keyNode, valueNode *yaml.Node, value any) (str
 		text := strings.Join(lines, "")
 		return text[:start] + scalarText(value, valueNode.Style) + text[end:], nil
 	}
-	// A flow collection stays one: [a, b] is written again as one.
-	if valueNode.Style&yaml.FlowStyle != 0 && !isScalar(value) {
+	// A flow collection stays one: [a, b] is written again as one. An empty one, {} or [],
+	// that gets content becomes a block, as a form adds an entry and then fills it in.
+	if valueNode.Style&yaml.FlowStyle != 0 && len(valueNode.Content) > 0 && !isScalar(value) {
 		text := strings.Join(lines, "")
 		return text[:start] + flowText(value) + text[flowEnd(text, start):], nil
 	}

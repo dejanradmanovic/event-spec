@@ -878,3 +878,22 @@ func TestFormEdit(t *testing.T) {
 		t.Errorf("editing a published version: %v", resp)
 	}
 }
+
+func TestChoices(t *testing.T) {
+	dir, ws := workspace(t)
+	c := start(t, Config{Workspace: ws})
+	c.initialize(dir)
+	resp := c.request(MethodChoices, nil)
+	got, _ := json.Marshal(resp["result"])
+	var ch Choices
+	if err := json.Unmarshal(got, &ch); err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(ch.Providers, spec.DestinationProviders) {
+		t.Errorf("providers = %v, want what new destination takes, %v", ch.Providers, spec.DestinationProviders)
+	}
+	if !slices.Contains(ch.Languages, "kotlin") || !slices.Contains(ch.EventTypes, "track") ||
+		!slices.Contains(ch.Statuses, "draft") || !reflect.DeepEqual(ch.RegistryModes, []string{"local", "git", "server"}) {
+		t.Errorf("choices = %+v", ch)
+	}
+}

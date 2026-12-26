@@ -96,6 +96,6 @@ That's it. Swap `amplitude.New(...)` for `posthog.New(...)` and nothing else cha
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the development setup, conventions, and PR workflow.
 
-This project uses a split license: the platform (CLI, registry server, codegen) is **[AGPL-3.0](LICENSE)**;
+This project uses a split license: the platform (CLI, registry server, codegen, editor extensions) is **[AGPL-3.0](LICENSE)**;
 the client libraries (`analytics/`, `provider/`, `hooks/`, `sdk/`) are **[Apache-2.0](LICENSE-APACHE)**.
 See [docs/contributing/license](https://event-spec.io/docs/contributing/license) for the full breakdown.
