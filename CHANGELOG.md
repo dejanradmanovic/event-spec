@@ -11,6 +11,15 @@ version heading in a separate pull request just before the release is dispatched
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-26
+
+Rounds out the VS Code extension, now released with event-spec under the same version, with
+its `.vsix` attached to each release. It deletes sources and destinations, deprecates and
+deletes events (as their next version, with `event-spec new version --status`), searches the
+events, opens the workspace settings, saves from the form, and offers the workspace's events,
+versions and destinations as choices in a source's form. A form that re-rendered while its
+file had findings no longer does.
+
 ### Added
 
 - **`event-spec new version --status`** makes the next version with a status other than `draft`, such as `--status deprecated`, or `--major --status deleted` to delete an event while its earlier versions stay. The language server's `event-spec.new.version` takes `status` too.
