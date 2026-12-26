@@ -20,6 +20,12 @@ version heading in a separate pull request just before the release is dispatched
 
 ### Added
 
+- **`event-spec audit` scans Kotlin.** A Kotlin source gets a coverage report, from `.kt` and
+  `.kts` files: calls to the generated wrappers count as uses, and raw
+  `track(Event(name = "Event Name"))` and `track(Event("Event Name"))` calls are reported as
+  rogue. Calls in comments and strings don't count, and neither do the wrappers' own
+  definitions. The language server's catalog shows Kotlin sources' usage too.
+
 - **The language server lists the workspace's events, sources and destinations.** The
   `event-spec/catalog` request returns them from a local, git or server registry, with each
   event's versions and statuses and, from the scan `event-spec audit` runs, whether each source's

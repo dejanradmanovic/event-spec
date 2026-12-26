@@ -40,6 +40,7 @@ type cSyntax struct {
 var (
 	typeScriptSyntax = cSyntax{templateLiterals: true}
 	swiftSyntax      = cSyntax{nestedComments: true, tripleQuotes: true, rawStrings: true, parenInterpolation: true}
+	kotlinSyntax     = cSyntax{nestedComments: true, tripleQuotes: true, dollarInterpolation: true}
 )
 
 type lexer struct {
@@ -268,6 +269,10 @@ func findCalls(path string, lexemes []lexeme) (methodCalls, rawTrackCalls map[st
 	for i := 0; i+2 < len(lexemes); i++ {
 		dot, name, paren := lexemes[i], lexemes[i+1], lexemes[i+2]
 		if !isPunct(dot, ".") || name.kind != tokenIdent || !isPunct(paren, "(") {
+			continue
+		}
+		// fun EventSpec.productViewed(…) defines a Kotlin extension function; it isn't a call.
+		if i >= 2 && lexemes[i-2].kind == tokenIdent && lexemes[i-2].text == "fun" {
 			continue
 		}
 		loc := Location{File: path, Line: name.line}

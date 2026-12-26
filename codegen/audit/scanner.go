@@ -42,6 +42,8 @@ func matcherForLanguage(lang string) (Matcher, bool) {
 		return NewTypeScriptMatcher(), true
 	case "swift":
 		return NewSwiftMatcher(), true
+	case "kotlin":
+		return NewKotlinMatcher(), true
 	default:
 		return nil, false
 	}
