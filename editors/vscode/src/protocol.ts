@@ -121,6 +121,8 @@ export interface FormField {
   items?: FormField[];
   entries?: FormField[];
   template?: FormField;
+  // The keys a map's new entry is offered; it takes others too.
+  keys?: string[];
   findings?: Finding[];
 }
 
@@ -146,9 +148,14 @@ export interface FormChange {
 }
 
 // Messages between the extension and the form editor's webview.
-export type ToWebview = { type: 'form'; form: Form } | { type: 'error'; message: string };
+// dirty: the document has changes not saved yet.
+export type ToWebview =
+  | { type: 'form'; form: Form; dirty: boolean }
+  | { type: 'error'; message: string }
+  | { type: 'dirty'; dirty: boolean };
 export type FromWebview =
   | { type: 'ready' }
+  | { type: 'save' }
   | { type: 'edit'; changes: FormChange[] }
   | { type: 'run'; action: FormAction }
   | { type: 'openText'; line?: number };

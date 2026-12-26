@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { destinationNodes, eventNodes, registryLabel, sourceNodes } from '../../src/catalogModel';
+import {
+  destinationNodes,
+  eventNodes,
+  matchesEvent,
+  registryLabel,
+  sourceNodes,
+} from '../../src/catalogModel';
 import type { Catalog } from '../../src/protocol';
 
 const catalog: Catalog = {
@@ -109,10 +115,35 @@ describe('eventNodes', () => {
     expect(ios.description).toBe('not called');
   });
 
+  it('tells menus what an event can do', () => {
+    expect(order.contextValue).toBe('event local latest-draft');
+    // Only in the registry: there is no file to make the next version from.
+    expect(cart.contextValue).toBe('event latest-deprecated');
+  });
+
   it('marks an event no source calls', () => {
     expect(order.description).toBe('Order Placed');
     expect(cart.description).toBe('unused');
     expect(cart.color).toBe('list.warningForeground');
+  });
+});
+
+describe('searching events', () => {
+  const [order, cart] = catalog.events;
+
+  it('matches every word in the namespace/name or the event name, ignoring case', () => {
+    expect(matchesEvent(order, 'shop/order')).toBe(true);
+    expect(matchesEvent(order, 'ORDER placed')).toBe(true); // the event name, Order Placed
+    expect(matchesEvent(order, 'order cart')).toBe(false);
+    expect(matchesEvent(cart, 'cart')).toBe(true);
+  });
+
+  it('lists only the matching events, and no namespace without one', () => {
+    const [ns] = eventNodes(catalog, 'cart');
+    expect(ns.children!.map((n) => n.label)).toEqual(['cart_viewed']);
+    expect(ns.description).toBe('1 event');
+    expect(eventNodes(catalog, 'nothing')).toEqual([]);
+    expect(eventNodes(catalog, '  ')[0].children).toHaveLength(2);
   });
 });
 

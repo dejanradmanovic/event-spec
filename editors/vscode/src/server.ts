@@ -122,10 +122,15 @@ export class Server implements vscode.Disposable {
   }
 
   // capability reports whether the server offers an experimental eventSpec feature.
-  capability(name: 'catalog' | 'form' | 'choices'): boolean {
+  capability(name: 'catalog' | 'form' | 'choices' | 'versionStatus'): boolean {
     const experimental = this.client?.initializeResult?.capabilities.experimental as
       { eventSpec?: Record<string, boolean> } | undefined;
     return experimental?.eventSpec?.[name] === true;
+  }
+
+  // version is the running event-spec's version, as it reports it.
+  get version(): string | undefined {
+    return this.client?.initializeResult?.serverInfo?.version;
   }
 
   async restart(): Promise<void> {

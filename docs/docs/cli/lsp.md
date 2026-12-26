@@ -36,9 +36,11 @@ The server works on the workspace that holds the folder the editor opened: the n
   | `event-spec.new.event` | `event` (`namespace/name`), and optionally `type`, `status`, `owner`, `description`, `display_name` |
   | `event-spec.new.source` | `name`, `language` |
   | `event-spec.new.destination` | `name`, `provider` |
-  | `event-spec.new.version` | `event` (`namespace/name`), or `file` (a version file's path or URI); `bump` (`major`, `minor` or `patch`, default `minor`) |
+  | `event-spec.new.version` | `event` (`namespace/name`), or `file` (a version file's path or URI); `bump` (`major`, `minor` or `patch`, default `minor`); `status` (default `draft`) |
 
   `event-spec.new.event` writes the file into the specs directory in every registry mode, so the event can be edited before it's [published](./publish.md).
+
+  A server whose `event-spec.new.version` takes `status` says so in its `initialize` result, under `capabilities.experimental.eventSpec.versionStatus`. An older one ignores `status` and writes a `draft`.
 
   For a client that offers these values in a picker, the request `event-spec/choices`, with no params, returns them from the JSON Schemas. A server that offers it says so in its `initialize` result, under `capabilities.experimental.eventSpec.choices`:
 
@@ -154,10 +156,12 @@ A request, with params `{"uri"}`, a file's URI. It reads the text in the editor 
   - `value`, a scalar's current value, and `set`, whether the file has the key at all;
   - `findings` on the field.
 
-  An `object` has `fields`. A `list` has `items` and a `map` has `entries`, each a field, and `template`, the field a new item or entry starts from; its `path` is null, so append the index or key.
+  An `object` has `fields`. A `list` has `items` and a `map` has `entries`, each a field, and `template`, the field a new item or entry starts from; its `path` is null, so append the index or key. A `map` may have `keys`, the keys a new entry is offered.
+
+  Where a source or an event spec names the workspace's events and destinations, the server offers them, as an `enum` with `allowOther`: a source's `events` offer `**`, each namespace's `namespace/**` and each event, its `version_pinning` offers each event as `keys` and each pinned event's versions, and `destinations` offer each destination.
 - **`secret`.** The value is a credential. The form takes a `"${VAR}"` reference only, never the secret itself, which stays in the environment.
 - **`reference`.** A `boolean` or `number` that also takes a `"${VAR}"` reference.
-- **`readOnly`.** A field the form doesn't change, such as `$schema`, or an event spec's `namespace`, `name` and `version`, which are where its file is.
+- **`readOnly`.** A field the form doesn't change, such as an event spec's `namespace`, `name` and `version`, which are where its file is. `$schema` isn't one: it's an `enum` of the schema versions for the file, and an event spec requires it.
 - **`findings`.** What [`validate`](./validate.md) reports on the file, the same as the diagnostics, each on the field it's about, as `{"severity", "message", "line"}`. The result's own `findings` are those about no one field.
 
 Every change to an event spec is a new version. When the version is already in the workspace's git or server [registry](../concepts/registry.md), the whole form has `readOnly: true` and a `readOnlyReason`. `actions` offers `event-spec.new.version` instead, with the version file as its argument: run it with `workspace/executeCommand`, open the file it returns, and edit that. In a local registry the specs directory is the registry, so a version is edited in place.

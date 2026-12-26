@@ -108,15 +108,18 @@ references, so no secret is written to the file.
 func newNewVersionCmd() *cobra.Command {
 	var (
 		major, minor, patch bool
-		workspace           string
+		workspace, status   string
 	)
 	cmd := &cobra.Command{
 		Use:   "version <namespace/event_name>",
 		Short: "Scaffold the next version of an event spec",
 		Long: `Copy the event's latest version file to the next version, as a draft with an empty
 changelog. --minor is the default; pick the bump the change needs, which validate checks.
+To deprecate or delete an event, make its next version with that status: a minor bump for
+deprecated, a major one for deleted.
 
-  event-spec new version ecommerce/checkout_started --major`,
+  event-spec new version ecommerce/checkout_started --major
+  event-spec new version ecommerce/checkout_started --major --status deleted`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			bump := spec.BumpMinor
@@ -132,7 +135,7 @@ changelog. --minor is the default; pick the bump the change needs, which validat
 			if err != nil {
 				return err
 			}
-			path, err := scaffoldVersion(wsDir, cfg, args[0], bump)
+			path, err := scaffoldVersion(wsDir, cfg, args[0], bump, spec.EventStatus(status))
 			if err != nil {
 				return err
 			}
@@ -142,6 +145,7 @@ changelog. --minor is the default; pick the bump the change needs, which validat
 	cmd.Flags().BoolVar(&major, "major", false, "a breaking change")
 	cmd.Flags().BoolVar(&minor, "minor", false, "a change that breaks no caller (the default)")
 	cmd.Flags().BoolVar(&patch, "patch", false, "a change only to descriptions or metadata")
+	cmd.Flags().StringVar(&status, "status", "draft", "the new version's status: draft | active | deprecated | deleted")
 	cmd.Flags().StringVar(&workspace, "workspace", "", "explicit path to workspace root containing event-spec.yaml")
 	return cmd
 }

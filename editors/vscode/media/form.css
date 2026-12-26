@@ -190,7 +190,12 @@ details.group > .findings {
   min-width: 120px;
 }
 .combo {
+  display: flex;
+  gap: 6px;
   max-width: 500px;
+}
+.combo input {
+  flex: 1;
 }
 .findings {
   list-style: none;

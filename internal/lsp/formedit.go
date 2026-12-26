@@ -369,6 +369,11 @@ func insertIntoMapping(lines []string, m *yaml.Node, rest []any, value any) stri
 	text := strings.Join(lines, "")
 	firstKey := m.Content[0]
 	indent := firstKey.Column - 1
+	// $schema goes first, where editors and the scaffolding put it.
+	if key, _ := rest[0].(string); key == "$schema" && indent == 0 {
+		at := lineStart(lines, firstKey.Line-1)
+		return text[:at] + block(rest, value, indent) + text[at:]
+	}
 	lastKey := m.Content[len(m.Content)-2]
 	to := blockEnd(lines, lastKey.Line-1, lastKey.Column-1, false)
 	at := lineStart(lines, to)

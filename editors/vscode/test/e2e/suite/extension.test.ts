@@ -115,6 +115,58 @@ describe('Event Spec', () => {
     assert.match(text, /status: draft/);
   });
 
+  it('deletes an event as its next major version, with status deleted', async () => {
+    const node = {
+      id: 'event:shop/cart_viewed',
+      label: 'cart_viewed',
+      icon: 'symbol-event',
+      contextValue: 'event local latest-draft',
+    };
+    await vscode.commands.executeCommand('eventSpec.deleteEvent', node, { confirmed: true });
+    const next = file('specs', 'shop', 'cart_viewed', '2-0-0.yaml');
+    assert.ok(await exists(next));
+    assert.ok(
+      await exists(file('specs', 'shop', 'cart_viewed', '1-0-0.yaml')),
+      'earlier versions stay',
+    );
+    assert.match((await vscode.workspace.openTextDocument(next)).getText(), /status: deleted/);
+  });
+
+  it('deletes a destination file', async () => {
+    const uri = file('destinations', 'ph.yaml');
+    const node = {
+      id: 'destination:ph',
+      label: 'ph',
+      icon: 'send',
+      contextValue: 'destination file',
+      uri: uri.toString(),
+    };
+    await vscode.commands.executeCommand('eventSpec.delete', node, { confirmed: true });
+    assert.equal(await exists(uri), false);
+    await api.views.refresh();
+    assert.deepEqual(
+      api.views.catalog!.destinations.map((d) => d.name),
+      ['amp'],
+    );
+  });
+
+  it('searches the events', async () => {
+    await vscode.commands.executeCommand('eventSpec.searchEvents', 'order');
+    assert.equal(api.views.filter, 'order');
+    await vscode.commands.executeCommand('eventSpec.clearSearch');
+    assert.equal(api.views.filter, '');
+  });
+
+  it('opens the workspace file in the form editor', async () => {
+    await vscode.commands.executeCommand('eventSpec.openWorkspace');
+    const tab = vscode.window.tabGroups.activeTabGroup.activeTab;
+    assert.ok(tab?.input instanceof vscode.TabInputCustom, String(tab?.label));
+    assert.equal(tab.input.viewType, 'eventSpec.form');
+    assert.ok(tab.input.uri.path.endsWith('/event-spec.yaml'), tab.input.uri.path);
+    const form = await api.form(await vscode.workspace.openTextDocument(tab.input.uri));
+    assert.equal(form.kind, 'workspace');
+  });
+
   it('runs validate', async () => {
     await vscode.commands.executeCommand('eventSpec.validate');
   });
@@ -139,6 +191,18 @@ describe('Event Spec', () => {
     assert.equal(key.secret, true);
     assert.equal(key.required, true);
     assert.equal(key.value, '${AMPLITUDE_API_KEY}');
+  });
+
+  it('offers the workspace\u2019s events and destinations in a source\u2019s form', async () => {
+    const doc = await vscode.workspace.openTextDocument(file('sources', 'web.yaml'));
+    const form = await api.form(doc);
+    const events = form.fields.find((f) => f.key === 'events')!;
+    assert.equal(events.items![0].allowOther, true);
+    assert.ok(events.template!.enum!.includes('shop/order_placed'), String(events.template!.enum));
+    const pins = form.fields.find((f) => f.key === 'version_pinning')!;
+    assert.ok(pins.keys!.includes('shop/order_placed'), String(pins.keys));
+    const dests = form.fields.find((f) => f.key === 'destinations')!;
+    assert.ok(dests.template!.enum!.includes('amp'), String(dests.template!.enum));
   });
 
   it('applies a form edit as an undoable edit that keeps comments', async () => {

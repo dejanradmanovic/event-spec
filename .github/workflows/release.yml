@@ -242,9 +242,42 @@ jobs:
       - name: Type-check generated code
         run: uv run --locked mypy --strict ../../codegen/testdata/golden/python ../../codegen/testdata/golden/python_status ../../codegen/testdata/golden/python_keywords ../../codegen/testdata/golden/python_types
 
+  test-vscode:
+    name: Test — VS Code extension
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: editors/vscode
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6.1.1
+        with:
+          version: 10
+          package_json_file: editors/vscode/package.json
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: 'pnpm'
+          cache-dependency-path: editors/vscode/pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Type check
+        run: pnpm typecheck
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Unit tests
+        run: pnpm test
+
   gate:
     name: Gate — all checks passed
-    needs: [preflight, test-go, test-ts, test-kotlin, test-swift, test-python]
+    needs: [preflight, test-go, test-ts, test-kotlin, test-swift, test-python, test-vscode]
     runs-on: ubuntu-latest
     steps:
       - name: All release checks passed
@@ -412,6 +445,50 @@ jobs:
           tags: |
             ghcr.io/dejanradmanovic/event-spec-server:latest
             ghcr.io/dejanradmanovic/event-spec-server:v${{ inputs.version }}
+
+  # ── VS Code extension: attached to the GitHub release ────────────────────
+  # The extension has the CLI's version: the one it was released with, whose
+  # language server has everything it uses.
+  release-vscode:
+    name: VS Code extension — package, attach to the release
+    needs: [gate, release-go]
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: editors/vscode
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6.1.1
+        with:
+          version: 10
+          package_json_file: editors/vscode/package.json
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: 'pnpm'
+          cache-dependency-path: editors/vscode/pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Set version
+        env:
+          VERSION: ${{ inputs.version }}
+        run: npm version "$VERSION" --no-git-tag-version
+
+      - name: Package
+        env:
+          VERSION: ${{ inputs.version }}
+        run: pnpm package -o "event-spec-vscode-$VERSION.vsix"
+
+      - name: Attach to the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ inputs.version }}
+        run: gh release upload "v$VERSION" "event-spec-vscode-$VERSION.vsix"
 
   # ── TypeScript: all packages ─────────────────────────────────────────────
   release-ts:

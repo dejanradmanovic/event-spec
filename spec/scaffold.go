@@ -193,9 +193,17 @@ const (
 )
 
 // NextVersion returns the version after latest for bump, and the content of its version file:
-// latest's YAML with the new version, status draft and an empty changelog. Comments and key
-// order are kept.
-func NextVersion(latest []byte, bump VersionBump) (version string, content []byte, err error) {
+// latest's YAML with the new version, status (draft when empty) and an empty changelog.
+// Comments and key order are kept. Deprecating or deleting an event is a new version with
+// that status, by the bump the status change needs: minor, or major for deleted.
+func NextVersion(latest []byte, bump VersionBump, status EventStatus) (version string, content []byte, err error) {
+	switch status {
+	case "":
+		status = StatusDraft
+	case StatusDraft, StatusActive, StatusDeprecated, StatusDeleted:
+	default:
+		return "", nil, fmt.Errorf("unknown status %q; use draft, active, deprecated or deleted", status)
+	}
 	var doc yaml.Node
 	if err := yaml.Unmarshal(latest, &doc); err != nil {
 		return "", nil, fmt.Errorf("parse: %w", err)
@@ -224,7 +232,7 @@ func NextVersion(latest []byte, bump VersionBump) (version string, content []byt
 	}
 	next := fmt.Sprintf("%d-%d-%d", v.Major, v.Minor, v.Patch)
 	setMappingValue(root, "version", next)
-	setMappingValue(root, "status", string(StatusDraft))
+	setMappingValue(root, "status", string(status))
 	setMappingValue(root, "changelog", "")
 	var out bytes.Buffer
 	enc := yaml.NewEncoder(&out)

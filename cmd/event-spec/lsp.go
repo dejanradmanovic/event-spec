@@ -36,6 +36,7 @@ It works on the workspace that holds the folder the editor opened.`,
 				Generate:  lspGenerate,
 				Scaffold:  lspScaffold,
 				Catalog:   lspCatalog,
+				Index:     lspIndex,
 				Document:  lspDocument,
 				Pull:      lspPull,
 				Publish:   lspPublish,
@@ -158,7 +159,7 @@ func lspScaffold(command string, args map[string]string) (string, error) {
 				return "", err
 			}
 		}
-		return scaffoldVersion(wsDir, cfg, event, spec.VersionBump(args["bump"]))
+		return scaffoldVersion(wsDir, cfg, event, spec.VersionBump(args["bump"]), spec.EventStatus(args["status"]))
 	}
 	return "", fmt.Errorf("unknown command %s", command)
 }

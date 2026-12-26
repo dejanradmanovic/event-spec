@@ -8,7 +8,13 @@ The Event Spec extension runs the event-spec [language server](../cli/lsp.md) in
 
 ## Install
 
-Install **Event Spec** from the Visual Studio Marketplace, or from Open VSX in VSCodium and other editors that use it. The extension runs `event-spec lsp`, so [install the CLI](../getting-started/installation.md) too: it must be on your `PATH`, or set **Event Spec: Server Path** (`eventSpec.server.path`) to it.
+Each event-spec release on [GitHub](https://github.com/dejanradmanovic/event-spec/releases) has the extension, `event-spec-vscode-<version>.vsix`. Download it, then in VS Code run **Extensions: Install from VSIX…** and pick the file, or run:
+
+```bash
+code --install-extension event-spec-vscode-0.18.0.vsix
+```
+
+The extension runs `event-spec lsp`, so [install the CLI](../getting-started/installation.md) too, the same version or later: it must be on your `PATH`, or set **Event Spec: Server Path** (`eventSpec.server.path`) to it.
 
 The extension starts in a folder with an `event-spec.yaml`, at its root or below it, as in a monorepo. In a folder without one, the Event Spec view offers **New Workspace**.
 
@@ -25,6 +31,12 @@ The Event Spec icon in the activity bar opens three lists, from whichever [regis
 - **Destinations**, with their provider.
 
 The Events list's title shows the registry: `local`, the git ref and commit, or the server's host. Click an item to open its file. A registry item without a file in the workspace, such as an event in a git registry's cache or on a server, opens read-only.
+
+Right-click a source or destination, or use its trash button, to **Delete** it: its file moves to the trash. Right-click an event to **Deprecate** or **Delete** it. Every change to an event is a new version, so these make its next version with that status, minor for deprecated and major for deleted, and open it. They need an `event-spec` CLI of the extension's version or later. The versions before it stay, and sources that pin one keep working.
+
+To change the workspace's own settings, `event-spec.yaml`, click the gear in the Events title bar, or run **Event Spec: Open Workspace Settings**: it opens the file in the form editor.
+
+To find an event, click the search button in the Events title bar, or press Ctrl+F (Cmd+F on macOS) in the list, and type: the list shows only the events whose `namespace/name` or event name has every word you type. Enter keeps the search, Escape drops it, and **Clear Search** lists every event again.
 
 With a git registry, **Pull** in the Events list fetches it. With a server registry, a version the server doesn't have yet is marked *not published*, and **Publish** on it sends it to the server. The lists update when files change.
 
@@ -46,9 +58,10 @@ Each writes the file [`init`](../cli/init.md) or [`new`](../cli/new.md) would an
 
 Right-click a workspace file and choose **Open With… → Event Spec Editor**, or use the editor's **Open with Event Spec Editor** button, to edit the file in a form laid out like VS Code's settings. **Open as Text** switches back.
 
-- Every setting the file can have is listed, with its description, from the file's JSON Schema: a destination's settings follow its provider. Lists and maps have **Add** and remove buttons. A setting the schema doesn't describe is listed too, so you can remove it.
+- Every setting the file can have is listed, with its description, from the file's JSON Schema: a destination's settings follow its provider. Lists and maps have **Add** buttons. Every optional setting the file has, and every list item and map entry, has a remove button, which deletes it from the file. A setting the schema doesn't describe is listed too, so you can remove it.
+- A source's events, version pins and destinations are dropdowns of what the workspace has: its events, each namespace as `namespace/**`, each event's versions and its destinations, as is an event's destinations. **Other…** takes any other value, such as a glob of your own.
 - What `validate` reports appears on the setting it's about.
-- A change is an ordinary edit of the file: comments, key order and formatting stay as they are, the file shows as modified until you save it, and undo works.
+- A change is an ordinary edit of the file: comments, key order and formatting stay as they are, the file shows as modified until you save it, with **Save** in the form or Ctrl+S (Cmd+S on macOS), and undo works.
 - A secret, such as a provider's API key, takes only a `${VAR}` reference. Set the variable in the environment.
 - An event's namespace, name and version are where its file is, so the form doesn't change them. Every change to an event is a new version: a version already in the workspace's git or server registry is read-only, and the form offers **New version** instead.
 

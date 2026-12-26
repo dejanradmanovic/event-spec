@@ -15,6 +15,7 @@ export interface Host {
   edit(changes: FormChange[]): void;
   run(action: FormAction): void;
   openText(line?: number): void;
+  save(): void;
 }
 
 type Attrs = Record<string, string | boolean | undefined>;
@@ -34,6 +35,19 @@ function el<K extends keyof HTMLElementTagNameMap>(
     if (c !== undefined) e.append(c);
   }
   return e;
+}
+
+const SaveKey = 'save';
+
+// setDirty enables the Save button while the file has changes not saved yet.
+export function setDirty(
+  root: HTMLElement,
+  dirty: boolean,
+  save = byKey<HTMLButtonElement>(root, SaveKey),
+): void {
+  if (!save) return;
+  (save as HTMLButtonElement).disabled = !dirty;
+  save.textContent = dirty ? 'Save' : 'Saved';
 }
 
 // keyOf identifies a control across renders, to keep focus where it was.
@@ -145,6 +159,8 @@ function scalarControl(ctx: Context, f: FormField, path: PathSegment[]): HTMLEle
     return select;
   }
 
+  if (choices) return otherControl(ctx, f, path, choices);
+
   const input = el('input', {
     type: 'text',
     value: current,
@@ -155,21 +171,69 @@ function scalarControl(ctx: Context, f: FormField, path: PathSegment[]): HTMLEle
     placeholder: f.secret ? '${VAR}' : f.reference ? 'a value or ${VAR}' : undefined,
   });
   input.value = current;
-  if (choices) {
-    // An enum that takes other values too, or a boolean that takes a reference.
-    const id = `choices-${key.replace(/[^A-Za-z0-9]/g, '_')}`;
-    input.setAttribute('list', id);
-    const list = el('datalist', { id });
-    for (const o of choices) list.append(el('option', { value: o }));
-    const wrap = el('div', { class: 'combo' }, input, list);
-    input.addEventListener('change', () => commit(ctx, f, path, input.value, input));
-    return wrap;
-  }
   input.addEventListener('change', () => commit(ctx, f, path, input.value, input));
   input.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') commit(ctx, f, path, input.value, input);
   });
   return input;
+}
+
+// OTHER is the select option that reveals a text box, for a value the list doesn't have.
+const OTHER = '\u0000other';
+
+// otherControl is the control for an enum that takes other values too, or a boolean that takes
+// a reference: a select of every listed value, whatever is set, and Other…, which shows a text
+// box for any other value. (A datalist would only suggest values matching the one set.)
+function otherControl(
+  ctx: Context,
+  f: FormField,
+  path: PathSegment[],
+  choices: string[],
+): HTMLElement {
+  const disabled = ctx.disabled || !!f.readOnly;
+  const current = display(f.value);
+  const label = f.label || f.key;
+  const custom = current !== '' && !choices.includes(current);
+  const select = el('select', { disabled, 'data-key': keyOf(path), 'aria-label': label });
+  select.append(el('option', { value: '' }, f.required ? 'Choose\u2026' : '(not set)'));
+  for (const o of choices) select.append(el('option', { value: o, selected: o === current }, o));
+  select.append(
+    el(
+      'option',
+      { value: OTHER, selected: custom },
+      f.reference ? 'A value or ${VAR}\u2026' : 'Other\u2026',
+    ),
+  );
+  select.value = custom ? OTHER : current;
+
+  const input = el('input', {
+    type: 'text',
+    value: custom ? current : '',
+    disabled,
+    hidden: !custom,
+    'data-key': keyOf(path, 'other'),
+    'aria-label': `${label}, other value`,
+    spellcheck: 'false',
+    placeholder: f.reference ? 'a value or ${VAR}' : 'Value',
+  });
+  input.value = custom ? current : '';
+  select.addEventListener('change', () => {
+    if (select.value === OTHER) {
+      input.hidden = false;
+      input.focus();
+      return;
+    }
+    input.hidden = true;
+    commit(ctx, f, path, select.value, select);
+  });
+  const send = () => {
+    if (input.value.trim()) commit(ctx, f, path, input.value, input);
+  };
+  input.addEventListener('change', send);
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') send();
+  });
+  return el('div', { class: 'combo' }, select, input);
 }
 
 // adder is the row that adds a list item or map entry.
@@ -216,6 +280,36 @@ function adder(ctx: Context, f: FormField, path: PathSegment[]): HTMLElement {
     });
     const button = el('button', { class: 'secondary', disabled: ctx.disabled }, 'Add');
     button.addEventListener('click', add);
+
+    // What the workspace has, in a select that adds the one picked; Other… shows the text box.
+    const taken = new Set(
+      isMap ? (f.entries ?? []).map((e) => e.key) : (f.items ?? []).map((i) => display(i.value)),
+    );
+    const offered = (isMap ? (f.keys ?? []) : (template?.enum ?? [])).filter((v) => !taken.has(v));
+    if (offered.length > 0) {
+      const select = el('select', {
+        disabled: ctx.disabled,
+        'data-key': keyOf(path, 'pick'),
+        'aria-label': isMap ? `New ${f.label} key` : `New ${f.label} item`,
+      });
+      select.append(el('option', { value: '' }, isMap ? 'Add\u2026' : 'Add item\u2026'));
+      for (const v of offered) select.append(el('option', { value: v }, v));
+      select.append(el('option', { value: OTHER }, 'Other\u2026'));
+      input.hidden = true;
+      button.hidden = true;
+      select.addEventListener('change', () => {
+        if (select.value === OTHER) {
+          input.hidden = false;
+          button.hidden = false;
+          input.focus();
+          return;
+        }
+        if (!select.value) return;
+        input.value = select.value;
+        add();
+      });
+      row.append(select);
+    }
     row.append(input, button);
     return row;
   }
@@ -234,8 +328,9 @@ function adder(ctx: Context, f: FormField, path: PathSegment[]): HTMLElement {
 function fieldElement(ctx: Context, f: FormField, depth: number, removable = false): HTMLElement {
   const path = f.path ?? [];
   const container = f.type === 'object' || f.type === 'list' || f.type === 'map';
+  // Any optional setting the file has can be removed, which deletes its key.
   const remove =
-    removable || (f.set && !f.required && !f.readOnly && (container || f.unknown))
+    removable || (f.set && !f.required && !f.readOnly)
       ? removeButton(ctx, path, f.label || f.key)
       : undefined;
 
@@ -300,7 +395,7 @@ function fieldElement(ctx: Context, f: FormField, depth: number, removable = fal
 }
 
 // renderForm replaces root's content with form, keeping the focused control focused.
-export function renderForm(root: HTMLElement, form: Form, host: Host): void {
+export function renderForm(root: HTMLElement, form: Form, host: Host, dirty = false): void {
   const active = document.activeElement as HTMLInputElement | null;
   const focusKey = active?.getAttribute?.('data-key');
   const selection = active && 'selectionStart' in active ? active.selectionStart : null;
@@ -325,6 +420,16 @@ export function renderForm(root: HTMLElement, form: Form, host: Host): void {
   const text = el('button', { class: 'secondary' }, 'Open as Text');
   text.addEventListener('click', () => host.openText());
   buttons.append(text);
+  if (!form.readOnly) {
+    const save = el(
+      'button',
+      { class: 'primary', 'data-key': SaveKey, title: 'Save (Ctrl+S)' },
+      'Save',
+    );
+    save.addEventListener('click', () => host.save());
+    buttons.append(save);
+    setDirty(root, dirty, save);
+  }
   header.append(buttons);
 
   const nodes: Node[] = [header];

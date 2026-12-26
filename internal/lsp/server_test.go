@@ -694,6 +694,11 @@ func TestForm(t *testing.T) {
 	if f := fields["version"]; f["readOnly"] != true || f["value"] != "1-0-0" || f["required"] != true {
 		t.Errorf("version = %v", f)
 	}
+	// $schema changes, between the schema's versions; an event spec requires it.
+	if f := fields["$schema"]; f["readOnly"] == true || f["type"] != "enum" || f["required"] != true ||
+		!slices.Contains(f["enum"].([]any), any(spec.SchemaURL("event"))) {
+		t.Errorf("$schema = %v", f)
+	}
 	if f := fields["status"]; f["type"] != "enum" || f["value"] != "active" || !slices.Contains(f["enum"].([]any), any("deprecated")) {
 		t.Errorf("status = %v", f)
 	}
@@ -867,6 +872,11 @@ func TestFormEdit(t *testing.T) {
 		t.Errorf("a reference: %q", got)
 	}
 
+	// $schema changes, as to move a file to another version of its schema.
+	if got := apply(destText, edit(destURI, map[string]any{"path": []any{"$schema"}, "value": spec.SchemaURL("destination")}), destURI); got != "$schema: "+spec.SchemaURL("destination")+"\n"+destText {
+		t.Errorf("$schema: %q", got)
+	}
+
 	// A published version is read-only, and offers the next version instead.
 	published = true
 	form := formOf(t, c, uri)
@@ -895,5 +905,125 @@ func TestChoices(t *testing.T) {
 	if !slices.Contains(ch.Languages, "kotlin") || !slices.Contains(ch.EventTypes, "track") ||
 		!slices.Contains(ch.Statuses, "draft") || !reflect.DeepEqual(ch.RegistryModes, []string{"local", "git", "server"}) {
 		t.Errorf("choices = %+v", ch)
+	}
+}
+
+// TestFormChoices: a source's events, version pins and destinations offer what the workspace
+// has, and still take any value; the index is read once until a file changes.
+func TestFormChoices(t *testing.T) {
+	dir, ws := workspace(t)
+	src := filepath.Join(dir, "sources", "app.yaml")
+	if err := os.WriteFile(src, []byte("name: app\nlanguage: go\nevents: [shop/**]\ndestinations: [ga4]\nversion_pinning:\n  shop/order_placed: 1-0-0\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	calls := 0
+	index := Catalog{
+		Events: []CatalogEvent{
+			{Namespace: "shop", Name: "order_placed", Versions: []CatalogVersion{{Version: "1-0-0"}, {Version: "1-1-0"}}},
+			{Namespace: "auth", Name: "signed_in", Versions: []CatalogVersion{{Version: "1-0-0"}}},
+		},
+		Destinations: []CatalogDestination{{Name: "ga4"}, {Name: "amp"}},
+	}
+	c := start(t, Config{Workspace: ws, Index: func() (Catalog, error) { calls++; return index, nil }})
+	c.initialize(dir)
+
+	form := formOf(t, c, pathToURI(src))
+	fields := formFields(t, form)
+	enum := func(f map[string]any) []string {
+		var out []string
+		for _, v := range f["enum"].([]any) {
+			out = append(out, v.(string))
+		}
+		return out
+	}
+	if f := fields["events.0"]; f["type"] != "enum" || f["allowOther"] != true ||
+		strings.Join(enum(f), " ") != "** shop/** auth/** shop/order_placed auth/signed_in" {
+		t.Errorf("events.0 = %v", f)
+	}
+	if tmpl := fields["events"]["template"].(map[string]any); tmpl["type"] != "enum" {
+		t.Errorf("events template = %v", tmpl)
+	}
+	if f := fields["destinations.0"]; strings.Join(enum(f), " ") != "ga4 amp" || f["allowOther"] != true {
+		t.Errorf("destinations.0 = %v", f)
+	}
+	if f := fields["version_pinning"]; fmt.Sprint(f["keys"]) != "[shop/order_placed auth/signed_in]" {
+		t.Errorf("version_pinning = %v", f)
+	}
+	if f := fields["version_pinning.shop/order_placed"]; strings.Join(enum(f), " ") != "1-0-0 1-1-0" {
+		t.Errorf("version pin = %v", f)
+	}
+	// The language, from the schema, is unchanged.
+	if f := fields["language"]; f["allowOther"] == true {
+		t.Errorf("language = %v", f)
+	}
+
+	formOf(t, c, pathToURI(src))
+	if calls != 1 {
+		t.Errorf("index read %d times, want once", calls)
+	}
+	c.notify("workspace/didChangeWatchedFiles", map[string]any{"changes": []any{map[string]any{"uri": pathToURI(src), "type": 2}}})
+	formOf(t, c, pathToURI(src))
+	if calls != 2 {
+		t.Errorf("index read %d times after a change, want twice", calls)
+	}
+}
+
+// TestFormChoicesRegistry: with a server registry, reading the catalog reads the index again,
+// and a read while the registry can't be reached isn't kept.
+func TestFormChoicesRegistry(t *testing.T) {
+	dir, ws := workspace(t)
+	src := filepath.Join(dir, "sources", "app.yaml")
+	if err := os.WriteFile(src, []byte("name: app\nlanguage: go\nevents: [shop/**]\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	calls, down := 0, true
+	index := func() (Catalog, error) {
+		calls++
+		c := Catalog{Registry: CatalogRegistry{Mode: "server"}, Events: []CatalogEvent{{Namespace: "shop", Name: "order_placed"}}}
+		if down {
+			c.Registry.Error = "connection refused"
+		}
+		return c, nil
+	}
+	c := start(t, Config{Workspace: ws, Index: index, Catalog: func() (Catalog, error) { return Catalog{}, nil }})
+	c.initialize(dir)
+
+	formOf(t, c, pathToURI(src))
+	formOf(t, c, pathToURI(src))
+	if calls != 2 {
+		t.Errorf("index read %d times while the registry is down, want every time", calls)
+	}
+	down = false
+	formOf(t, c, pathToURI(src))
+	formOf(t, c, pathToURI(src))
+	if calls != 3 {
+		t.Errorf("index read %d times, want 3", calls)
+	}
+	c.request(MethodCatalog, nil)
+	formOf(t, c, pathToURI(src))
+	if calls != 4 {
+		t.Errorf("index read %d times after Refresh, want 4", calls)
+	}
+}
+
+// TestFormPublishesNothing: describing a form publishes no diagnostics. A client asks for the
+// form again when diagnostics change, so publishing would make it ask forever.
+func TestFormPublishesNothing(t *testing.T) {
+	dir, ws := workspace(t)
+	c := start(t, Config{Workspace: ws})
+	c.initialize(dir)
+	web := filepath.Join(dir, "sources", "web.yaml")
+	if len(c.diagnostics(pathToURI(web))) == 0 {
+		t.Fatal("web.yaml has a finding")
+	}
+	c.sawNotification("") // forget what came before
+	for range 3 {
+		form := formOf(t, c, pathToURI(web))
+		if findings, _ := formFields(t, form)["language"]["findings"].([]any); len(findings) == 0 {
+			t.Fatal("the form lost its findings")
+		}
+	}
+	if c.sawNotification("textDocument/publishDiagnostics") {
+		t.Error("describing a form published diagnostics")
 	}
 }

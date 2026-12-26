@@ -49,7 +49,7 @@ export class FormEditorProvider implements vscode.CustomTextEditorProvider {
         const asked = ++version;
         try {
           const form = await formOf(this.server, document);
-          if (asked === version) post({ type: 'form', form });
+          if (asked === version) post({ type: 'form', form, dirty: document.isDirty });
         } catch (err) {
           if (asked === version) post({ type: 'error', message: messageOf(err) });
         }
@@ -58,9 +58,12 @@ export class FormEditorProvider implements vscode.CustomTextEditorProvider {
 
     const subscriptions = [
       vscode.workspace.onDidChangeTextDocument((e) => {
-        if (e.document.uri.toString() === document.uri.toString() && e.contentChanges.length) {
-          refresh(150);
-        }
+        if (e.document.uri.toString() !== document.uri.toString()) return;
+        post({ type: 'dirty', dirty: document.isDirty });
+        if (e.contentChanges.length) refresh(150);
+      }),
+      vscode.workspace.onDidSaveTextDocument((d) => {
+        if (d.uri.toString() === document.uri.toString()) post({ type: 'dirty', dirty: false });
       }),
       // Findings come from the whole workspace: a change elsewhere can change this file's.
       vscode.languages.onDidChangeDiagnostics((e) => {
@@ -84,6 +87,9 @@ export class FormEditorProvider implements vscode.CustomTextEditorProvider {
       switch (msg.type) {
         case 'ready':
           refresh();
+          return;
+        case 'save':
+          await document.save();
           return;
         case 'edit':
           if (!(await applyFormChanges(this.server, document, msg.changes))) refresh();

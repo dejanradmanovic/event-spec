@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Form, FormAction, FormChange, FormField } from '../../src/protocol';
-import { byKey, keyOf, renderForm, type Host } from '../../webview/render';
+import { byKey, keyOf, renderForm, setDirty, type Host } from '../../webview/render';
 
 const f = (x: Partial<FormField> & Pick<FormField, 'path' | 'key'>): FormField => ({
   label: x.key,
@@ -110,6 +110,7 @@ function destination(): Form {
 let root: HTMLElement;
 let edits: FormChange[][];
 let runs: FormAction[];
+let saves: number;
 let host: Host;
 
 beforeEach(() => {
@@ -117,7 +118,13 @@ beforeEach(() => {
   root = document.getElementById('root')!;
   edits = [];
   runs = [];
-  host = { edit: (c) => edits.push(c), run: (a) => runs.push(a), openText: () => undefined };
+  saves = 0;
+  host = {
+    edit: (c) => edits.push(c),
+    run: (a) => runs.push(a),
+    openText: () => undefined,
+    save: () => saves++,
+  };
 });
 
 const control = <T extends HTMLElement>(path: (string | number)[], part = 'value') =>
@@ -134,12 +141,17 @@ describe('renderForm', () => {
     expect(control<HTMLInputElement>(['name']).value).toBe('amp');
     expect(control(['config', 'debug']).tagName).toBe('SELECT');
     expect(control(['config', 'region']).tagName).toBe('SELECT');
-    // An enum that takes other values is a text box with suggestions.
-    const provider = control<HTMLInputElement>(['provider']);
-    expect(provider.tagName).toBe('INPUT');
-    expect(
-      root.querySelector(`#${provider.getAttribute('list')} option`)?.getAttribute('value'),
-    ).toBe('amplitude');
+    // An enum that takes other values lists every value, whatever is set, and Other….
+    const provider = control<HTMLSelectElement>(['provider']);
+    expect(provider.tagName).toBe('SELECT');
+    expect([...provider.options].map((o) => o.textContent)).toEqual([
+      '(not set)',
+      'amplitude',
+      'posthog',
+      'Other\u2026',
+    ]);
+    expect(provider.value).toBe('amplitude');
+    expect(control<HTMLInputElement>(['provider'], 'other').hidden).toBe(true);
     expect(control<HTMLInputElement>(['config', 'api_key']).placeholder).toBe('${VAR}');
     expect(root.textContent).toContain('API key');
     expect(root.querySelector('.required')).not.toBeNull();
@@ -202,6 +214,118 @@ describe('renderForm', () => {
       [{ path: ['properties', 'total'], value: null }],
       [{ path: ['legacy'], value: null }],
     ]);
+  });
+
+  it('takes a value the list does not have', () => {
+    renderForm(root, destination(), host);
+    change(control(['provider']), 'posthog');
+    const other = control<HTMLInputElement>(['provider'], 'other');
+    change(control(['provider']), '\u0000other');
+    expect(other.hidden).toBe(false);
+    change(other, 'acme-analytics');
+    expect(edits).toEqual([
+      [{ path: ['provider'], value: 'posthog' }],
+      [{ path: ['provider'], value: 'acme-analytics' }],
+    ]);
+
+    // A value the list doesn't have shows in the text box.
+    const form = destination();
+    form.fields[1].value = 'acme-analytics';
+    renderForm(root, form, host);
+    expect(control<HTMLSelectElement>(['provider']).value).toBe('\u0000other');
+    expect(control<HTMLInputElement>(['provider'], 'other').value).toBe('acme-analytics');
+  });
+
+  it('adds what the workspace offers, or any other value', () => {
+    const form: Form = {
+      uri: 'file:///w/sources/app.yaml',
+      kind: 'source',
+      readOnly: false,
+      actions: [],
+      findings: [],
+      fields: [
+        f({
+          path: ['events'],
+          key: 'events',
+          type: 'list',
+          set: true,
+          items: [
+            f({
+              path: ['events', 0],
+              key: '',
+              type: 'enum',
+              set: true,
+              value: 'shop/**',
+              enum: ['shop/**', 'shop/order_placed'],
+              allowOther: true,
+            }),
+          ],
+          template: f({
+            path: null,
+            key: '',
+            type: 'enum',
+            enum: ['shop/**', 'shop/order_placed'],
+            allowOther: true,
+          }),
+        }),
+        f({
+          path: ['version_pinning'],
+          key: 'version_pinning',
+          type: 'map',
+          set: true,
+          entries: [],
+          keys: ['shop/order_placed'],
+          template: f({ path: null, key: '' }),
+        }),
+      ],
+    };
+    renderForm(root, form, host);
+    // What the list has already isn't offered again.
+    const pick = control<HTMLSelectElement>(['events'], 'pick');
+    expect([...pick.options].map((o) => o.value)).toEqual(['', 'shop/order_placed', '\u0000other']);
+    expect(control<HTMLInputElement>(['events'], 'add').hidden).toBe(true);
+    change(pick, 'shop/order_placed');
+    change(control(['version_pinning'], 'pick'), 'shop/order_placed');
+    change(pick, '\u0000other');
+    const other = control<HTMLInputElement>(['events'], 'add');
+    expect(other.hidden).toBe(false);
+    other.value = 'auth/*';
+    other.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    expect(edits).toEqual([
+      [{ path: ['events', 1], value: 'shop/order_placed' }],
+      [{ path: ['version_pinning', 'shop/order_placed'], value: '' }],
+      [{ path: ['events', 1], value: 'auth/*' }],
+    ]);
+  });
+
+  it('saves, while the file has changes', () => {
+    renderForm(root, destination(), host);
+    const save = byKey<HTMLButtonElement>(root, 'save')!;
+    expect(save.disabled).toBe(true);
+    expect(save.textContent).toBe('Saved');
+    setDirty(root, true);
+    expect(save.disabled).toBe(false);
+    save.click();
+    expect(saves).toBe(1);
+    renderForm(root, destination(), host, true);
+    expect(byKey<HTMLButtonElement>(root, 'save')!.textContent).toBe('Save');
+    // A read-only file has nothing to save.
+    renderForm(root, { ...destination(), readOnly: true }, host);
+    expect(byKey(root, 'save')).toBeNull();
+  });
+
+  it('removes any optional setting the file has', () => {
+    renderForm(root, destination(), host);
+    control(['provider'], 'remove').click();
+    control(['config'], 'remove').click();
+    expect(edits).toEqual([
+      [{ path: ['provider'], value: null }],
+      [{ path: ['config'], value: null }],
+    ]);
+    // Not a required one, nor one the file doesn't have.
+    expect(byKey(root, keyOf(['name'], 'remove'))).toBeNull();
+    expect(byKey(root, keyOf(['config', 'api_key'], 'remove'))).toBeNull();
+    expect(byKey(root, keyOf(['config', 'region'], 'remove'))).toBeNull();
   });
 
   it('collapses map entries and keeps what the user opened', () => {

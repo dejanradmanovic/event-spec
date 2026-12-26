@@ -59,6 +59,8 @@ export class CatalogViews implements vscode.Disposable {
   private readonly eventsView: vscode.TreeView<CatalogNode>;
   private readonly disposables: vscode.Disposable[] = [];
   catalog: Catalog | undefined;
+  // filter is the Events view's search: only events matching it are listed.
+  filter = '';
 
   constructor(private readonly server: Server) {
     this.eventsView = vscode.window.createTreeView('eventSpec.events', {
@@ -112,11 +114,32 @@ export class CatalogViews implements vscode.Disposable {
       'eventSpec.registryMode',
       catalog.registry.mode,
     );
-    this.eventsView.description = registryLabel(catalog.registry);
-    this.eventsView.message = catalog.registry.error;
-    this.events.set(eventNodes(catalog));
+    this.showEvents();
     this.sources.set(sourceNodes(catalog));
     this.destinations.set(destinationNodes(catalog));
+  }
+
+  // setFilter lists only the events matching filter; empty lists them all.
+  async setFilter(filter: string): Promise<void> {
+    this.filter = filter.trim();
+    await vscode.commands.executeCommand('setContext', 'eventSpec.eventsFiltered', !!this.filter);
+    this.showEvents();
+  }
+
+  private showEvents(): void {
+    const catalog = this.catalog;
+    if (!catalog) return;
+    const nodes = eventNodes(catalog, this.filter);
+    const registry = registryLabel(catalog.registry);
+    this.eventsView.description = this.filter
+      ? `\u201c${this.filter}\u201d${registry ? ` · ${registry}` : ''}`
+      : registry;
+    this.eventsView.message =
+      catalog.registry.error ??
+      (this.filter && nodes.length === 0
+        ? `No events match \u201c${this.filter}\u201d.`
+        : undefined);
+    this.events.set(nodes);
   }
 
   dispose(): void {
