@@ -187,12 +187,15 @@ func TestLSPCatalogUsage(t *testing.T) {
 			t.Fatalf("%v: %v\n%s", args, err, out)
 		}
 	}
-	// api scans ./api, and calls shop/viewed there; ios scans ./ios, which calls nothing.
+	// api scans ./api and calls shop/viewed there, android scans ./android and calls
+	// shop/bought there, and ios scans ./ios, which calls nothing.
 	for name, body := range map[string]string{
-		"sources/api.yaml": "$schema: \"https://event-spec.io/schemas/source/v1\"\nname: api\nlanguage: go\nevents: [\"**\"]\noutput:\n  path: ./gen\naudit:\n  path: ./api\n",
-		"sources/ios.yaml": "$schema: \"https://event-spec.io/schemas/source/v1\"\nname: ios\nlanguage: swift\nevents: [\"shop/viewed\"]\noutput:\n  path: ./gen\naudit:\n  path: ./ios\n",
-		"api/main.go":      "package api\n\nfunc use(es EventSpec) {\n\tes.Viewed(nil)\n}\n",
-		"ios/App.swift":    "func use() {}\n",
+		"sources/api.yaml":     "$schema: \"https://event-spec.io/schemas/source/v1\"\nname: api\nlanguage: go\nevents: [\"**\"]\noutput:\n  path: ./gen\naudit:\n  path: ./api\n",
+		"sources/ios.yaml":     "$schema: \"https://event-spec.io/schemas/source/v1\"\nname: ios\nlanguage: swift\nevents: [\"shop/viewed\"]\noutput:\n  path: ./gen\naudit:\n  path: ./ios\n",
+		"api/main.go":          "package api\n\nfunc use(es EventSpec) {\n\tes.Viewed(nil)\n}\n",
+		"ios/App.swift":        "func use() {}\n",
+		"sources/android.yaml": "$schema: \"https://event-spec.io/schemas/source/v1\"\nname: android\nlanguage: kotlin\nevents: [\"**\"]\noutput:\n  path: ./gen\naudit:\n  path: ./android\n",
+		"android/App.kt":       "fun use(eventSpec: EventSpec) {\n    // eventSpec.viewed()\n    eventSpec.bought()\n}\n",
 	} {
 		full := filepath.Join(dir, filepath.FromSlash(name))
 		if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
@@ -210,17 +213,22 @@ func TestLSPCatalogUsage(t *testing.T) {
 	for _, e := range c.Events {
 		usage[e.Name] = e.Usage
 	}
-	// android is Kotlin, which audit doesn't scan, so it reports nothing.
+	// Sources are listed by name. android's commented-out call doesn't count.
 	viewed := usage["viewed"]
-	if len(viewed) != 2 || viewed[0].Source != "api" || !viewed[0].Used || viewed[1].Source != "ios" || viewed[1].Used {
+	if len(viewed) != 3 || viewed[0].Source != "android" || viewed[0].Used ||
+		viewed[1].Source != "api" || !viewed[1].Used || viewed[2].Source != "ios" || viewed[2].Used {
 		t.Fatalf("viewed usage = %+v", viewed)
 	}
-	if len(viewed[0].Locations) != 1 || viewed[0].Locations[0].Line != 4 ||
-		!sameFileURI(t, viewed[0].Locations[0].URI, filepath.Join(dir, "api", "main.go")) {
-		t.Errorf("viewed locations = %+v", viewed[0].Locations)
+	if len(viewed[1].Locations) != 1 || viewed[1].Locations[0].Line != 4 ||
+		!sameFileURI(t, viewed[1].Locations[0].URI, filepath.Join(dir, "api", "main.go")) {
+		t.Errorf("viewed locations = %+v", viewed[1].Locations)
 	}
 	// ios doesn't include shop/bought.
-	if bought := usage["bought"]; len(bought) != 1 || bought[0].Source != "api" || bought[0].Used {
+	bought := usage["bought"]
+	if len(bought) != 2 || bought[0].Source != "android" || !bought[0].Used || bought[1].Source != "api" || bought[1].Used {
 		t.Errorf("bought usage = %+v", bought)
+	}
+	if len(bought) > 0 && (len(bought[0].Locations) != 1 || bought[0].Locations[0].Line != 3) {
+		t.Errorf("bought locations = %+v", bought[0].Locations)
 	}
 }

@@ -39,6 +39,9 @@ func NewTypeScriptMatcher() Matcher { return &tsMatcher{} }
 // NewSwiftMatcher returns a Matcher for Swift source files.
 func NewSwiftMatcher() Matcher { return &swiftMatcher{} }
 
+// NewKotlinMatcher returns a Matcher for Kotlin source and script files.
+func NewKotlinMatcher() Matcher { return &kotlinMatcher{} }
+
 // NewPythonMatcher returns a Matcher for Python source files.
 func NewPythonMatcher() Matcher { return &pythonMatcher{} }
 
@@ -137,6 +140,18 @@ func (swiftMatcher) FileExtensions() []string { return []string{".swift"} }
 
 func (swiftMatcher) FindUsages(path string, content []byte) (methodCalls, rawTrackCalls map[string][]Location, err error) {
 	methodCalls, rawTrackCalls = findCalls(path, tokenize(content, swiftSyntax))
+	return methodCalls, rawTrackCalls, nil
+}
+
+// ─── Kotlin matcher ───────────────────────────────────────────────────────────
+
+type kotlinMatcher struct{}
+
+func (kotlinMatcher) Language() string         { return "kotlin" }
+func (kotlinMatcher) FileExtensions() []string { return []string{".kt", ".kts"} }
+
+func (kotlinMatcher) FindUsages(path string, content []byte) (methodCalls, rawTrackCalls map[string][]Location, err error) {
+	methodCalls, rawTrackCalls = findCalls(path, tokenize(content, kotlinSyntax))
 	return methodCalls, rawTrackCalls, nil
 }
 

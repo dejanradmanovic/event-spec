@@ -30,9 +30,16 @@ event-spec audit [source] [flags]
 | Go | AST-based (parses generated wrapper call sites) |
 | TypeScript | AST-based (parses import and call expressions) |
 | Swift | AST-based (planned) |
+| Kotlin | Tokenized: skips comments and strings, and matches calls to the generated wrappers |
 | Python | Tokenized: skips comments and strings, and matches calls to the generated functions |
 
 The scanner is language-aware and understands generated wrapper naming conventions so it doesn't require manual annotation.
+
+## Used, unused and rogue events
+
+- **Used:** the code calls the event's generated wrapper.
+- **Unused:** no call to the wrapper was found.
+- **Rogue:** the code sends an event with a raw `track` call and a literal name, such as `client.track({ name: "Promo Clicked" })`, past the typed wrappers. That event may not be in the spec at all, and even one that is gets none of the wrapper's checks, so a raw call is rogue whatever its name. Other method calls are just methods, and aren't reported.
 
 ## Usage
 

@@ -20,6 +20,12 @@ version heading in a separate pull request just before the release is dispatched
 
 ### Added
 
+- **`event-spec audit` scans Kotlin.** A Kotlin source gets a coverage report, from `.kt` and
+  `.kts` files: calls to the generated wrappers count as uses, and raw
+  `track(Event(name = "Event Name"))` and `track(Event("Event Name"))` calls are reported as
+  rogue. Calls in comments and strings don't count, and neither do the wrappers' own
+  definitions. The language server's catalog shows Kotlin sources' usage too.
+
 - **`event-spec audit` scans Python.** A Python source gets a coverage report, from `.py`
   files: calls to the generated functions, bare or through their module, count as uses, and
   raw `track(Event("Event Name"))` and `track(Event(name="Event Name"))` calls are reported as
@@ -84,6 +90,10 @@ version heading in a separate pull request just before the release is dispatched
 
 ### Fixed
 
+- **`event-spec audit` no longer reports ordinary method calls as rogue events.** Every
+  method call that wasn't an event wrapper, such as `fmt.Println`, was listed as an event
+  "sent but not in spec". Rogue events are now only raw `track` calls with a literal event
+  name, which send an event past the typed wrappers.
 - **`event-spec audit` reads TypeScript and Swift calls correctly.** A call in a comment, a
   string or a template literal no longer counts as a call, a call split across lines is found,
   and a file with a very long line, such as a minified bundle, is scanned instead of skipped.

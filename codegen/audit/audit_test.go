@@ -194,7 +194,11 @@ func TestBuildReport_UsedUnusedRogue(t *testing.T) {
 			"ProductViewed": {{File: "app.go", Line: 10}},
 			"RogueMethod":   {{File: "app.go", Line: 20}},
 		},
-		RawTrackCalls: map[string][]audit.Location{},
+		RawTrackCalls: map[string][]audit.Location{
+			// A spec event's name, sent raw, bypasses its wrapper: still rogue.
+			"Product Viewed": {{File: "app.go", Line: 30}},
+			"Legacy Event":   {{File: "app.go", Line: 40}},
+		},
 	}
 
 	report := audit.BuildReport("test-source", "go", defs, result)
@@ -208,8 +212,9 @@ func TestBuildReport_UsedUnusedRogue(t *testing.T) {
 	if !report.Unused[0].Required {
 		t.Error("order_completed should be marked required")
 	}
-	if len(report.Rogue) != 1 || report.Rogue[0].EventName != "RogueMethod" {
-		t.Errorf("expected 1 rogue event, got %+v", report.Rogue)
+	// RogueMethod is any method the app calls, such as fmt.Println: not an event.
+	if len(report.Rogue) != 2 || report.Rogue[0].EventName != "Legacy Event" || report.Rogue[1].EventName != "Product Viewed" {
+		t.Errorf("rogue = %+v, want the two raw track calls", report.Rogue)
 	}
 
 	expected := 50.0
@@ -391,11 +396,54 @@ client.track(event: "Legacy Event")
 	}
 }
 
+func TestKotlinMatcher_FindUsages(t *testing.T) {
+	src := []byte(`package app
+
+// eventSpec.lineComment()
+/* outer /* eventSpec.nested() */ eventSpec.stillComment() */
+suspend fun EventSpec.definedHere(opts: TrackOptions? = null) {}
+
+suspend fun checkout(eventSpec: EventSpec, client: Client) {
+    eventSpec.productViewed(ProductViewedProperties(productId = "1"))
+    val s = "eventSpec.inString() ${eventSpec.interpolated()} $name"
+    val m = """
+        eventSpec.inMultiline()
+    """
+    eventSpec
+        .acrossLines()
+    client.track(Event(name = "Checkout Started"))
+    client.track(Event("Order Completed", mapOf("total" to 1)))
+    client.track(
+        Event(
+            name = "Multi Line",
+        ),
+    )
+}
+`)
+	methods, rawTracks, err := audit.NewKotlinMatcher().FindUsages("App.kt", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string][]int{"productViewed": {8}, "interpolated": {9}, "acrossLines": {14}}
+	// ProductViewedProperties(, mapOf( and Event( aren't after a dot, and definedHere is a
+	// definition.
+	if got := methodLines(methods); !reflect.DeepEqual(got, want) {
+		t.Errorf("methods = %v, want %v", got, want)
+	}
+	wantRaw := map[string][]int{"Checkout Started": {15}, "Order Completed": {16}, "Multi Line": {17}}
+	if got := methodLines(rawTracks); !reflect.DeepEqual(got, wantRaw) {
+		t.Errorf("raw tracks = %v, want %v", got, wantRaw)
+	}
+	if _, err := audit.NewScanner("kotlin"); err != nil {
+		t.Errorf("NewScanner(kotlin): %v", err)
+	}
+}
+
 // TestScanner_SkipsGeneratedFiles scans the golden output of every language audit scans: the
 // wrappers call track themselves, and none of it may count as the app's code.
 func TestScanner_SkipsGeneratedFiles(t *testing.T) {
 	golden := filepath.Join("..", "testdata", "golden")
-	for _, lang := range []string{"go", "typescript", "swift", "python"} {
+	for _, lang := range []string{"go", "typescript", "swift", "kotlin", "python"} {
 		s, err := audit.NewScanner(lang)
 		if err != nil {
 			t.Fatal(err)
