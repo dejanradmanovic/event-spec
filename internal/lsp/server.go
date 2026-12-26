@@ -55,6 +55,14 @@ type Config struct {
 	// Scaffold runs one of ScaffoldCommands with the client's arguments and returns the path
 	// of the file it wrote.
 	Scaffold func(command string, args map[string]string) (string, error)
+	// Catalog returns the workspace's events, sources and destinations, for MethodCatalog.
+	Catalog func() (Catalog, error)
+	// Document returns the text of a read-only event-spec: document, for MethodDocument.
+	Document func(uri string) (string, error)
+	// Pull runs event-spec pull and returns what it printed.
+	Pull func() (string, error)
+	// Publish runs event-spec publish on files and returns what it printed.
+	Publish func(files []string) (string, error)
 	// Debounce is how long after the last change diagnostics are computed. Default: 300ms.
 	Debounce time.Duration
 }
@@ -173,6 +181,20 @@ func (s *Server) handle(msg incoming, isRequest bool) (any, error) {
 		})
 	case "textDocument/didSave":
 		s.schedule()
+		s.catalogChanged()
+	case "workspace/didChangeWatchedFiles":
+		s.schedule()
+		s.catalogChanged()
+	case MethodCatalog:
+		if s.cfg.Catalog == nil {
+			return nil, &rpcError{Code: codeMethodNotFound, Message: "method not found: " + msg.Method}
+		}
+		return s.catalog()
+	case MethodDocument:
+		if s.cfg.Document == nil {
+			return nil, &rpcError{Code: codeMethodNotFound, Message: "method not found: " + msg.Method}
+		}
+		return s.readDocument(msg.Params)
 	case "textDocument/didClose":
 		var p didCloseParams
 		if err := json.Unmarshal(msg.Params, &p); err != nil {
@@ -250,8 +272,18 @@ func (s *Server) initialize(raw json.RawMessage) (any, error) {
 	if s.cfg.Scaffold != nil {
 		commands = append(commands, ScaffoldCommands...)
 	}
+	if s.cfg.Pull != nil {
+		commands = append(commands, CommandPull)
+	}
+	if s.cfg.Publish != nil {
+		commands = append(commands, CommandPublish)
+	}
 	return map[string]any{
 		"capabilities": map[string]any{
+			// What the server offers beyond the protocol, for clients that show a catalog.
+			"experimental": map[string]any{
+				"eventSpec": map[string]any{"catalog": s.cfg.Catalog != nil},
+			},
 			"textDocumentSync": map[string]any{
 				"openClose": true,
 				"change":    1, // full
@@ -459,6 +491,30 @@ func (s *Server) executeCommand(p executeCommandParams) (any, error) {
 		}
 		_ = s.out.notify("window/showMessage", showMessageParams{Type: messageInfo, Message: "event-spec generate: " + output})
 		return map[string]any{"output": output}, nil
+	case CommandPull:
+		if s.cfg.Pull == nil {
+			break
+		}
+		return s.registryCommand("event-spec pull", s.cfg.Pull)
+	case CommandPublish:
+		if s.cfg.Publish == nil {
+			break
+		}
+		var files []string
+		for _, a := range p.Arguments {
+			file, ok := a.(string)
+			if !ok {
+				return nil, &rpcError{Code: codeInvalidParams, Message: "event-spec.publish takes file paths or URIs"}
+			}
+			if path, ok := uriToPath(file); ok {
+				file = path
+			}
+			files = append(files, file)
+		}
+		if len(files) == 0 {
+			return nil, &rpcError{Code: codeInvalidParams, Message: "event-spec.publish takes file paths or URIs"}
+		}
+		return s.registryCommand("event-spec publish", func() (string, error) { return s.cfg.Publish(files) })
 	default:
 		if s.cfg.Scaffold != nil && slices.Contains(ScaffoldCommands, p.Command) {
 			return s.scaffold(p)
@@ -497,6 +553,7 @@ func (s *Server) scaffold(p executeCommandParams) (any, error) {
 		return nil, &rpcError{Code: codeInvalidParams, Message: message}
 	}
 	s.schedule()
+	s.catalogChanged()
 	return map[string]any{"path": path, "uri": pathToURI(path)}, nil
 }
 
@@ -632,3 +689,6 @@ func cleanPath(path string) string {
 	}
 	return path
 }
+
+// FileURI returns the file: URI of path, as the server writes it.
+func FileURI(path string) string { return pathToURI(cleanPath(path)) }

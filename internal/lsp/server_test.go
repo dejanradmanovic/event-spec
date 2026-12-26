@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"sort"
 	"strings"
 	"testing"
@@ -74,6 +75,8 @@ type client struct {
 	nextID int
 	done   chan error
 	closed bool
+	// skipped holds the notifications request skipped, oldest first.
+	skipped []map[string]any
 }
 
 func start(t *testing.T, cfg Config) *client {
@@ -139,6 +142,25 @@ func (c *client) request(method string, params any) map[string]any {
 	for {
 		m := c.next()
 		if m["id"] == id {
+			return m
+		}
+		c.skipped = append(c.skipped, m)
+	}
+}
+
+// sawNotification reports whether a request skipped a method notification since the last
+// call, and forgets the notifications skipped.
+func (c *client) sawNotification(method string) bool {
+	seen := slices.ContainsFunc(c.skipped, func(m map[string]any) bool { return m["method"] == method })
+	c.skipped = nil
+	return seen
+}
+
+// waitFor waits for the next method notification.
+func (c *client) waitFor(method string) map[string]any {
+	c.t.Helper()
+	for {
+		if m := c.next(); m["method"] == method {
 			return m
 		}
 	}
@@ -507,6 +529,111 @@ func TestScaffoldCommands(t *testing.T) {
 	} {
 		if resp := exec(CommandNewSource, bad...); resp["error"] == nil {
 			t.Errorf("new source %v = %v, want an error", bad, resp)
+		}
+	}
+}
+
+func TestCatalog(t *testing.T) {
+	dir, ws := workspace(t)
+	specFile := filepath.Join(dir, "specs", "shop", "viewed", "1-0-0.yaml")
+	want := Catalog{
+		Registry: CatalogRegistry{Mode: "git", Remote: "git@example.com:plan.git", Ref: "main", Commit: "abc123"},
+		Events: []CatalogEvent{{Namespace: "shop", Name: "viewed", EventName: "Viewed", Versions: []CatalogVersion{
+			{Version: "1-0-0", Status: "active", URI: "event-spec:/git/shop/viewed/1-0-0.yaml", ReadOnly: true},
+		}}},
+		Sources:      []CatalogSource{{Name: "web", Language: "go", Events: []string{"**"}, URI: pathToURI(filepath.Join(dir, "sources", "web.yaml"))}},
+		Destinations: []CatalogDestination{},
+	}
+	var pulls, published []string
+	c := start(t, Config{
+		Workspace: ws,
+		Catalog:   func() (Catalog, error) { return want, nil },
+		Document: func(uri string) (string, error) {
+			if uri == want.Events[0].Versions[0].URI {
+				return "name: viewed\n", nil
+			}
+			return "", errors.New("no such document: " + uri)
+		},
+		Pull: func() (string, error) { pulls = append(pulls, "pull"); return "✓ Indexed 1 event(s).", nil },
+		Publish: func(files []string) (string, error) {
+			published = files
+			if len(files) == 2 {
+				return "", errors.New("event-spec publish requires registry.mode: server in event-spec.yaml")
+			}
+			return "published shop/viewed@1-0-0", nil
+		},
+		Scaffold: func(string, map[string]string) (string, error) { return specFile, nil },
+	})
+	resp := c.request("initialize", map[string]any{"rootUri": pathToURI(dir)})
+	caps := resp["result"].(map[string]any)["capabilities"].(map[string]any)
+	if caps["experimental"].(map[string]any)["eventSpec"].(map[string]any)["catalog"] != true {
+		t.Errorf("capabilities don't announce the catalog: %v", caps["experimental"])
+	}
+	cmds := caps["executeCommandProvider"].(map[string]any)["commands"].([]any)
+	if !slices.Contains(cmds, any(CommandPull)) || !slices.Contains(cmds, any(CommandPublish)) {
+		t.Errorf("commands = %v", cmds)
+	}
+	c.notify("initialized", map[string]any{})
+
+	resp = c.request(MethodCatalog, nil)
+	raw, _ := json.Marshal(resp["result"])
+	var got Catalog
+	if err := json.Unmarshal(raw, &got); err != nil || !reflect.DeepEqual(got, want) {
+		t.Errorf("catalog = %s, %v", raw, err)
+	}
+
+	resp = c.request(MethodDocument, map[string]any{"uri": want.Events[0].Versions[0].URI})
+	if resp["result"].(map[string]any)["text"] != "name: viewed\n" {
+		t.Errorf("document = %v", resp)
+	}
+	for _, uri := range []string{"event-spec:/git/nope.yaml", pathToURI(specFile)} {
+		if resp := c.request(MethodDocument, map[string]any{"uri": uri}); resp["error"] == nil {
+			t.Errorf("document %s = %v, want an error", uri, resp)
+		}
+	}
+
+	exec := func(command string, args ...any) map[string]any {
+		return c.request("workspace/executeCommand", map[string]any{"command": command, "arguments": args})
+	}
+	c.skipped = nil
+	if resp := exec(CommandPull); resp["result"].(map[string]any)["output"] != "✓ Indexed 1 event(s)." || len(pulls) != 1 {
+		t.Errorf("pull = %v", resp)
+	}
+	if !c.sawNotification(MethodCatalogChanged) {
+		t.Error("no catalogChanged after a pull")
+	}
+	if resp := exec(CommandPublish, pathToURI(specFile)); resp["error"] != nil || !reflect.DeepEqual(published, []string{specFile}) {
+		t.Errorf("publish = %v, files %v", resp, published)
+	}
+	if !c.sawNotification(MethodCatalogChanged) {
+		t.Error("no catalogChanged after a publish")
+	}
+	resp = exec(CommandPublish, specFile, specFile)
+	if e, _ := resp["error"].(map[string]any); e == nil || !strings.Contains(e["message"].(string), "requires registry.mode: server") {
+		t.Errorf("a refused publish = %v, want the CLI's message", resp)
+	}
+	if resp := exec(CommandPublish); resp["error"] == nil {
+		t.Errorf("publish with no files = %v, want an error", resp)
+	}
+	exec(CommandNewEvent, map[string]any{"event": "shop/viewed"})
+	if !c.sawNotification(MethodCatalogChanged) {
+		t.Error("no catalogChanged after a scaffold")
+	}
+
+	c.notify("textDocument/didSave", map[string]any{"textDocument": map[string]any{"uri": pathToURI(specFile)}})
+	c.waitFor(MethodCatalogChanged)
+	c.notify("workspace/didChangeWatchedFiles", map[string]any{"changes": []any{map[string]any{"uri": pathToURI(specFile), "type": 3}}})
+	c.waitFor(MethodCatalogChanged)
+}
+
+func TestNoCatalog(t *testing.T) {
+	dir, ws := workspace(t)
+	c := start(t, Config{Workspace: ws})
+	c.initialize(dir)
+	for _, method := range []string{MethodCatalog, MethodDocument} {
+		resp := c.request(method, map[string]any{"uri": "event-spec:/git/a.yaml"})
+		if e, _ := resp["error"].(map[string]any); e == nil || e["code"] != float64(codeMethodNotFound) {
+			t.Errorf("%s without a catalog = %v", method, resp)
 		}
 	}
 }

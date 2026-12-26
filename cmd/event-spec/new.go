@@ -3,7 +3,6 @@ package main
 import (
 	"bufio"
 	"context"
-	"crypto/sha256"
 	"fmt"
 	"io"
 	"os"
@@ -196,14 +195,9 @@ func resolveNewSpecsDir(cfg *spec.WorkspaceConfig, wsDir string) (string, error)
 	}
 	switch cfg.Registry.Mode {
 	case spec.RegistryModeGit:
-		cacheDir := cfg.Registry.CacheDir
-		if cacheDir == "" {
-			home, err := os.UserHomeDir()
-			if err != nil {
-				return "", fmt.Errorf("resolve home dir: %w", err)
-			}
-			h := sha256.Sum256([]byte(cfg.Registry.Remote))
-			cacheDir = filepath.Join(home, ".event-spec", "cache", fmt.Sprintf("%x", h[:6]))
+		cacheDir, err := gitCacheDir(cfg)
+		if err != nil {
+			return "", err
 		}
 		specsDir := cfg.Registry.SpecsDir
 		if specsDir == "" {

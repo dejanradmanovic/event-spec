@@ -69,6 +69,20 @@ func listAllEvents(ctx context.Context, reg registry.Registry) ([]*spec.EventDef
 	return ptrs, nil
 }
 
+// gitCacheDir is where a git registry's cache is: registry.cache_dir, or a directory under
+// ~/.event-spec/cache named after the remote.
+func gitCacheDir(cfg *spec.WorkspaceConfig) (string, error) {
+	if cfg.Registry.CacheDir != "" {
+		return cfg.Registry.CacheDir, nil
+	}
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return "", fmt.Errorf("resolve home dir: %w", err)
+	}
+	h := sha256.Sum256([]byte(cfg.Registry.Remote))
+	return filepath.Join(home, ".event-spec", "cache", fmt.Sprintf("%x", h[:6])), nil
+}
+
 // resolveSpecsPath returns the local filesystem path of the specs directory
 // for the given workspace config. It is used by validate, which must walk the
 // directory directly to collect every parse error (the registry stops at the
@@ -79,14 +93,9 @@ func listAllEvents(ctx context.Context, reg registry.Registry) ([]*spec.EventDef
 func resolveSpecsPath(cfg *spec.WorkspaceConfig) (string, error) {
 	switch cfg.Registry.Mode {
 	case spec.RegistryModeGit:
-		cacheDir := cfg.Registry.CacheDir
-		if cacheDir == "" {
-			home, err := os.UserHomeDir()
-			if err != nil {
-				return "", fmt.Errorf("resolve home dir: %w", err)
-			}
-			h := sha256.Sum256([]byte(cfg.Registry.Remote))
-			cacheDir = filepath.Join(home, ".event-spec", "cache", fmt.Sprintf("%x", h[:6]))
+		cacheDir, err := gitCacheDir(cfg)
+		if err != nil {
+			return "", err
 		}
 		if _, err := os.Stat(cacheDir); os.IsNotExist(err) {
 			return "", fmt.Errorf("git cache not found at %s: run 'event-spec pull' first", cacheDir)

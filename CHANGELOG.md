@@ -13,6 +13,15 @@ version heading in a separate pull request just before the release is dispatched
 
 ### Added
 
+- **The language server lists the workspace's events, sources and destinations.** The
+  `event-spec/catalog` request returns them from a local, git or server registry, with each
+  event's versions and statuses and, from the scan `event-spec audit` runs, whether each source's
+  code calls the event and where. A registry item with no file in the workspace, such as a git
+  cache file or a server's copy, opens read-only through `event-spec/document`. The server sends
+  `event-spec/catalogChanged` when the catalog may have changed. The `event-spec.pull` and
+  `event-spec.publish` commands run `pull` and `publish`, and refuse what they refuse, with the
+  same message.
+
 - **Any API key can list the registry server's sources and destinations.** `GET /v1/sources`
   returns every source, and `GET /v1/destinations` every destination, with its config. In
   Go, the local, git and server registries implement a new `registry.Catalog` interface, with
