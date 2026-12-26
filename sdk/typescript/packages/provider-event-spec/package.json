@@ -44,6 +44,7 @@
     "@arethetypeswrong/cli": "catalog:",
     "@dejanradmanovic/event-spec-api": "workspace:*",
     "@microsoft/api-extractor": "catalog:",
+    "@types/node": "catalog:",
     "@vitest/coverage-v8": "catalog:",
     "eslint": "catalog:",
     "eslint-config-prettier": "catalog:",

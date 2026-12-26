@@ -38,8 +38,17 @@
       "user_id": "user-1",
       "anonymous_id": "anon-1",
       "attributes": {
+        "app": {
+          "build": "210",
+          "name": "Shop",
+          "version": "2.1.0"
+        },
         "beta": true,
         "build": 42,
+        "device": {
+          "manufacturer": "Google",
+          "model": "Pixel 9"
+        },
         "flags": {
           "dark": true
         },
@@ -48,8 +57,27 @@
           2
         ],
         "ip_address": "1.2.3.4",
+        "library": {
+          "name": "event-spec",
+          "version": "1.0.0"
+        },
+        "locale": "en-US",
+        "network": {
+          "carrier": "Telenor",
+          "wifi": true
+        },
         "none": null,
+        "os": {
+          "name": "Android",
+          "version": "16"
+        },
+        "screen": {
+          "density": 2.75,
+          "height": 2400,
+          "width": 1080
+        },
         "session_id": "sess-abc",
+        "timezone": "Europe/Belgrade",
         "user_agent": "UA/1.0"
       }
     },
@@ -84,8 +112,17 @@
     "context": {
       "anonymous_id": "anon-1",
       "attributes": {
+        "app": {
+          "build": "210",
+          "name": "Shop",
+          "version": "2.1.0"
+        },
         "beta": true,
         "build": 42,
+        "device": {
+          "manufacturer": "Google",
+          "model": "Pixel 9"
+        },
         "flags": {
           "dark": true
         },
@@ -94,8 +131,27 @@
           2
         ],
         "ip_address": "1.2.3.4",
+        "library": {
+          "name": "event-spec",
+          "version": "1.0.0"
+        },
+        "locale": "en-US",
+        "network": {
+          "carrier": "Telenor",
+          "wifi": true
+        },
         "none": null,
+        "os": {
+          "name": "Android",
+          "version": "16"
+        },
+        "screen": {
+          "density": 2.75,
+          "height": 2400,
+          "width": 1080
+        },
         "session_id": "sess-abc",
+        "timezone": "Europe/Belgrade",
         "user_agent": "UA/1.0"
       }
     },
@@ -130,8 +186,17 @@
     "context": {
       "anonymous_id": "anon-1",
       "attributes": {
+        "app": {
+          "build": "210",
+          "name": "Shop",
+          "version": "2.1.0"
+        },
         "beta": true,
         "build": 42,
+        "device": {
+          "manufacturer": "Google",
+          "model": "Pixel 9"
+        },
         "flags": {
           "dark": true
         },
@@ -140,8 +205,27 @@
           2
         ],
         "ip_address": "1.2.3.4",
+        "library": {
+          "name": "event-spec",
+          "version": "1.0.0"
+        },
+        "locale": "en-US",
+        "network": {
+          "carrier": "Telenor",
+          "wifi": true
+        },
         "none": null,
+        "os": {
+          "name": "Android",
+          "version": "16"
+        },
+        "screen": {
+          "density": 2.75,
+          "height": 2400,
+          "width": 1080
+        },
         "session_id": "sess-abc",
+        "timezone": "Europe/Belgrade",
         "user_agent": "UA/1.0"
       }
     },
@@ -177,8 +261,17 @@
       "user_id": "user-42",
       "anonymous_id": "anon-99",
       "attributes": {
+        "app": {
+          "build": "210",
+          "name": "Shop",
+          "version": "2.1.0"
+        },
         "beta": true,
         "build": 42,
+        "device": {
+          "manufacturer": "Google",
+          "model": "Pixel 9"
+        },
         "flags": {
           "dark": true
         },
@@ -187,8 +280,27 @@
           2
         ],
         "ip_address": "1.2.3.4",
+        "library": {
+          "name": "event-spec",
+          "version": "1.0.0"
+        },
+        "locale": "en-US",
+        "network": {
+          "carrier": "Telenor",
+          "wifi": true
+        },
         "none": null,
+        "os": {
+          "name": "Android",
+          "version": "16"
+        },
+        "screen": {
+          "density": 2.75,
+          "height": 2400,
+          "width": 1080
+        },
         "session_id": "sess-abc",
+        "timezone": "Europe/Belgrade",
         "user_agent": "UA/1.0"
       }
     },

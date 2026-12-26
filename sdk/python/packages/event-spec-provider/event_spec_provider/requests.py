@@ -120,12 +120,28 @@ def format_timestamp(ts: datetime) -> str:
 
 def _context(mc: MessageContext, user_id: str, anonymous_id: str) -> Payload:
     """``user_id``, ``anonymous_id`` and ``attributes``, each left out when empty. The
-    attributes are the user agent, the IP address and every extra context key."""
+    attributes are the message context put back under the attribute names the client took
+    each field from, plus every extra context key, so the relay's client sees the attributes
+    the app set and gives its providers the same context."""
     attributes: dict[str, object] = {}
-    if mc.user_agent:
-        attributes["user_agent"] = mc.user_agent
-    if mc.ip_address:
-        attributes["ip_address"] = mc.ip_address
+    for name, text in (
+        ("user_agent", mc.user_agent),
+        ("ip_address", mc.ip_address),
+        ("locale", mc.locale),
+        ("timezone", mc.timezone),
+    ):
+        if text:
+            attributes[name] = text
+    for name, mapping in (
+        ("library", mc.library),
+        ("app", mc.app),
+        ("device", mc.device),
+        ("os", mc.os),
+        ("network", mc.network),
+        ("screen", mc.screen),
+    ):
+        if mapping:
+            attributes[name] = dict(mapping)
     attributes.update(mc.extra)
     return _drop_empty(
         {"user_id": user_id, "anonymous_id": anonymous_id, "attributes": attributes},

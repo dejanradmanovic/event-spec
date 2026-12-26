@@ -385,16 +385,26 @@ Every request includes `Authorization: Bearer <api-key>` and `Content-Type: appl
   "context": {
     "user_id": "user-456",
     "anonymous_id": "anon-789",
-    "attributes": { "user_agent": "Mozilla/5.0 ...", "ip_address": "1.2.3.4" }
+    "attributes": {
+      "user_agent": "Mozilla/5.0 ...",
+      "ip_address": "1.2.3.4",
+      "locale": "en-US",
+      "app": { "name": "Shop", "version": "2.1.0" },
+      "session_id": "sess-abc"
+    }
   },
   "timestamp": "2026-05-21T10:30:00Z"
 }
 ```
 
 `context` carries `user_id` and `anonymous_id` (identify sends `user_id` at the top level and only
-`anonymous_id` in `context`), plus `attributes`. `context.attributes` is populated from
-`MessageContext.UserAgent`, `MessageContext.IPAddress`, and `MessageContext.Extra`. If omitted, the
-server fills them in from the HTTP request automatically.
+`anonymous_id` in `context`), plus `attributes`. `context.attributes` holds every context
+attribute the call was made with, under its own name: the [well-known ones](../concepts/context.md#messagecontext)
+(`user_agent`, `ip_address`, `locale`, `timezone`, `library`, `app`, `device`, `os`, `network`,
+`screen`) and any others. An IP address set as `ip` is sent as `ip_address`. The relay gives its
+providers the same context a provider in the app would get, so moving an app from a vendor's
+provider to the relay keeps its context. When `user_agent` or `ip_address` is left out, the
+server fills it in from the HTTP request.
 
 Property and trait values keep their JSON types — numbers stay numbers, nested maps stay objects —
 so the server can validate them against the event's schema.

@@ -224,12 +224,33 @@ class EventSpecProvider(private val config: EventSpecConfig) : Provider {
   private fun toJson(values: Map<String, Any?>, path: String): JsonObject? =
       if (values.isEmpty()) null else JsonValues.toJsonObject(values, path)
 
-  // buildAttributes merges standard MessageContext fields into a flat map for the server.
-  // extra values keep their JSON types; user_agent and ip_address are strings.
+  // buildAttributes puts the message context back into one attributes map, each field under the
+  // attribute name the client took it from, so the relay's client sees the attributes the app
+  // set and gives its providers the same context. extra values keep their JSON types.
   private fun buildAttributes(mc: MessageContext): JsonObject? {
     val attrs = mutableMapOf<String, JsonElement>()
-    mc.userAgent?.takeIf { it.isNotEmpty() }?.let { attrs["user_agent"] = JsonPrimitive(it) }
-    mc.ipAddress?.takeIf { it.isNotEmpty() }?.let { attrs["ip_address"] = JsonPrimitive(it) }
+    for ((name, value) in
+        listOf(
+            "user_agent" to mc.userAgent,
+            "ip_address" to mc.ipAddress,
+            "locale" to mc.locale,
+            "timezone" to mc.timezone,
+        )) {
+      value?.takeIf { it.isNotEmpty() }?.let { attrs[name] = JsonPrimitive(it) }
+    }
+    for ((name, value) in
+        listOf(
+            "library" to mc.library,
+            "app" to mc.app,
+            "device" to mc.device,
+            "os" to mc.os,
+            "network" to mc.network,
+            "screen" to mc.screen,
+        )) {
+      value
+          ?.takeIf { it.isNotEmpty() }
+          ?.let { attrs[name] = JsonValues.toJsonObject(it, "context.$name") }
+    }
     mc.extra?.let { attrs.putAll(JsonValues.toJsonObject(it, "context.extra")) }
     return if (attrs.isEmpty()) null else JsonObject(attrs)
   }
