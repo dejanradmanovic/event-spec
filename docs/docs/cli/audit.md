@@ -31,6 +31,7 @@ event-spec audit [source] [flags]
 | TypeScript and JavaScript | Tokenizes each file, skipping comments, strings and template literals, and finds calls by their shape |
 | Swift | Tokenizes each file, skipping comments and every kind of string literal, and finds calls by their shape |
 | Kotlin | Tokenizes each file, skipping comments and every kind of string literal, and finds calls by their shape |
+| Python | Tokenizes each file, skipping comments, strings and docstrings, and finds calls to the generated functions, bare or through their module |
 
 Sources in other languages can't be audited yet.
 

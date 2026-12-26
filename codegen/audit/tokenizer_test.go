@@ -55,3 +55,35 @@ func TestTokenize(t *testing.T) {
 		}
 	}
 }
+
+func pyIdents(src string) string {
+	var out []string
+	for _, t := range tokenizePython([]byte(src)) {
+		switch t.kind {
+		case tokenIdent:
+			out = append(out, t.text+"@"+itoa(t.line))
+		case tokenString:
+			out = append(out, "'"+t.text+"'@"+itoa(t.line))
+		case tokenPunct:
+		}
+	}
+	return strings.Join(out, " ")
+}
+
+func TestTokenizePython(t *testing.T) {
+	for _, tc := range []struct{ name, src, want string }{
+		{"comment", "a # b.c()\nd", "a@1 d@2"},
+		{"strings", `a "b.c()" 'd' e`, "a@1 'b.c()'@1 'd'@1 e@1"},
+		{"docstring", "\"\"\"\nx.y()\n\"\"\"\nz", "'\nx.y()\n'@1 z@4"},
+		{"single-quoted triple", "'''a'''b", "'a'@1 b@1"},
+		{"prefixes", `r"a\d" b"x" rb'y' z`, `'a\d'@1 'x'@1 'y'@1 z@1`},
+		{"f-string field", `f"a{b.c(1)}d{{e}}" g`, "'ad{e}'@1 b@1 c@1 g@1"},
+		{"a prefix-like name isn't a prefix", `rf = 1`, "rf@1"},
+		{"a string stops at a line break", "'abc\nd", "'abc'@1 d@2"},
+		{"unterminated docstring", `"""abc`, "'abc'@1"},
+	} {
+		if got := pyIdents(tc.src); got != tc.want {
+			t.Errorf("%s: %q\n got  %s\n want %s", tc.name, tc.src, got, tc.want)
+		}
+	}
+}
