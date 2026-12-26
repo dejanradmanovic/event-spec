@@ -20,6 +20,8 @@ version heading in a separate pull request just before the release is dispatched
 
 ### Added
 
+- **VS Code extension** (`editors/vscode`), for VS Code and editors built on it: diagnostics, completion and hover from `event-spec lsp`; an Event Spec view of the workspace's events (with their versions, status and usage per source), sources and destinations, from any registry mode, with Pull and Publish; New Workspace, Event, Source, Destination and Version from the explorer and the command palette; and a form editor for any workspace file, whose edits keep the file's comments and undo as usual.
+- `event-spec lsp` answers `event-spec/choices` with the values the scaffolding commands take, such as the languages and providers, from the JSON Schemas, for an editor's pickers.
 - `event-spec lsp` describes an event spec, a source, a destination or `event-spec.yaml` as a form, a tree of fields from its JSON Schema with their values and findings, and turns changed values into an edit of the YAML that keeps its comments and formatting (`event-spec/form`, `event-spec/formEdit`). A published event spec version is read-only in a form, which offers a new version instead.
 - **`event-spec audit` scans Kotlin.** A Kotlin source gets a coverage report, from `.kt` and
   `.kts` files: calls to the generated wrappers count as uses, and raw

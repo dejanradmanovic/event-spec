@@ -193,6 +193,8 @@ func (s *Server) handle(msg incoming, isRequest bool) (any, error) {
 			return nil, &rpcError{Code: codeMethodNotFound, Message: "method not found: " + msg.Method}
 		}
 		return s.catalog()
+	case MethodChoices:
+		return s.choices(), nil
 	case MethodForm:
 		var p formParams
 		if err := json.Unmarshal(msg.Params, &p); err != nil {
@@ -297,7 +299,7 @@ func (s *Server) initialize(raw json.RawMessage) (any, error) {
 		"capabilities": map[string]any{
 			// What the server offers beyond the protocol, for clients that show a catalog.
 			"experimental": map[string]any{
-				"eventSpec": map[string]any{"catalog": s.cfg.Catalog != nil, "form": true},
+				"eventSpec": map[string]any{"catalog": s.cfg.Catalog != nil, "form": true, "choices": true},
 			},
 			"textDocumentSync": map[string]any{
 				"openClose": true,

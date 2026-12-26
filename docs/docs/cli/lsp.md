@@ -40,6 +40,19 @@ The server works on the workspace that holds the folder the editor opened: the n
 
   `event-spec.new.event` writes the file into the specs directory in every registry mode, so the event can be edited before it's [published](./publish.md).
 
+  For a client that offers these values in a picker, the request `event-spec/choices`, with no params, returns them from the JSON Schemas. A server that offers it says so in its `initialize` result, under `capabilities.experimental.eventSpec.choices`:
+
+  ```json
+  {
+    "registryModes": ["local", "git", "server"],
+    "languages": ["go", "typescript", "swift", "kotlin", "python", "java", "rust", "dart", "dotnet"],
+    "providers": ["amplitude", "posthog", "mixpanel", "segment", "rudderstack", "ga4", "generic-http", "event-spec", "noop"],
+    "eventTypes": ["track", "page", "identify", "group", "alias"],
+    "statuses": ["draft", "active", "deprecated", "deleted"],
+    "bumps": ["major", "minor", "patch"]
+  }
+  ```
+
 The server knows a file's kind from its `$schema` key, or else from where it is: an event spec must have `$schema`, a source is in the sources directory, a destination in the destinations directory, and the workspace config is `event-spec.yaml`. Other YAML files, such as CI workflows, get nothing from it.
 
 With a [server registry](../registry/server.md), specs are on the server, so the language server checks sources, destinations and `event-spec.yaml` only. With a [git registry](../registry/git.md) it checks the local cache, after [`pull`](./pull.md).

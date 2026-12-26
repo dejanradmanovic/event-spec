@@ -1,0 +1,169 @@
+// End to end: the extension in VS Code, with the real event-spec language server, on a copy
+// of test/fixture.
+import * as assert from 'node:assert/strict';
+import * as vscode from 'vscode';
+import type { Api } from '../../../src/extension';
+
+const root = () => vscode.workspace.workspaceFolders![0].uri;
+const file = (...parts: string[]) => vscode.Uri.joinPath(root(), ...parts);
+
+async function exists(uri: vscode.Uri): Promise<boolean> {
+  try {
+    await vscode.workspace.fs.stat(uri);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// until polls check until it holds, or fails after timeout.
+async function until<T>(
+  what: string,
+  check: () => T | false | undefined | Promise<T | false | undefined>,
+  timeout = 15_000,
+): Promise<T> {
+  const end = Date.now() + timeout;
+  for (;;) {
+    const v = await check();
+    if (v) return v;
+    if (Date.now() > end) throw new Error(`timed out waiting for ${what}`);
+    await new Promise((r) => setTimeout(r, 100));
+  }
+}
+
+describe('Event Spec', () => {
+  let api: Api;
+
+  before(async () => {
+    const ext = vscode.extensions.getExtension<Api>('dejanradmanovic.event-spec')!;
+    api = await ext.activate();
+  });
+
+  it('starts the language server', () => {
+    assert.ok(api.server.capability('catalog'), 'the server offers the catalog');
+    assert.ok(api.server.capability('form'), 'the server offers forms');
+  });
+
+  it('lists the workspace in the catalog', async () => {
+    await api.views.refresh();
+    const c = api.views.catalog!;
+    assert.equal(c.registry.mode, 'local');
+    assert.deepEqual(
+      c.events.map((e) => `${e.namespace}/${e.name}`),
+      ['shop/order_placed'],
+    );
+    assert.deepEqual(
+      c.sources.map((s) => s.name),
+      ['web'],
+    );
+    assert.deepEqual(
+      c.destinations.map((d) => `${d.name}:${d.provider}`),
+      ['amp:amplitude'],
+    );
+  });
+
+  it('reports what validate reports, as diagnostics', async () => {
+    const doc = await vscode.workspace.openTextDocument(file('sources', 'web.yaml'));
+    const editor = await vscode.window.showTextDocument(doc);
+    await editor.edit((e) => {
+      const at = doc.getText().indexOf('typescript');
+      e.replace(new vscode.Range(doc.positionAt(at), doc.positionAt(at + 10)), 'cobol');
+    });
+    const diags = await until('a diagnostic on language', () => {
+      const d = vscode.languages.getDiagnostics(doc.uri);
+      return d.some((x) => x.message.includes('cobol')) && d;
+    });
+    assert.equal(diags[0].range.start.line, 2);
+    await vscode.commands.executeCommand('workbench.action.files.revert');
+    await until(
+      'the diagnostic to clear',
+      () => vscode.languages.getDiagnostics(doc.uri).length === 0,
+    );
+  });
+
+  it('makes a source, a destination and an event, and lists them', async () => {
+    await vscode.commands.executeCommand('eventSpec.newSource', { name: 'ios', language: 'swift' });
+    await vscode.commands.executeCommand('eventSpec.newDestination', {
+      name: 'ph',
+      provider: 'posthog',
+    });
+    await vscode.commands.executeCommand('eventSpec.newEvent', {
+      event: 'shop/cart_viewed',
+      type: 'track',
+    });
+    assert.ok(await exists(file('sources', 'ios.yaml')));
+    assert.ok(await exists(file('destinations', 'ph.yaml')));
+    assert.ok(await exists(file('specs', 'shop', 'cart_viewed', '1-0-0.yaml')));
+    const active = vscode.window.activeTextEditor?.document.uri.path ?? '';
+    assert.ok(active.endsWith('/specs/shop/cart_viewed/1-0-0.yaml'), `opened ${active}`);
+    await api.views.refresh();
+    const c = api.views.catalog!;
+    assert.deepEqual(c.sources.map((s) => s.name).sort(), ['ios', 'web']);
+    assert.deepEqual(c.destinations.map((d) => d.name).sort(), ['amp', 'ph']);
+    assert.equal(c.events.length, 2);
+  });
+
+  it('makes the next version of an event', async () => {
+    await vscode.commands.executeCommand('eventSpec.newVersion', {
+      file: file('specs', 'shop', 'order_placed', '1-0-0.yaml').toString(),
+      bump: 'minor',
+    });
+    const next = file('specs', 'shop', 'order_placed', '1-1-0.yaml');
+    assert.ok(await exists(next));
+    const text = (await vscode.workspace.openTextDocument(next)).getText();
+    assert.match(text, /version: 1-1-0/);
+    assert.match(text, /status: draft/);
+  });
+
+  it('runs validate', async () => {
+    await vscode.commands.executeCommand('eventSpec.validate');
+  });
+
+  it('opens a file in the form editor', async () => {
+    const uri = file('destinations', 'amp.yaml');
+    await vscode.commands.executeCommand('eventSpec.openForm', uri);
+    const tab = await until('the form tab', () => {
+      const input = vscode.window.tabGroups.activeTabGroup.activeTab?.input;
+      return input instanceof vscode.TabInputCustom && input;
+    });
+    assert.equal(tab.viewType, 'eventSpec.form');
+    assert.equal(tab.uri.toString(), uri.toString());
+  });
+
+  it('describes a file as a form, with its provider\u2019s config', async () => {
+    const doc = await vscode.workspace.openTextDocument(file('destinations', 'amp.yaml'));
+    const form = await api.form(doc);
+    assert.equal(form.kind, 'destination');
+    const config = form.fields.find((f) => f.key === 'config')!;
+    const key = config.fields!.find((f) => f.key === 'api_key')!;
+    assert.equal(key.secret, true);
+    assert.equal(key.required, true);
+    assert.equal(key.value, '${AMPLITUDE_API_KEY}');
+  });
+
+  it('applies a form edit as an undoable edit that keeps comments', async () => {
+    const doc = await vscode.workspace.openTextDocument(file('destinations', 'amp.yaml'));
+    const before = doc.getText();
+    const changed = await api.formEdit(doc, [
+      { path: ['config', 'batch_size'], value: 10 },
+      { path: ['config', 'flush_interval'], value: '5s' },
+    ]);
+    assert.ok(changed);
+    assert.equal(
+      doc.getText(),
+      before.replace('batch_size: 50', 'batch_size: 10') + '  flush_interval: 5s\n',
+    );
+    assert.ok(doc.isDirty);
+    await vscode.window.showTextDocument(doc);
+    await vscode.commands.executeCommand('undo');
+    assert.equal(doc.getText(), before);
+  });
+
+  it('refuses a secret that isn\u2019t a reference', async () => {
+    const doc = await vscode.workspace.openTextDocument(file('destinations', 'amp.yaml'));
+    await assert.rejects(
+      api.formEdit(doc, [{ path: ['config', 'api_key'], value: 'sk_live' }]),
+      /is a secret/,
+    );
+  });
+});

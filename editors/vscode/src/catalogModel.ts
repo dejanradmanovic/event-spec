@@ -1,0 +1,155 @@
+// Turns the server's catalog into the nodes of the Event Spec views. No vscode import, so it
+// is tested on its own; catalogView.ts makes TreeItems of the nodes.
+import type { Catalog, CatalogEvent, CatalogRegistry, CatalogVersion } from './protocol';
+
+export interface CatalogNode {
+  id: string;
+  label: string;
+  description?: string;
+  tooltip?: string;
+  // A codicon name, and optionally a theme colour for it.
+  icon: string;
+  color?: string;
+  // Space-separated words that menus match with viewItem =~ /\bword\b/.
+  contextValue: string;
+  // The file or registry item the node opens, at line (1-based) when set.
+  uri?: string;
+  line?: number;
+  children?: CatalogNode[];
+  expanded?: boolean;
+}
+
+const statusIcon: Record<string, { icon: string; color?: string }> = {
+  draft: { icon: 'edit' },
+  active: { icon: 'pass', color: 'testing.iconPassed' },
+  deprecated: { icon: 'warning', color: 'list.warningForeground' },
+  deleted: { icon: 'trash', color: 'disabledForeground' },
+};
+
+// registryLabel describes where the catalog comes from, for the Events view's description.
+export function registryLabel(r: CatalogRegistry): string {
+  switch (r.mode) {
+    case 'git': {
+      const at = r.commit ? ` @ ${r.commit.slice(0, 7)}` : '';
+      return `git${r.ref ? ` · ${r.ref}` : ''}${at}`;
+    }
+    case 'server': {
+      let host = r.url ?? '';
+      try {
+        host = new URL(host).host;
+      } catch {
+        // keep the URL as given
+      }
+      return host ? `server · ${host}` : 'server';
+    }
+    default:
+      return r.mode || 'local';
+  }
+}
+
+function versionNode(ev: CatalogEvent, v: CatalogVersion): CatalogNode {
+  const notes = [v.status];
+  if (v.published === false) notes.push('not published');
+  if (v.readOnly) notes.push('read-only');
+  const words = ['version', v.readOnly ? 'readonly' : 'file'];
+  if (v.published === false && !v.readOnly) words.push('unpublished');
+  const look = statusIcon[v.status] ?? { icon: 'circle-outline' };
+  return {
+    id: `event:${ev.namespace}/${ev.name}@${v.version}`,
+    label: v.version,
+    description: notes.join(' · '),
+    tooltip: `${ev.namespace}/${ev.name}@${v.version}`,
+    icon: look.icon,
+    color: look.color,
+    contextValue: words.join(' '),
+    uri: v.uri,
+  };
+}
+
+function eventNode(ev: CatalogEvent): CatalogNode {
+  const id = `event:${ev.namespace}/${ev.name}`;
+  const children = ev.versions.map((v) => versionNode(ev, v)).reverse(); // newest first
+  for (const u of ev.usage) {
+    const calls = u.locations.length;
+    children.push({
+      id: `${id}:usage:${u.source}`,
+      label: u.source,
+      description: u.used ? `${calls} call${calls === 1 ? '' : 's'}` : 'not called',
+      tooltip: u.used
+        ? `${u.source} calls ${ev.namespace}/${ev.name}`
+        : `${u.source} includes ${ev.namespace}/${ev.name} but its code doesn't call it`,
+      icon: u.used ? 'references' : 'circle-slash',
+      color: u.used ? undefined : 'list.warningForeground',
+      contextValue: 'usage',
+      uri: u.locations[0]?.uri,
+      line: u.locations[0]?.line,
+      children:
+        calls > 1
+          ? u.locations.map((l, i) => ({
+              id: `${id}:usage:${u.source}:${i}`,
+              label: `${l.uri.split('/').pop()}:${l.line}`,
+              tooltip: l.uri,
+              icon: 'location',
+              contextValue: 'location',
+              uri: l.uri,
+              line: l.line,
+            }))
+          : undefined,
+    });
+  }
+  const unused = ev.usage.length > 0 && ev.usage.every((u) => !u.used);
+  return {
+    id,
+    label: ev.name,
+    description: [ev.eventName, unused ? 'unused' : undefined].filter(Boolean).join(' · '),
+    tooltip: ev.eventName
+      ? `${ev.namespace}/${ev.name}: ${ev.eventName}`
+      : `${ev.namespace}/${ev.name}`,
+    icon: 'symbol-event',
+    color: unused ? 'list.warningForeground' : undefined,
+    contextValue: 'event',
+    children,
+  };
+}
+
+// eventNodes groups the events by namespace.
+export function eventNodes(c: Catalog): CatalogNode[] {
+  const byNamespace = new Map<string, CatalogEvent[]>();
+  for (const ev of c.events) {
+    const list = byNamespace.get(ev.namespace) ?? [];
+    list.push(ev);
+    byNamespace.set(ev.namespace, list);
+  }
+  return [...byNamespace].map(([ns, events]) => ({
+    id: `namespace:${ns}`,
+    label: ns,
+    description: `${events.length} event${events.length === 1 ? '' : 's'}`,
+    icon: 'symbol-namespace',
+    contextValue: 'namespace',
+    children: events.map(eventNode),
+    expanded: true,
+  }));
+}
+
+export function sourceNodes(c: Catalog): CatalogNode[] {
+  return c.sources.map((s) => ({
+    id: `source:${s.name}`,
+    label: s.name,
+    description: s.language,
+    tooltip: s.events.length ? `${s.name} sends ${s.events.join(', ')}` : s.name,
+    icon: 'package',
+    contextValue: `source ${s.readOnly ? 'readonly' : 'file'}`,
+    uri: s.uri,
+  }));
+}
+
+export function destinationNodes(c: Catalog): CatalogNode[] {
+  return c.destinations.map((d) => ({
+    id: `destination:${d.name}`,
+    label: d.name,
+    description: d.provider,
+    icon: 'send',
+    contextValue: `destination ${d.readOnly ? 'readonly' : 'file'}`,
+    uri: d.uri,
+  }));
+}

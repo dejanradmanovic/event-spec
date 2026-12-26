@@ -1,0 +1,256 @@
+// @vitest-environment happy-dom
+import { beforeEach, describe, expect, it } from 'vitest';
+import type { Form, FormAction, FormChange, FormField } from '../../src/protocol';
+import { byKey, keyOf, renderForm, type Host } from '../../webview/render';
+
+const f = (x: Partial<FormField> & Pick<FormField, 'path' | 'key'>): FormField => ({
+  label: x.key,
+  type: 'text',
+  required: false,
+  value: null,
+  set: false,
+  ...x,
+});
+
+function destination(): Form {
+  return {
+    uri: 'file:///w/destinations/amp.yaml',
+    kind: 'destination',
+    readOnly: false,
+    actions: [],
+    findings: [{ severity: 'error', message: 'about no one field' }],
+    fields: [
+      f({ path: ['name'], key: 'name', label: 'Name', required: true, set: true, value: 'amp' }),
+      f({
+        path: ['provider'],
+        key: 'provider',
+        type: 'enum',
+        enum: ['amplitude', 'posthog'],
+        allowOther: true,
+        set: true,
+        value: 'amplitude',
+      }),
+      f({
+        path: ['config'],
+        key: 'config',
+        type: 'object',
+        set: true,
+        fields: [
+          f({
+            path: ['config', 'api_key'],
+            key: 'api_key',
+            label: 'API key',
+            secret: true,
+            required: true,
+            set: true,
+            value: '${AMP}',
+          }),
+          f({ path: ['config', 'debug'], key: 'debug', type: 'boolean' }),
+          f({
+            path: ['config', 'region'],
+            key: 'region',
+            type: 'enum',
+            enum: ['us', 'eu'],
+            findings: [{ severity: 'warning', message: 'region is odd' }],
+          }),
+        ],
+      }),
+      f({
+        path: ['tags'],
+        key: 'tags',
+        type: 'list',
+        set: true,
+        items: [f({ path: ['tags', 0], key: '', label: '1', set: true, value: 'funnel' })],
+        template: f({ path: null, key: '' }),
+      }),
+      f({
+        path: ['properties'],
+        key: 'properties',
+        type: 'map',
+        set: true,
+        entries: [
+          f({
+            path: ['properties', 'total'],
+            key: 'total',
+            type: 'object',
+            set: true,
+            fields: [
+              f({
+                path: ['properties', 'total', 'type'],
+                key: 'type',
+                type: 'enum',
+                enum: ['string', 'number'],
+                required: true,
+                set: true,
+                value: 'number',
+              }),
+            ],
+          }),
+        ],
+        template: f({
+          path: null,
+          key: '',
+          type: 'object',
+          fields: [
+            f({
+              path: null,
+              key: 'type',
+              type: 'enum',
+              enum: ['string', 'number'],
+              required: true,
+            }),
+          ],
+        }),
+      }),
+      f({ path: ['legacy'], key: 'legacy', unknown: true, set: true, value: { a: 1 } }),
+    ],
+  };
+}
+
+let root: HTMLElement;
+let edits: FormChange[][];
+let runs: FormAction[];
+let host: Host;
+
+beforeEach(() => {
+  document.body.innerHTML = '<div id="root"></div>';
+  root = document.getElementById('root')!;
+  edits = [];
+  runs = [];
+  host = { edit: (c) => edits.push(c), run: (a) => runs.push(a), openText: () => undefined };
+});
+
+const control = <T extends HTMLElement>(path: (string | number)[], part = 'value') =>
+  byKey<T>(root, keyOf(path, part))!;
+
+function change(el: HTMLInputElement | HTMLSelectElement, value: string) {
+  el.value = value;
+  el.dispatchEvent(new Event('change'));
+}
+
+describe('renderForm', () => {
+  it('chooses a control by type', () => {
+    renderForm(root, destination(), host);
+    expect(control<HTMLInputElement>(['name']).value).toBe('amp');
+    expect(control(['config', 'debug']).tagName).toBe('SELECT');
+    expect(control(['config', 'region']).tagName).toBe('SELECT');
+    // An enum that takes other values is a text box with suggestions.
+    const provider = control<HTMLInputElement>(['provider']);
+    expect(provider.tagName).toBe('INPUT');
+    expect(
+      root.querySelector(`#${provider.getAttribute('list')} option`)?.getAttribute('value'),
+    ).toBe('amplitude');
+    expect(control<HTMLInputElement>(['config', 'api_key']).placeholder).toBe('${VAR}');
+    expect(root.textContent).toContain('API key');
+    expect(root.querySelector('.required')).not.toBeNull();
+  });
+
+  it('shows findings on their fields and the form', () => {
+    renderForm(root, destination(), host);
+    const findings = [...root.querySelectorAll('.finding')].map((e) => e.textContent);
+    expect(findings).toEqual(['about no one field', 'region is odd']);
+  });
+
+  it('sends a changed value by path', () => {
+    renderForm(root, destination(), host);
+    change(control(['name']), 'amplitude-prod');
+    change(control(['config', 'debug']), 'true');
+    change(control(['config', 'region']), 'eu');
+    expect(edits).toEqual([
+      [{ path: ['name'], value: 'amplitude-prod' }],
+      [{ path: ['config', 'debug'], value: true }],
+      [{ path: ['config', 'region'], value: 'eu' }],
+    ]);
+  });
+
+  it('sends nothing for an unchanged value or an unset one left empty', () => {
+    renderForm(root, destination(), host);
+    change(control(['name']), 'amp');
+    change(control(['config', 'region']), '');
+    expect(edits).toEqual([]);
+  });
+
+  it('keeps a secret a reference', () => {
+    renderForm(root, destination(), host);
+    const key = control<HTMLInputElement>(['config', 'api_key']);
+    change(key, 'sk_live_123');
+    expect(edits).toEqual([]);
+    expect(key.classList.contains('invalid')).toBe(true);
+    expect(root.querySelector('.invalid-message')?.textContent).toContain('${VAR}');
+    change(key, '${AMPLITUDE_API_KEY}');
+    expect(edits).toEqual([[{ path: ['config', 'api_key'], value: '${AMPLITUDE_API_KEY}' }]]);
+    expect(root.querySelector('.invalid-message')).toBeNull();
+  });
+
+  it('adds and removes list items and map entries', () => {
+    renderForm(root, destination(), host);
+    const item = control<HTMLInputElement>(['tags'], 'add');
+    item.value = 'checkout';
+    item.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    control(['tags', 0], 'remove').click();
+    const key = control<HTMLInputElement>(['properties'], 'add');
+    key.value = 'total'; // taken
+    key.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    key.value = 'currency';
+    key.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    control(['properties', 'total'], 'remove').click();
+    control(['legacy'], 'remove').click();
+    expect(edits).toEqual([
+      [{ path: ['tags', 1], value: 'checkout' }],
+      [{ path: ['tags', 0], value: null }],
+      [{ path: ['properties', 'currency'], value: { type: 'string' } }],
+      [{ path: ['properties', 'total'], value: null }],
+      [{ path: ['legacy'], value: null }],
+    ]);
+  });
+
+  it('collapses map entries and keeps what the user opened', () => {
+    renderForm(root, destination(), host);
+    const entry = () =>
+      root.querySelector<HTMLDetailsElement>(`details[data-path='["properties","total"]']`)!;
+    expect(entry().open).toBe(false);
+    expect(entry().querySelector('summary')?.textContent).toContain('type: number');
+    entry().open = true;
+    renderForm(root, destination(), host);
+    expect(entry().open).toBe(true);
+  });
+
+  it('keeps focus across a render', () => {
+    renderForm(root, destination(), host);
+    control<HTMLInputElement>(['config', 'api_key']).focus();
+    renderForm(root, destination(), host);
+    expect(document.activeElement).toBe(control(['config', 'api_key']));
+  });
+
+  it('disables a read-only form and offers its actions', () => {
+    const form = destination();
+    form.kind = 'event';
+    form.readOnly = true;
+    form.readOnlyReason = '1-0-0 is published: a change to it goes in a new version';
+    form.actions = [
+      {
+        title: 'New version',
+        command: 'event-spec.new.version',
+        arguments: [{ file: 'file:///x' }],
+      },
+    ];
+    renderForm(root, form, host);
+    expect(root.querySelector('.banner')?.textContent).toContain('1-0-0 is published');
+    expect(control<HTMLInputElement>(['name']).disabled).toBe(true);
+    expect(control<HTMLButtonElement>(['tags', 0], 'remove').disabled).toBe(true);
+    const button = [...root.querySelectorAll('button')].find(
+      (b) => b.textContent === 'New version',
+    )!;
+    expect(button.className).toBe('primary');
+    button.click();
+    expect(runs).toEqual([form.actions[0]]);
+  });
+
+  it('disables read-only fields', () => {
+    const form = destination();
+    form.fields[0].readOnly = true;
+    renderForm(root, form, host);
+    expect(control<HTMLInputElement>(['name']).disabled).toBe(true);
+    expect(control<HTMLInputElement>(['provider']).disabled).toBe(false);
+  });
+});

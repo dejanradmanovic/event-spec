@@ -1,0 +1,5 @@
+$schema: "https://event-spec.io/schemas/source/v1"
+name: web
+language: typescript
+events:
+  - "shop/**"
