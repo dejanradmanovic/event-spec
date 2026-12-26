@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="generator" content="Docusaurus v3.10.2">
 <title data-rh="true">lsp | event-spec</title><meta data-rh="true" name="viewport" content="width=device-width,initial-scale=1"><meta data-rh="true" name="twitter:card" content="summary_large_image"><meta data-rh="true" property="og:image" content="https://event-spec.io/img/social-card.png"><meta data-rh="true" name="twitter:image" content="https://event-spec.io/img/social-card.png"><meta data-rh="true" property="og:url" content="https://event-spec.io/docs/cli/lsp"><meta data-rh="true" property="og:locale" content="en"><meta data-rh="true" name="docusaurus_locale" content="en"><meta data-rh="true" name="docsearch:language" content="en"><meta data-rh="true" name="docusaurus_version" content="current"><meta data-rh="true" name="docusaurus_tag" content="docs-default-current"><meta data-rh="true" name="docsearch:version" content="current"><meta data-rh="true" name="docsearch:docusaurus_tag" content="docs-default-current"><meta data-rh="true" property="og:title" content="lsp | event-spec"><meta data-rh="true" name="description" content="Run the event-spec language server, for editors."><meta data-rh="true" property="og:description" content="Run the event-spec language server, for editors."><link data-rh="true" rel="icon" href="/img/favicon.svg"><link data-rh="true" rel="canonical" href="https://event-spec.io/docs/cli/lsp"><link data-rh="true" rel="alternate" href="https://event-spec.io/docs/cli/lsp" hreflang="en"><link data-rh="true" rel="alternate" href="https://event-spec.io/docs/cli/lsp" hreflang="x-default"><script data-rh="true" type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"lsp","item":"https://event-spec.io/docs/cli/lsp"}]}</script><link rel="stylesheet" href="/assets/css/styles.4bce94fc.css">
-<script src="/assets/js/runtime~main.a046f1d9.js" defer="defer"></script>
+<script src="/assets/js/runtime~main.7d1d96b2.js" defer="defer"></script>
 <script src="/assets/js/main.39b75636.js" defer="defer"></script>
 </head>
 <body>
@@ -31,7 +31,7 @@
 <p><strong>Hover.</strong> A key&#x27;s description, its type and the values it allows.</p>
 </li>
 <li class="">
-<p><strong>Commands.</strong> <code>event-spec.validate</code> checks the workspace and reports the counts. <code>event-spec.generate</code> runs <a class="" href="/docs/cli/generate"><code>generate</code></a>, for the source names given as arguments, or for every source without any. It reads the saved files.</p>
+<p><strong>Commands.</strong> <code>event-spec.validate</code> checks the workspace and reports the counts. Given a source&#x27;s name as its argument, it reports only what concerns that source: its own file, the event specs its <code>events</code> include and the destinations it sends to, logging each finding. <code>event-spec.generate</code> runs <a class="" href="/docs/cli/generate"><code>generate</code></a>, for the source names given as arguments, or for every source without any. It reads the saved files.</p>
 </li>
 <li class="">
 <p><strong>Scaffolding commands.</strong> They write the file <a class="" href="/docs/cli/init"><code>init</code></a> or <a class="" href="/docs/cli/new"><code>new</code></a> would, never over an existing one, and return <code>{&quot;path&quot;, &quot;uri&quot;}</code> so the editor can open it. Each takes one argument, an object of strings:</p>
