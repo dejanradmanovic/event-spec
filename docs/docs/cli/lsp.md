@@ -24,11 +24,18 @@ An editor starts the server and talks to it over stdin and stdout in the Languag
 
 The server works on the workspace that holds the folder the editor opened: the nearest directory, from that folder up, with an `event-spec.yaml`. Paths in `event-spec.yaml` resolve from there, as they do for the other commands.
 
-The folder the editor opened is the first of its workspace folders, else its `rootUri`. An editor whose workspace folders aren't the one to work on, such as one that lists every project it has open, names it in `initializationOptions`, as a `file:` URI:
+The folder the editor opened is the first of its workspace folders, else its `rootUri`. An editor whose workspace folders aren't the one to work on, such as one that lists every project it has open, names it in `initializationOptions`, as a `file:` URI, a path, or a path relative to the folder the editor opened:
 
 ```json
 { "initializationOptions": { "root": "file:///home/me/shop" } }
 ```
+
+Two more options are for editors that start the server for every YAML file and run commands only as code actions:
+
+| Option | What it does |
+|---|---|
+| `requireWorkspace` | Without a workspace, the server waits: it reports nothing, and completes and describes nothing. When a file is opened or saved, or files change, it looks for the workspace again, so `event-spec.yaml` made later takes effect |
+| `codeActions` | The server offers its commands as [code actions](#code-actions), and opens a file a command writes, with `window/showDocument`, when the editor supports it |
 
 - **Diagnostics.** The server reports what [`validate`](./validate.md) reports, on each file at the line it's about: errors, warnings and notes. It checks the text in the editor, saved or not, a moment after you stop typing, so an unsaved change to one file shows up in the others it affects.
 - **Completion.** Keys and values from the file's [JSON Schema](../editors/index.md#schemas): an event spec's keys, a property's `type`, a source's `language`, a destination's `provider`, and the provider's `config` keys once `provider` is set. Where a source or an event spec names what the workspace has, it completes that instead, as the form offers it:
@@ -66,6 +73,16 @@ The folder the editor opened is the first of its workspace folders, else its `ro
     "bumps": ["major", "minor", "patch"]
   }
   ```
+
+### Code actions
+
+With `codeActions`, each file of the workspace has these source actions, which run the commands above:
+
+| File | Actions |
+|---|---|
+| A source | Validate the source, generate it |
+| An event spec | New minor, major or patch version, with a local or git registry; publish it, with a server registry |
+| Any | Validate the workspace, generate every source, and pull, with a git registry |
 
 The server knows a file's kind from its `$schema` key, or else from where it is: an event spec must have `$schema`, a source is in the sources directory, a destination in the destinations directory, and the workspace config is `event-spec.yaml`. Other YAML files, such as CI workflows, get nothing from it.
 

@@ -11,6 +11,17 @@ version heading in a separate pull request just before the release is dispatched
 
 ## [Unreleased]
 
+### Added
+
+- **Zed extension** (`editors/zed`): the language server for an Event Spec workspace's YAML files, with diagnostics, completion and hover, and its commands as code actions: validate the workspace or a source, generate, make an event's next version, pull a git registry, and publish an event spec to a server registry. A file a code action makes opens. Its docs give Zed tasks that make a workspace, an event, a source or a destination in the terminal. It runs the `event-spec` on `PATH`, or the one its settings name, and is licensed GPL-3.0, which Zed's extension registry accepts.
+- **The language server offers its commands as code actions**, with `initializationOptions.codeActions`, for an editor that runs commands only that way: on a source, validate and generate it; on an event spec, its next minor, major or patch version, or publish it to a server registry; on any workspace file, validate the workspace, generate every source and pull a git registry. It then opens a file a command writes, with `window/showDocument`.
+- **The language server can wait for a workspace**, with `initializationOptions.requireWorkspace`, for an editor that starts it for every YAML file: without an `event-spec.yaml`, it reports, completes and describes nothing, and looks again when a file is opened or saved.
+
+### Changed
+
+- **`event-spec new source` and `new destination` ask for what they need without a name**, as `event-spec new` does for an event: the name, and the language or provider unless its flag is set. With a name, the flag is still required.
+- **The language server's `initializationOptions.root` takes a path**, absolute or relative to the folder the editor opened, as well as a `file:` URI.
+
 ## [0.19.0] - 2026-12-26
 
 Brings event-spec to three more editors, each released with event-spec under the same

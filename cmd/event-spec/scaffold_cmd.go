@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bufio"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -53,18 +54,24 @@ folders it names. The workspace name defaults to the directory's name.
 func newNewSourceCmd() *cobra.Command {
 	var language, workspace string
 	cmd := &cobra.Command{
-		Use:   "source <name>",
+		Use:   "source [name]",
 		Short: "Scaffold a source file",
 		Long: `Scaffold sources/<name>.yaml, a source that generates code in --language for every event.
+Without a name, it asks for the name and the language.
 
   event-spec new source web-app --language typescript`,
-		Args: cobra.ExactArgs(1),
+		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
+			name, err := askScaffold(cmd, args, "language", &language, "Source name: ",
+				"Language ["+strings.Join(spec.SourceLanguages, "|")+"]: ")
+			if err != nil {
+				return err
+			}
 			wsDir, cfg, err := scaffoldWorkspaceAt(workspace)
 			if err != nil {
 				return err
 			}
-			path, err := scaffoldSource(wsDir, cfg, args[0], language)
+			path, err := scaffoldSource(wsDir, cfg, name, language)
 			if err != nil {
 				return err
 			}
@@ -72,7 +79,6 @@ func newNewSourceCmd() *cobra.Command {
 		},
 	}
 	cmd.Flags().StringVar(&language, "language", "", "language to generate: "+strings.Join(spec.SourceLanguages, " | "))
-	_ = cmd.MarkFlagRequired("language")
 	cmd.Flags().StringVar(&workspace, "workspace", "", "explicit path to workspace root containing event-spec.yaml")
 	return cmd
 }
@@ -80,19 +86,25 @@ func newNewSourceCmd() *cobra.Command {
 func newNewDestinationCmd() *cobra.Command {
 	var provider, workspace string
 	cmd := &cobra.Command{
-		Use:   "destination <name>",
+		Use:   "destination [name]",
 		Short: "Scaffold a destination file",
 		Long: `Scaffold destinations/<name>.yaml for --provider, with the config keys it needs as ${VAR}
-references, so no secret is written to the file.
+references, so no secret is written to the file. Without a name, it asks for the name and the
+provider.
 
   event-spec new destination amplitude-prod --provider amplitude`,
-		Args: cobra.ExactArgs(1),
+		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
+			name, err := askScaffold(cmd, args, "provider", &provider, "Destination name: ",
+				"Provider ["+strings.Join(spec.DestinationProviders, "|")+"]: ")
+			if err != nil {
+				return err
+			}
 			wsDir, cfg, err := scaffoldWorkspaceAt(workspace)
 			if err != nil {
 				return err
 			}
-			path, err := scaffoldDestination(wsDir, cfg, args[0], provider)
+			path, err := scaffoldDestination(wsDir, cfg, name, provider)
 			if err != nil {
 				return err
 			}
@@ -100,7 +112,6 @@ references, so no secret is written to the file.
 		},
 	}
 	cmd.Flags().StringVar(&provider, "provider", "", "provider: "+strings.Join(spec.DestinationProviders, " | "))
-	_ = cmd.MarkFlagRequired("provider")
 	cmd.Flags().StringVar(&workspace, "workspace", "", "explicit path to workspace root containing event-spec.yaml")
 	return cmd
 }
@@ -148,6 +159,35 @@ deprecated, a major one for deleted.
 	cmd.Flags().StringVar(&status, "status", "draft", "the new version's status: draft | active | deprecated | deleted")
 	cmd.Flags().StringVar(&workspace, "workspace", "", "explicit path to workspace root containing event-spec.yaml")
 	return cmd
+}
+
+// askScaffold is the name a new source or destination takes, and its flag's value: from the
+// argument and the flag, which it then needs, or, without an argument, asked for the name
+// and, unless the flag is set, the value.
+func askScaffold(cmd *cobra.Command, args []string, flag string, value *string, namePrompt, valuePrompt string) (string, error) {
+	if len(args) == 1 {
+		if *value == "" {
+			return "", fmt.Errorf("required flag(s) %q not set", flag)
+		}
+		return args[0], nil
+	}
+	reader := bufio.NewReader(cmd.InOrStdin())
+	name, err := promptLine(reader, namePrompt, cmd.OutOrStdout())
+	if err != nil {
+		return "", err
+	}
+	if name == "" {
+		return "", fmt.Errorf("a name is required")
+	}
+	if *value == "" {
+		if *value, err = promptLine(reader, valuePrompt, cmd.OutOrStdout()); err != nil {
+			return "", err
+		}
+		if *value == "" {
+			return "", fmt.Errorf("a %s is required", flag)
+		}
+	}
+	return name, nil
 }
 
 func printCreated(cmd *cobra.Command, wsDir, path string) error {

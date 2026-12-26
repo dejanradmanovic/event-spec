@@ -94,6 +94,11 @@ type Server struct {
 	shutdown    bool
 	lastErr     string // the last workspace error shown, so it is shown once
 	cachedIndex *Catalog
+	// idle: the server waits for a workspace. See waiting.
+	idle bool
+	// codeActionsOn: the client runs commands as code actions. See codeActions.
+	codeActionsOn   bool
+	canShowDocument bool
 
 	validating sync.Mutex
 }
@@ -123,6 +128,9 @@ func Serve(r io.Reader, w io.Writer, cfg Config) error {
 		if err := json.Unmarshal(body, &msg); err != nil {
 			_ = s.out.reply(json.RawMessage("null"), nil, &rpcError{Code: codeParseError, Message: err.Error()})
 			continue
+		}
+		if msg.Method == "" {
+			continue // the response to a request the server sent
 		}
 		if msg.Method == "exit" {
 			s.stopTimer()
@@ -156,6 +164,9 @@ func (s *Server) handle(msg incoming, isRequest bool) (any, error) {
 			return nil, &rpcError{Code: codeNotInitialized, Message: "the server is not initialized"}
 		}
 		return nil, nil
+	}
+	if s.waiting(msg.Method) {
+		return idleAnswer(msg.Method), nil
 	}
 
 	switch msg.Method {
@@ -240,6 +251,8 @@ func (s *Server) handle(msg incoming, isRequest bool) (any, error) {
 			return nil, &rpcError{Code: codeInvalidParams, Message: err.Error()}
 		}
 		return s.hover(p), nil
+	case "textDocument/codeAction":
+		return s.codeActions(msg.Params)
 	case "workspace/executeCommand":
 		var p executeCommandParams
 		if err := json.Unmarshal(msg.Params, &p); err != nil {
@@ -262,9 +275,7 @@ func (s *Server) initialize(raw json.RawMessage) (any, error) {
 		}
 	}
 	root := p.RootPath
-	if path, ok := uriToPath(p.InitializationOptions.Root); ok {
-		root = path
-	} else if len(p.WorkspaceFolders) > 0 {
+	if len(p.WorkspaceFolders) > 0 {
 		if path, ok := uriToPath(p.WorkspaceFolders[0].URI); ok {
 			root = path
 		}
@@ -273,6 +284,16 @@ func (s *Server) initialize(raw json.RawMessage) (any, error) {
 	}
 	if root == "" {
 		root, _ = os.Getwd()
+	}
+	// The root option is a URI, a path, or a path relative to the client's folder.
+	if option := p.InitializationOptions.Root; option != "" {
+		if path, ok := uriToPath(option); ok {
+			root = path
+		} else if filepath.IsAbs(option) {
+			root = cleanPath(option)
+		} else {
+			root = filepath.Join(root, filepath.FromSlash(option))
+		}
 	}
 	if s.cfg.Open != nil {
 		if err := s.cfg.Open(root); err != nil {
@@ -287,6 +308,9 @@ func (s *Server) initialize(raw json.RawMessage) (any, error) {
 	s.mu.Lock()
 	s.initialized = true
 	s.opts = opts
+	s.idle = p.InitializationOptions.RequireWorkspace && opts.ConfigPath == ""
+	s.codeActionsOn = p.InitializationOptions.CodeActions
+	s.canShowDocument = p.Capabilities.Window.ShowDocument.Support
 	s.mu.Unlock()
 
 	commands := []string{CommandValidate}
@@ -302,26 +326,30 @@ func (s *Server) initialize(raw json.RawMessage) (any, error) {
 	if s.cfg.Publish != nil {
 		commands = append(commands, CommandPublish)
 	}
-	return map[string]any{
-		"capabilities": map[string]any{
-			// What the server offers beyond the protocol, for clients that show a catalog.
-			"experimental": map[string]any{
-				"eventSpec": map[string]any{
-					"catalog": s.cfg.Catalog != nil, "form": true, "choices": true,
-					// event-spec.new.version takes a status.
-					"versionStatus": true,
-				},
+	capabilities := map[string]any{
+		// What the server offers beyond the protocol, for clients that show a catalog.
+		"experimental": map[string]any{
+			"eventSpec": map[string]any{
+				"catalog": s.cfg.Catalog != nil, "form": true, "choices": true,
+				// event-spec.new.version takes a status.
+				"versionStatus": true,
 			},
-			"textDocumentSync": map[string]any{
-				"openClose": true,
-				"change":    1, // full
-				"save":      map[string]any{"includeText": false},
-			},
-			"completionProvider":     map[string]any{"triggerCharacters": []string{":", " "}},
-			"hoverProvider":          true,
-			"executeCommandProvider": map[string]any{"commands": commands},
 		},
-		"serverInfo": map[string]any{"name": "event-spec", "version": s.cfg.Version},
+		"textDocumentSync": map[string]any{
+			"openClose": true,
+			"change":    1, // full
+			"save":      map[string]any{"includeText": false},
+		},
+		"completionProvider":     map[string]any{"triggerCharacters": []string{":", " "}},
+		"hoverProvider":          true,
+		"executeCommandProvider": map[string]any{"commands": commands},
+	}
+	if p.InitializationOptions.CodeActions {
+		capabilities["codeActionProvider"] = map[string]any{"codeActionKinds": []string{codeActionKind}}
+	}
+	return map[string]any{
+		"capabilities": capabilities,
+		"serverInfo":   map[string]any{"name": "event-spec", "version": s.cfg.Version},
 	}, nil
 }
 
@@ -358,7 +386,7 @@ func (s *Server) document(uri string) (path, text string, ok bool) {
 func (s *Server) schedule() {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.shutdown {
+	if s.shutdown || s.idle {
 		return
 	}
 	if s.timer != nil {
@@ -599,6 +627,7 @@ func (s *Server) scaffold(p executeCommandParams) (any, error) {
 	}
 	s.schedule()
 	s.catalogChanged()
+	s.showDocument(pathToURI(path))
 	return map[string]any{"path": path, "uri": pathToURI(path)}, nil
 }
 

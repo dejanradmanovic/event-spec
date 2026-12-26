@@ -31,9 +31,22 @@ type initializeParams struct {
 	WorkspaceFolders []workspaceFolder `json:"workspaceFolders"`
 	// InitializationOptions.Root names the folder to work on, for a client whose workspace
 	// folders aren't it, such as one that lists every project it has open.
+	//
+	// CodeActions turns on the code actions that run the server's commands, for a client that
+	// has no other way to run them. RequireWorkspace makes the server wait, answering nothing,
+	// until the folder is in a workspace, for a client that starts it for every YAML file.
 	InitializationOptions struct {
-		Root string `json:"root"`
+		Root             string `json:"root"`
+		CodeActions      bool   `json:"codeActions"`
+		RequireWorkspace bool   `json:"requireWorkspace"`
 	} `json:"initializationOptions"`
+	Capabilities struct {
+		Window struct {
+			ShowDocument struct {
+				Support bool `json:"support"`
+			} `json:"showDocument"`
+		} `json:"window"`
+	} `json:"capabilities"`
 }
 
 type didOpenParams struct {

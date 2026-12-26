@@ -50,6 +50,13 @@ type errorResponse struct {
 	Error   *rpcError       `json:"error"`
 }
 
+type outgoingRequest struct {
+	JSONRPC string `json:"jsonrpc"`
+	ID      string `json:"id"`
+	Method  string `json:"method"`
+	Params  any    `json:"params,omitempty"`
+}
+
 type notification struct {
 	JSONRPC string `json:"jsonrpc"`
 	Method  string `json:"method"`
@@ -79,8 +86,9 @@ func readMessage(r *bufio.Reader) ([]byte, error) {
 // writer writes whole messages, one at a time: responses and the notifications a
 // diagnostics run sends from its own goroutine share the stream.
 type writer struct {
-	mu sync.Mutex
-	w  io.Writer
+	mu     sync.Mutex
+	w      io.Writer
+	nextID int // the last ID of a request the server sent
 }
 
 func (w *writer) write(msg any) error {
@@ -110,4 +118,13 @@ func (w *writer) reply(id json.RawMessage, result any, err error) error {
 
 func (w *writer) notify(method string, params any) error {
 	return w.write(notification{JSONRPC: "2.0", Method: method, Params: params})
+}
+
+// request sends a request to the client. Serve ignores the response.
+func (w *writer) request(method string, params any) error {
+	w.mu.Lock()
+	w.nextID++
+	id := fmt.Sprintf("event-spec-%d", w.nextID)
+	w.mu.Unlock()
+	return w.write(outgoingRequest{JSONRPC: "2.0", ID: id, Method: method, Params: params})
 }

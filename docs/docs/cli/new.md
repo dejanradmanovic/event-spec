@@ -10,8 +10,8 @@ Scaffold a new event spec, source or destination file, or the next version of an
 
 ```
 event-spec new [<namespace/event_name>] [flags]
-event-spec new source <name> --language <language>
-event-spec new destination <name> --provider <provider>
+event-spec new source [<name> --language <language>]
+event-spec new destination [<name> --provider <provider>]
 event-spec new version <namespace/event_name> [--major | --minor | --patch] [--status <status>]
 ```
 
@@ -113,6 +113,8 @@ output:
   path: ./generated
 ```
 
+Without a name, `new source` asks for the name and, unless `--language` is set, the language.
+
 Narrow `events` to what the app sends, and set `output`; see the [source reference](../spec-reference/source.md).
 
 ## Destinations
@@ -122,6 +124,8 @@ Narrow `events` to what the app sends, and set `output`; see the [source referen
 ```bash
 event-spec new destination ga4-prod --provider ga4
 ```
+
+Without a name, it asks for the name and, unless `--provider` is set, the provider.
 
 ```yaml title="destinations/ga4-prod.yaml"
 $schema: "https://event-spec.io/schemas/destination/v1"
