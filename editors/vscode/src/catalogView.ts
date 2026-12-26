@@ -57,9 +57,6 @@ export class CatalogViews implements vscode.Disposable {
   private readonly sources = new NodeProvider();
   private readonly destinations = new NodeProvider();
   private readonly eventsView: vscode.TreeView<CatalogNode>;
-  // workspaceView has no items: its welcome content is the workspace's buttons, and its
-  // description the registry.
-  private readonly workspaceView: vscode.TreeView<CatalogNode>;
   private readonly disposables: vscode.Disposable[] = [];
   catalog: Catalog | undefined;
   // filter is the Events view's search: only events matching it are listed.
@@ -70,11 +67,7 @@ export class CatalogViews implements vscode.Disposable {
       treeDataProvider: this.events,
       showCollapseAll: true,
     });
-    this.workspaceView = vscode.window.createTreeView('eventSpec.workspace', {
-      treeDataProvider: new NodeProvider(),
-    });
     this.disposables.push(
-      this.workspaceView,
       this.eventsView,
       vscode.window.createTreeView('eventSpec.sources', { treeDataProvider: this.sources }),
       vscode.window.createTreeView('eventSpec.destinations', {
@@ -106,7 +99,6 @@ export class CatalogViews implements vscode.Disposable {
       this.destinations.set([]);
       this.eventsView.description = undefined;
       this.eventsView.message = undefined;
-      this.workspaceView.description = undefined;
       return;
     }
     let catalog: Catalog;
@@ -138,8 +130,10 @@ export class CatalogViews implements vscode.Disposable {
     const catalog = this.catalog;
     if (!catalog) return;
     const nodes = eventNodes(catalog, this.filter);
-    this.workspaceView.description = registryLabel(catalog.registry);
-    this.eventsView.description = this.filter ? `\u201c${this.filter}\u201d` : undefined;
+    const registry = registryLabel(catalog.registry);
+    this.eventsView.description = this.filter
+      ? `\u201c${this.filter}\u201d${registry ? ` · ${registry}` : ''}`
+      : registry;
     this.eventsView.message =
       catalog.registry.error ??
       (this.filter && nodes.length === 0

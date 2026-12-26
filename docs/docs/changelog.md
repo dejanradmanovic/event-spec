@@ -20,13 +20,12 @@ version heading in a separate pull request just before the release is dispatched
 
 ### Added
 
-- **The VS Code extension's Workspace section**, at the top of its view, names the registry and has Validate, Generate Code and Workspace Settings buttons; each source has a button that generates its code alone.
 - **The VS Code extension deletes a version that hasn't been released**, such as a new version you changed your mind about: one a server registry doesn't have yet, or in a local registry an event's latest version while it's a draft. Its file moves to the trash.
 - **`event-spec new version --status`** makes the next version with a status other than `draft`, such as `--status deprecated`, or `--major --status deleted` to delete an event while its earlier versions stay. The language server's `event-spec.new.version` takes `status` too.
 - **The VS Code extension is released with event-spec**, with the same version: each GitHub release has `event-spec-vscode-<version>.vsix`.
 - **A form changes `$schema`**, choosing between the schema versions for the file, to move it to another one; a `$schema` the form adds goes first in the file.
 - **The VS Code extension's form editor has a Save button**, enabled while the file has changes not saved yet.
-- **The VS Code extension opens the workspace settings**, `event-spec.yaml`, in the form editor, from the Workspace section or **Event Spec: Open Workspace Settings**.
+- **The VS Code extension opens the workspace settings**, `event-spec.yaml`, in the form editor, from a gear in the Events view or **Event Spec: Open Workspace Settings**.
 - **The VS Code extension searches events.** The Events view's search button, or Ctrl+F in it, lists only the events whose `namespace/name` or event name matches what you type.
 - **The VS Code extension deletes and retires.** Delete a source or destination from the Event Spec view, and deprecate or delete an event, as its next version with that status. The form editor has a remove button on every optional setting the file has. A setting that lists values but takes others too, such as a destination's `provider`, is a dropdown of every value with **Other…** for any other, where it used to suggest only values matching the one set. A source's events, version pins and destinations are dropdowns of the workspace's events, namespaces, versions and destinations, with **Other…** for a glob of your own; the language server's form offers them to any editor.
 
