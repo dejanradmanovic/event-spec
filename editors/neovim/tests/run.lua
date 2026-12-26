@@ -384,9 +384,11 @@ test("opens a registry item read-only, from the git registry's cache", function(
   pick = answer('Open 1-0-0')
   -- Nothing to make a version from, delete or publish.
   eq({ 'Open 1-0-0 · active · read-only', 'web: not called' }, labels(pick))
+  -- The name alone may give the buffer its filetype: wait for the text.
   wait(function()
-    return vim.api.nvim_buf_get_name(0):match('^event%-spec:') and vim.bo.filetype == 'yaml'
+    return vim.api.nvim_buf_get_name(0):match('^event%-spec:') and not vim.bo.modifiable
   end, 'the registry copy to open')
+  eq('yaml', vim.bo.filetype)
   ok(
     vim.api.nvim_buf_get_lines(0, 0, -1, false)[3] == 'name: cart_viewed',
     vim.inspect(vim.api.nvim_buf_get_lines(0, 0, -1, false))
