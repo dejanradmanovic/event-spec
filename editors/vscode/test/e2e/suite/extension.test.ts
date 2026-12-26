@@ -135,6 +135,10 @@ describe('Event Spec', () => {
   it('deletes a version that has not been released', async () => {
     const uri = file('specs', 'shop', 'cart_viewed', '2-0-0.yaml');
     assert.ok(await exists(uri));
+    // Open, with changes not saved: deleting drops them without asking to save.
+    const editor = await vscode.window.showTextDocument(uri);
+    await editor.edit((b) => b.insert(new vscode.Position(0, 0), '# unsaved\n'));
+    assert.ok(editor.document.isDirty);
     const node = {
       id: 'event:shop/cart_viewed@2-0-0',
       label: '2-0-0',
@@ -145,6 +149,12 @@ describe('Event Spec', () => {
     };
     await vscode.commands.executeCommand('eventSpec.deleteVersion', node, { confirmed: true });
     assert.equal(await exists(uri), false);
+    const open = vscode.window.tabGroups.all
+      .flatMap((g) => g.tabs)
+      .some(
+        (t) => t.input instanceof vscode.TabInputText && t.input.uri.toString() === uri.toString(),
+      );
+    assert.equal(open, false, 'its editor closed');
     assert.ok(await exists(file('specs', 'shop', 'cart_viewed', '1-0-0.yaml')));
   });
 
@@ -181,6 +191,14 @@ describe('Event Spec', () => {
     assert.ok(tab.input.uri.path.endsWith('/event-spec.yaml'), tab.input.uri.path);
     const form = await api.form(await vscode.workspace.openTextDocument(tab.input.uri));
     assert.equal(form.kind, 'workspace');
+  });
+
+  it('validates one source', async () => {
+    const node = { id: 'source:web', label: 'web', icon: 'package', contextValue: 'source file' };
+    const result = (await vscode.commands.executeCommand('eventSpec.validateSource', node)) as {
+      ok: boolean;
+    };
+    assert.equal(typeof result.ok, 'boolean', JSON.stringify(result));
   });
 
   it('runs validate', async () => {

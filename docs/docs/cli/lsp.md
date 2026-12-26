@@ -27,7 +27,7 @@ The server works on the workspace that holds the folder the editor opened: the n
 - **Diagnostics.** The server reports what [`validate`](./validate.md) reports, on each file at the line it's about: errors, warnings and notes. It checks the text in the editor, saved or not, a moment after you stop typing, so an unsaved change to one file shows up in the others it affects.
 - **Completion.** Keys and values from the file's [JSON Schema](../editors/index.md#schemas): an event spec's keys, a property's `type`, a source's `language`, a destination's `provider`, and the provider's `config` keys once `provider` is set.
 - **Hover.** A key's description, its type and the values it allows.
-- **Commands.** `event-spec.validate` checks the workspace and reports the counts. `event-spec.generate` runs [`generate`](./generate.md), for the source names given as arguments, or for every source without any. It reads the saved files.
+- **Commands.** `event-spec.validate` checks the workspace and reports the counts. Given a source's name as its argument, it reports only what concerns that source: its own file, the event specs its `events` include and the destinations it sends to, logging each finding. `event-spec.generate` runs [`generate`](./generate.md), for the source names given as arguments, or for every source without any. It reads the saved files.
 - **Scaffolding commands.** They write the file [`init`](./init.md) or [`new`](./new.md) would, never over an existing one, and return `{"path", "uri"}` so the editor can open it. Each takes one argument, an object of strings:
 
   | Command | Arguments |

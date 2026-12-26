@@ -171,6 +171,18 @@
         "title": "Delete Version…",
         "category": "Event Spec",
         "icon": "$(trash)"
+      },
+      {
+        "command": "eventSpec.validateSource",
+        "title": "Validate Source",
+        "category": "Event Spec",
+        "icon": "$(check-all)"
+      },
+      {
+        "command": "eventSpec.generateSource",
+        "title": "Generate Code for Source",
+        "category": "Event Spec",
+        "icon": "$(code)"
       }
     ],
     "submenus": [
@@ -244,22 +256,22 @@
         {
           "command": "eventSpec.newEvent",
           "when": "view == eventSpec.events && eventSpec.hasWorkspace",
-          "group": "navigation@1"
+          "group": "navigation@2"
         },
         {
           "command": "eventSpec.pull",
           "when": "view == eventSpec.events && eventSpec.registryMode == git",
-          "group": "navigation@2"
+          "group": "navigation@3"
         },
         {
           "command": "eventSpec.refresh",
           "when": "view == eventSpec.events",
-          "group": "navigation@3"
+          "group": "navigation@4"
         },
         {
           "command": "eventSpec.openWorkspace",
           "when": "view == eventSpec.events && eventSpec.hasWorkspace",
-          "group": "navigation@4"
+          "group": "navigation@5"
         },
         {
           "command": "eventSpec.validate",
@@ -282,16 +294,6 @@
           "group": "navigation@1"
         },
         {
-          "command": "eventSpec.validate",
-          "when": "view == eventSpec.sources && eventSpec.hasWorkspace",
-          "group": "navigation@2"
-        },
-        {
-          "command": "eventSpec.generate",
-          "when": "view == eventSpec.sources && eventSpec.hasWorkspace",
-          "group": "navigation@3"
-        },
-        {
           "command": "eventSpec.openWorkspace",
           "when": "view == eventSpec.sources && eventSpec.hasWorkspace",
           "group": "navigation@4"
@@ -300,6 +302,16 @@
           "command": "eventSpec.openWorkspace",
           "when": "view == eventSpec.destinations && eventSpec.hasWorkspace",
           "group": "navigation@4"
+        },
+        {
+          "command": "eventSpec.validate",
+          "when": "view == eventSpec.events && eventSpec.hasWorkspace",
+          "group": "navigation@1"
+        },
+        {
+          "command": "eventSpec.generate",
+          "when": "view == eventSpec.events && eventSpec.hasWorkspace",
+          "group": "navigation@1"
         }
       ],
       "view/item/context": [
@@ -352,6 +364,21 @@
           "command": "eventSpec.deleteVersion",
           "when": "view == eventSpec.events && viewItem =~ /\\bdiscardable\\b/",
           "group": "3_lifecycle@3"
+        },
+        {
+          "command": "eventSpec.validateSource",
+          "when": "view == eventSpec.sources && viewItem =~ /\\bsource\\b/",
+          "group": "inline@1"
+        },
+        {
+          "command": "eventSpec.generateSource",
+          "when": "view == eventSpec.sources && viewItem =~ /\\bsource\\b/",
+          "group": "inline@2"
+        },
+        {
+          "command": "eventSpec.validateSource",
+          "when": "view == eventSpec.sources && viewItem =~ /\\bsource\\b/",
+          "group": "1_actions@0"
         }
       ],
       "commandPalette": [
@@ -393,6 +420,14 @@
         },
         {
           "command": "eventSpec.deleteVersion",
+          "when": "false"
+        },
+        {
+          "command": "eventSpec.validateSource",
+          "when": "false"
+        },
+        {
+          "command": "eventSpec.generateSource",
           "when": "false"
         }
       ]

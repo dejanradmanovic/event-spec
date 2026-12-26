@@ -1027,3 +1027,43 @@ func TestFormPublishesNothing(t *testing.T) {
 		t.Error("describing a form published diagnostics")
 	}
 }
+
+// TestValidateSource: validating a source reports what concerns it alone: its own file, the
+// event specs it includes and the destinations it sends to.
+func TestValidateSource(t *testing.T) {
+	dir, ws := workspace(t)
+	for name, body := range map[string]string{
+		// Sends shop events to ga4: the broken event spec below concerns it.
+		"sources/app.yaml": "name: app\nlanguage: go\nevents: [shop/**]\ndestinations: [ga4]\n",
+		// Sends only auth events: neither web's language nor the shop event concerns it.
+		"sources/api.yaml":                  "name: api\nlanguage: go\nevents: [auth/**]\n",
+		"specs/shop/cart_viewed/1-0-0.yaml": strings.Replace(eventSpec, "name: order_placed", "name: cart_viewed", 1) + "bogus: 1\n",
+		"specs/auth/signed_in/1-0-0.yaml":   strings.NewReplacer("name: order_placed", "name: signed_in", "namespace: shop", "namespace: auth").Replace(eventSpec),
+	} {
+		path := filepath.Join(dir, filepath.FromSlash(name))
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	c := start(t, Config{Workspace: ws})
+	c.initialize(dir)
+	exec := func(args ...any) map[string]any {
+		return c.request("workspace/executeCommand", map[string]any{"command": CommandValidate, "arguments": args})
+	}
+	whole := exec()["result"].(map[string]any)
+	app := exec("app")["result"].(map[string]any)
+	api := exec("api")["result"].(map[string]any)
+	web := exec("web")["result"].(map[string]any)
+	if whole["errors"].(float64) < 2 {
+		t.Fatalf("the workspace = %v", whole)
+	}
+	if app["errors"] != float64(1) || api["errors"] != float64(0) || api["ok"] != true || web["errors"].(float64) < 2 {
+		t.Errorf("app = %v, api = %v, web = %v (workspace %v)", app, api, web, whole)
+	}
+	if resp := exec("nope"); resp["error"] == nil {
+		t.Errorf("an unknown source = %v", resp)
+	}
+}
