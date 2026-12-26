@@ -1,18 +1,19 @@
 import {
   context,
-  createContextKey,
   propagation,
   trace,
   SpanKind,
   SpanStatusCode,
+  type Context,
   type Span,
   type TracerProvider,
 } from '@opentelemetry/api';
 import {
   EventDroppedError,
   UnimplementedHook,
+  type DispatchResult,
   type HookContext,
-  type HookResult,
+  type ProviderResult,
 } from '@dejanradmanovic/event-spec-api';
 
 /** Instrumentation scope of the hook's tracer. */
@@ -47,13 +48,34 @@ export interface OtelHookOptions {
   userId?: boolean;
 }
 
-// The hook's spans are kept under its own context keys, so the later stages find them even
-// if another hook makes its own span the active one.
-const CALL_SPAN = createContextKey('event-spec.otel.call');
-const PROVIDER_SPAN = createContextKey('event-spec.otel.provider');
+// Each span belongs to the withCall or withProvider that starts it, which records the outcome
+// and ends it when run settles. Finding it again in the active context from the later stages
+// isn't enough: they run after an await, and a context manager without async context, such as
+// the browser's StackContextManager, has lost it by then.
 
-function spanAt(key: symbol): Span | undefined {
-  return context.active().getValue(key) as Span | undefined;
+// The outcome of a dropped call: the drop's reason, or the message of an EventDroppedError
+// without one.
+function markDropped(span: Span, reason: string): void {
+  if (!span.isRecording()) return;
+  span.setAttributes({
+    [Attributes.OUTCOME]: 'dropped',
+    [Attributes.DROP_REASON]: reason || 'event dropped',
+  });
+}
+
+function envelopeOf(hc: HookContext): object | undefined {
+  return typeof hc.message === 'object' && hc.message !== null ? hc.message : undefined;
+}
+
+function markFailed(span: Span, err: unknown): void {
+  if (!span.isRecording()) return;
+  const e = err instanceof Error ? err : new Error(String(err));
+  span.setAttributes({
+    [Attributes.OUTCOME]: 'failed',
+    [Attributes.ERROR_TYPE]: e.name || 'Error',
+  });
+  span.recordException(e);
+  span.setStatus({ code: SpanStatusCode.ERROR, message: e.message });
 }
 
 /**
@@ -64,6 +86,11 @@ function spanAt(key: symbol): Span | undefined {
 export class OtelHook extends UnimplementedHook {
   private readonly tracerProvider: TracerProvider;
   private readonly userId: boolean;
+  // The context each call was made in, by its envelope, from before to withCall. The client
+  // calls the first hook's before without awaiting anything first, so there the active
+  // context is still the caller's, even with a context manager that loses it across an
+  // await; by withCall it may be gone.
+  private readonly callers = new WeakMap<object, Context>();
 
   constructor(options: OtelHookOptions = {}) {
     super();
@@ -75,8 +102,21 @@ export class OtelHook extends UnimplementedHook {
     return this.tracerProvider.getTracer(SCOPE_NAME);
   }
 
+  override async before(hc: HookContext): Promise<null> {
+    const key = envelopeOf(hc);
+    if (key) this.callers.set(key, context.active());
+    return null;
+  }
+
   withCall<T>(hc: HookContext, run: () => Promise<T>): Promise<T> {
-    const span = this.tracer.startSpan(`analytics ${hc.operation}`, { kind: SpanKind.INTERNAL });
+    const key = envelopeOf(hc);
+    const caller = (key && this.callers.get(key)) ?? context.active();
+    if (key) this.callers.delete(key);
+    const span = this.tracer.startSpan(
+      `analytics ${hc.operation}`,
+      { kind: SpanKind.INTERNAL },
+      caller,
+    );
     if (span.isRecording()) {
       span.setAttributes({
         [Attributes.EVENT_NAME]: hc.eventName,
@@ -86,8 +126,29 @@ export class OtelHook extends UnimplementedHook {
         span.setAttribute(Attributes.USER_ID, hc.context.userId);
       }
     }
-    const ctx = trace.setSpan(context.active(), span).setValue(CALL_SPAN, span);
-    return context.with(ctx, run);
+    // run resolves with the call's result, which says whether a later hook dropped the event,
+    // and rejects when one cancelled the call with any other error, such as a ValidationError.
+    // A cancelled call is recorded as dropped, not as an error.
+    return context.with(trace.setSpan(caller, span), run).then(
+      (result) => {
+        const r = result as Partial<DispatchResult> | undefined;
+        if (r?.dropped) markDropped(span, r.dropReason ?? '');
+        span.end();
+        return result;
+      },
+      (err: unknown) => {
+        markDropped(
+          span,
+          err instanceof EventDroppedError
+            ? err.reason
+            : err instanceof Error
+              ? err.message
+              : String(err),
+        );
+        span.end();
+        throw err;
+      },
+    );
   }
 
   withProvider<T>(hc: HookContext, run: () => Promise<T>): Promise<T> {
@@ -101,49 +162,23 @@ export class OtelHook extends UnimplementedHook {
         [Attributes.PROVIDER]: hc.provider ?? '',
       });
     }
-    const ctx = trace.setSpan(context.active(), span).setValue(PROVIDER_SPAN, span);
-    return context.with(ctx, run);
-  }
-
-  override async after(_hc: HookContext, result: HookResult): Promise<void> {
-    spanAt(PROVIDER_SPAN)?.setAttribute(
-      Attributes.OUTCOME,
-      result.dropped ? 'dropped' : 'delivered',
+    // run resolves with the provider's result: delivered, dropped, or failed with its error.
+    return context.with(trace.setSpan(context.active(), span), run).then(
+      (result) => {
+        const r = result as Partial<ProviderResult> | undefined;
+        if (r?.state === 'failed') markFailed(span, r.error);
+        else if (span.isRecording()) {
+          span.setAttribute(Attributes.OUTCOME, r?.state === 'dropped' ? 'dropped' : 'delivered');
+        }
+        span.end();
+        return result;
+      },
+      (err: unknown) => {
+        markFailed(span, err);
+        span.end();
+        throw err;
+      },
     );
-  }
-
-  override error(_hc: HookContext, err: Error): void {
-    const span = spanAt(PROVIDER_SPAN);
-    if (!span?.isRecording()) return;
-    span.setAttributes({
-      [Attributes.OUTCOME]: 'failed',
-      [Attributes.ERROR_TYPE]: err.name || 'Error',
-    });
-    span.recordException(err);
-    span.setStatus({ code: SpanStatusCode.ERROR, message: err.message });
-  }
-
-  override finally(_hc: HookContext, _result: HookResult): void {
-    spanAt(PROVIDER_SPAN)?.end();
-  }
-
-  /**
-   * Ends the call span, after every provider, or as soon as a hook cancelled the call. A
-   * cancelled call, such as one sampling dropped or validation rejected, is recorded as
-   * dropped, not as an error. Its `analytics.drop_reason` is the reason of an
-   * `EventDroppedError` that has one, and otherwise the error's message.
-   */
-  complete(_hc: HookContext, err?: Error): void {
-    const span = spanAt(CALL_SPAN);
-    if (!span) return;
-    if (err && span.isRecording()) {
-      span.setAttributes({
-        [Attributes.OUTCOME]: 'dropped',
-        [Attributes.DROP_REASON]:
-          err instanceof EventDroppedError && err.reason ? err.reason : err.message,
-      });
-    }
-    span.end();
   }
 }
 
