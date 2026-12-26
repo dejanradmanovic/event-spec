@@ -253,6 +253,8 @@ func (s *Server) handle(msg incoming, isRequest bool) (any, error) {
 		return s.hover(p), nil
 	case "textDocument/codeAction":
 		return s.codeActions(msg.Params)
+	case "workspace/symbol":
+		return s.workspaceSymbols(msg.Params)
 	case "workspace/executeCommand":
 		var p executeCommandParams
 		if err := json.Unmarshal(msg.Params, &p); err != nil {
@@ -343,6 +345,9 @@ func (s *Server) initialize(raw json.RawMessage) (any, error) {
 		"completionProvider":     map[string]any{"triggerCharacters": []string{":", " "}},
 		"hoverProvider":          true,
 		"executeCommandProvider": map[string]any{"commands": commands},
+	}
+	if s.cfg.Index != nil {
+		capabilities["workspaceSymbolProvider"] = true
 	}
 	if p.InitializationOptions.CodeActions {
 		capabilities["codeActionProvider"] = map[string]any{"codeActionKinds": []string{codeActionKind}}

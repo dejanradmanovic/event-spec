@@ -46,6 +46,7 @@ Two more options are for editors that start the server for every YAML file and r
 
   Completion is triggered by `:` and by a space, so it opens after `- ` and in an empty line of a mapping.
 - **Hover.** A key's description, its type and the values it allows.
+- **Workspace symbols.** `workspace/symbol` returns the workspace's event versions, newest first, sources and destinations that have a file in the workspace, for an editor's symbol picker. An event version is named `namespace/name version`, and its container names its status and event name; a source's names its language and a destination's its provider. The query matches a name that has its characters in order, ignoring case and spaces.
 - **Commands.** `event-spec.validate` checks the workspace and reports the counts. Given a source's name as its argument, it reports only what concerns that source: its own file, the event specs its `events` include and the destinations it sends to, logging each finding. `event-spec.generate` runs [`generate`](./generate.md), for the source names given as arguments, or for every source without any. It reads the saved files.
 - **Scaffolding commands.** They write the file [`init`](./init.md) or [`new`](./new.md) would, never over an existing one, and return `{"path", "uri"}` so the editor can open it. Each takes one argument, an object of strings:
 

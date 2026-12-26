@@ -4,7 +4,7 @@ sidebar_position: 6
 
 # Zed
 
-The Event Spec extension for Zed runs the event-spec [language server](../cli/lsp.md) for an Event Spec workspace's YAML files: diagnostics, completion and hover, with validate, generate, new versions, pull and publish as code actions. Zed's extensions can't add panels, menus or commands, so the tasks below make new workspaces, events, sources and destinations in Zed's terminal.
+The Event Spec extension for Zed runs the event-spec [language server](../cli/lsp.md) for an Event Spec workspace's YAML files: diagnostics, completion and hover, the workspace's events, sources and destinations in the project symbol picker, and validate, generate, new versions, pull and publish as code actions. Zed's extensions can't add panels, menus, commands or form editors, so the tasks below make new workspaces, events, sources and destinations in Zed's terminal.
 
 ## Install
 
@@ -46,6 +46,10 @@ When the workspace is in a folder of the project, such as in a monorepo, name it
 Event specs, sources, destinations and `event-spec.yaml` get what [`event-spec validate`](../cli/validate.md) reports as diagnostics, as you type. Keys and values complete, and hover shows their descriptions, from the [JSON Schemas](./index.md#schemas). Where a file names what the workspace has, such as a source's events, version pins and destinations, completion offers the workspace's. Other YAML files get nothing from the server.
 
 Zed's own YAML language server keeps running alongside it, for YAML syntax checks and formatting.
+
+## Events, sources and destinations
+
+**project symbols** (`cmd-t` on macOS, `ctrl-t` on Linux and Windows) lists the workspace's events, each version newest first with its status and event name, and its sources and destinations, with their language or provider. Type to narrow the list, and choose one to open its file. It lists those with a file in the workspace: an event that is only in a git registry's cache or on a server isn't listed, since the language server gives it only as a read-only copy, which Zed can't open.
 
 ## Code actions
 
