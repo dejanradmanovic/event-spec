@@ -1156,3 +1156,45 @@ func hasCommit(t *testing.T, dir, sha string) bool {
 	t.Helper()
 	return testutil.GitCommand(context.Background(), dir, "cat-file", "-e", sha+"^{commit}").Run() == nil
 }
+
+var _ registry.Catalog = (*git.Resolver)(nil)
+
+func TestPull_listsTheWorkspacesSourcesAndDestinations(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git not available")
+	}
+	remote := newBareRepo(t, map[string]string{
+		"ecommerce/product_viewed/1-0-0.yaml": eventYAML("ecommerce", "product_viewed", "1-0-0", "active"),
+	})
+	ws := t.TempDir()
+	for path, content := range map[string]string{
+		"sources/web.yaml":      "name: web\nlanguage: go\nevents: [\"**\"]\noutput:\n  path: ./gen\n",
+		"destinations/amp.yaml": "name: amp\nprovider: amplitude\n",
+	} {
+		full := filepath.Join(ws, path)
+		if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(full, []byte(content), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	resolver, err := git.NewWithPull(context.Background(), git.Config{
+		Remote:          remote,
+		Branch:          "main",
+		CacheDir:        filepath.Join(t.TempDir(), "cache"),
+		SourcesDir:      filepath.Join(ws, "sources"),
+		DestinationsDir: filepath.Join(ws, "destinations"),
+	})
+	if err != nil {
+		t.Fatalf("NewWithPull: %v", err)
+	}
+	sources, err := resolver.Sources(context.Background())
+	if err != nil || len(sources) != 1 || sources[0].Name != "web" {
+		t.Errorf("Sources = %+v, %v", sources, err)
+	}
+	dests, err := resolver.Destinations(context.Background())
+	if err != nil || len(dests) != 1 || dests[0].Provider != "amplitude" {
+		t.Errorf("Destinations = %+v, %v", dests, err)
+	}
+}
