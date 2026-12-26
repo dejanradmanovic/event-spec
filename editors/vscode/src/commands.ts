@@ -226,6 +226,42 @@ export function registerCommands(server: Server, views: CatalogViews): vscode.Di
       retire(target, 'deleted', 'major', options),
     ),
 
+    // Deletes a version that has never been released, to the trash.
+    register('eventSpec.deleteVersion', async (target?: Target, options?: Confirm) => {
+      if (!isNode(target) || !target.uri || !/\bdiscardable\b/.test(target.contextValue)) return;
+      const uri = vscode.Uri.parse(target.uri);
+      const version = target.tooltip ?? target.label;
+      const choice = options?.confirmed
+        ? 'Delete'
+        : await vscode.window.showWarningMessage(
+            `Delete ${version}?`,
+            {
+              modal: true,
+              detail: `It hasn't been released, so its file, ${vscode.workspace.asRelativePath(uri)}, moves to the trash, and the event's versions before it stay as they are.`,
+            },
+            'Delete',
+          );
+      if (choice !== 'Delete') return;
+      // An editor showing the file would keep it, unsaved, after the file has gone.
+      for (const group of vscode.window.tabGroups.all) {
+        for (const tab of group.tabs) {
+          const input = tab.input;
+          if (
+            (input instanceof vscode.TabInputText || input instanceof vscode.TabInputCustom) &&
+            input.uri.toString() === uri.toString()
+          ) {
+            await vscode.window.tabGroups.close(tab);
+          }
+        }
+      }
+      try {
+        await vscode.workspace.fs.delete(uri, { useTrash: true });
+      } catch {
+        await vscode.workspace.fs.delete(uri, { useTrash: false });
+      }
+      await views.refresh();
+    }),
+
     // Deletes a source's or destination's file, to the trash.
     register('eventSpec.delete', async (target?: Target, options?: Confirm) => {
       if (!isNode(target) || !target.uri || target.contextValue.includes('readonly')) return;

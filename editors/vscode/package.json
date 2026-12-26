@@ -165,6 +165,12 @@
         "title": "Open Workspace Settings",
         "category": "Event Spec",
         "icon": "$(settings-gear)"
+      },
+      {
+        "command": "eventSpec.deleteVersion",
+        "title": "Delete Version…",
+        "category": "Event Spec",
+        "icon": "$(trash)"
       }
     ],
     "submenus": [
@@ -316,6 +322,16 @@
           "command": "eventSpec.delete",
           "when": "view =~ /^eventSpec\\.(sources|destinations)$/ && viewItem =~ /\\bfile\\b/",
           "group": "3_lifecycle"
+        },
+        {
+          "command": "eventSpec.deleteVersion",
+          "when": "view == eventSpec.events && viewItem =~ /\\bdiscardable\\b/",
+          "group": "inline"
+        },
+        {
+          "command": "eventSpec.deleteVersion",
+          "when": "view == eventSpec.events && viewItem =~ /\\bdiscardable\\b/",
+          "group": "3_lifecycle@3"
         }
       ],
       "commandPalette": [
@@ -354,6 +370,10 @@
         {
           "command": "eventSpec.openWorkspace",
           "when": "eventSpec.hasWorkspace"
+        },
+        {
+          "command": "eventSpec.deleteVersion",
+          "when": "false"
         }
       ]
     },

@@ -99,10 +99,42 @@ describe('eventNodes', () => {
     const [newest, oldest] = order.children!;
     expect(newest.label).toBe('1-1-0');
     expect(newest.description).toBe('draft · not published');
-    expect(newest.contextValue).toBe('version file unpublished');
+    // Not published, so it can be deleted.
+    expect(newest.contextValue).toBe('version file unpublished discardable');
     expect(oldest.contextValue).toBe('version file');
     expect(cart.children![0].contextValue).toBe('version readonly');
     expect(cart.children![0].description).toBe('deprecated · read-only');
+  });
+
+  it('lets only the latest draft go in a local registry', () => {
+    const local: Catalog = {
+      ...catalog,
+      registry: { mode: 'local' },
+      events: [
+        {
+          namespace: 'shop',
+          name: 'order_placed',
+          versions: [
+            { version: '1-0-0', status: 'draft', uri: 'file:///a/1-0-0.yaml', readOnly: false },
+            { version: '1-1-0', status: 'draft', uri: 'file:///a/1-1-0.yaml', readOnly: false },
+          ],
+          usage: [],
+        },
+        {
+          namespace: 'shop',
+          name: 'cart_viewed',
+          versions: [
+            { version: '1-0-0', status: 'active', uri: 'file:///b/1-0-0.yaml', readOnly: false },
+          ],
+          usage: [],
+        },
+      ],
+    };
+    const [placed, viewed] = eventNodes(local)[0].children!;
+    const [latest, earlier] = placed.children!;
+    expect(latest.contextValue).toBe('version file discardable');
+    expect(earlier.contextValue).toBe('version file');
+    expect(viewed.children![0].contextValue).toBe('version file');
   });
 
   it('shows usage per source, with the calls', () => {

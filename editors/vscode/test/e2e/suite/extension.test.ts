@@ -132,6 +132,22 @@ describe('Event Spec', () => {
     assert.match((await vscode.workspace.openTextDocument(next)).getText(), /status: deleted/);
   });
 
+  it('deletes a version that has not been released', async () => {
+    const uri = file('specs', 'shop', 'cart_viewed', '2-0-0.yaml');
+    assert.ok(await exists(uri));
+    const node = {
+      id: 'event:shop/cart_viewed@2-0-0',
+      label: '2-0-0',
+      tooltip: 'shop/cart_viewed@2-0-0',
+      icon: 'circle-outline',
+      contextValue: 'version file discardable',
+      uri: uri.toString(),
+    };
+    await vscode.commands.executeCommand('eventSpec.deleteVersion', node, { confirmed: true });
+    assert.equal(await exists(uri), false);
+    assert.ok(await exists(file('specs', 'shop', 'cart_viewed', '1-0-0.yaml')));
+  });
+
   it('deletes a destination file', async () => {
     const uri = file('destinations', 'ph.yaml');
     const node = {

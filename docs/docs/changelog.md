@@ -20,6 +20,7 @@ version heading in a separate pull request just before the release is dispatched
 
 ### Added
 
+- **The VS Code extension deletes a version that hasn't been released**, such as a new version you changed your mind about: one a server registry doesn't have yet, or in a local registry an event's latest version while it's a draft. Its file moves to the trash.
 - **`event-spec new version --status`** makes the next version with a status other than `draft`, such as `--status deprecated`, or `--major --status deleted` to delete an event while its earlier versions stay. The language server's `event-spec.new.version` takes `status` too.
 - **The VS Code extension is released with event-spec**, with the same version: each GitHub release has `event-spec-vscode-<version>.vsix`.
 - **A form changes `$schema`**, choosing between the schema versions for the file, to move it to another one; a `$schema` the form adds goes first in the file.
