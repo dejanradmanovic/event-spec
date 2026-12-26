@@ -11,6 +11,10 @@ version heading in a separate pull request just before the release is dispatched
 
 ## [Unreleased]
 
+### Added
+
+- **The language server completes the workspace's events, versions, destinations and properties in YAML**, where the form offers them: a source's events and version pins, the destinations of a source or an event, an event's `provider_overrides` keys, by destination or provider type, and the keys of an override's `property_map`, the event's properties. A space triggers completion too, so it opens after `- `. The form offers the same `provider_overrides` and `property_map` keys as dropdowns.
+
 ### Fixed
 
 - **The TypeScript OpenTelemetry hook's spans are exported in browsers.** With a context manager that doesn't keep the active context across an `await`, such as the browser's `StackContextManager`, a call's span and its provider spans were started but never ended, so they were never exported, and the spans of requests a provider made pointed to a parent that didn't exist. Each span now ends when its call or provider settles, with its outcome, under any context manager. The OpenTelemetry hook page shows a browser setup with `@opentelemetry/sdk-trace`, in place of the deprecated `@opentelemetry/sdk-trace-web`.

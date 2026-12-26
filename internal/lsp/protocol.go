@@ -77,6 +77,7 @@ type publishDiagnosticsParams struct {
 // Completion item kinds.
 const (
 	kindProperty   = 10
+	kindValue      = 12
 	kindEnumMember = 20
 )
 

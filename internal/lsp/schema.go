@@ -409,27 +409,38 @@ func siblings(lines []string, line, indent int) map[string]bool {
 	return out
 }
 
-func (s *Server) context(uri string, pos position) (root schema, c cursor, lines []string, ok bool) {
+func (s *Server) context(uri string, pos position) (kind string, root schema, c cursor, lines []string, ok bool) {
 	path, text, found := s.document(uri)
 	if !found {
-		return nil, cursor{}, nil, false
+		return "", nil, cursor{}, nil, false
 	}
 	lines = strings.Split(text, "\n")
 	if pos.Line < 0 || pos.Line >= len(lines) {
-		return nil, cursor{}, nil, false
+		return "", nil, cursor{}, nil, false
 	}
 	top := topScalars(lines)
-	kind := s.kindOf(path, top)
+	kind = s.kindOf(path, top)
 	if kind == "" {
-		return nil, cursor{}, nil, false
+		return "", nil, cursor{}, nil, false
 	}
-	return s.rootSchema(kind, top), cursorAt(lines, pos.Line, pos.Character), lines, true
+	return kind, s.rootSchema(kind, top), cursorAt(lines, pos.Line, pos.Character), lines, true
 }
 
 func (s *Server) completion(p textDocumentPositionParams) completionList {
 	list := completionList{Items: []completionItem{}}
-	root, c, _, ok := s.context(p.TextDocument.URI, p.Position)
+	kind, root, c, lines, ok := s.context(p.TextDocument.URI, p.Position)
 	if !ok {
+		return list
+	}
+	// The workspace's events, versions, destinations and properties, where the file names them.
+	if names, keys := s.workspaceCompletions(kind, c, lines); len(names) > 0 {
+		for _, n := range names {
+			item := completionItem{Label: n, Kind: kindValue}
+			if keys {
+				item.Kind, item.InsertText = kindProperty, n+": "
+			}
+			list.Items = append(list.Items, item)
+		}
 		return list
 	}
 	if c.inValue {
@@ -463,7 +474,7 @@ func (s *Server) completion(p textDocumentPositionParams) completionList {
 }
 
 func (s *Server) hover(p textDocumentPositionParams) *hover {
-	root, _, lines, ok := s.context(p.TextDocument.URI, p.Position)
+	_, root, _, lines, ok := s.context(p.TextDocument.URI, p.Position)
 	if !ok {
 		return nil
 	}

@@ -25,7 +25,13 @@ An editor starts the server and talks to it over stdin and stdout in the Languag
 The server works on the workspace that holds the folder the editor opened: the nearest directory, from that folder up, with an `event-spec.yaml`. Paths in `event-spec.yaml` resolve from there, as they do for the other commands.
 
 - **Diagnostics.** The server reports what [`validate`](./validate.md) reports, on each file at the line it's about: errors, warnings and notes. It checks the text in the editor, saved or not, a moment after you stop typing, so an unsaved change to one file shows up in the others it affects.
-- **Completion.** Keys and values from the file's [JSON Schema](../editors/index.md#schemas): an event spec's keys, a property's `type`, a source's `language`, a destination's `provider`, and the provider's `config` keys once `provider` is set.
+- **Completion.** Keys and values from the file's [JSON Schema](../editors/index.md#schemas): an event spec's keys, a property's `type`, a source's `language`, a destination's `provider`, and the provider's `config` keys once `provider` is set. Where a source or an event spec names what the workspace has, it completes that instead, as the form offers it:
+  - a source's `events` items: `**`, each namespace as `namespace/**`, and each event;
+  - its `version_pinning` keys, the events not pinned yet, and a pin's value, that event's versions;
+  - `destinations` items, in a source or an event spec: each destination;
+  - an event spec's `provider_overrides` keys, each destination and the provider types they use, and the keys of an override's `property_map`, the event's properties.
+
+  Completion is triggered by `:` and by a space, so it opens after `- ` and in an empty line of a mapping.
 - **Hover.** A key's description, its type and the values it allows.
 - **Commands.** `event-spec.validate` checks the workspace and reports the counts. Given a source's name as its argument, it reports only what concerns that source: its own file, the event specs its `events` include and the destinations it sends to, logging each finding. `event-spec.generate` runs [`generate`](./generate.md), for the source names given as arguments, or for every source without any. It reads the saved files.
 - **Scaffolding commands.** They write the file [`init`](./init.md) or [`new`](./new.md) would, never over an existing one, and return `{"path", "uri"}` so the editor can open it. Each takes one argument, an object of strings:
@@ -158,7 +164,7 @@ A request, with params `{"uri"}`, a file's URI. It reads the text in the editor 
 
   An `object` has `fields`. A `list` has `items` and a `map` has `entries`, each a field, and `template`, the field a new item or entry starts from; its `path` is null, so append the index or key. A `map` may have `keys`, the keys a new entry is offered.
 
-  Where a source or an event spec names the workspace's events and destinations, the server offers them, as an `enum` with `allowOther`: a source's `events` offer `**`, each namespace's `namespace/**` and each event, its `version_pinning` offers each event as `keys` and each pinned event's versions, and `destinations` offer each destination.
+  Where a source or an event spec names the workspace's events and destinations, the server offers them, as an `enum` with `allowOther`: a source's `events` offer `**`, each namespace's `namespace/**` and each event, its `version_pinning` offers each event as `keys` and each pinned event's versions, and `destinations` offer each destination. An event spec's `provider_overrides` offers each destination and the provider types they use as `keys`, and each override's `property_map` offers the event's properties as `keys`.
 - **`secret`.** The value is a credential. The form takes a `"${VAR}"` reference only, never the secret itself, which stays in the environment.
 - **`reference`.** A `boolean` or `number` that also takes a `"${VAR}"` reference.
 - **`readOnly`.** A field the form doesn't change, such as an event spec's `namespace`, `name` and `version`, which are where its file is. `$schema` isn't one: it's an `enum` of the schema versions for the file, and an event spec requires it.

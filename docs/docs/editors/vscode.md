@@ -20,7 +20,7 @@ The extension starts in a folder with an `event-spec.yaml`, at its root or below
 
 ## Checks, completion and hover
 
-Event specs, sources, destinations and `event-spec.yaml` get what [`event-spec validate`](../cli/validate.md) reports, on each file at the line it's about, as you type. Keys and values complete, and hover shows their descriptions, from the [JSON Schemas](./index.md#schemas). **Event Spec: Validate Workspace** and **Event Spec: Generate Code** run `validate` and `generate`: from the buttons in the Events and Sources title bars, the Events **⋯** menu or the command palette. Each source in the Sources list has its own **Validate** and **Generate** buttons: Validate reports only what concerns that source, its file, the events it includes and the destinations it sends to.
+Event specs, sources, destinations and `event-spec.yaml` get what [`event-spec validate`](../cli/validate.md) reports, on each file at the line it's about, as you type. Keys and values complete, and hover shows their descriptions, from the [JSON Schemas](./index.md#schemas). Where a file names what the workspace has, it completes that, as the form offers it: a source's events and version pins, the destinations of a source or an event, an event's provider overrides by destination or provider type, and the properties in an override's `property_map`. **Event Spec: Validate Workspace** and **Event Spec: Generate Code** run `validate` and `generate`: from the buttons in the Events and Sources title bars, the Events **⋯** menu or the command palette. Each source in the Sources list has its own **Validate** and **Generate** buttons: Validate reports only what concerns that source, its file, the events it includes and the destinations it sends to.
 
 ## The Event Spec view
 
@@ -61,7 +61,7 @@ Each writes the file [`init`](../cli/init.md) or [`new`](../cli/new.md) would an
 Right-click a workspace file and choose **Open With… → Event Spec Editor**, or use the editor's **Open with Event Spec Editor** button, to edit the file in a form laid out like VS Code's settings. **Open as Text** switches back.
 
 - Every setting the file can have is listed, with its description, from the file's JSON Schema: a destination's settings follow its provider. Lists and maps have **Add** buttons. Every optional setting the file has, and every list item and map entry, has a remove button, which deletes it from the file. A setting the schema doesn't describe is listed too, so you can remove it.
-- A source's events, version pins and destinations are dropdowns of what the workspace has: its events, each namespace as `namespace/**`, each event's versions and its destinations, as is an event's destinations. **Other…** takes any other value, such as a glob of your own.
+- A source's events, version pins and destinations are dropdowns of what the workspace has: its events, each namespace as `namespace/**`, each event's versions and its destinations, as is an event's destinations. An event's provider overrides offer each destination and the provider types they use, and each override's `property_map` offers the event's properties. **Other…** takes any other value, such as a glob of your own.
 - What `validate` reports appears on the setting it's about.
 - A change is an ordinary edit of the file: comments, key order and formatting stay as they are, the file shows as modified until you save it, with **Save** in the form or Ctrl+S (Cmd+S on macOS), and undo works.
 - A secret, such as a provider's API key, takes only a `${VAR}` reference. Set the variable in the environment.

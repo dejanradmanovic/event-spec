@@ -968,6 +968,83 @@ func TestFormChoices(t *testing.T) {
 	}
 }
 
+// testIndex is the workspace's events and destinations for the completion and choice tests.
+var testIndex = Catalog{
+	Events: []CatalogEvent{
+		{Namespace: "shop", Name: "order_placed", Versions: []CatalogVersion{{Version: "1-0-0"}, {Version: "1-1-0"}}},
+		{Namespace: "auth", Name: "signed_in", Versions: []CatalogVersion{{Version: "1-0-0"}}},
+	},
+	Destinations: []CatalogDestination{{Name: "ga4-eu", Provider: "ga4"}, {Name: "amp", Provider: "amplitude"}},
+}
+
+// TestWorkspaceCompletion: in a source or an event spec, completion offers what the form's
+// choices offer, where the file names an event, a version, a destination or a property.
+func TestWorkspaceCompletion(t *testing.T) {
+	dir, ws := workspace(t)
+	c := start(t, Config{Workspace: ws, Index: func() (Catalog, error) { return testIndex, nil }})
+	c.initialize(dir)
+
+	src := c.open(filepath.Join(dir, "sources", "app.yaml"),
+		"name: app\nlanguage: go\nevents:\n  - \ndestinations:\n  - \nversion_pinning:\n  shop/order_placed: \n  \n")
+	if got := labels(t, complete(c, src, 3, 4)); !reflect.DeepEqual(got,
+		[]string{"**", "auth/**", "auth/signed_in", "shop/**", "shop/order_placed"}) {
+		t.Errorf("events item = %v", got)
+	}
+	if got := labels(t, complete(c, src, 5, 4)); !reflect.DeepEqual(got, []string{"amp", "ga4-eu"}) {
+		t.Errorf("destinations item = %v", got)
+	}
+	if got := labels(t, complete(c, src, 7, 21)); !reflect.DeepEqual(got, []string{"1-0-0", "1-1-0"}) {
+		t.Errorf("version pin = %v", got)
+	}
+	// A pin's key: the events not pinned yet, followed by ": ".
+	list := complete(c, src, 8, 2)
+	if got := labels(t, list); !reflect.DeepEqual(got, []string{"auth/signed_in"}) {
+		t.Errorf("version_pinning keys = %v", got)
+	}
+	if insert := list["result"].(map[string]any)["items"].([]any)[0].(map[string]any)["insertText"]; insert != "auth/signed_in: " {
+		t.Errorf("insertText = %v", insert)
+	}
+
+	ev := c.open(filepath.Join(dir, "specs", "shop", "order_placed", "1-0-0.yaml"),
+		eventSpec+"  coupon:\n    type: string\ndestinations:\n  - \nprovider_overrides:\n  amp:\n    event_name: x\n  \n  ga4:\n    property_map:\n      total: value\n      \n")
+	n := len(strings.Split(eventSpec, "\n")) - 1 // the line "  coupon:" is on
+	if got := labels(t, complete(c, ev, n+3, 4)); !reflect.DeepEqual(got, []string{"amp", "ga4-eu"}) {
+		t.Errorf("event destinations item = %v", got)
+	}
+	// An override's key: destination names, then the provider types, less those set.
+	if got := labels(t, complete(c, ev, n+7, 2)); !reflect.DeepEqual(got, []string{"amplitude", "ga4-eu"}) {
+		t.Errorf("provider_overrides keys = %v", got)
+	}
+	// A property map's key: the event's properties not mapped yet.
+	if got := labels(t, complete(c, ev, n+11, 6)); !reflect.DeepEqual(got, []string{"coupon"}) {
+		t.Errorf("property_map keys = %v", got)
+	}
+	// Elsewhere, completion is the schema's, as before.
+	if got := labels(t, complete(c, ev, n+1, 10)); !contains(got, "string", "number") {
+		t.Errorf("property type values = %v", got)
+	}
+}
+
+// TestFormChoicesOverrides: an event's form offers its provider overrides' keys, and in each
+// property map, the event's properties.
+func TestFormChoicesOverrides(t *testing.T) {
+	dir, ws := workspace(t)
+	ev := filepath.Join(dir, "specs", "shop", "order_placed", "1-0-0.yaml")
+	if err := os.WriteFile(ev, []byte(eventSpec+"  coupon:\n    type: string\nprovider_overrides:\n  ga4:\n    property_map:\n      total: value\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	c := start(t, Config{Workspace: ws, Index: func() (Catalog, error) { return testIndex, nil }})
+	c.initialize(dir)
+
+	fields := formFields(t, formOf(t, c, pathToURI(ev)))
+	if f := fields["provider_overrides"]; fmt.Sprint(f["keys"]) != "[ga4-eu amp ga4 amplitude]" {
+		t.Errorf("provider_overrides keys = %v", f["keys"])
+	}
+	if f := fields["provider_overrides.ga4.property_map"]; fmt.Sprint(f["keys"]) != "[total coupon]" {
+		t.Errorf("property_map keys = %v", f["keys"])
+	}
+}
+
 // TestFormChoicesRegistry: with a server registry, reading the catalog reads the index again,
 // and a read while the registry can't be reached isn't kept.
 func TestFormChoicesRegistry(t *testing.T) {
