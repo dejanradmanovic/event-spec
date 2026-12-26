@@ -244,32 +244,32 @@
         {
           "command": "eventSpec.newEvent",
           "when": "view == eventSpec.events && eventSpec.hasWorkspace",
-          "group": "navigation@1"
+          "group": "navigation@3"
         },
         {
           "command": "eventSpec.pull",
           "when": "view == eventSpec.events && eventSpec.registryMode == git",
-          "group": "navigation@2"
+          "group": "navigation@4"
         },
         {
           "command": "eventSpec.refresh",
           "when": "view == eventSpec.events",
-          "group": "navigation@3"
+          "group": "navigation@5"
         },
         {
           "command": "eventSpec.openWorkspace",
           "when": "view == eventSpec.events && eventSpec.hasWorkspace",
-          "group": "navigation@4"
+          "group": "navigation@6"
         },
         {
           "command": "eventSpec.validate",
           "when": "view == eventSpec.events && eventSpec.hasWorkspace",
-          "group": "1_actions@1"
+          "group": "navigation@1"
         },
         {
           "command": "eventSpec.generate",
           "when": "view == eventSpec.events && eventSpec.hasWorkspace",
-          "group": "1_actions@2"
+          "group": "navigation@2"
         },
         {
           "command": "eventSpec.newSource",
@@ -280,6 +280,21 @@
           "command": "eventSpec.newDestination",
           "when": "view == eventSpec.destinations && eventSpec.hasWorkspace",
           "group": "navigation@1"
+        },
+        {
+          "command": "eventSpec.generate",
+          "when": "view == eventSpec.sources && eventSpec.hasWorkspace",
+          "group": "navigation@0"
+        },
+        {
+          "command": "eventSpec.validate",
+          "when": "view == eventSpec.events && eventSpec.hasWorkspace",
+          "group": "1_actions@1"
+        },
+        {
+          "command": "eventSpec.generate",
+          "when": "view == eventSpec.events && eventSpec.hasWorkspace",
+          "group": "1_actions@2"
         }
       ],
       "view/item/context": [
@@ -332,6 +347,11 @@
           "command": "eventSpec.deleteVersion",
           "when": "view == eventSpec.events && viewItem =~ /\\bdiscardable\\b/",
           "group": "3_lifecycle@3"
+        },
+        {
+          "command": "eventSpec.generate",
+          "when": "view == eventSpec.sources && viewItem =~ /\\bsource\\b/",
+          "group": "inline"
         }
       ],
       "commandPalette": [
