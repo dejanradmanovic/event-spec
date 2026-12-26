@@ -6,7 +6,7 @@ import { ExecuteCommandRequest } from 'vscode-languageclient/node';
 import type { CatalogNode } from './catalogModel';
 import type { CatalogViews } from './catalogView';
 import { MethodChoices, ServerCommand, type Choices, type ScaffoldResult } from './protocol';
-import type { Server } from './server';
+import { exists, workspaceRoot, WorkspaceFile, type Server } from './server';
 
 type Args = Record<string, string>;
 
@@ -258,6 +258,16 @@ export function registerCommands(server: Server, views: CatalogViews): vscode.Di
             ? vscode.Uri.parse(target.uri)
             : activeFile();
       if (!uri) throw new Error('Open a workspace file to edit it in a form.');
+      await vscode.commands.executeCommand('vscode.openWith', uri, 'eventSpec.form');
+    }),
+
+    // Opens the workspace file, event-spec.yaml, in the form editor.
+    register('eventSpec.openWorkspace', async () => {
+      const root = server.root ?? (await workspaceRoot());
+      const uri = root && vscode.Uri.joinPath(root, WorkspaceFile);
+      if (!uri || !(await exists(uri))) {
+        throw new Error(`No ${WorkspaceFile}: make one with Event Spec: New Workspace.`);
+      }
       await vscode.commands.executeCommand('vscode.openWith', uri, 'eventSpec.form');
     }),
 

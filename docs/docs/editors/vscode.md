@@ -34,6 +34,8 @@ The Events list's title shows the registry: `local`, the git ref and commit, or 
 
 Right-click a source or destination, or use its trash button, to **Delete** it: its file moves to the trash. Right-click an event to **Deprecate** or **Delete** it. Every change to an event is a new version, so these make its next version with that status, minor for deprecated and major for deleted, and open it. The versions before it stay, and sources that pin one keep working.
 
+To change the workspace's own settings, `event-spec.yaml`, click the gear in the Events title bar, or run **Event Spec: Open Workspace Settings**: it opens the file in the form editor.
+
 To find an event, click the search button in the Events title bar, or press Ctrl+F (Cmd+F on macOS) in the list, and type: the list shows only the events whose `namespace/name` or event name has every word you type. Enter keeps the search, Escape drops it, and **Clear Search** lists every event again.
 
 With a git registry, **Pull** in the Events list fetches it. With a server registry, a version the server doesn't have yet is marked *not published*, and **Publish** on it sends it to the server. The lists update when files change.

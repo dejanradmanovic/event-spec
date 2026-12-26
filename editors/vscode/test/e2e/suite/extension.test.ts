@@ -157,6 +157,16 @@ describe('Event Spec', () => {
     assert.equal(api.views.filter, '');
   });
 
+  it('opens the workspace file in the form editor', async () => {
+    await vscode.commands.executeCommand('eventSpec.openWorkspace');
+    const tab = vscode.window.tabGroups.activeTabGroup.activeTab;
+    assert.ok(tab?.input instanceof vscode.TabInputCustom, String(tab?.label));
+    assert.equal(tab.input.viewType, 'eventSpec.form');
+    assert.ok(tab.input.uri.path.endsWith('/event-spec.yaml'), tab.input.uri.path);
+    const form = await api.form(await vscode.workspace.openTextDocument(tab.input.uri));
+    assert.equal(form.kind, 'workspace');
+  });
+
   it('runs validate', async () => {
     await vscode.commands.executeCommand('eventSpec.validate');
   });

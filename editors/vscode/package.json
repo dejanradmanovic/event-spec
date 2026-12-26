@@ -159,6 +159,12 @@
         "title": "Clear Search",
         "category": "Event Spec",
         "icon": "$(clear-all)"
+      },
+      {
+        "command": "eventSpec.openWorkspace",
+        "title": "Open Workspace Settings",
+        "category": "Event Spec",
+        "icon": "$(settings-gear)"
       }
     ],
     "submenus": [
@@ -243,6 +249,11 @@
           "command": "eventSpec.refresh",
           "when": "view == eventSpec.events",
           "group": "navigation@3"
+        },
+        {
+          "command": "eventSpec.openWorkspace",
+          "when": "view == eventSpec.events && eventSpec.hasWorkspace",
+          "group": "navigation@4"
         },
         {
           "command": "eventSpec.validate",
@@ -339,6 +350,10 @@
         {
           "command": "eventSpec.clearSearch",
           "when": "eventSpec.eventsFiltered"
+        },
+        {
+          "command": "eventSpec.openWorkspace",
+          "when": "eventSpec.hasWorkspace"
         }
       ]
     },
