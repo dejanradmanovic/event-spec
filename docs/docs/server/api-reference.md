@@ -410,7 +410,20 @@ Revoke an API key immediately. Requires `admin`. Returns `204 No Content`.
 
 List all registered sources, sorted by name. Any key can call it.
 
-**Response `200`** — an array of source definitions.
+**Response `200`** — an array of source definitions:
+
+```json
+[
+  {
+    "name": "web-app",
+    "platform": "web",
+    "language": "typescript",
+    "events": ["ecommerce/**"],
+    "destinations": ["amplitude-prod"],
+    "output": { "path": "./src/analytics/generated" }
+  }
+]
+```
 
 ---
 
