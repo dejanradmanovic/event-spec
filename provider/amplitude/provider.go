@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 
@@ -25,11 +26,15 @@ type Provider struct {
 
 // New constructs and starts an Amplitude Provider from cfg.
 // The API key is resolved according to cfg.SecretType before the provider starts.
-// Returns an error if secret resolution or transport construction fails.
+// Returns an error if the API key is missing, or secret resolution or transport construction
+// fails.
 func New(cfg Config) (*Provider, error) {
 	apiKey, err := provider.ResolveSecret(cfg.APIKey, cfg.SecretType)
 	if err != nil {
 		return nil, fmt.Errorf("amplitude: %w", err)
+	}
+	if apiKey == "" {
+		return nil, errors.New("amplitude: api_key is required: the Amplitude API key")
 	}
 
 	transport, err := provider.NewTransport(cfg.ProviderConfig)

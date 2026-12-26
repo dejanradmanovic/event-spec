@@ -236,3 +236,9 @@ describe('AmplitudeProvider', () => {
     await provider.shutdown();
   });
 });
+
+describe('configuration', () => {
+  it('requires an API key', () => {
+    expect(() => new AmplitudeProvider({ apiKey: '' })).toThrow('amplitude: apiKey is required');
+  });
+});

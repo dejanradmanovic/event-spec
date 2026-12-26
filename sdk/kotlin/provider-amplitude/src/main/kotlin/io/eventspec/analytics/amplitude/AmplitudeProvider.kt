@@ -21,6 +21,10 @@ class AmplitudeProvider(
     scope: CoroutineScope = CoroutineScope(Dispatchers.Default),
 ) : Provider {
 
+  init {
+    require(config.apiKey.isNotEmpty()) { "amplitude: apiKey is required: the Amplitude API key" }
+  }
+
   private val json = Json { encodeDefaults = false }
   private val pc = config.providerConfig
   private val rc = pc.retryConfig

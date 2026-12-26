@@ -13,6 +13,7 @@ from event_spec_amplitude import (
     AmplitudeConfig,
     AmplitudeError,
     AmplitudeProvider,
+    ConfigError,
 )
 
 from event_spec import (
@@ -349,3 +350,8 @@ def test_reverse_proxy(server: Server) -> None:
     p.flush()
     assert server.requests[0].path == "/amp/batch"
     p.shutdown()
+
+
+def test_an_empty_api_key_is_refused() -> None:
+    with pytest.raises(ConfigError, match="amplitude: api_key is required"):
+        AmplitudeProvider(AmplitudeConfig(api_key=""))

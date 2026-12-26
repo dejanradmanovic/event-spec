@@ -399,6 +399,8 @@ Durations are `time.Duration` in Go, milliseconds in TypeScript and Kotlin (the 
 | Python | `api_key`, interpreted according to `secret_type` (below) |
 | TypeScript, Kotlin, Swift | `apiKey` is the key itself; read it from wherever your app keeps configuration |
 
+Creating the provider fails when the key is empty.
+
 In Go and Python, the secret type decides what the key field holds:
 
 | Go `SecretType` | Python `SecretType` | Behavior |
