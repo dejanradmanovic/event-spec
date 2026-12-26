@@ -11,6 +11,19 @@ version heading in a separate pull request just before the release is dispatched
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-26
+
+Brings event-spec to three more editors, each released with event-spec under the same
+version: a JetBrains plugin and an Eclipse plugin, each with a view of the workspace's events,
+sources and destinations, New actions and a form editor, attached to each release as a zip, and
+a Neovim plugin with pickers and New commands, published for plugin managers as
+`dejanradmanovic/event-spec.nvim`. The language server completes the workspace's events,
+versions, destinations and properties in YAML, and takes its folder from
+`initializationOptions.root`. The VS Code extension opens files from its views in the form
+editor and reverts a source or destination to the last commit. The registry server waits for a
+locked SQLite database instead of failing a write, the TypeScript OpenTelemetry hook's spans are
+exported in browsers, and the event-spec provider sends every context attribute to the relay.
+
 ### Added
 
 - **Neovim plugin** (`editors/neovim`), for Neovim 0.11 or later, published for plugin managers as `dejanradmanovic/event-spec.nvim`: the language server for an Event Spec workspace's YAML files, enabled as `event_spec` with `vim.lsp.enable()`; `:EventSpec events`, `sources` and `destinations` pickers through `vim.ui.select`, from any registry mode, where choosing an event offers its versions, its calls, its next version, deprecating or deleting it, publishing a version and deleting one not released yet, and a registry item with no file opens read-only; `:EventSpec new workspace`, `event`, `source`, `destination` and `version`; `:EventSpec validate`, `generate`, `pull` and `publish`; and `:checkhealth event-spec`. The editor docs also set up Vim, with vim-lsp or coc.nvim.
@@ -28,7 +41,6 @@ version heading in a separate pull request just before the release is dispatched
 
 - **The registry server no longer fails a write on a locked SQLite database.** `event-spec publish` of several specs could fail with `database is locked (SQLITE_BUSY)`, since the database was opened with no busy timeout and a write failed at once when another connection, such as the one that reads the webhooks after each publish, held the lock. The server now opens a SQLite database with a 5-second busy timeout and in WAL mode, unless the DSN sets them. WAL keeps `-wal` and `-shm` files next to the database.
 - **The VS Code extension deletes a version that deprecating or deleting an event just made.** With a local or git registry, only a latest version still in `draft` could be deleted, so the version **Deprecate** or **Delete** made, which has its new status, couldn't be. A latest version whose file has never been committed can now be deleted too, whatever its status. The extension also reads git's status again when it refreshes its views, so a file a command just wrote shows as uncommitted at once.
-
 - **The TypeScript OpenTelemetry hook's spans are exported in browsers.** With a context manager that doesn't keep the active context across an `await`, such as the browser's `StackContextManager`, a call's span and its provider spans were started but never ended, so they were never exported, and the spans of requests a provider made pointed to a parent that didn't exist. Each span now ends when its call or provider settles, with its outcome, under any context manager. The OpenTelemetry hook page shows a browser setup with `@opentelemetry/sdk-trace`, in place of the deprecated `@opentelemetry/sdk-trace-web`.
 - **The event-spec provider sends every context attribute to the relay.** It sent only `user_agent`, `ip_address` and attributes with names of its own, so `locale`, `timezone`, `library`, `app`, `device`, `os`, `network` and `screen` were lost on the way: an app moved from a vendor's provider to the relay lost them, and so did an event whose `context_properties` listed one. Each is now sent under its own name in every SDK, and the relay's providers get the same context a provider in the app would.
 
