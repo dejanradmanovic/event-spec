@@ -312,6 +312,16 @@
           "command": "eventSpec.generate",
           "when": "view == eventSpec.events && eventSpec.hasWorkspace",
           "group": "navigation@1"
+        },
+        {
+          "command": "eventSpec.validate",
+          "when": "view == eventSpec.sources && eventSpec.hasWorkspace",
+          "group": "navigation@2"
+        },
+        {
+          "command": "eventSpec.generate",
+          "when": "view == eventSpec.sources && eventSpec.hasWorkspace",
+          "group": "navigation@3"
         }
       ],
       "view/item/context": [

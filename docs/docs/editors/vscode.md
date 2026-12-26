@@ -20,7 +20,7 @@ The extension starts in a folder with an `event-spec.yaml`, at its root or below
 
 ## Checks, completion and hover
 
-Event specs, sources, destinations and `event-spec.yaml` get what [`event-spec validate`](../cli/validate.md) reports, on each file at the line it's about, as you type. Keys and values complete, and hover shows their descriptions, from the [JSON Schemas](./index.md#schemas). **Event Spec: Validate Workspace** and **Event Spec: Generate Code** run `validate` and `generate`: from the buttons in the Events title bar, its **⋯** menu or the command palette. Each source in the Sources list has its own **Validate** and **Generate** buttons: Validate reports only what concerns that source, its file, the events it includes and the destinations it sends to.
+Event specs, sources, destinations and `event-spec.yaml` get what [`event-spec validate`](../cli/validate.md) reports, on each file at the line it's about, as you type. Keys and values complete, and hover shows their descriptions, from the [JSON Schemas](./index.md#schemas). **Event Spec: Validate Workspace** and **Event Spec: Generate Code** run `validate` and `generate`: from the buttons in the Events and Sources title bars, the Events **⋯** menu or the command palette. Each source in the Sources list has its own **Validate** and **Generate** buttons: Validate reports only what concerns that source, its file, the events it includes and the destinations it sends to.
 
 ## The Event Spec view
 
