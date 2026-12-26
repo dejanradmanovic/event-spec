@@ -121,6 +121,8 @@ export interface FormField {
   items?: FormField[];
   entries?: FormField[];
   template?: FormField;
+  // The keys a map's new entry is offered; it takes others too.
+  keys?: string[];
   findings?: Finding[];
 }
 

@@ -70,7 +70,9 @@ type FormField struct {
 	Items   []FormField `json:"items,omitempty"`
 	Entries []FormField `json:"entries,omitempty"`
 	// Template describes a new list item or map entry.
-	Template *FormField    `json:"template,omitempty"`
+	Template *FormField `json:"template,omitempty"`
+	// Keys are the keys a map's new entry is offered; it takes others too.
+	Keys     []string      `json:"keys,omitempty"`
 	Findings []FormFinding `json:"findings,omitempty"`
 
 	line int
@@ -173,6 +175,7 @@ func (s *Server) form(p formParams) (any, error) {
 	}
 	f := Form{URI: p.URI, Kind: d.kind, Actions: []FormAction{}, Findings: []FormFinding{}}
 	f.Fields = s.fields(d, d.root, d.node, nil)
+	addChoices(d.kind, f.Fields, s.index())
 	if d.kind == "event" && s.cfg.Scaffold != nil {
 		f.Actions = append(f.Actions, FormAction{
 			Title: "New version", Command: CommandNewVersion,

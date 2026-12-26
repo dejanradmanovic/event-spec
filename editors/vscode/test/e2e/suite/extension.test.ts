@@ -176,6 +176,18 @@ describe('Event Spec', () => {
     assert.equal(key.value, '${AMPLITUDE_API_KEY}');
   });
 
+  it('offers the workspace\u2019s events and destinations in a source\u2019s form', async () => {
+    const doc = await vscode.workspace.openTextDocument(file('sources', 'web.yaml'));
+    const form = await api.form(doc);
+    const events = form.fields.find((f) => f.key === 'events')!;
+    assert.equal(events.items![0].allowOther, true);
+    assert.ok(events.template!.enum!.includes('shop/order_placed'), String(events.template!.enum));
+    const pins = form.fields.find((f) => f.key === 'version_pinning')!;
+    assert.ok(pins.keys!.includes('shop/order_placed'), String(pins.keys));
+    const dests = form.fields.find((f) => f.key === 'destinations')!;
+    assert.ok(dests.template!.enum!.includes('amp'), String(dests.template!.enum));
+  });
+
   it('applies a form edit as an undoable edit that keeps comments', async () => {
     const doc = await vscode.workspace.openTextDocument(file('destinations', 'amp.yaml'));
     const before = doc.getText();

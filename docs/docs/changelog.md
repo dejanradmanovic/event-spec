@@ -22,7 +22,7 @@ version heading in a separate pull request just before the release is dispatched
 
 - **`event-spec new version --status`** makes the next version with a status other than `draft`, such as `--status deprecated`, or `--major --status deleted` to delete an event while its earlier versions stay. The language server's `event-spec.new.version` takes `status` too.
 - **The VS Code extension is released with event-spec**, with the same version: each GitHub release has `event-spec-vscode-<version>.vsix`.
-- **The VS Code extension deletes and retires.** Delete a source or destination from the Event Spec view, and deprecate or delete an event, as its next version with that status. The form editor has a remove button on every optional setting the file has. A setting that lists values but takes others too, such as a destination's `provider`, is a dropdown of every value with **Other…** for any other, where it used to suggest only values matching the one set.
+- **The VS Code extension deletes and retires.** Delete a source or destination from the Event Spec view, and deprecate or delete an event, as its next version with that status. The form editor has a remove button on every optional setting the file has. A setting that lists values but takes others too, such as a destination's `provider`, is a dropdown of every value with **Other…** for any other, where it used to suggest only values matching the one set. A source's events, version pins and destinations are dropdowns of the workspace's events, namespaces, versions and destinations, with **Other…** for a glob of your own; the language server's form offers them to any editor.
 
 ## [0.17.0] - 2026-12-26
 

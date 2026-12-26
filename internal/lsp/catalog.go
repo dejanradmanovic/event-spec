@@ -135,6 +135,7 @@ func (s *Server) readDocument(raw json.RawMessage) (any, error) {
 
 // catalogChanged tells the client the catalog may have changed.
 func (s *Server) catalogChanged() {
+	s.forgetIndex()
 	if s.cfg.Catalog != nil {
 		_ = s.out.notify(MethodCatalogChanged, nil)
 	}

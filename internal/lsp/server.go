@@ -57,6 +57,10 @@ type Config struct {
 	Scaffold func(command string, args map[string]string) (string, error)
 	// Catalog returns the workspace's events, sources and destinations, for MethodCatalog.
 	Catalog func() (Catalog, error)
+	// Index returns the workspace's events, with their versions, and its sources and
+	// destinations, as Catalog does but without usage, which is slower to find. A form offers
+	// them as choices. Nil: it offers none.
+	Index func() (Catalog, error)
 	// Document returns the text of a read-only event-spec: document, for MethodDocument.
 	Document func(uri string) (string, error)
 	// Pull runs event-spec pull and returns what it printed.
@@ -89,6 +93,7 @@ type Server struct {
 	initialized bool
 	shutdown    bool
 	lastErr     string // the last workspace error shown, so it is shown once
+	cachedIndex *Catalog
 
 	validating sync.Mutex
 }

@@ -154,7 +154,9 @@ A request, with params `{"uri"}`, a file's URI. It reads the text in the editor 
   - `value`, a scalar's current value, and `set`, whether the file has the key at all;
   - `findings` on the field.
 
-  An `object` has `fields`. A `list` has `items` and a `map` has `entries`, each a field, and `template`, the field a new item or entry starts from; its `path` is null, so append the index or key.
+  An `object` has `fields`. A `list` has `items` and a `map` has `entries`, each a field, and `template`, the field a new item or entry starts from; its `path` is null, so append the index or key. A `map` may have `keys`, the keys a new entry is offered.
+
+  Where a source or an event spec names the workspace's events and destinations, the server offers them, as an `enum` with `allowOther`: a source's `events` offer `**`, each namespace's `namespace/**` and each event, its `version_pinning` offers each event as `keys` and each pinned event's versions, and `destinations` offer each destination.
 - **`secret`.** The value is a credential. The form takes a `"${VAR}"` reference only, never the secret itself, which stays in the environment.
 - **`reference`.** A `boolean` or `number` that also takes a `"${VAR}"` reference.
 - **`readOnly`.** A field the form doesn't change, such as `$schema`, or an event spec's `namespace`, `name` and `version`, which are where its file is.

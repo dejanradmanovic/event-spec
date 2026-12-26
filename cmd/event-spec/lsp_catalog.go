@@ -29,7 +29,12 @@ const registryTimeout = 15 * time.Second
 // lspCatalog lists the events, sources and destinations of the workspace the language server
 // runs in, from whichever registry it uses. Files that don't parse are left out; diagnostics
 // report them.
-func lspCatalog() (lsp.Catalog, error) {
+func lspCatalog() (lsp.Catalog, error) { return buildCatalog(true) }
+
+// lspIndex is the catalog without usage, for a form's choices.
+func lspIndex() (lsp.Catalog, error) { return buildCatalog(false) }
+
+func buildCatalog(usage bool) (lsp.Catalog, error) {
 	opts, wsErr := lspWorkspace(nil)
 	cfg := opts.Config
 	c := lsp.Catalog{Registry: lsp.CatalogRegistry{Mode: spec.RegistryModeLocal}}
@@ -94,7 +99,9 @@ func lspCatalog() (lsp.Catalog, error) {
 		}
 	}
 
-	addUsage(cfg, events, srcDefs)
+	if usage {
+		addUsage(cfg, events, srcDefs)
+	}
 	c.Events = events.list()
 	c.Sources = sortedValues(sources, func(s lsp.CatalogSource) string { return s.Name })
 	c.Destinations = sortedValues(dests, func(d lsp.CatalogDestination) string { return d.Name })

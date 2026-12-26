@@ -55,6 +55,7 @@ Each writes the file [`init`](../cli/init.md) or [`new`](../cli/new.md) would an
 Right-click a workspace file and choose **Open With… → Event Spec Editor**, or use the editor's **Open with Event Spec Editor** button, to edit the file in a form laid out like VS Code's settings. **Open as Text** switches back.
 
 - Every setting the file can have is listed, with its description, from the file's JSON Schema: a destination's settings follow its provider. Lists and maps have **Add** buttons. Every optional setting the file has, and every list item and map entry, has a remove button, which deletes it from the file. A setting the schema doesn't describe is listed too, so you can remove it.
+- A source's events, version pins and destinations are dropdowns of what the workspace has: its events, each namespace as `namespace/**`, each event's versions and its destinations, as is an event's destinations. **Other…** takes any other value, such as a glob of your own.
 - What `validate` reports appears on the setting it's about.
 - A change is an ordinary edit of the file: comments, key order and formatting stay as they are, the file shows as modified until you save it, and undo works.
 - A secret, such as a provider's API key, takes only a `${VAR}` reference. Set the variable in the environment.

@@ -229,6 +229,68 @@ describe('renderForm', () => {
     expect(control<HTMLInputElement>(['provider'], 'other').value).toBe('acme-analytics');
   });
 
+  it('adds what the workspace offers, or any other value', () => {
+    const form: Form = {
+      uri: 'file:///w/sources/app.yaml',
+      kind: 'source',
+      readOnly: false,
+      actions: [],
+      findings: [],
+      fields: [
+        f({
+          path: ['events'],
+          key: 'events',
+          type: 'list',
+          set: true,
+          items: [
+            f({
+              path: ['events', 0],
+              key: '',
+              type: 'enum',
+              set: true,
+              value: 'shop/**',
+              enum: ['shop/**', 'shop/order_placed'],
+              allowOther: true,
+            }),
+          ],
+          template: f({
+            path: null,
+            key: '',
+            type: 'enum',
+            enum: ['shop/**', 'shop/order_placed'],
+            allowOther: true,
+          }),
+        }),
+        f({
+          path: ['version_pinning'],
+          key: 'version_pinning',
+          type: 'map',
+          set: true,
+          entries: [],
+          keys: ['shop/order_placed'],
+          template: f({ path: null, key: '' }),
+        }),
+      ],
+    };
+    renderForm(root, form, host);
+    // What the list has already isn't offered again.
+    const pick = control<HTMLSelectElement>(['events'], 'pick');
+    expect([...pick.options].map((o) => o.value)).toEqual(['', 'shop/order_placed', '\u0000other']);
+    expect(control<HTMLInputElement>(['events'], 'add').hidden).toBe(true);
+    change(pick, 'shop/order_placed');
+    change(control(['version_pinning'], 'pick'), 'shop/order_placed');
+    change(pick, '\u0000other');
+    const other = control<HTMLInputElement>(['events'], 'add');
+    expect(other.hidden).toBe(false);
+    other.value = 'auth/*';
+    other.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    expect(edits).toEqual([
+      [{ path: ['events', 1], value: 'shop/order_placed' }],
+      [{ path: ['version_pinning', 'shop/order_placed'], value: '' }],
+      [{ path: ['events', 1], value: 'auth/*' }],
+    ]);
+  });
+
   it('removes any optional setting the file has', () => {
     renderForm(root, destination(), host);
     control(['provider'], 'remove').click();

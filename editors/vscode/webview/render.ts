@@ -266,6 +266,36 @@ function adder(ctx: Context, f: FormField, path: PathSegment[]): HTMLElement {
     });
     const button = el('button', { class: 'secondary', disabled: ctx.disabled }, 'Add');
     button.addEventListener('click', add);
+
+    // What the workspace has, in a select that adds the one picked; Other… shows the text box.
+    const taken = new Set(
+      isMap ? (f.entries ?? []).map((e) => e.key) : (f.items ?? []).map((i) => display(i.value)),
+    );
+    const offered = (isMap ? (f.keys ?? []) : (template?.enum ?? [])).filter((v) => !taken.has(v));
+    if (offered.length > 0) {
+      const select = el('select', {
+        disabled: ctx.disabled,
+        'data-key': keyOf(path, 'pick'),
+        'aria-label': isMap ? `New ${f.label} key` : `New ${f.label} item`,
+      });
+      select.append(el('option', { value: '' }, isMap ? 'Add\u2026' : 'Add item\u2026'));
+      for (const v of offered) select.append(el('option', { value: v }, v));
+      select.append(el('option', { value: OTHER }, 'Other\u2026'));
+      input.hidden = true;
+      button.hidden = true;
+      select.addEventListener('change', () => {
+        if (select.value === OTHER) {
+          input.hidden = false;
+          button.hidden = false;
+          input.focus();
+          return;
+        }
+        if (!select.value) return;
+        input.value = select.value;
+        add();
+      });
+      row.append(select);
+    }
     row.append(input, button);
     return row;
   }
