@@ -111,6 +111,9 @@ type documentParams struct {
 }
 
 func (s *Server) catalog() (any, error) {
+	// A client reads the catalog on Refresh: what a server registry has may have changed with
+	// no file changing here.
+	s.forgetIndex()
 	c, err := s.cfg.Catalog()
 	if err != nil {
 		return nil, &rpcError{Code: codeInternalError, Message: err.Error()}

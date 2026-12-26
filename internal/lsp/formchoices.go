@@ -3,7 +3,9 @@ package lsp
 import "slices"
 
 // index is the workspace's events and destinations, for a form's choices. It is cached until
-// a file changes, since a form is described again on every edit.
+// a file changes or the client reads the catalog again, since a form is described again on
+// every edit and, with a server registry, reading it is a request to the server. One read
+// while the registry can't be reached isn't cached, so the next form tries again.
 func (s *Server) index() *Catalog {
 	if s.cfg.Index == nil {
 		return nil
@@ -14,6 +16,9 @@ func (s *Server) index() *Catalog {
 		c, err := s.cfg.Index()
 		if err != nil {
 			return nil
+		}
+		if c.Registry.Error != "" {
+			return &c
 		}
 		s.cachedIndex = &c
 	}

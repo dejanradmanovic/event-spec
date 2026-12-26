@@ -957,3 +957,41 @@ func TestFormChoices(t *testing.T) {
 		t.Errorf("index read %d times after a change, want twice", calls)
 	}
 }
+
+// TestFormChoicesRegistry: with a server registry, reading the catalog reads the index again,
+// and a read while the registry can't be reached isn't kept.
+func TestFormChoicesRegistry(t *testing.T) {
+	dir, ws := workspace(t)
+	src := filepath.Join(dir, "sources", "app.yaml")
+	if err := os.WriteFile(src, []byte("name: app\nlanguage: go\nevents: [shop/**]\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	calls, down := 0, true
+	index := func() (Catalog, error) {
+		calls++
+		c := Catalog{Registry: CatalogRegistry{Mode: "server"}, Events: []CatalogEvent{{Namespace: "shop", Name: "order_placed"}}}
+		if down {
+			c.Registry.Error = "connection refused"
+		}
+		return c, nil
+	}
+	c := start(t, Config{Workspace: ws, Index: index, Catalog: func() (Catalog, error) { return Catalog{}, nil }})
+	c.initialize(dir)
+
+	formOf(t, c, pathToURI(src))
+	formOf(t, c, pathToURI(src))
+	if calls != 2 {
+		t.Errorf("index read %d times while the registry is down, want every time", calls)
+	}
+	down = false
+	formOf(t, c, pathToURI(src))
+	formOf(t, c, pathToURI(src))
+	if calls != 3 {
+		t.Errorf("index read %d times, want 3", calls)
+	}
+	c.request(MethodCatalog, nil)
+	formOf(t, c, pathToURI(src))
+	if calls != 4 {
+		t.Errorf("index read %d times after Refresh, want 4", calls)
+	}
+}
