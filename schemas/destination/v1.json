@@ -91,9 +91,15 @@
                 "type": "string",
                 "description": "A reverse proxy requests go through, with the provider's path under the proxy's."
               }
-            }
+            },
+            "required": [
+              "api_key"
+            ]
           }
-        }
+        },
+        "required": [
+          "config"
+        ]
       }
     },
     {
@@ -163,9 +169,15 @@
                 "type": "string",
                 "description": "A reverse proxy requests go through, with the provider's path under the proxy's."
               }
-            }
+            },
+            "required": [
+              "api_key"
+            ]
           }
-        }
+        },
+        "required": [
+          "config"
+        ]
       }
     },
     {
@@ -256,9 +268,15 @@
                 "type": "string",
                 "description": "A reverse proxy requests go through, with the provider's path under the proxy's."
               }
-            }
+            },
+            "required": [
+              "api_key"
+            ]
           }
-        }
+        },
+        "required": [
+          "config"
+        ]
       }
     },
     {
@@ -320,9 +338,15 @@
                 "type": "string",
                 "description": "A reverse proxy requests go through, with the provider's path under the proxy's."
               }
-            }
+            },
+            "required": [
+              "api_key"
+            ]
           }
-        }
+        },
+        "required": [
+          "config"
+        ]
       }
     },
     {
@@ -388,9 +412,16 @@
                 "type": "string",
                 "description": "A reverse proxy requests go through, with the provider's path under the proxy's."
               }
-            }
+            },
+            "required": [
+              "api_key",
+              "data_plane_url"
+            ]
           }
-        }
+        },
+        "required": [
+          "config"
+        ]
       }
     },
     {
@@ -481,9 +512,27 @@
                 "type": "string",
                 "description": "A reverse proxy requests go through, with the provider's path under the proxy's."
               }
-            }
+            },
+            "required": [
+              "api_key"
+            ],
+            "oneOf": [
+              {
+                "required": [
+                  "measurement_id"
+                ]
+              },
+              {
+                "required": [
+                  "firebase_app_id"
+                ]
+              }
+            ]
           }
-        }
+        },
+        "required": [
+          "config"
+        ]
       }
     },
     {
@@ -641,9 +690,15 @@
                 "type": "string",
                 "description": "A reverse proxy requests go through, with the provider's path under the proxy's."
               }
-            }
+            },
+            "required": [
+              "base_url"
+            ]
           }
-        }
+        },
+        "required": [
+          "config"
+        ]
       }
     }
   ]

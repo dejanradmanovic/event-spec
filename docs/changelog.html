@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="generator" content="Docusaurus v3.10.2">
 <title data-rh="true">Changelog | event-spec</title><meta data-rh="true" name="viewport" content="width=device-width,initial-scale=1"><meta data-rh="true" name="twitter:card" content="summary_large_image"><meta data-rh="true" property="og:image" content="https://event-spec.io/img/social-card.png"><meta data-rh="true" name="twitter:image" content="https://event-spec.io/img/social-card.png"><meta data-rh="true" property="og:url" content="https://event-spec.io/docs/changelog"><meta data-rh="true" property="og:locale" content="en"><meta data-rh="true" name="docusaurus_locale" content="en"><meta data-rh="true" name="docsearch:language" content="en"><meta data-rh="true" name="docusaurus_version" content="current"><meta data-rh="true" name="docusaurus_tag" content="docs-default-current"><meta data-rh="true" name="docsearch:version" content="current"><meta data-rh="true" name="docsearch:docusaurus_tag" content="docs-default-current"><meta data-rh="true" property="og:title" content="Changelog | event-spec"><meta data-rh="true" name="description" content="All notable changes to event-spec are recorded here."><meta data-rh="true" property="og:description" content="All notable changes to event-spec are recorded here."><link data-rh="true" rel="icon" href="/img/favicon.svg"><link data-rh="true" rel="canonical" href="https://event-spec.io/docs/changelog"><link data-rh="true" rel="alternate" href="https://event-spec.io/docs/changelog" hreflang="en"><link data-rh="true" rel="alternate" href="https://event-spec.io/docs/changelog" hreflang="x-default"><script data-rh="true" type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Changelog","item":"https://event-spec.io/docs/changelog"}]}</script><link rel="stylesheet" href="/assets/css/styles.4bce94fc.css">
-<script src="/assets/js/runtime~main.c8f4b07f.js" defer="defer"></script>
+<script src="/assets/js/runtime~main.a1181216.js" defer="defer"></script>
 <script src="/assets/js/main.864608b5.js" defer="defer"></script>
 </head>
 <body>
@@ -81,6 +81,9 @@ every SDK behaves the same.</p>
 </ul>
 <h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="changed">Changed<a href="#changed" class="hash-link" aria-label="Direct link to Changed" title="Direct link to Changed" translate="no">​</a></h3>
 <ul>
+<li class="">
+<p><code>event-spec validate</code> checks that a destination&#x27;s <code>config</code> sets the keys its provider needs: <code>api_key</code> for Amplitude, PostHog, Mixpanel, Segment, RudderStack and Google Analytics 4, RudderStack&#x27;s <code>data_plane_url</code>, GA4&#x27;s <code>measurement_id</code> or <code>firebase_app_id</code> (one, not both), and Generic HTTP&#x27;s <code>base_url</code>. A <code>&quot;${VAR}&quot;</code> reference counts as set. A destination without them used to pass and now fails. The destination JSON Schema marks the same keys <code>required</code>.</p>
+</li>
 <li class="">
 <p><strong>A sampled-out event is no longer an error in Go, TypeScript, Kotlin and Swift.</strong> Sampling
 drops events through the new drop result, so <code>track</code> and the other calls return normally for
