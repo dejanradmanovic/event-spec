@@ -18,6 +18,9 @@ pre-commit:
     kotlin-fmt:
       glob: "sdk/kotlin/**"
       run: ./sdk/kotlin/gradlew -p sdk/kotlin ktfmtCheck
+    jetbrains-fmt:
+      glob: "editors/jetbrains/**"
+      run: ./editors/jetbrains/gradlew -p editors/jetbrains ktfmtCheck
     # Guarded on the toolchain as well as the glob, so contributors without Swift can
     # still commit; CI (ci-swift.yml) is the enforcement point. `swift format` is only
     # a toolchain subcommand on recent Swift releases, hence the --version probe.
@@ -69,6 +72,9 @@ pre-push:
     kotlin-tests:
       glob: "sdk/kotlin/**"
       run: ./sdk/kotlin/gradlew -p sdk/kotlin test
+    jetbrains-tests:
+      glob: "editors/jetbrains/**"
+      run: ./editors/jetbrains/gradlew -p editors/jetbrains test
     # Guarded on the toolchain as well as the glob: on the first push of a branch the
     # glob is ignored (see above), and this repo must stay pushable without Swift.
     # if/then/else, not `cmd && cmd || echo`: the latter returns 0 when swift test

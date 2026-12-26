@@ -1,0 +1,160 @@
+<idea-plugin>
+  <id>io.event-spec.jetbrains</id>
+  <name>Event Spec</name>
+  <vendor url="https://event-spec.io">event-spec</vendor>
+  <description><![CDATA[
+    <p>Edit an <a href="https://event-spec.io">event-spec</a> tracking plan in the IDE: its event specs, sources, destinations and <code>event-spec.yaml</code>.</p>
+    <ul>
+      <li>What <code>event-spec validate</code> reports, on each file as you type, with completion and hover from the JSON Schemas.</li>
+      <li>The <b>Event Spec</b> tool window lists the workspace's events, with their versions and status and the sources that call them, its sources and its destinations, from whichever registry it uses.</li>
+      <li><b>New ▸ Event Spec</b> makes a workspace, an event, a source, a destination or an event's next version.</li>
+      <li>A <b>Form</b> tab beside each file's text edits it in a form, from its schema.</li>
+      <li><b>Tools ▸ Event Spec</b> validates, generates code, pulls a git registry and publishes to a server.</li>
+    </ul>
+    <p>It runs the <code>event-spec lsp</code> language server: install event-spec, the plugin's version or later.</p>
+  ]]></description>
+
+  <depends>com.intellij.modules.platform</depends>
+  <depends>com.intellij.modules.vcs</depends>
+  <depends>com.redhat.devtools.lsp4ij</depends>
+  <depends>org.jetbrains.plugins.yaml</depends>
+
+  <extensions defaultExtensionNs="com.intellij">
+    <toolWindow id="Event Spec" anchor="left" icon="/icons/eventSpec.svg"
+                factoryClass="io.eventspec.intellij.EventSpecToolWindowFactory"/>
+    <fileEditorProvider implementation="io.eventspec.intellij.FormEditorProvider"/>
+    <postStartupActivity implementation="io.eventspec.intellij.EventSpecStartup"/>
+    <applicationConfigurable parentId="tools" id="io.event-spec.settings" displayName="Event Spec"
+                             instance="io.eventspec.intellij.EventSpecConfigurable"/>
+    <notificationGroup id="Event Spec" displayType="BALLOON"/>
+  </extensions>
+
+  <extensions defaultExtensionNs="com.redhat.devtools.lsp4ij">
+    <server id="eventSpec" name="Event Spec" factoryClass="io.eventspec.intellij.EventSpecServerFactory">
+      <description><![CDATA[The event-spec language server, <code>event-spec lsp</code>.]]></description>
+    </server>
+    <languageMapping language="yaml" serverId="eventSpec" languageId="yaml"/>
+  </extensions>
+
+  <actions>
+    <action id="EventSpec.Validate" class="io.eventspec.intellij.ValidateAction" text="Validate Workspace"
+            description="Check the workspace's event specs, sources and destinations" icon="AllIcons.Actions.Checked"/>
+    <action id="EventSpec.Generate" class="io.eventspec.intellij.GenerateAction" text="Generate Code"
+            description="Generate each source's tracking code" icon="AllIcons.Actions.Compile"/>
+    <action id="EventSpec.Pull" class="io.eventspec.intellij.PullAction" text="Pull Registry"
+            description="Fetch the git registry into the local cache" icon="AllIcons.Actions.CheckOut"/>
+    <action id="EventSpec.Publish" class="io.eventspec.intellij.PublishAction" text="Publish to Registry"
+            description="Send event spec versions to the registry server" icon="AllIcons.Actions.Upload"/>
+    <action id="EventSpec.Refresh" class="io.eventspec.intellij.RefreshAction" text="Refresh"
+            description="List the workspace again" icon="AllIcons.Actions.Refresh"/>
+    <action id="EventSpec.SearchEvents" class="io.eventspec.intellij.SearchEventsAction" text="Search Events"
+            description="Find an event in the Event Spec tool window" icon="AllIcons.Actions.Search"/>
+    <action id="EventSpec.OpenWorkspace" class="io.eventspec.intellij.OpenWorkspaceAction" text="Open Workspace Settings"
+            description="Edit event-spec.yaml in the form editor" icon="AllIcons.General.Settings"/>
+    <action id="EventSpec.OpenForm" class="io.eventspec.intellij.OpenFormAction" text="Open in Form Editor"
+            description="Edit the file in a form" icon="AllIcons.Actions.EditSource"/>
+    <action id="EventSpec.RestartServer" class="io.eventspec.intellij.RestartServerAction" text="Restart Language Server"
+            description="Stop and start event-spec lsp" icon="AllIcons.Actions.Restart"/>
+    <action id="EventSpec.OpenSettings" class="io.eventspec.intellij.OpenSettingsAction" text="Event Spec Settings…"
+            description="Choose the event-spec executable"/>
+
+    <action id="EventSpec.NewWorkspace" class="io.eventspec.intellij.NewWorkspaceAction" text="Workspace…"
+            description="Make event-spec.yaml" icon="/icons/eventSpec.svg"/>
+    <action id="EventSpec.NewEvent" class="io.eventspec.intellij.NewEventAction" text="Event…"
+            description="Make an event spec" icon="AllIcons.Nodes.Tag"/>
+    <action id="EventSpec.NewSource" class="io.eventspec.intellij.NewSourceAction" text="Source…"
+            description="Make a source" icon="AllIcons.Nodes.Module"/>
+    <action id="EventSpec.NewDestination" class="io.eventspec.intellij.NewDestinationAction" text="Destination…"
+            description="Make a destination" icon="AllIcons.Webreferences.Server"/>
+    <action id="EventSpec.NewVersion" class="io.eventspec.intellij.NewVersionAction" text="New Version…"
+            description="Make the event's next version" icon="AllIcons.Vcs.Branch"/>
+
+    <action id="EventSpec.DeprecateEvent" class="io.eventspec.intellij.DeprecateEventAction" text="Deprecate Event…"
+            description="Make the event's next version, deprecated"/>
+    <action id="EventSpec.DeleteEvent" class="io.eventspec.intellij.DeleteEventAction" text="Delete Event…"
+            description="Make the event's next version, deleted"/>
+    <action id="EventSpec.DeleteVersion" class="io.eventspec.intellij.DeleteVersionAction" text="Delete Version…"
+            description="Delete a version that hasn't been released" icon="AllIcons.Actions.GC"/>
+    <action id="EventSpec.Delete" class="io.eventspec.intellij.DeleteAction" text="Delete…"
+            description="Delete the source's or destination's file" icon="AllIcons.Actions.GC"/>
+    <action id="EventSpec.Revert" class="io.eventspec.intellij.RevertAction" text="Revert to Last Commit…"
+            description="Put the file back as it was in the last commit" icon="AllIcons.Actions.Rollback"/>
+
+    <group id="EventSpec.New" text="Event Spec" popup="true" icon="/icons/eventSpec.svg">
+      <reference ref="EventSpec.NewWorkspace"/>
+      <reference ref="EventSpec.NewEvent"/>
+      <reference ref="EventSpec.NewSource"/>
+      <reference ref="EventSpec.NewDestination"/>
+      <reference ref="EventSpec.NewVersion"/>
+      <add-to-group group-id="NewGroup" anchor="last"/>
+    </group>
+
+    <group id="EventSpec.Tools" text="Event Spec" popup="true" icon="/icons/eventSpec.svg">
+      <reference ref="EventSpec.Validate"/>
+      <reference ref="EventSpec.Generate"/>
+      <reference ref="EventSpec.Pull"/>
+      <reference ref="EventSpec.Publish"/>
+      <separator/>
+      <reference ref="EventSpec.SearchEvents"/>
+      <reference ref="EventSpec.OpenWorkspace"/>
+      <reference ref="EventSpec.RestartServer"/>
+      <reference ref="EventSpec.OpenSettings"/>
+      <add-to-group group-id="ToolsMenu" anchor="last"/>
+    </group>
+
+    <group id="EventSpec.ProjectViewPopup">
+      <separator/>
+      <reference ref="EventSpec.OpenForm"/>
+      <reference ref="EventSpec.Publish"/>
+      <add-to-group group-id="ProjectViewPopupMenu" anchor="last"/>
+    </group>
+    <group id="EventSpec.EditorPopup">
+      <separator/>
+      <reference ref="EventSpec.OpenForm"/>
+      <reference ref="EventSpec.NewVersion"/>
+      <reference ref="EventSpec.Publish"/>
+      <add-to-group group-id="EditorPopupMenu" anchor="last"/>
+    </group>
+
+    <group id="EventSpec.EventsToolbar">
+      <reference ref="EventSpec.NewEvent"/>
+      <reference ref="EventSpec.Validate"/>
+      <reference ref="EventSpec.Generate"/>
+      <reference ref="EventSpec.Pull"/>
+      <reference ref="EventSpec.Publish"/>
+      <separator/>
+      <reference ref="EventSpec.Refresh"/>
+      <reference ref="ExpandAll"/>
+      <reference ref="CollapseAll"/>
+      <reference ref="EventSpec.OpenWorkspace"/>
+    </group>
+    <group id="EventSpec.SourcesToolbar">
+      <reference ref="EventSpec.NewSource"/>
+      <reference ref="EventSpec.Validate"/>
+      <reference ref="EventSpec.Generate"/>
+      <separator/>
+      <reference ref="EventSpec.Refresh"/>
+      <reference ref="EventSpec.OpenWorkspace"/>
+    </group>
+    <group id="EventSpec.DestinationsToolbar">
+      <reference ref="EventSpec.NewDestination"/>
+      <separator/>
+      <reference ref="EventSpec.Refresh"/>
+      <reference ref="EventSpec.OpenWorkspace"/>
+    </group>
+
+    <group id="EventSpec.CatalogPopup">
+      <reference ref="EventSpec.OpenForm"/>
+      <reference ref="EventSpec.Validate"/>
+      <reference ref="EventSpec.Generate"/>
+      <reference ref="EventSpec.Publish"/>
+      <reference ref="EventSpec.NewVersion"/>
+      <separator/>
+      <reference ref="EventSpec.Revert"/>
+      <reference ref="EventSpec.DeprecateEvent"/>
+      <reference ref="EventSpec.DeleteEvent"/>
+      <reference ref="EventSpec.DeleteVersion"/>
+      <reference ref="EventSpec.Delete"/>
+    </group>
+  </actions>
+</idea-plugin>

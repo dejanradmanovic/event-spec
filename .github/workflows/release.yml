@@ -275,9 +275,38 @@ jobs:
       - name: Unit tests
         run: pnpm test
 
+  test-jetbrains:
+    name: Test — JetBrains plugin
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: editors/jetbrains
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+
+      - name: Build event-spec
+        working-directory: .
+        run: go build -o "$RUNNER_TEMP/event-spec" ./cmd/event-spec
+
+      - name: Test
+        run: ./gradlew test
+        env:
+          EVENT_SPEC: ${{ runner.temp }}/event-spec
+
   gate:
     name: Gate — all checks passed
-    needs: [preflight, test-go, test-ts, test-kotlin, test-swift, test-python, test-vscode]
+    needs: [preflight, test-go, test-ts, test-kotlin, test-swift, test-python, test-vscode, test-jetbrains]
     runs-on: ubuntu-latest
     steps:
       - name: All release checks passed
@@ -489,6 +518,36 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VERSION: ${{ inputs.version }}
         run: gh release upload "v$VERSION" "event-spec-vscode-$VERSION.vsix"
+
+  # ── JetBrains plugin: attached to the GitHub release ─────────────────────
+  # Like the VS Code extension, the plugin has the CLI's version.
+  release-jetbrains:
+    name: JetBrains plugin — build, attach to the release
+    needs: [gate, release-go]
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: editors/jetbrains
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+
+      - name: Build
+        env:
+          VERSION: ${{ inputs.version }}
+        run: ./gradlew buildPlugin -Pversion="$VERSION"
+
+      - name: Attach to the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ inputs.version }}
+        run: gh release upload "v$VERSION" "build/distributions/event-spec-jetbrains-$VERSION.zip"
 
   # ── TypeScript: all packages ─────────────────────────────────────────────
   release-ts:
