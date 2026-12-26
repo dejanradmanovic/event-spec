@@ -344,7 +344,12 @@
         {
           "command": "eventSpec.openForm",
           "when": "viewItem =~ /\\bfile\\b/",
-          "group": "2_open"
+          "group": "2_open@1"
+        },
+        {
+          "command": "eventSpec.openText",
+          "when": "viewItem =~ /\\bfile\\b/",
+          "group": "2_open@2"
         },
         {
           "command": "eventSpec.generate",

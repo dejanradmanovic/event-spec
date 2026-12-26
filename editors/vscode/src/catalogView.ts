@@ -7,6 +7,7 @@ import {
   sourceNodes,
   type CatalogNode,
 } from './catalogModel';
+import { FormViewType } from './formEditor';
 import type { GitChanges } from './git';
 import { DocumentScheme, MethodCatalog, MethodDocument, type Catalog } from './protocol';
 import { exists, WorkspaceFile, type Server } from './server';
@@ -181,9 +182,15 @@ export class CatalogViews implements vscode.Disposable {
 }
 
 // open shows a node's file, or a registry item's read-only copy, at its line.
+// open opens a node: a workspace file in the form editor, a call in the code at its line, and a
+// registry item without a file read-only, as text.
 async function open(node: CatalogNode): Promise<void> {
   if (!node.uri) return;
   const uri = vscode.Uri.parse(node.uri);
+  if (/\bfile\b/.test(node.contextValue)) {
+    await vscode.commands.executeCommand('vscode.openWith', uri, FormViewType, { preview: true });
+    return;
+  }
   const line = node.line ? node.line - 1 : 0;
   const selection = new vscode.Range(line, 0, line, 0);
   await vscode.window.showTextDocument(uri, { selection, preview: true });

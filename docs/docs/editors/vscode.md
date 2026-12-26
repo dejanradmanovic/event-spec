@@ -30,7 +30,7 @@ The Event Spec icon in the activity bar opens three lists, from whichever [regis
 - **Sources**, with their language.
 - **Destinations**, with their provider.
 
-The Events list's title shows the registry: `local`, the git ref and commit, or the server's host. Click an item to open its file. A registry item without a file in the workspace, such as an event in a git registry's cache or on a server, opens read-only.
+The Events list's title shows the registry: `local`, the git ref and commit, or the server's host. Click an event version, a source or a destination to open its file in the [form editor](#the-form-editor); right-click it and choose **Open as Text** for its YAML. A source under an event opens its code where it calls the event. A registry item without a file in the workspace, such as an event in a git registry's cache or on a server, opens read-only, as text.
 
 Right-click a source or destination, or use its trash button, to **Delete** it: its file moves to the trash.
 
