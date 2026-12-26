@@ -228,6 +228,35 @@ public class ServerIntegrationTest {
   }
 
   @Test
+  public void opensAnEditorAfterTheLastActiveOneClosed() throws Exception {
+    get(w.refreshCatalog());
+    AtomicReference<Throwable> failed = new AtomicReference<>();
+    Display.getDefault()
+        .syncExec(() -> {
+          try {
+            var page = PlatformUI.getWorkbench().getActiveWorkbenchWindow().getActivePage();
+            EventSpecEditor web = Files.openForm(file("sources/web.yaml"));
+            EventSpecEditor amp = Files.openForm(file("destinations/amp.yaml"));
+            // Another kind of editor becomes active, then the last Event Spec one closes.
+            IDE.openEditor(page, other.getFile("ci.yaml"), Files.GENERIC_EDITOR);
+            page.closeEditor(amp, false);
+            // The next Event Spec editor opens, and its undo is its own.
+            EventSpecEditor spec = Files.openForm(file("specs/shop/order_placed/1-0-0.yaml"));
+            assertNotNull(spec);
+            var bars = spec.getEditorSite().getActionBars();
+            assertEquals(
+                spec.textEditor()
+                    .getAction(org.eclipse.ui.texteditor.ITextEditorActionConstants.UNDO),
+                bars.getGlobalActionHandler(org.eclipse.ui.actions.ActionFactory.UNDO.getId()));
+            assertNotNull(web);
+          } catch (Throwable e) {
+            failed.set(e);
+          }
+        });
+    if (failed.get() != null) throw new AssertionError(failed.get());
+  }
+
+  @Test
   public void opensWorkspaceFilesInTheEventSpecEditor() throws Exception {
     get(w.refreshCatalog());
     AtomicReference<String> ours = new AtomicReference<>();

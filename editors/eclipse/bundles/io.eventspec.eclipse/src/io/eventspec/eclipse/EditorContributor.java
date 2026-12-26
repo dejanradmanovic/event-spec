@@ -33,6 +33,10 @@ public class EditorContributor extends MultiPageEditorActionBarContributor {
     IActionBars bars = getActionBars();
     if (bars == null) return;
     ITextEditor text = editor == null ? null : editor.textEditor();
+    // An editor being made shows its first page before it's the active one, while this still
+    // has the last active editor, which may be closed: its setActiveEditor follows.
+    if (page instanceof ITextEditor && page != text) return;
+    if (text != null && text.getDocumentProvider() == null) text = null;
     bars.setGlobalActionHandler(
         ActionFactory.UNDO.getId(), action(text, ITextEditorActionConstants.UNDO));
     bars.setGlobalActionHandler(
