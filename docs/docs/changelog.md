@@ -18,16 +18,23 @@ version heading in a separate pull request just before the release is dispatched
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-12-26
+
+Brings event-spec to four more editors: a Zed extension, with the language server's commands as
+code actions; a Sublime Text package on the LSP package, published for Package Control as
+`dejanradmanovic/LSP-event-spec`; an Emacs package for eglot and lsp-mode, with
+`completing-read` finders and a menu of New commands; and docs that set up Helix, Kakoune and
+Kate, whose own clients need no plugin. The language server lists the workspace in an editor's
+symbol picker, can wait for a workspace, offers its commands as code actions and opens the
+file one writes, and takes a path as its root. `event-spec new source` and `new destination`
+ask for what they need when given no name.
+
 ### Added
 
 - **Docs for Helix, Kakoune and Kate**, whose own language server clients run `event-spec lsp` with no plugin: the setup for each, with yaml-language-server alongside, the server's commands as code actions, and, in Helix and Kakoune, the commands to run by name, with their JSON arguments, to make a new event, source or destination.
-
 - **The language server's `initializationOptions.showDocument`**, for an editor that opens a file the server asks it to but doesn't say so in its capabilities, such as Helix and Kate: with `codeActions`, the server then opens the file a command writes, such as a new event's.
-
 - **Emacs package** (`editors/emacs`), for Emacs 29 or later, with eglot or lsp-mode: the language server for an Event Spec workspace's YAML files, from the nearest `event-spec.yaml` up, so in a monorepo too, with `event-spec-eglot-setup` or `event-spec-lsp-setup`. Elsewhere, eglot keeps the server it had for YAML files. `event-spec-find-event`, `-source` and `-destination` list the workspace with `completing-read` and open the one chosen, a registry copy without a file in a read-only buffer; `event-spec-dispatch` is a menu of the new commands, for a workspace, an event, a source, a destination or an event's next version, and of validate, generate, pull and publish. It runs the `event-spec` on `PATH`, or `event-spec-executable`.
-
 - **Sublime Text package** (`editors/sublime`), for Sublime Text 4 on the LSP package, published for Package Control as `dejanradmanovic/LSP-event-spec`: the language server for an Event Spec workspace's YAML files, from the nearest `event-spec.yaml` up, so in a monorepo too, and commands that go to an event's versions, a source or a destination, make a workspace, an event, a source, a destination or an event's next version and open it, and validate, generate, pull and publish. A registry copy without a file opens read-only. It runs the `event-spec` on `PATH`, or the `command` its settings give.
-
 - **Zed extension** (`editors/zed`): the language server for an Event Spec workspace's YAML files, with diagnostics, completion and hover, the workspace's events, sources and destinations in the project symbol picker, and its commands as code actions: validate the workspace or a source, generate, make an event's next version, pull a git registry, and publish an event spec to a server registry. A file a code action makes opens. Its docs give Zed tasks that make a workspace, an event, a source or a destination in the terminal. It runs the `event-spec` on `PATH`, or the one its settings name, and is licensed GPL-3.0, which Zed's extension registry accepts.
 - **The language server offers its commands as code actions**, with `initializationOptions.codeActions`, for an editor that runs commands only that way: on a source, validate and generate it; on an event spec, its next minor, major or patch version, or publish it to a server registry; on any workspace file, validate the workspace, generate every source and pull a git registry. It then opens a file a command writes, with `window/showDocument`.
 - **The language server lists the workspace in an editor's symbol picker**: `workspace/symbol` returns each event version, newest first, with its status and event name, and each source and destination, that has a file in the workspace, so Zed's project symbols, and the symbol search of other editors, find and open them.
