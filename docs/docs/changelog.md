@@ -18,6 +18,16 @@ version heading in a separate pull request just before the release is dispatched
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-26
+
+Rounds out the VS Code extension, now released with event-spec under the same version, with
+its `.vsix` attached to each release. It deletes sources and destinations, deprecates and
+deletes events (as their next version, with `event-spec new version --status`), discards a
+version that hasn't been released, validates one source, searches the events, opens the
+workspace settings, saves from the form, and offers the workspace's events, versions and
+destinations as choices in a source's form. A form that re-rendered while its file had
+findings no longer does.
+
 ### Added
 
 - **Validate one source.** The language server's `event-spec.validate` takes a source's name and reports only what concerns it: its file, the event specs it includes and the destinations it sends to. In the VS Code extension, each source has Validate and Generate buttons; the workspace's Validate and Generate are buttons in the Events and Sources lists; and the Sources and Destinations lists have the gear that opens the workspace settings, as Events does. Deleting a file the extension has open no longer asks to save it.
