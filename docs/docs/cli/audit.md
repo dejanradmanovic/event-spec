@@ -30,6 +30,7 @@ event-spec audit [source] [flags]
 | Go | Parses each file, and finds calls to the generated wrapper methods |
 | TypeScript and JavaScript | Tokenizes each file, skipping comments, strings and template literals, and finds calls by their shape |
 | Swift | Tokenizes each file, skipping comments and every kind of string literal, and finds calls by their shape |
+| Kotlin | Tokenizes each file, skipping comments and every kind of string literal, and finds calls by their shape |
 
 Sources in other languages can't be audited yet.
 
@@ -40,6 +41,12 @@ The scanner knows each language's generated wrapper names, so the code needs no 
 - **Raw calls with a computed name.** A raw `track` call whose event name isn't a string literal isn't reported.
 
 Generated files are never scanned, so the scanned path can include the generated code.
+
+## Used, unused and rogue events
+
+- **Used:** the code calls the event's generated wrapper.
+- **Unused:** no call to the wrapper was found.
+- **Rogue:** the code sends an event with a raw `track` call and a literal name, such as `client.track({ name: "Promo Clicked" })`, past the typed wrappers. That event may not be in the spec at all, and even one that is gets none of the wrapper's checks, so a raw call is rogue whatever its name. Other method calls are just methods, and aren't reported.
 
 ## Usage
 
