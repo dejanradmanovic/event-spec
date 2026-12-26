@@ -29,6 +29,11 @@ type initializeParams struct {
 	RootURI          string            `json:"rootUri"`
 	RootPath         string            `json:"rootPath"`
 	WorkspaceFolders []workspaceFolder `json:"workspaceFolders"`
+	// InitializationOptions.Root names the folder to work on, for a client whose workspace
+	// folders aren't it, such as one that lists every project it has open.
+	InitializationOptions struct {
+		Root string `json:"root"`
+	} `json:"initializationOptions"`
 }
 
 type didOpenParams struct {

@@ -83,6 +83,16 @@ updates:
       - dependencies
       - kotlin
 
+  - package-ecosystem: maven
+    directory: /editors/eclipse
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    labels:
+      - dependencies
+      - java
+
   - package-ecosystem: github-actions
     directory: /
     schedule:

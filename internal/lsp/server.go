@@ -262,7 +262,9 @@ func (s *Server) initialize(raw json.RawMessage) (any, error) {
 		}
 	}
 	root := p.RootPath
-	if len(p.WorkspaceFolders) > 0 {
+	if path, ok := uriToPath(p.InitializationOptions.Root); ok {
+		root = path
+	} else if len(p.WorkspaceFolders) > 0 {
 		if path, ok := uriToPath(p.WorkspaceFolders[0].URI); ok {
 			root = path
 		}

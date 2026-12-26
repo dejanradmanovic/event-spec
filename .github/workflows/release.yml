@@ -304,9 +304,38 @@ jobs:
         env:
           EVENT_SPEC: ${{ runner.temp }}/event-spec
 
+  test-eclipse:
+    name: Test — Eclipse plugin
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: editors/eclipse
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Build event-spec
+        working-directory: .
+        run: go build -o "$RUNNER_TEMP/event-spec" ./cmd/event-spec
+
+      - name: Test
+        run: xvfb-run -a ./mvnw -B verify
+        env:
+          EVENT_SPEC: ${{ runner.temp }}/event-spec
+
   gate:
     name: Gate — all checks passed
-    needs: [preflight, test-go, test-ts, test-kotlin, test-swift, test-python, test-vscode, test-jetbrains]
+    needs: [preflight, test-go, test-ts, test-kotlin, test-swift, test-python, test-vscode, test-jetbrains, test-eclipse]
     runs-on: ubuntu-latest
     steps:
       - name: All release checks passed
@@ -548,6 +577,40 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VERSION: ${{ inputs.version }}
         run: gh release upload "v$VERSION" "build/distributions/event-spec-jetbrains-$VERSION.zip"
+
+  # ── Eclipse plugin: its update site, attached to the GitHub release ──────
+  # Like the other editor plugins, it has the CLI's version.
+  release-eclipse:
+    name: Eclipse plugin — build, attach to the release
+    needs: [gate, release-go]
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: editors/eclipse
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      # Sets the version of the poms, the plugin's manifest and the feature.
+      - name: Set version
+        env:
+          VERSION: ${{ inputs.version }}
+        run: ./mvnw -B org.eclipse.tycho:tycho-versions-plugin:set-version -DnewVersion="$VERSION"
+
+      - name: Build
+        run: ./mvnw -B package -DskipTests
+
+      - name: Attach to the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ inputs.version }}
+        run: gh release upload "v$VERSION" "sites/io.eventspec.eclipse.site/target/event-spec-eclipse-$VERSION.zip"
 
   # ── TypeScript: all packages ─────────────────────────────────────────────
   release-ts:

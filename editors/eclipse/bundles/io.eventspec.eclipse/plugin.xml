@@ -1,0 +1,479 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?eclipse version="3.4"?>
+<plugin>
+
+  <!-- ── Tests for the expressions below ─────────────────────────────────────────────── -->
+  <extension point="org.eclipse.core.expressions.propertyTesters">
+    <propertyTester
+        id="io.eventspec.eclipse.workspaceTester"
+        namespace="io.eventspec.eclipse"
+        properties="inWorkspace,canMakeWorkspace,isWorkspaceFile,isVersionFile"
+        type="org.eclipse.core.runtime.IAdaptable"
+        class="io.eventspec.eclipse.WorkspaceTester"/>
+    <propertyTester
+        id="io.eventspec.eclipse.globalTester"
+        namespace="io.eventspec.eclipse.global"
+        properties="hasWorkspaces"
+        type="java.lang.Object"
+        class="io.eventspec.eclipse.WorkspaceTester"/>
+    <propertyTester
+        id="io.eventspec.eclipse.nodeTester"
+        namespace="io.eventspec.eclipse.node"
+        properties="has,lacks,opens"
+        type="io.eventspec.eclipse.CatalogModel$Node"
+        class="io.eventspec.eclipse.NodeTester"/>
+  </extension>
+
+  <!-- ── The language server: YAML files in an Event Spec workspace ──────────────────── -->
+  <extension point="org.eclipse.lsp4e.languageServer">
+    <server
+        id="io.eventspec.eclipse.server"
+        label="Event Spec"
+        class="io.eventspec.eclipse.Server$Connection"
+        clientImpl="io.eventspec.eclipse.Server$Client"
+        serverInterface="io.eventspec.eclipse.Server$EventSpecServer"/>
+    <contentTypeMapping
+        id="io.eventspec.eclipse.server"
+        contentType="org.eclipse.tm4e.language_pack.yaml"
+        languageId="yaml">
+      <enabledWhen>
+        <with variable="resource">
+          <test property="io.eventspec.eclipse.inWorkspace" forcePluginActivation="true"/>
+        </with>
+      </enabledWhen>
+    </contentTypeMapping>
+  </extension>
+
+  <!-- ── The editor: Form and Source tabs ─────────────────────────────────────────────── -->
+  <extension point="org.eclipse.ui.editors">
+    <editor
+        id="io.eventspec.eclipse.editor"
+        name="Event Spec Editor"
+        icon="icons/eventSpec.png"
+        class="io.eventspec.eclipse.EventSpecEditor"
+        contributorClass="io.eventspec.eclipse.EditorContributor"
+        default="false"/>
+  </extension>
+  <extension point="org.eclipse.ui.ide.editorAssociationOverride">
+    <editorAssociationOverride
+        id="io.eventspec.eclipse.editorOverride"
+        class="io.eventspec.eclipse.EditorOverride"/>
+  </extension>
+
+  <!-- ── The view ─────────────────────────────────────────────────────────────────────── -->
+  <extension point="org.eclipse.ui.views">
+    <category id="io.eventspec.eclipse" name="Event Spec"/>
+    <view
+        id="io.eventspec.eclipse.view"
+        name="Event Spec"
+        category="io.eventspec.eclipse"
+        icon="icons/eventSpec.png"
+        class="io.eventspec.eclipse.EventSpecView"/>
+  </extension>
+
+  <!-- ── File ▸ New ▸ Event Spec ──────────────────────────────────────────────────────── -->
+  <extension point="org.eclipse.ui.newWizards">
+    <category id="io.eventspec.eclipse" name="Event Spec"/>
+    <wizard
+        id="io.eventspec.eclipse.newWorkspace"
+        name="Event Spec Workspace"
+        category="io.eventspec.eclipse"
+        icon="icons/eventSpec.png"
+        class="io.eventspec.eclipse.Wizards$NewWorkspaceWizard">
+      <description>An event-spec.yaml, which makes a project an Event Spec workspace.</description>
+    </wizard>
+    <wizard
+        id="io.eventspec.eclipse.newEvent"
+        name="Event"
+        category="io.eventspec.eclipse"
+        icon="icons/event.png"
+        class="io.eventspec.eclipse.Wizards$NewEventWizard">
+      <description>An event spec, as its first version, a draft.</description>
+    </wizard>
+    <wizard
+        id="io.eventspec.eclipse.newSource"
+        name="Source"
+        category="io.eventspec.eclipse"
+        icon="icons/source.png"
+        class="io.eventspec.eclipse.Wizards$NewSourceWizard">
+      <description>An app or service that sends events.</description>
+    </wizard>
+    <wizard
+        id="io.eventspec.eclipse.newDestination"
+        name="Destination"
+        category="io.eventspec.eclipse"
+        icon="icons/destination.png"
+        class="io.eventspec.eclipse.Wizards$NewDestinationWizard">
+      <description>Where events are sent: an analytics provider.</description>
+    </wizard>
+  </extension>
+  <extension point="org.eclipse.ui.perspectiveExtensions">
+    <perspectiveExtension targetID="*">
+      <newWizardShortcut id="io.eventspec.eclipse.newEvent"/>
+      <newWizardShortcut id="io.eventspec.eclipse.newSource"/>
+      <newWizardShortcut id="io.eventspec.eclipse.newDestination"/>
+      <newWizardShortcut id="io.eventspec.eclipse.newWorkspace"/>
+      <viewShortcut id="io.eventspec.eclipse.view"/>
+    </perspectiveExtension>
+  </extension>
+  <!-- In the Project Explorer's New menu, where they apply. -->
+  <extension point="org.eclipse.ui.navigator.navigatorContent">
+    <commonWizard type="new" wizardId="io.eventspec.eclipse.newWorkspace" menuGroupId="io.eventspec">
+      <enablement>
+        <adapt type="org.eclipse.core.resources.IResource">
+          <test property="io.eventspec.eclipse.canMakeWorkspace" forcePluginActivation="true"/>
+        </adapt>
+      </enablement>
+    </commonWizard>
+    <commonWizard type="new" wizardId="io.eventspec.eclipse.newEvent" menuGroupId="io.eventspec">
+      <enablement>
+        <adapt type="org.eclipse.core.resources.IResource">
+          <test property="io.eventspec.eclipse.inWorkspace" forcePluginActivation="true"/>
+        </adapt>
+      </enablement>
+    </commonWizard>
+    <commonWizard type="new" wizardId="io.eventspec.eclipse.newSource" menuGroupId="io.eventspec">
+      <enablement>
+        <adapt type="org.eclipse.core.resources.IResource">
+          <test property="io.eventspec.eclipse.inWorkspace" forcePluginActivation="true"/>
+        </adapt>
+      </enablement>
+    </commonWizard>
+    <commonWizard type="new" wizardId="io.eventspec.eclipse.newDestination" menuGroupId="io.eventspec">
+      <enablement>
+        <adapt type="org.eclipse.core.resources.IResource">
+          <test property="io.eventspec.eclipse.inWorkspace" forcePluginActivation="true"/>
+        </adapt>
+      </enablement>
+    </commonWizard>
+  </extension>
+
+  <!-- ── Window ▸ Preferences ▸ Event Spec ────────────────────────────────────────────── -->
+  <extension point="org.eclipse.ui.preferencePages">
+    <page
+        id="io.eventspec.eclipse.preferences"
+        name="Event Spec"
+        class="io.eventspec.eclipse.PreferencePage"/>
+  </extension>
+
+  <!-- ── Commands ─────────────────────────────────────────────────────────────────────── -->
+  <extension point="org.eclipse.ui.commands">
+    <category id="io.eventspec.eclipse" name="Event Spec"/>
+    <command id="io.eventspec.eclipse.validate" categoryId="io.eventspec.eclipse" name="Validate"
+        description="Check the workspace's event specs, sources and destinations, or one source"/>
+    <command id="io.eventspec.eclipse.generate" categoryId="io.eventspec.eclipse" name="Generate Code"
+        description="Generate the tracking code of the workspace's sources, or of one"/>
+    <command id="io.eventspec.eclipse.pull" categoryId="io.eventspec.eclipse" name="Pull Registry"
+        description="Fetch a git registry into the local cache"/>
+    <command id="io.eventspec.eclipse.publish" categoryId="io.eventspec.eclipse" name="Publish"
+        description="Publish event spec versions to a server registry"/>
+    <command id="io.eventspec.eclipse.refresh" categoryId="io.eventspec.eclipse" name="Refresh"
+        description="Read the workspace's catalog again"/>
+    <command id="io.eventspec.eclipse.restartServer" categoryId="io.eventspec.eclipse" name="Restart Language Server"
+        description="Restart the project's Event Spec language server"/>
+    <command id="io.eventspec.eclipse.openWorkspace" categoryId="io.eventspec.eclipse" name="Open Workspace Settings"
+        description="Open event-spec.yaml in the form editor"/>
+    <command id="io.eventspec.eclipse.openForm" categoryId="io.eventspec.eclipse" name="Open in Form Editor"
+        description="Open the file on its Form tab"/>
+    <command id="io.eventspec.eclipse.openText" categoryId="io.eventspec.eclipse" name="Open as Text"
+        description="Open the file as YAML"/>
+    <command id="io.eventspec.eclipse.newVersion" categoryId="io.eventspec.eclipse" name="New Version..."
+        description="Make the next version of an event"/>
+    <command id="io.eventspec.eclipse.deprecateEvent" categoryId="io.eventspec.eclipse" name="Deprecate Event..."
+        description="Make the event's next version, with status deprecated"/>
+    <command id="io.eventspec.eclipse.deleteEvent" categoryId="io.eventspec.eclipse" name="Delete Event..."
+        description="Make the event's next major version, with status deleted"/>
+    <command id="io.eventspec.eclipse.deleteVersion" categoryId="io.eventspec.eclipse" name="Delete Version..."
+        description="Delete a version that hasn't been released"/>
+    <command id="io.eventspec.eclipse.delete" categoryId="io.eventspec.eclipse" name="Delete..."
+        description="Delete a source's or destination's file"/>
+    <command id="io.eventspec.eclipse.revert" categoryId="io.eventspec.eclipse" name="Revert to Last Commit..."
+        description="Put a source's or destination's file back as it was in the last commit"/>
+    <command id="io.eventspec.eclipse.searchEvents" categoryId="io.eventspec.eclipse" name="Search Events"
+        description="Search the workspace's events in the Event Spec view"/>
+  </extension>
+  <extension point="org.eclipse.ui.handlers">
+    <handler commandId="io.eventspec.eclipse.validate" class="io.eventspec.eclipse.Commands$Validate"/>
+    <handler commandId="io.eventspec.eclipse.generate" class="io.eventspec.eclipse.Commands$Generate"/>
+    <handler commandId="io.eventspec.eclipse.pull" class="io.eventspec.eclipse.Commands$Pull"/>
+    <handler commandId="io.eventspec.eclipse.publish" class="io.eventspec.eclipse.Commands$Publish"/>
+    <handler commandId="io.eventspec.eclipse.refresh" class="io.eventspec.eclipse.Commands$Refresh"/>
+    <handler commandId="io.eventspec.eclipse.restartServer" class="io.eventspec.eclipse.Commands$RestartServer"/>
+    <handler commandId="io.eventspec.eclipse.openWorkspace" class="io.eventspec.eclipse.Commands$OpenWorkspace"/>
+    <handler commandId="io.eventspec.eclipse.openForm" class="io.eventspec.eclipse.Commands$OpenForm"/>
+    <handler commandId="io.eventspec.eclipse.openText" class="io.eventspec.eclipse.Commands$OpenText"/>
+    <handler commandId="io.eventspec.eclipse.newVersion" class="io.eventspec.eclipse.Commands$NewVersion"/>
+    <handler commandId="io.eventspec.eclipse.deprecateEvent" class="io.eventspec.eclipse.Commands$DeprecateEvent"/>
+    <handler commandId="io.eventspec.eclipse.deleteEvent" class="io.eventspec.eclipse.Commands$DeleteEvent"/>
+    <handler commandId="io.eventspec.eclipse.deleteVersion" class="io.eventspec.eclipse.Commands$DeleteVersion"/>
+    <handler commandId="io.eventspec.eclipse.delete" class="io.eventspec.eclipse.Commands$Delete"/>
+    <handler commandId="io.eventspec.eclipse.revert" class="io.eventspec.eclipse.Commands$Revert"/>
+    <handler commandId="io.eventspec.eclipse.searchEvents" class="io.eventspec.eclipse.Commands$SearchEvents"/>
+  </extension>
+  <extension point="org.eclipse.ui.commandImages">
+    <image commandId="io.eventspec.eclipse.refresh" icon="platform:/plugin/org.eclipse.ui/icons/full/elcl16/refresh_nav.png"/>
+    <image commandId="io.eventspec.eclipse.validate" icon="icons/active.png"/>
+    <image commandId="io.eventspec.eclipse.generate" icon="icons/source.png"/>
+    <image commandId="io.eventspec.eclipse.searchEvents" icon="icons/event.png"/>
+  </extension>
+
+  <!-- ── Where the commands are ───────────────────────────────────────────────────────── -->
+  <extension point="org.eclipse.ui.menus">
+
+    <!-- The view's toolbar and menu. -->
+    <menuContribution locationURI="toolbar:io.eventspec.eclipse.view">
+      <command commandId="org.eclipse.ui.newWizard" id="io.eventspec.eclipse.view.new" style="pulldown"
+          label="New" icon="platform:/plugin/org.eclipse.ui/icons/full/etool16/new_wiz.png" tooltip="New Event">
+        <parameter name="newWizardId" value="io.eventspec.eclipse.newEvent"/>
+      </command>
+      <command commandId="io.eventspec.eclipse.refresh"/>
+      <command commandId="io.eventspec.eclipse.validate" label="Validate Workspace"/>
+      <command commandId="io.eventspec.eclipse.publish" label="Publish"/>
+      <command commandId="io.eventspec.eclipse.pull" label="Pull"/>
+    </menuContribution>
+    <menuContribution locationURI="menu:io.eventspec.eclipse.view.new">
+      <command commandId="org.eclipse.ui.newWizard" label="Event..." icon="icons/event.png">
+        <parameter name="newWizardId" value="io.eventspec.eclipse.newEvent"/>
+      </command>
+      <command commandId="org.eclipse.ui.newWizard" label="Source..." icon="icons/source.png">
+        <parameter name="newWizardId" value="io.eventspec.eclipse.newSource"/>
+      </command>
+      <command commandId="org.eclipse.ui.newWizard" label="Destination..." icon="icons/destination.png">
+        <parameter name="newWizardId" value="io.eventspec.eclipse.newDestination"/>
+      </command>
+    </menuContribution>
+    <menuContribution locationURI="menu:io.eventspec.eclipse.view?after=additions">
+      <command commandId="io.eventspec.eclipse.openWorkspace"/>
+      <command commandId="io.eventspec.eclipse.generate" label="Generate Code..."/>
+      <command commandId="io.eventspec.eclipse.restartServer"/>
+      <separator name="preferences" visible="true"/>
+      <command commandId="org.eclipse.ui.window.preferences" label="Preferences...">
+        <parameter name="preferencePageId" value="io.eventspec.eclipse.preferences"/>
+      </command>
+    </menuContribution>
+
+    <!-- The view's context menu, by what the item is. -->
+    <menuContribution locationURI="popup:io.eventspec.eclipse.view?after=additions">
+      <command commandId="io.eventspec.eclipse.openForm">
+        <visibleWhen checkEnabled="false">
+          <with variable="selection">
+            <iterate ifEmpty="false">
+              <test property="io.eventspec.eclipse.node.opens"/>
+              <test property="io.eventspec.eclipse.node.lacks" value="location,usage"/>
+              <or>
+                <test property="io.eventspec.eclipse.node.has" value="file"/>
+                <test property="io.eventspec.eclipse.node.has" value="readonly"/>
+              </or>
+            </iterate>
+          </with>
+        </visibleWhen>
+      </command>
+      <command commandId="io.eventspec.eclipse.openText">
+        <visibleWhen checkEnabled="false">
+          <with variable="selection">
+            <iterate ifEmpty="false"><test property="io.eventspec.eclipse.node.has" value="file"/></iterate>
+          </with>
+        </visibleWhen>
+      </command>
+      <separator name="actions" visible="true"/>
+      <command commandId="io.eventspec.eclipse.newVersion">
+        <visibleWhen checkEnabled="false">
+          <with variable="selection">
+            <iterate ifEmpty="false">
+              <or>
+                <test property="io.eventspec.eclipse.node.has" value="event,local"/>
+                <and>
+                  <test property="io.eventspec.eclipse.node.has" value="version"/>
+                  <test property="io.eventspec.eclipse.node.opens"/>
+                </and>
+              </or>
+            </iterate>
+          </with>
+        </visibleWhen>
+      </command>
+      <command commandId="io.eventspec.eclipse.publish">
+        <visibleWhen checkEnabled="false">
+          <with variable="selection">
+            <iterate ifEmpty="false"><test property="io.eventspec.eclipse.node.has" value="unpublished"/></iterate>
+          </with>
+        </visibleWhen>
+      </command>
+      <command commandId="io.eventspec.eclipse.validate">
+        <visibleWhen checkEnabled="false">
+          <with variable="selection">
+            <iterate ifEmpty="false"><test property="io.eventspec.eclipse.node.has" value="source"/></iterate>
+          </with>
+        </visibleWhen>
+      </command>
+      <command commandId="io.eventspec.eclipse.generate">
+        <visibleWhen checkEnabled="false">
+          <with variable="selection">
+            <iterate ifEmpty="false"><test property="io.eventspec.eclipse.node.has" value="source"/></iterate>
+          </with>
+        </visibleWhen>
+      </command>
+      <separator name="retire" visible="true"/>
+      <command commandId="io.eventspec.eclipse.deprecateEvent">
+        <visibleWhen checkEnabled="false">
+          <with variable="selection">
+            <iterate ifEmpty="false">
+              <test property="io.eventspec.eclipse.node.has" value="event,local"/>
+              <test property="io.eventspec.eclipse.node.lacks" value="latest-deprecated"/>
+            </iterate>
+          </with>
+        </visibleWhen>
+      </command>
+      <command commandId="io.eventspec.eclipse.deleteEvent">
+        <visibleWhen checkEnabled="false">
+          <with variable="selection">
+            <iterate ifEmpty="false">
+              <test property="io.eventspec.eclipse.node.has" value="event,local"/>
+              <test property="io.eventspec.eclipse.node.lacks" value="latest-deleted"/>
+            </iterate>
+          </with>
+        </visibleWhen>
+      </command>
+      <command commandId="io.eventspec.eclipse.deleteVersion">
+        <visibleWhen checkEnabled="false">
+          <with variable="selection">
+            <iterate ifEmpty="false"><test property="io.eventspec.eclipse.node.has" value="discardable"/></iterate>
+          </with>
+        </visibleWhen>
+      </command>
+      <command commandId="io.eventspec.eclipse.revert">
+        <visibleWhen checkEnabled="false">
+          <with variable="selection">
+            <iterate ifEmpty="false">
+              <or>
+                <test property="io.eventspec.eclipse.node.has" value="source"/>
+                <test property="io.eventspec.eclipse.node.has" value="destination"/>
+              </or>
+              <or>
+                <test property="io.eventspec.eclipse.node.has" value="changed"/>
+                <test property="io.eventspec.eclipse.node.has" value="uncommitted"/>
+              </or>
+            </iterate>
+          </with>
+        </visibleWhen>
+      </command>
+      <command commandId="io.eventspec.eclipse.delete">
+        <visibleWhen checkEnabled="false">
+          <with variable="selection">
+            <iterate ifEmpty="false">
+              <test property="io.eventspec.eclipse.node.has" value="file"/>
+              <or>
+                <test property="io.eventspec.eclipse.node.has" value="source"/>
+                <test property="io.eventspec.eclipse.node.has" value="destination"/>
+              </or>
+            </iterate>
+          </with>
+        </visibleWhen>
+      </command>
+    </menuContribution>
+
+    <!-- The Project Explorer's context menu, on a workspace's files. -->
+    <menuContribution locationURI="popup:org.eclipse.ui.popup.any?after=additions">
+      <menu id="io.eventspec.eclipse.resourceMenu" label="Event Spec" icon="icons/eventSpec.png">
+        <visibleWhen checkEnabled="false">
+          <with variable="selection">
+            <count value="+"/>
+            <iterate>
+              <adapt type="org.eclipse.core.resources.IResource">
+                <test property="io.eventspec.eclipse.inWorkspace" forcePluginActivation="true"/>
+              </adapt>
+            </iterate>
+          </with>
+        </visibleWhen>
+        <command commandId="io.eventspec.eclipse.openForm">
+          <visibleWhen checkEnabled="false">
+            <with variable="selection">
+              <iterate>
+                <adapt type="org.eclipse.core.resources.IResource">
+                  <test property="io.eventspec.eclipse.isWorkspaceFile"/>
+                </adapt>
+              </iterate>
+            </with>
+          </visibleWhen>
+        </command>
+        <command commandId="io.eventspec.eclipse.newVersion">
+          <visibleWhen checkEnabled="false">
+            <with variable="selection">
+              <iterate>
+                <adapt type="org.eclipse.core.resources.IResource">
+                  <test property="io.eventspec.eclipse.isVersionFile"/>
+                </adapt>
+              </iterate>
+            </with>
+          </visibleWhen>
+        </command>
+        <command commandId="io.eventspec.eclipse.publish">
+          <visibleWhen checkEnabled="false">
+            <with variable="selection">
+              <iterate>
+                <adapt type="org.eclipse.core.resources.IResource">
+                  <test property="io.eventspec.eclipse.isVersionFile"/>
+                </adapt>
+              </iterate>
+            </with>
+          </visibleWhen>
+        </command>
+        <separator name="workspace" visible="true"/>
+        <command commandId="io.eventspec.eclipse.validate" label="Validate Workspace"/>
+        <command commandId="io.eventspec.eclipse.generate" label="Generate Code..."/>
+        <command commandId="io.eventspec.eclipse.openWorkspace"/>
+        <command commandId="io.eventspec.eclipse.restartServer"/>
+      </menu>
+    </menuContribution>
+
+    <!-- The editor's context menu. -->
+    <menuContribution locationURI="popup:#TextEditorContext?after=additions">
+      <menu id="io.eventspec.eclipse.editorMenu" label="Event Spec" icon="icons/eventSpec.png">
+        <visibleWhen checkEnabled="false">
+          <with variable="activeEditorInput">
+            <adapt type="org.eclipse.core.resources.IResource">
+              <test property="io.eventspec.eclipse.isWorkspaceFile" forcePluginActivation="true"/>
+            </adapt>
+          </with>
+        </visibleWhen>
+        <command commandId="io.eventspec.eclipse.newVersion">
+          <visibleWhen checkEnabled="false">
+            <with variable="activeEditorInput">
+              <adapt type="org.eclipse.core.resources.IResource">
+                <test property="io.eventspec.eclipse.isVersionFile"/>
+              </adapt>
+            </with>
+          </visibleWhen>
+        </command>
+        <command commandId="io.eventspec.eclipse.publish">
+          <visibleWhen checkEnabled="false">
+            <with variable="activeEditorInput">
+              <adapt type="org.eclipse.core.resources.IResource">
+                <test property="io.eventspec.eclipse.isVersionFile"/>
+              </adapt>
+            </with>
+          </visibleWhen>
+        </command>
+        <command commandId="io.eventspec.eclipse.validate" label="Validate Workspace"/>
+      </menu>
+    </menuContribution>
+
+    <!-- Project ▸ Event Spec, when a project has a workspace. -->
+    <menuContribution locationURI="menu:project?after=additions">
+      <menu id="io.eventspec.eclipse.projectMenu" label="Event Spec">
+        <visibleWhen checkEnabled="false">
+          <with variable="activeWorkbenchWindow">
+            <test property="io.eventspec.eclipse.global.hasWorkspaces" forcePluginActivation="true"/>
+          </with>
+        </visibleWhen>
+        <command commandId="io.eventspec.eclipse.validate" label="Validate Workspace"/>
+        <command commandId="io.eventspec.eclipse.generate" label="Generate Code..."/>
+        <command commandId="io.eventspec.eclipse.pull"/>
+        <command commandId="io.eventspec.eclipse.publish" label="Publish..."/>
+        <separator name="open" visible="true"/>
+        <command commandId="io.eventspec.eclipse.searchEvents"/>
+        <command commandId="io.eventspec.eclipse.openWorkspace"/>
+        <command commandId="io.eventspec.eclipse.restartServer"/>
+      </menu>
+    </menuContribution>
+  </extension>
+</plugin>
