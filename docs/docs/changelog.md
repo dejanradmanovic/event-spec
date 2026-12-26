@@ -21,6 +21,7 @@ version heading in a separate pull request just before the release is dispatched
 ### Added
 
 - **The VS Code extension reverts a source or destination to the last commit.** One whose file has changed since then has a revert button in the Sources or Destinations view, which puts the file back as committed, unsaved changes included. Reverting a file that was never committed moves it to the trash.
+- **The language server completes the workspace's events, versions, destinations and properties in YAML**, where the form offers them: a source's events and version pins, the destinations of a source or an event, an event's `provider_overrides` keys, by destination or provider type, and the keys of an override's `property_map`, the event's properties. A space triggers completion too, so it opens after `- `. The form offers the same `provider_overrides` and `property_map` keys as dropdowns.
 
 ### Fixed
 

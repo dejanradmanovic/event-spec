@@ -315,7 +315,7 @@ func (s *Server) initialize(raw json.RawMessage) (any, error) {
 				"change":    1, // full
 				"save":      map[string]any{"includeText": false},
 			},
-			"completionProvider":     map[string]any{"triggerCharacters": []string{":"}},
+			"completionProvider":     map[string]any{"triggerCharacters": []string{":", " "}},
 			"hoverProvider":          true,
 			"executeCommandProvider": map[string]any{"commands": commands},
 		},
