@@ -137,6 +137,28 @@ describe('eventNodes', () => {
     expect(viewed.children![0].contextValue).toBe('version file');
   });
 
+  it('lets the latest version go when its file was never committed, whatever its status', () => {
+    const versions = [
+      { version: '1-0-0', status: 'active', uri: 'file:///a/1-0-0.yaml', readOnly: false },
+      { version: '1-1-0', status: 'deprecated', uri: 'file:///a/1-1-0.yaml', readOnly: false },
+    ];
+    for (const mode of ['local', 'git']) {
+      const c: Catalog = {
+        ...catalog,
+        registry: { mode },
+        events: [{ namespace: 'shop', name: 'order_placed', versions, usage: [] }],
+      };
+      // Deprecating the event just made 1-1-0: not committed, so not released.
+      const [latest, earlier] = eventNodes(c, '', () => 'uncommitted')[0].children![0].children!;
+      expect(latest.contextValue).toBe('version file discardable');
+      // Only the latest: an earlier version can't go while a later one follows it.
+      expect(earlier.contextValue).toBe('version file');
+      // Committed, it may have been released, so it stays.
+      const committed = eventNodes(c, '', () => 'changed')[0].children![0].children!;
+      expect(committed[0].contextValue).toBe('version file');
+    }
+  });
+
   it('shows usage per source, with the calls', () => {
     const web = order.children!.find((n) => n.label === 'web')!;
     expect(web.description).toBe('2 calls');

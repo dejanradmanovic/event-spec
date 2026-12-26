@@ -21,6 +21,16 @@ class NodeProvider implements vscode.TreeDataProvider<CatalogNode> {
     this.changed.fire();
   }
 
+  // find is the node with id, at any depth.
+  find(id: string, nodes = this.nodes): CatalogNode | undefined {
+    for (const n of nodes) {
+      if (n.id === id) return n;
+      const found = n.children && this.find(id, n.children);
+      if (found) return found;
+    }
+    return undefined;
+  }
+
   getChildren(node?: CatalogNode): CatalogNode[] {
     return node ? (node.children ?? []) : this.nodes;
   }
@@ -88,12 +98,16 @@ export class CatalogViews implements vscode.Disposable {
       }),
       vscode.commands.registerCommand('eventSpec.openItem', (node: CatalogNode) => open(node)),
       server.onCatalogChanged(() => void this.refresh()),
-      git.onDidChange(() => this.showFiles()),
+      git.onDidChange(() => {
+        this.showEvents();
+        this.showFiles();
+      }),
     );
   }
 
   async refresh(): Promise<void> {
     const client = await this.server.ready();
+    await this.git.refresh();
     const root = this.server.root;
     const hasWorkspace = !!root && (await exists(vscode.Uri.joinPath(root, WorkspaceFile)));
     await vscode.commands.executeCommand('setContext', 'eventSpec.hasWorkspace', hasWorkspace);
@@ -133,6 +147,11 @@ export class CatalogViews implements vscode.Disposable {
     this.destinations.set(destinationNodes(catalog, states));
   }
 
+  // node is the node with id the views show now, for the end-to-end tests.
+  node(id: string): CatalogNode | undefined {
+    return this.events.find(id) ?? this.sources.find(id) ?? this.destinations.find(id);
+  }
+
   // setFilter lists only the events matching filter; empty lists them all.
   async setFilter(filter: string): Promise<void> {
     this.filter = filter.trim();
@@ -143,7 +162,7 @@ export class CatalogViews implements vscode.Disposable {
   private showEvents(): void {
     const catalog = this.catalog;
     if (!catalog) return;
-    const nodes = eventNodes(catalog, this.filter);
+    const nodes = eventNodes(catalog, this.filter, (uri) => this.git.state(uri));
     const registry = registryLabel(catalog.registry);
     this.eventsView.description = this.filter
       ? `\u201c${this.filter}\u201d${registry ? ` · ${registry}` : ''}`

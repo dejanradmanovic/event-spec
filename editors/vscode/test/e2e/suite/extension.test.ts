@@ -69,11 +69,10 @@ describe('Event Spec', () => {
       const at = doc.getText().indexOf('typescript');
       e.replace(new vscode.Range(doc.positionAt(at), doc.positionAt(at + 10)), 'cobol');
     });
-    const diags = await until('a diagnostic on language', () => {
-      const d = vscode.languages.getDiagnostics(doc.uri);
-      return d.some((x) => x.message.includes('cobol')) && d;
-    });
-    assert.equal(diags[0].range.start.line, 2);
+    const diag = await until('a diagnostic on language', () =>
+      vscode.languages.getDiagnostics(doc.uri).find((x) => x.message.includes('cobol')),
+    );
+    assert.equal(diag.range.start.line, 2);
     await vscode.commands.executeCommand('workbench.action.files.revert');
     await until(
       'the diagnostic to clear',
@@ -139,14 +138,12 @@ describe('Event Spec', () => {
     const editor = await vscode.window.showTextDocument(uri);
     await editor.edit((b) => b.insert(new vscode.Position(0, 0), '# unsaved\n'));
     assert.ok(editor.document.isDirty);
-    const node = {
-      id: 'event:shop/cart_viewed@2-0-0',
-      label: '2-0-0',
-      tooltip: 'shop/cart_viewed@2-0-0',
-      icon: 'circle-outline',
-      contextValue: 'version file discardable',
-      uri: uri.toString(),
-    };
+    // Deleting the event just made it, with status deleted: never committed, so the view
+    // offers to delete it. The command refreshed the views, and git's status with them.
+    const node = await until('2-0-0 to be discardable', () => {
+      const n = api.views.node('event:shop/cart_viewed@2-0-0');
+      return n && /\bdiscardable\b/.test(n.contextValue) ? n : undefined;
+    });
     await vscode.commands.executeCommand('eventSpec.deleteVersion', node, { confirmed: true });
     assert.equal(await exists(uri), false);
     const open = vscode.window.tabGroups.all
@@ -253,8 +250,14 @@ describe('Event Spec', () => {
     );
     assert.ok(doc.isDirty);
     await vscode.window.showTextDocument(doc);
-    await vscode.commands.executeCommand('undo');
-    assert.equal(doc.getText(), before);
+    // Undo acts on the focused editor, which may not have focus yet: try until it has. The
+    // form edit is the document's only edit, so a second undo changes nothing.
+    await until('the form edit to be undone', async () => {
+      await vscode.window.showTextDocument(doc, { preserveFocus: false });
+      await vscode.commands.executeCommand('workbench.action.focusActiveEditorGroup');
+      await vscode.commands.executeCommand('undo');
+      return doc.getText() === before;
+    });
   });
 
   it('refuses a secret that isn\u2019t a reference', async () => {
@@ -273,7 +276,10 @@ describe('Event Spec', () => {
     const doc = await vscode.workspace.openTextDocument(uri);
     const editor = await vscode.window.showTextDocument(doc);
     await editor.edit((e) => e.insert(new vscode.Position(0, 0), '# unsaved\n'));
-    await until('the source to show as changed', () => api.git.state(uri.toString()) === 'changed');
+    await until('the source to show as changed', async () => {
+      await api.git.refresh();
+      return api.git.state(uri.toString()) === 'changed';
+    });
     const node = {
       id: 'source:web',
       label: 'web',
@@ -288,7 +294,10 @@ describe('Event Spec', () => {
       (d) => d.uri.toString() === uri.toString() && d.isDirty,
     );
     assert.equal(dirty, false, 'no unsaved changes are left');
-    await until('the source to show as committed', () => !api.git.state(uri.toString()));
+    await until('the source to show as committed', async () => {
+      await api.git.refresh();
+      return !api.git.state(uri.toString());
+    });
   });
 
   it('reverts a destination never committed by deleting it', async () => {
@@ -297,9 +306,10 @@ describe('Event Spec', () => {
       uri,
       new TextEncoder().encode('provider: amplitude\nconfig:\n  api_key: ${AMP_KEY}\n'),
     );
-    await until('the destination to show as uncommitted', () =>
-      api.git.state(uri.toString()) === 'uncommitted' ? true : undefined,
-    );
+    await until('the destination to show as uncommitted', async () => {
+      await api.git.refresh();
+      return api.git.state(uri.toString()) === 'uncommitted';
+    });
     const node = {
       id: 'destination:new',
       label: 'new',

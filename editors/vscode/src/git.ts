@@ -27,6 +27,8 @@ interface Repository {
   // revert resets paths in the index to HEAD; clean discards their working tree changes.
   revert(paths: string[]): Promise<void>;
   clean(paths: string[]): Promise<void>;
+  // status reads the repository's status again.
+  status(): Promise<void>;
 }
 
 interface API {
@@ -69,6 +71,15 @@ export class GitChanges implements vscode.Disposable {
       }),
     );
     this.update();
+  }
+
+  // refresh has git read each repository's status again. The Git extension notices changes
+  // through a file watcher, which can lag or miss a write: this catches it up, as after a
+  // command writes a version file, so the views show it as uncommitted at once.
+  async refresh(): Promise<void> {
+    await Promise.all(
+      (this.api?.repositories ?? []).map((repo) => repo.status().catch(() => undefined)),
+    );
   }
 
   // state is how the file at uri differs from the last commit, if it does.
