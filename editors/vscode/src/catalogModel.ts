@@ -118,10 +118,22 @@ function eventNode(ev: CatalogEvent): CatalogNode {
   };
 }
 
-// eventNodes groups the events by namespace.
-export function eventNodes(c: Catalog): CatalogNode[] {
+// matchesEvent: every word of query is in the event's namespace/name or its event name,
+// ignoring case.
+export function matchesEvent(ev: CatalogEvent, query: string): boolean {
+  const text = `${ev.namespace}/${ev.name} ${ev.eventName ?? ''}`.toLowerCase();
+  return query
+    .toLowerCase()
+    .split(/\s+/)
+    .filter(Boolean)
+    .every((word) => text.includes(word));
+}
+
+// eventNodes groups the events by namespace, only those matching filter when it is set.
+export function eventNodes(c: Catalog, filter = ''): CatalogNode[] {
   const byNamespace = new Map<string, CatalogEvent[]>();
   for (const ev of c.events) {
+    if (filter && !matchesEvent(ev, filter)) continue;
     const list = byNamespace.get(ev.namespace) ?? [];
     list.push(ev);
     byNamespace.set(ev.namespace, list);

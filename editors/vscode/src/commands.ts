@@ -106,6 +106,29 @@ export function registerCommands(server: Server, views: CatalogViews): vscode.Di
 
     register('eventSpec.refresh', () => views.refresh()),
 
+    // Filters the Events view as the user types; Escape puts the filter back as it was.
+    register('eventSpec.searchEvents', async (query?: string) => {
+      if (typeof query === 'string') return views.setFilter(query);
+      const before = views.filter;
+      const box = vscode.window.createInputBox();
+      box.title = 'Search events';
+      box.placeholder = 'namespace/name or event name';
+      box.prompt = 'Lists only the events whose namespace/name or event name has every word.';
+      box.value = before;
+      let accepted = false;
+      box.onDidChangeValue((v) => void views.setFilter(v));
+      box.onDidAccept(() => {
+        accepted = true;
+        box.hide();
+      });
+      box.onDidHide(() => {
+        if (!accepted) void views.setFilter(before);
+        box.dispose();
+      });
+      box.show();
+    }),
+    register('eventSpec.clearSearch', () => views.setFilter('')),
+
     register('eventSpec.restartServer', async () => {
       await server.restart();
       await views.refresh();

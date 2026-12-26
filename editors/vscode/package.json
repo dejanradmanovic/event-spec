@@ -147,6 +147,18 @@
         "title": "Delete",
         "category": "Event Spec",
         "icon": "$(trash)"
+      },
+      {
+        "command": "eventSpec.searchEvents",
+        "title": "Search Events",
+        "category": "Event Spec",
+        "icon": "$(search)"
+      },
+      {
+        "command": "eventSpec.clearSearch",
+        "title": "Clear Search",
+        "category": "Event Spec",
+        "icon": "$(clear-all)"
       }
     ],
     "submenus": [
@@ -207,6 +219,16 @@
         }
       ],
       "view/title": [
+        {
+          "command": "eventSpec.searchEvents",
+          "when": "view == eventSpec.events && eventSpec.hasWorkspace",
+          "group": "navigation@0"
+        },
+        {
+          "command": "eventSpec.clearSearch",
+          "when": "view == eventSpec.events && eventSpec.eventsFiltered",
+          "group": "navigation@0"
+        },
         {
           "command": "eventSpec.newEvent",
           "when": "view == eventSpec.events && eventSpec.hasWorkspace",
@@ -313,6 +335,10 @@
         {
           "command": "eventSpec.delete",
           "when": "false"
+        },
+        {
+          "command": "eventSpec.clearSearch",
+          "when": "eventSpec.eventsFiltered"
         }
       ]
     },
@@ -381,6 +407,14 @@
           }
         ],
         "priority": "option"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "eventSpec.searchEvents",
+        "key": "ctrl+f",
+        "mac": "cmd+f",
+        "when": "focusedView == eventSpec.events"
       }
     ]
   },

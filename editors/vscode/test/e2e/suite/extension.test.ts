@@ -150,6 +150,13 @@ describe('Event Spec', () => {
     );
   });
 
+  it('searches the events', async () => {
+    await vscode.commands.executeCommand('eventSpec.searchEvents', 'order');
+    assert.equal(api.views.filter, 'order');
+    await vscode.commands.executeCommand('eventSpec.clearSearch');
+    assert.equal(api.views.filter, '');
+  });
+
   it('runs validate', async () => {
     await vscode.commands.executeCommand('eventSpec.validate');
   });
