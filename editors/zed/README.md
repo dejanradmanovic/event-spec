@@ -2,7 +2,7 @@
 
 Runs the [event-spec](https://github.com/dejanradmanovic/event-spec) language server, `event-spec lsp`, for an Event Spec workspace's YAML files: diagnostics, completion and hover, with validate, generate, new versions, pull and publish as code actions.
 
-It needs the `event-spec` CLI on your `PATH`, or its path in Zed's settings, under `lsp.event-spec.binary.path`.
+It needs the `event-spec` CLI on your `PATH`, or its path in Zed's settings, under `lsp.event-spec.binary.path`, with `"arguments": ["lsp"]`.
 
 See the [Zed docs](https://event-spec.io/docs/editors/zed) for installing it, its settings, and the tasks that make new workspaces, events, sources and destinations.
 

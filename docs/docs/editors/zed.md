@@ -13,13 +13,13 @@ Until the extension is in Zed's extension registry, install it from a clone of t
 1. Clone `https://github.com/dejanradmanovic/event-spec`.
 2. In Zed, run **zed: install dev extension** from the command palette, and choose the clone's `editors/zed` folder.
 
-The extension runs `event-spec lsp`, so [install the CLI](../getting-started/installation.md) too. It must be on your `PATH`, or set its path in Zed's settings:
+The extension runs `event-spec lsp`, so [install the CLI](../getting-started/installation.md) too. It must be on your `PATH`, or set its path in Zed's settings, with its arguments: Zed then runs it as the settings say.
 
 ```json title="settings.json"
 {
   "lsp": {
     "event-spec": {
-      "binary": { "path": "/path/to/event-spec" }
+      "binary": { "path": "/path/to/event-spec", "arguments": ["lsp"] }
     }
   }
 }
@@ -84,8 +84,8 @@ The server's settings are under `lsp.event-spec`:
 
 | Setting | What it does |
 |---|---|
-| `binary.path` | The `event-spec` to run, instead of the one on your `PATH` |
-| `binary.arguments` | Its arguments. Default: `["lsp"]` |
+| `binary.path` | The `event-spec` to run, instead of the one on your `PATH`. Set `binary.arguments` with it |
+| `binary.arguments` | Its arguments: `["lsp"]` |
 | `binary.env` | Environment variables for it |
 | `initialization_options.root` | The workspace's folder, when it isn't the one you opened |
 | `initialization_options.requireWorkspace` | `false` runs the server without a workspace too |
