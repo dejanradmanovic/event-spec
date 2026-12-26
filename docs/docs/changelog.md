@@ -22,6 +22,7 @@ version heading in a separate pull request just before the release is dispatched
 
 - **`event-spec new version --status`** makes the next version with a status other than `draft`, such as `--status deprecated`, or `--major --status deleted` to delete an event while its earlier versions stay. The language server's `event-spec.new.version` takes `status` too.
 - **The VS Code extension is released with event-spec**, with the same version: each GitHub release has `event-spec-vscode-<version>.vsix`.
+- **A form changes `$schema`**, choosing between the schema versions for the file, to move it to another one; a `$schema` the form adds goes first in the file.
 - **The VS Code extension's form editor has a Save button**, enabled while the file has changes not saved yet.
 - **The VS Code extension opens the workspace settings**, `event-spec.yaml`, in the form editor, from a gear in the Events view or **Event Spec: Open Workspace Settings**.
 - **The VS Code extension searches events.** The Events view's search button, or Ctrl+F in it, lists only the events whose `namespace/name` or event name matches what you type.

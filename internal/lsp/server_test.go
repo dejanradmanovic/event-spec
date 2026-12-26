@@ -694,6 +694,11 @@ func TestForm(t *testing.T) {
 	if f := fields["version"]; f["readOnly"] != true || f["value"] != "1-0-0" || f["required"] != true {
 		t.Errorf("version = %v", f)
 	}
+	// $schema changes, between the schema's versions; an event spec requires it.
+	if f := fields["$schema"]; f["readOnly"] == true || f["type"] != "enum" || f["required"] != true ||
+		!slices.Contains(f["enum"].([]any), any(spec.SchemaURL("event"))) {
+		t.Errorf("$schema = %v", f)
+	}
 	if f := fields["status"]; f["type"] != "enum" || f["value"] != "active" || !slices.Contains(f["enum"].([]any), any("deprecated")) {
 		t.Errorf("status = %v", f)
 	}
@@ -865,6 +870,11 @@ func TestFormEdit(t *testing.T) {
 	destText := "name: ga4\nprovider: ga4\nconfig:\n  api_key: secret\n  measurement_id: G-1\n"
 	if got := apply(destText, edit(destURI, map[string]any{"path": []any{"config", "api_key"}, "value": "${GA4_API_KEY}"}), destURI); got != strings.Replace(destText, "api_key: secret", "api_key: ${GA4_API_KEY}", 1) {
 		t.Errorf("a reference: %q", got)
+	}
+
+	// $schema changes, as to move a file to another version of its schema.
+	if got := apply(destText, edit(destURI, map[string]any{"path": []any{"$schema"}, "value": spec.SchemaURL("destination")}), destURI); got != "$schema: "+spec.SchemaURL("destination")+"\n"+destText {
+		t.Errorf("$schema: %q", got)
 	}
 
 	// A published version is read-only, and offers the next version instead.

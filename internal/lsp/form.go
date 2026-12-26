@@ -420,9 +420,9 @@ func readOnlyField(kind string, path []any) bool {
 	if len(path) != 1 {
 		return false
 	}
+	// $schema can change, to move a file to another version of its schema; the form offers
+	// the versions the schema lists.
 	switch path[0] {
-	case "$schema":
-		return true
 	case "namespace", "name", "version":
 		return kind == "event"
 	}
