@@ -4,8 +4,8 @@
 <meta charset="UTF-8">
 <meta name="generator" content="Docusaurus v3.10.2">
 <title data-rh="true">Changelog | event-spec</title><meta data-rh="true" name="viewport" content="width=device-width,initial-scale=1"><meta data-rh="true" name="twitter:card" content="summary_large_image"><meta data-rh="true" property="og:image" content="https://event-spec.io/img/social-card.png"><meta data-rh="true" name="twitter:image" content="https://event-spec.io/img/social-card.png"><meta data-rh="true" property="og:url" content="https://event-spec.io/docs/changelog"><meta data-rh="true" property="og:locale" content="en"><meta data-rh="true" name="docusaurus_locale" content="en"><meta data-rh="true" name="docsearch:language" content="en"><meta data-rh="true" name="docusaurus_version" content="current"><meta data-rh="true" name="docusaurus_tag" content="docs-default-current"><meta data-rh="true" name="docsearch:version" content="current"><meta data-rh="true" name="docsearch:docusaurus_tag" content="docs-default-current"><meta data-rh="true" property="og:title" content="Changelog | event-spec"><meta data-rh="true" name="description" content="All notable changes to event-spec are recorded here."><meta data-rh="true" property="og:description" content="All notable changes to event-spec are recorded here."><link data-rh="true" rel="icon" href="/img/favicon.svg"><link data-rh="true" rel="canonical" href="https://event-spec.io/docs/changelog"><link data-rh="true" rel="alternate" href="https://event-spec.io/docs/changelog" hreflang="en"><link data-rh="true" rel="alternate" href="https://event-spec.io/docs/changelog" hreflang="x-default"><script data-rh="true" type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Changelog","item":"https://event-spec.io/docs/changelog"}]}</script><link rel="stylesheet" href="/assets/css/styles.4bce94fc.css">
-<script src="/assets/js/runtime~main.80048b4d.js" defer="defer"></script>
-<script src="/assets/js/main.0b7dd236.js" defer="defer"></script>
+<script src="/assets/js/runtime~main.68ce2c68.js" defer="defer"></script>
+<script src="/assets/js/main.864608b5.js" defer="defer"></script>
 </head>
 <body>
 <svg style="display: none;"><defs>
@@ -21,7 +21,19 @@ version heading in a separate pull request just before the release is dispatched
 <h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="unreleased">[Unreleased]<a href="#unreleased" class="hash-link" aria-label="Direct link to [Unreleased]" title="Direct link to [Unreleased]" translate="no">​</a></h2>
 <h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="added">Added<a href="#added" class="hash-link" aria-label="Direct link to Added" title="Direct link to Added" translate="no">​</a></h3>
 <ul>
-<li class=""><strong>A drop result any hook can return.</strong> A <code>before</code> hook drops an event on purpose, such as
+<li class="">
+<p><strong>Scaffolding commands for the whole workspace.</strong> <code>event-spec init</code> writes <code>event-spec.yaml</code>
+for a local, git or server registry and creates its folders. <code>event-spec new source &lt;name&gt; --language &lt;language&gt;</code> writes a source that generates code for every event, and <code>event-spec new destination &lt;name&gt; --provider &lt;provider&gt;</code> writes a destination with the config keys the
+provider needs as <code>${VAR}</code> references, so no secret goes into the file. <code>event-spec new version &lt;namespace/name&gt;</code> copies an event&#x27;s latest version file to the next version
+(<code>--minor</code> by default, or <code>--major</code> or <code>--patch</code>) as a draft with an empty changelog, keeping
+its comments. Every file starts with its <code>$schema</code> key, passes <code>validate</code>, and is never
+written over an existing one. The language server runs them as the commands
+<code>event-spec.init</code>, <code>event-spec.new.event</code>, <code>event-spec.new.source</code>,
+<code>event-spec.new.destination</code> and <code>event-spec.new.version</code>, which return the file to open, for
+editors&#x27; &quot;New&quot; menus.</p>
+</li>
+<li class="">
+<p><strong>A drop result any hook can return.</strong> A <code>before</code> hook drops an event on purpose, such as
 for missing consent, bot traffic or a test account, by returning <code>hooks.Drop(reason)</code> in Go
 or throwing <code>EventDroppedError</code> in TypeScript, Kotlin, Swift and Python. No provider gets
 the event, and the call returns normally: its detailed variant reports the event as dropped,
@@ -29,7 +41,8 @@ with the reason. The hooks that already ran see the drop when the call ends: the
 hooks write an <code>analytics event dropped</code> line with a <code>drop_reason</code> field, and the
 OpenTelemetry hooks mark the call span as dropped with the hook&#x27;s reason. The registry
 server&#x27;s relay answers <code>202 Accepted</code> for a dropped event. Shared test vectors check that
-every SDK behaves the same.</li>
+every SDK behaves the same.</p>
+</li>
 </ul>
 <h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="changed">Changed<a href="#changed" class="hash-link" aria-label="Direct link to Changed" title="Direct link to Changed" translate="no">​</a></h3>
 <ul>
