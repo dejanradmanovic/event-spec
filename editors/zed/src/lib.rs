@@ -36,9 +36,7 @@ impl zed::Extension for EventSpec {
         }
         Ok(zed::Command {
             command: path,
-            args: binary
-                .and_then(|binary| binary.arguments)
-                .unwrap_or_else(|| vec!["lsp".to_string()]),
+            args: arguments(binary.and_then(|binary| binary.arguments)),
             env,
         })
     }
@@ -52,6 +50,15 @@ impl zed::Extension for EventSpec {
             .ok()
             .and_then(|settings| settings.initialization_options);
         Ok(Some(initialization_options(user)))
+    }
+}
+
+/// The server's arguments: the user's, or `lsp`. Zed gives an empty list when the settings set
+/// only the binary's path, and the CLI needs a subcommand, so an empty list is the default too.
+fn arguments(user: Option<Vec<String>>) -> Vec<String> {
+    match user {
+        Some(args) if !args.is_empty() => args,
+        _ => vec!["lsp".to_string()],
     }
 }
 
@@ -75,6 +82,16 @@ zed::register_extension!(EventSpec);
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn runs_lsp_without_arguments() {
+        assert_eq!(arguments(None), ["lsp"]);
+        assert_eq!(arguments(Some(vec![])), ["lsp"]);
+        assert_eq!(
+            arguments(Some(vec!["lsp".into(), "--stdio".into()])),
+            ["lsp", "--stdio"]
+        );
+    }
 
     #[test]
     fn turns_on_code_actions_and_waiting() {
