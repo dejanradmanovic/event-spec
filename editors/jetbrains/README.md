@@ -12,7 +12,7 @@
 
 ## Requirements
 
-- [LSP4IJ](https://plugins.jetbrains.com/plugin/23257-lsp4ij), which runs the language server.
+- [LSP4IJ](https://plugins.jetbrains.com/plugin/23257-lsp4ij), which runs the language server. The IDE installs it with the plugin when it isn't installed yet.
 - `event-spec lsp`, the language server in the `event-spec` CLI. [Install event-spec](https://event-spec.io/docs/getting-started/installation), the same version as the plugin or later, and make sure it's on your `PATH`, or set its path in **Settings ▸ Tools ▸ Event Spec**.
 
 ## Development
