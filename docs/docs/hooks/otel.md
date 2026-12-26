@@ -57,7 +57,34 @@ const client = new Client({
 
 `@opentelemetry/api` is a peer dependency, so the hook uses your application's OpenTelemetry setup; the package never brings in an OpenTelemetry SDK. `new OtelHook()` uses the global tracer provider. Pass `{ tracerProvider }` to use another one.
 
-Spans follow the active OpenTelemetry context, so register a context manager as part of your SDK setup (the Node SDK and `@opentelemetry/sdk-trace-web` do this for you). Without one, every call span is the root of its own trace.
+Spans follow the active OpenTelemetry context, so register a context manager as part of your SDK setup (the Node SDK does this for you). Without one, every call span is the root of its own trace.
+
+In a browser, set up `@opentelemetry/sdk-trace` with its `StackContextManager`:
+
+```bash
+npm install @opentelemetry/sdk-trace @opentelemetry/exporter-trace-otlp-http
+```
+
+```typescript
+import { context, trace } from '@opentelemetry/api';
+import {
+    BatchSpanProcessor,
+    StackContextManager,
+    TracerProvider,
+} from '@opentelemetry/sdk-trace';
+import { OTLPTraceExporter } from '@opentelemetry/exporter-trace-otlp-http';
+
+context.setGlobalContextManager(new StackContextManager().enable());
+trace.setGlobalTracerProvider(
+    new TracerProvider({
+        spanProcessors: [
+            new BatchSpanProcessor({ exporter: new OTLPTraceExporter({ url: '/v1/traces' }) }),
+        ],
+    }),
+);
+```
+
+`StackContextManager` doesn't keep the active span across an `await`. A call's span is a child of the span that is active when you make the call, so make it before your code awaits anything inside that span. The hook's own spans don't depend on this: each call's span and its provider spans end and are exported, with their outcomes, under any context manager.
 
 </TabItem>
 <TabItem value="kotlin" label="Kotlin">

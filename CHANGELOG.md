@@ -11,6 +11,10 @@ version heading in a separate pull request just before the release is dispatched
 
 ## [Unreleased]
 
+### Fixed
+
+- **The TypeScript OpenTelemetry hook's spans are exported in browsers.** With a context manager that doesn't keep the active context across an `await`, such as the browser's `StackContextManager`, a call's span and its provider spans were started but never ended, so they were never exported, and the spans of requests a provider made pointed to a parent that didn't exist. Each span now ends when its call or provider settles, with its outcome, under any context manager. The OpenTelemetry hook page shows a browser setup with `@opentelemetry/sdk-trace`, in place of the deprecated `@opentelemetry/sdk-trace-web`.
+
 ## [0.18.0] - 2026-12-26
 
 Rounds out the VS Code extension, now released with event-spec under the same version, with
