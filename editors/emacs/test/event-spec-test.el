@@ -134,6 +134,19 @@
   (cl-some (lambda (d) (string-match-p "language" (flymake-diagnostic-text d)))
            (flymake-diagnostics)))
 
+(defun event-spec-test--eglot-servers ()
+  "All the eglot servers running."
+  (let (servers)
+    (maphash (lambda (_ s) (setq servers (append s servers))) eglot--servers-by-project)
+    servers))
+
+(defun event-spec-test--print-events ()
+  "Print the end of each eglot server's events buffer, to see what the server said."
+  (dolist (server (event-spec-test--eglot-servers))
+    (with-current-buffer (eglot-events-buffer server)
+      (message "--- eglot events:\n%s"
+               (buffer-substring-no-properties (max (point-min) (- (point-max) 6000)) (point-max))))))
+
 (ert-deftest event-spec-test-eglot ()
   (skip-unless event-spec-test--executable)
   (event-spec-test--with-dir dir
@@ -151,7 +164,9 @@
               (yaml-mode)
               (apply #'eglot (eglot--guess-contact))
               (should (event-spec--eglot-server))
-              (should (event-spec-test--wait #'event-spec-test--diagnostic-p)))
+              (unless (event-spec-test--wait #'event-spec-test--diagnostic-p)
+                (event-spec-test--print-events)
+                (ert-fail "no diagnostics for sources/broken.yaml")))
             (with-current-buffer (find-file-noselect source)
               (yaml-mode)
               (eglot--maybe-activate-editing-mode)
@@ -193,7 +208,7 @@
               ;; A failed command says why: the source written invalid above.
               (let ((err (should-error (event-spec-generate) :type 'user-error)))
                 (should (string-match-p "broken: unsupported language" (cadr err))))))
-        (when-let ((server (with-current-buffer (get-file-buffer source) (eglot-current-server))))
+        (dolist (server (event-spec-test--eglot-servers))
           (ignore-errors (eglot-shutdown server)))
         (dolist (buffer (buffer-list))
           (when (and (buffer-file-name buffer) (string-prefix-p dir (buffer-file-name buffer)))
