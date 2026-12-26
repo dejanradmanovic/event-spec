@@ -269,15 +269,19 @@ When an event is dispatched, `AnalyticsContext.Attributes` are promoted into a t
 
 | Attribute key | MessageContext field |
 |--------------|---------------------|
-| `user_agent` | `UserAgent` |
-| `locale` | `Locale` |
-| `ip_address` | `IP` |
-| `app` | `App` (name, version, build) |
-| `device` | `Device` (manufacturer, model, type) |
-| `os` | `OS` (name, version) |
-| `screen` | `Screen` (width, height, density) |
-| `campaign` | `Campaign` (source, medium, name) |
+| `ip_address` or `ip` | `IPAddress` (a string) |
+| `user_agent` | `UserAgent` (a string) |
+| `locale` | `Locale` (a string) |
+| `timezone` | `Timezone` (a string) |
+| `library` | `Library` (an object: name, version) |
+| `app` | `App` (an object: name, version, build) |
+| `device` | `Device` (an object: manufacturer, model, type) |
+| `os` | `OS` (an object: name, version) |
+| `network` | `Network` (an object) |
+| `screen` | `Screen` (an object: width, height, density) |
 | unknown keys | `Extra` map |
+
+A well-known key whose value isn't of that type goes to `Extra` under its own name.
 
 ## Identify and context separation
 

@@ -76,7 +76,13 @@ class WireParityTest {
           ipAddress = "1.2.3.4",
           userAgent = "UA/1.0",
           locale = "en-US",
-          os = mapOf("name" to "Android"),
+          timezone = "Europe/Belgrade",
+          library = mapOf("name" to "event-spec", "version" to "1.0.0"),
+          app = mapOf("name" to "Shop", "version" to "2.1.0", "build" to "210"),
+          device = mapOf("model" to "Pixel 9", "manufacturer" to "Google"),
+          os = mapOf("name" to "Android", "version" to "16"),
+          network = mapOf("wifi" to true, "carrier" to "Telenor"),
+          screen = mapOf("width" to 1080, "height" to 2400, "density" to 2.75),
           extra =
               mapOf(
                   "session_id" to "sess-abc",

@@ -8,8 +8,10 @@ import Foundation
 /// - `source` and `timestamp` are always present, and so is `context`, except on alias
 /// - empty strings and empty maps are omitted, as Go's `omitempty` does, except `event_name`,
 ///   `group_id` and `name`, which Go always sends
-/// - `context.attributes` holds `user_agent` and `ip_address` from `MessageContext`, then every
-///   `extra` key, which wins over those two on a clash
+/// - `context.attributes` holds every `MessageContext` field under the attribute name the client
+///   took it from (`user_agent`, `ip_address`, `locale`, `timezone`, `library`, `app`, `device`,
+///   `os`, `network`, `screen`), then every `extra` key, which wins on a clash, so the relay's
+///   client sees the attributes the app set
 /// - values keep their JSON types and strings are never truncated; the server validates the
 ///   payload against the event's schema
 /// - `messageId` is not sent, as in Go
@@ -77,6 +79,16 @@ enum Requests {
     var attributes: [String: Any] = [:]
     put(&attributes, "user_agent", mc.userAgent)
     put(&attributes, "ip_address", mc.ipAddress)
+    put(&attributes, "locale", mc.locale)
+    put(&attributes, "timezone", mc.timezone)
+    let maps: [(String, [String: Any?]?)] = [
+      ("library", mc.library), ("app", mc.app), ("device", mc.device), ("os", mc.os),
+      ("network", mc.network), ("screen", mc.screen),
+    ]
+    for (key, value) in maps {
+      guard let value, !value.isEmpty else { continue }
+      attributes[key] = try coerce(value, path: "context.attributes.\(key)")
+    }
     for (key, value) in mc.extra ?? [:] {
       attributes[key] = try coerce(value, path: "context.attributes.\(key)")
     }

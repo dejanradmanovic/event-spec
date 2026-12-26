@@ -196,17 +196,36 @@ function resolveBaseURL(config: EventSpecConfig): string {
   }
 }
 
+// buildContext puts the message context back into one attributes map, each field under the
+// attribute name the client took it from, so the relay's client sees the attributes the app
+// set and gives its providers the same context. Empty IDs are left out, as the Go provider does.
 function buildContext(
   msg: TrackMessage | IdentifyMessage | GroupMessage | PageMessage,
 ): Record<string, unknown> {
-  const ctx: Record<string, unknown> = {
-    user_id: 'userId' in msg ? msg.userId : undefined,
-    anonymous_id: 'anonymousId' in msg ? msg.anonymousId : undefined,
-  };
+  const ctx: Record<string, unknown> = {};
+  if ('userId' in msg && msg.userId) ctx['user_id'] = msg.userId;
+  if ('anonymousId' in msg && msg.anonymousId) ctx['anonymous_id'] = msg.anonymousId;
+  const mc = msg.context ?? {};
   const attrs: Record<string, unknown> = {};
-  if (msg.context?.userAgent) attrs['user_agent'] = msg.context.userAgent;
-  if (msg.context?.ipAddress) attrs['ip_address'] = msg.context.ipAddress;
-  if (msg.context?.extra) Object.assign(attrs, msg.context.extra);
+  const texts: [string, string | undefined][] = [
+    ['user_agent', mc.userAgent],
+    ['ip_address', mc.ipAddress],
+    ['locale', mc.locale],
+    ['timezone', mc.timezone],
+  ];
+  for (const [name, value] of texts) if (value) attrs[name] = value;
+  const maps: [string, Record<string, unknown> | undefined][] = [
+    ['library', mc.library],
+    ['app', mc.app],
+    ['device', mc.device],
+    ['os', mc.os],
+    ['network', mc.network],
+    ['screen', mc.screen],
+  ];
+  for (const [name, value] of maps) {
+    if (value && Object.keys(value).length > 0) attrs[name] = value;
+  }
+  if (mc.extra) Object.assign(attrs, mc.extra);
   if (Object.keys(attrs).length > 0) ctx['attributes'] = attrs;
   return ctx;
 }

@@ -263,6 +263,9 @@ importers:
       '@microsoft/api-extractor':
         specifier: 'catalog:'
         version: 7.61.2(@types/node@22.20.8)
+      '@types/node':
+        specifier: 'catalog:'
+        version: 22.20.8
       '@vitest/coverage-v8':
         specifier: 'catalog:'
         version: 5.1.2(vitest@5.1.2)

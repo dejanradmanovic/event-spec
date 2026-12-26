@@ -78,7 +78,7 @@ func body(_ transport: FakeTransport, _ index: Int = 0) throws -> [String: Any] 
   return try #require(JSONSerialization.jsonObject(with: request.body) as? [String: Any])
 }
 
-/// The `MessageContext` the Go fixtures used. Locale and OS are not sent by this provider.
+/// The `MessageContext` the Go fixtures used.
 let fixtureContext = MessageContext(
   ipAddress: "1.2.3.4", userAgent: "UA/1.0", locale: "en-US", os: ["name": "iOS"],
   extra: ["session_id": "sess-abc", "build": 42, "beta": true])
@@ -101,7 +101,7 @@ struct EventSpecPayloadTests {
         userId: "user-42", anonymousId: "anon-99", context: fixtureContext))
 
     let expected = #"""
-      {"source":"ios-app","event_name":"Button Clicked","properties":{"button":"signup","count":3,"long":"\#(long)","nested":{"depth":{"x":1},"tags":["a",1,false]},"none":null,"ok":true,"price":9.5},"context":{"user_id":"user-42","anonymous_id":"anon-99","attributes":{"beta":true,"build":42,"ip_address":"1.2.3.4","session_id":"sess-abc","user_agent":"UA/1.0"}},"timestamp":"2026-01-01T12:00:00.123Z"}
+      {"source":"ios-app","event_name":"Button Clicked","properties":{"button":"signup","count":3,"long":"\#(long)","nested":{"depth":{"x":1},"tags":["a",1,false]},"none":null,"ok":true,"price":9.5},"context":{"user_id":"user-42","anonymous_id":"anon-99","attributes":{"beta":true,"build":42,"ip_address":"1.2.3.4","locale":"en-US","os":{"name":"iOS"},"session_id":"sess-abc","user_agent":"UA/1.0"}},"timestamp":"2026-01-01T12:00:00.123Z"}
       """#
     #expect(transport.requests.first?.url.absoluteString == "https://events.test/v1/track")
     #expect(try canonical(transport.requests[0].body) == canonical(expected))
@@ -127,7 +127,7 @@ struct EventSpecPayloadTests {
         traits: ["email": "user@example.com", "age": 30], context: fixtureContext))
 
     let expected = #"""
-      {"source":"ios-app","user_id":"user-1","traits":{"age":30,"email":"user@example.com"},"context":{"anonymous_id":"anon-1","attributes":{"beta":true,"build":42,"ip_address":"1.2.3.4","session_id":"sess-abc","user_agent":"UA/1.0"}},"timestamp":"2026-01-01T12:00:00.123Z"}
+      {"source":"ios-app","user_id":"user-1","traits":{"age":30,"email":"user@example.com"},"context":{"anonymous_id":"anon-1","attributes":{"beta":true,"build":42,"ip_address":"1.2.3.4","locale":"en-US","os":{"name":"iOS"},"session_id":"sess-abc","user_agent":"UA/1.0"}},"timestamp":"2026-01-01T12:00:00.123Z"}
       """#
     #expect(transport.requests.first?.url.path == "/v1/identify")
     #expect(try canonical(transport.requests[0].body) == canonical(expected))

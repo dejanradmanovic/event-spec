@@ -208,15 +208,32 @@ func (p *ServerProvider) post(ctx context.Context, path string, payload any) err
 	return nil
 }
 
-// buildAttributes merges standard MessageContext fields into a flat attributes map
-// so the server can use them for enrichment (e.g. user-agent, IP detection).
+// buildAttributes puts the message context back into one attributes map, each field under the
+// attribute name the client took it from, so the relay's client sees the attributes the app
+// set and gives its providers the same context.
 func buildAttributes(mc provider.MessageContext) map[string]any {
-	attrs := make(map[string]any, len(mc.Extra)+2)
-	if mc.UserAgent != "" {
-		attrs["user_agent"] = mc.UserAgent
+	attrs := make(map[string]any, len(mc.Extra)+10)
+	for k, v := range map[string]string{
+		"user_agent": mc.UserAgent,
+		"ip_address": mc.IPAddress,
+		"locale":     mc.Locale,
+		"timezone":   mc.Timezone,
+	} {
+		if v != "" {
+			attrs[k] = v
+		}
 	}
-	if mc.IPAddress != "" {
-		attrs["ip_address"] = mc.IPAddress
+	for k, v := range map[string]map[string]any{
+		"library": mc.Library,
+		"app":     mc.App,
+		"device":  mc.Device,
+		"os":      mc.OS,
+		"network": mc.Network,
+		"screen":  mc.Screen,
+	} {
+		if len(v) > 0 {
+			attrs[k] = v
+		}
 	}
 	for k, v := range mc.Extra {
 		attrs[k] = v
