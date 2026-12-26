@@ -18,6 +18,14 @@ version heading in a separate pull request just before the release is dispatched
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-12-26
+
+Brings the tracking plan into the editor. A VS Code extension shows the workspace's events,
+sources and destinations, makes new ones, and edits any workspace file in a form, on top of
+the language server, which now lists the catalog, scaffolds files and describes forms for any
+editor. `event-spec audit` scans Kotlin and Python and reports only raw track calls as rogue,
+and `validate` checks that a destination sets the keys its provider needs.
+
 ### Added
 
 - **VS Code extension** (`editors/vscode`), for VS Code and editors built on it: diagnostics, completion and hover from `event-spec lsp`; an Event Spec view of the workspace's events (with their versions, status and usage per source), sources and destinations, from any registry mode, with Pull and Publish; New Workspace, Event, Source, Destination and Version from the explorer and the command palette; and a form editor for any workspace file, whose edits keep the file's comments and undo as usual.
