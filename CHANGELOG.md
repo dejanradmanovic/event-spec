@@ -19,6 +19,14 @@ version heading in a separate pull request just before the release is dispatched
   rogue. Calls in comments and strings don't count, and neither do the wrappers' own
   definitions. The language server's catalog shows Kotlin sources' usage too.
 
+- **`event-spec audit` scans Python.** A Python source gets a coverage report, from `.py`
+  files: calls to the generated functions, bare or through their module, count as uses, and
+  raw `track(Event("Event Name"))` and `track(Event(name="Event Name"))` calls are reported as
+  rogue. Comments, strings and docstrings are skipped, `def` and `class` lines aren't calls, and
+  `venv` and `site-packages` folders aren't scanned. Wrapper names come from each language's
+  code generator, so Python's snake_case names, and names escaped because they're keywords,
+  match what `generate` writes. The language server's catalog shows Python sources' usage too.
+
 - **The language server lists the workspace's events, sources and destinations.** The
   `event-spec/catalog` request returns them from a local, git or server registry, with each
   event's versions and statuses and, from the scan `event-spec audit` runs, whether each source's

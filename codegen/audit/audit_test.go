@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/dejanradmanovic/event-spec/codegen/audit"
+	_ "github.com/dejanradmanovic/event-spec/codegen/python"
 	"github.com/dejanradmanovic/event-spec/spec"
 )
 
@@ -442,7 +443,7 @@ suspend fun checkout(eventSpec: EventSpec, client: Client) {
 // wrappers call track themselves, and none of it may count as the app's code.
 func TestScanner_SkipsGeneratedFiles(t *testing.T) {
 	golden := filepath.Join("..", "testdata", "golden")
-	for _, lang := range []string{"go", "typescript", "swift", "kotlin"} {
+	for _, lang := range []string{"go", "typescript", "swift", "kotlin", "python"} {
 		s, err := audit.NewScanner(lang)
 		if err != nil {
 			t.Fatal(err)
@@ -487,5 +488,61 @@ func TestGoldenFilesCarryTheGeneratedHeader(t *testing.T) {
 	})
 	if err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestPythonMatcher_FindUsages(t *testing.T) {
+	src := []byte(`from app import events
+from app.events import product_viewed
+
+# product_viewed(client)
+def checkout_started(client):
+    """checkout_started(client) in a docstring."""
+    product_viewed(client, {"product_id": "1"})
+    events.order_completed(
+        client,
+    )
+    s = f"{events.interpolated(client)} and order_completed(client)"
+    client.track(Event("Promo Clicked", {"a": 1}))
+    client.track(
+        Event(name="Multi Line"),
+    )
+
+class product_viewed_test:
+    pass
+`)
+	methods, rawTracks, err := audit.NewPythonMatcher().FindUsages("app.py", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := methodLines(methods)
+	for name, lines := range map[string][]int{"product_viewed": {7}, "order_completed": {8}, "interpolated": {11}} {
+		if !reflect.DeepEqual(got[name], lines) {
+			t.Errorf("%s at %v, want %v", name, got[name], lines)
+		}
+	}
+	for _, name := range []string{"checkout_started", "product_viewed_test", "track"} {
+		if _, ok := got[name]; ok {
+			t.Errorf("%s counted as a call: %v", name, got[name])
+		}
+	}
+	if got := methodLines(rawTracks); !reflect.DeepEqual(got, map[string][]int{"Promo Clicked": {12}, "Multi Line": {13}}) {
+		t.Errorf("raw tracks = %v", got)
+	}
+}
+
+// TestBuildReport_PythonNames: Python wrappers are snake_case functions, keyword-escaped as
+// the Python engine escapes them.
+func TestBuildReport_PythonNames(t *testing.T) {
+	defs := []*spec.EventDef{
+		{Name: "product_viewed", Namespace: "shop", Version: "1-0-0"},
+		{Name: "return", Namespace: "shop", Version: "1-0-0"},
+	}
+	result := &audit.ScanResult{MethodCalls: map[string][]audit.Location{
+		"product_viewed": {{File: "app.py", Line: 1}},
+		"return_":        {{File: "app.py", Line: 2}},
+	}}
+	if r := audit.BuildReport("api", "python", defs, result); len(r.Used) != 2 || len(r.Unused) != 0 {
+		t.Errorf("used %+v, unused %+v", r.Used, r.Unused)
 	}
 }
