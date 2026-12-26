@@ -1,0 +1,38 @@
+name: CI - Sublime Text package
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'editors/sublime/**'
+      - '.github/workflows/ci-sublime.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'editors/sublime/**'
+      - '.github/workflows/ci-sublime.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  sublime:
+    name: Sublime Text package
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: editors/sublime
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: astral-sh/setup-uv@v10.4.2
+
+      - name: Lint and format check
+        run: |
+          uvx ruff check .
+          uvx ruff format --check .
+
+      # Sublime Text runs the package in its Python 3.8 plugin host.
+      - name: Test
+        run: uv run --no-project --python 3.8 python -m unittest discover -s tests -v

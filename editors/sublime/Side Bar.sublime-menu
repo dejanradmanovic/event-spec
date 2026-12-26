@@ -1,0 +1,11 @@
+[
+	{
+		"caption": "Event Spec",
+		"children": [
+			{ "caption": "New Workspace…", "command": "event_spec_new_workspace", "args": { "paths": [] } },
+			{ "caption": "New Event…", "command": "event_spec_new_event", "args": { "paths": [] } },
+			{ "caption": "New Source…", "command": "event_spec_new_source", "args": { "paths": [] } },
+			{ "caption": "New Destination…", "command": "event_spec_new_destination", "args": { "paths": [] } },
+		],
+	},
+]

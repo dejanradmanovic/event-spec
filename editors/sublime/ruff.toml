@@ -1,0 +1,6 @@
+# Sublime Text runs the package in its Python 3.8 plugin host.
+target-version = "py38"
+line-length = 120
+
+[lint]
+select = ["E", "F", "W", "I", "UP", "B"]

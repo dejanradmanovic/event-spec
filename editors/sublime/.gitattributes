@@ -1,0 +1,3 @@
+tests/ export-ignore
+ruff.toml export-ignore
+.gitattributes export-ignore

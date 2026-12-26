@@ -364,6 +364,23 @@ jobs:
         env:
           EVENT_SPEC: ${{ runner.temp }}/event-spec
 
+  test-sublime:
+    name: Test — Sublime Text package
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: editors/sublime
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: astral-sh/setup-uv@v10.4.2
+
+      - name: Lint and test
+        run: |
+          uvx ruff check .
+          uv run --no-project --python 3.8 python -m unittest discover -s tests
+
   test-zed:
     name: Test — Zed extension
     runs-on: ubuntu-latest
@@ -387,7 +404,7 @@ jobs:
 
   gate:
     name: Gate — all checks passed
-    needs: [preflight, test-go, test-ts, test-kotlin, test-swift, test-python, test-vscode, test-jetbrains, test-eclipse, test-neovim, test-zed]
+    needs: [preflight, test-go, test-ts, test-kotlin, test-swift, test-python, test-vscode, test-jetbrains, test-eclipse, test-neovim, test-zed, test-sublime]
     runs-on: ubuntu-latest
     steps:
       - name: All release checks passed
@@ -696,6 +713,38 @@ jobs:
             echo "v$VERSION is already tagged"
           else
             git push "$REPO" "neovim:refs/tags/v$VERSION"
+          fi
+
+  # Package Control installs a package from a repository of its own, at its root, by its
+  # semantic-version tags.
+  release-sublime:
+    name: Sublime Text package — push to LSP-event-spec
+    needs: [gate, tag]
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Push editors/sublime
+        env:
+          VERSION: ${{ inputs.version }}
+          DEPLOY_KEY: ${{ secrets.SUBLIME_DEPLOY_KEY }}
+          REPO: git@github.com:dejanradmanovic/LSP-event-spec.git
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/lsp-event-spec
+          chmod 600 ~/.ssh/lsp-event-spec
+          ssh-keyscan github.com >> ~/.ssh/known_hosts
+          export GIT_SSH_COMMAND="ssh -i ~/.ssh/lsp-event-spec -o IdentitiesOnly=yes"
+          git subtree split --prefix=editors/sublime -b sublime
+          git push "$REPO" sublime:refs/heads/main
+          # Package Control reads tags without a v. A re-run leaves a tag already pushed as it is.
+          if git ls-remote --exit-code --tags "$REPO" "refs/tags/$VERSION" >/dev/null; then
+            echo "$VERSION is already tagged"
+          else
+            git push "$REPO" "sublime:refs/tags/$VERSION"
           fi
 
   # ── TypeScript: all packages ─────────────────────────────────────────────

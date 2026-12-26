@@ -88,7 +88,7 @@ Eglot runs one server per buffer, so in YAML buffers this one takes the place of
 
 ### Sublime Text
 
-With the LSP package, in Preferences › Package Settings › LSP › Settings:
+The [LSP-event-spec package](./sublime.md) runs the language server through the LSP package, and adds commands that go to the workspace's events, sources and destinations and make new ones. Without it, with the LSP package, in Preferences › Package Settings › LSP › Settings:
 
 ```json
 {
