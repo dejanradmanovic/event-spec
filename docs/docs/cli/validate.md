@@ -33,7 +33,7 @@ Validates in order:
 1. `event-spec.yaml` workspace config (if present)
 2. All event spec YAML files under `specs_dir`
 3. All source definitions under `sources_dir`, including their `version_pinning` (see below)
-4. All destination definitions under `destinations_dir`
+4. All destination definitions under `destinations_dir`, including their `config` (see below)
 5. Every destination name that sources and event specs refer to (see below)
 
 **With a `spec-dir` argument** — validates only event specs in that directory (backward-compatible mode):
@@ -55,6 +55,19 @@ So is a source that stays on a deprecated version while it migrates. What `valid
 | A deprecated version | a note naming the latest active version to move to; never fails |
 | A deleted version | a warning naming the latest active version; an error with `--strict` |
 | A version no spec defines | an error: `generate` would leave the event out |
+
+## Destination config
+
+For a built-in provider, `validate` checks that a destination's `config` sets what the provider needs to send anything:
+
+| Provider | Required keys |
+|---|---|
+| [Amplitude](../providers/amplitude.md), [PostHog](../providers/posthog.md), [Mixpanel](../providers/mixpanel.md), [Segment](../providers/segment.md) | `api_key` |
+| [RudderStack](../providers/rudderstack.md) | `api_key`, `data_plane_url` |
+| [Google Analytics 4](../providers/ga4.md) | `api_key`, and one of `measurement_id` (a web data stream) or `firebase_app_id` (an app data stream), not both |
+| [Generic HTTP](../providers/generic-http.md) | `base_url` |
+
+A `"${VAR}"` reference counts as set: the variable is read when the destination is used, not by `validate`. An empty value doesn't. Each missing key is an error at the destination's `config`. The same keys are `required` in the destination's [JSON Schema](../editors/index.md#schemas), so an editor flags them as you type.
 
 ## Destination names
 

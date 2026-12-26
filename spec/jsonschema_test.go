@@ -328,7 +328,7 @@ func TestSchemaKey(t *testing.T) {
 	files := map[string]string{
 		"event-spec.yaml":  "$schema: " + SchemaURL("workspace") + "\nversion: 1\nworkspace: shop\n",
 		"web.yaml":         "$schema: " + SchemaURL("source") + "\nname: web\nlanguage: go\n",
-		"amplitude.yaml":   "$schema: " + SchemaURL("destination") + "\nname: amplitude\nprovider: amplitude\n",
+		"amplitude.yaml":   "$schema: " + SchemaURL("destination") + "\nname: amplitude\nprovider: amplitude\nconfig:\n  api_key: ${AMPLITUDE_API_KEY}\n",
 		"wrong-src.yaml":   "$schema: " + SchemaURL("event") + "\nname: wrong-src\nlanguage: go\n",
 		"wrong-dest.yaml":  "$schema: " + SchemaURL("source") + "\nname: wrong-dest\nprovider: noop\n",
 		"wrong-space.yaml": "$schema: https://example.com/x\nversion: 1\nworkspace: shop\n",

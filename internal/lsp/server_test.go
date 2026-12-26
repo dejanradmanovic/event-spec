@@ -741,7 +741,7 @@ func TestForm(t *testing.T) {
 
 	// A destination: provider config, labels, and booleans that take a ${VAR} too.
 	dest := formFields(t, formOf(t, c, pathToURI(filepath.Join(dir, "destinations", "ga4.yaml"))))
-	if f := dest["config.api_key"]; f["label"] != "API key" || f["secret"] != true || f["value"] != "secret" {
+	if f := dest["config.api_key"]; f["label"] != "API key" || f["secret"] != true || f["value"] != "secret" || f["required"] != true {
 		t.Errorf("config.api_key = %v", f)
 	}
 	if f := dest["config.debug"]; f["type"] != "boolean" || f["reference"] != true || f["set"] != false {

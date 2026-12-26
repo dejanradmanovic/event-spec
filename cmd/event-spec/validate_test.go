@@ -280,6 +280,8 @@ output:
 	}
 	if err := os.WriteFile(filepath.Join(destinationsDir, "amplitude.yaml"), []byte(`name: amplitude
 provider: amplitude
+config:
+  api_key: "${AMPLITUDE_API_KEY}"
 `), 0o644); err != nil {
 		t.Fatal(err)
 	}
