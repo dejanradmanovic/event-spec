@@ -47,12 +47,16 @@ export function registryLabel(r: CatalogRegistry): string {
   }
 }
 
-function versionNode(ev: CatalogEvent, v: CatalogVersion): CatalogNode {
+// versionNode is a version of ev; discardable when it has never been released, so its file
+// can go: a version a server registry doesn't have yet, or in a local registry the latest
+// version while it's a draft. A released version never changes, so it stays.
+function versionNode(ev: CatalogEvent, v: CatalogVersion, discardable: boolean): CatalogNode {
   const notes = [v.status];
   if (v.published === false) notes.push('not published');
   if (v.readOnly) notes.push('read-only');
   const words = ['version', v.readOnly ? 'readonly' : 'file'];
   if (v.published === false && !v.readOnly) words.push('unpublished');
+  if (discardable && !v.readOnly) words.push('discardable');
   const look = statusIcon[v.status] ?? { icon: 'circle-outline' };
   return {
     id: `event:${ev.namespace}/${ev.name}@${v.version}`,
@@ -66,9 +70,18 @@ function versionNode(ev: CatalogEvent, v: CatalogVersion): CatalogNode {
   };
 }
 
-function eventNode(ev: CatalogEvent): CatalogNode {
+function eventNode(ev: CatalogEvent, mode: string): CatalogNode {
   const id = `event:${ev.namespace}/${ev.name}`;
-  const children = ev.versions.map((v) => versionNode(ev, v)).reverse(); // newest first
+  const last = ev.versions.length - 1;
+  const children = ev.versions
+    .map((v, i) =>
+      versionNode(
+        ev,
+        v,
+        v.published === false || (mode === 'local' && i === last && v.status === 'draft'),
+      ),
+    )
+    .reverse(); // newest first
   for (const u of ev.usage) {
     const calls = u.locations.length;
     children.push({
@@ -144,7 +157,7 @@ export function eventNodes(c: Catalog, filter = ''): CatalogNode[] {
     description: `${events.length} event${events.length === 1 ? '' : 's'}`,
     icon: 'symbol-namespace',
     contextValue: 'namespace',
-    children: events.map(eventNode),
+    children: events.map((ev) => eventNode(ev, c.registry.mode)),
     expanded: true,
   }));
 }

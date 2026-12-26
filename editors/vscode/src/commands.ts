@@ -52,7 +52,20 @@ export function registerCommands(server: Server, views: CatalogViews): vscode.Di
     });
 
   return [
-    register('eventSpec.validate', () => run(ServerCommand.validate)),
+    // On a source, validates what concerns it alone; otherwise the whole workspace.
+    register('eventSpec.validate', (target?: Target) =>
+      isNode(target) && /\bsource\b/.test(target.contextValue)
+        ? run(ServerCommand.validate, [target.label])
+        : run(ServerCommand.validate),
+    ),
+
+    // A source's own buttons, titled for it.
+    register('eventSpec.validateSource', async (target?: Target) =>
+      vscode.commands.executeCommand('eventSpec.validate', target),
+    ),
+    register('eventSpec.generateSource', async (target?: Target) =>
+      vscode.commands.executeCommand('eventSpec.generate', target),
+    ),
 
     register('eventSpec.generate', async (target?: Target) => {
       if (isNode(target) && target.contextValue.includes('source')) {
@@ -226,6 +239,31 @@ export function registerCommands(server: Server, views: CatalogViews): vscode.Di
       retire(target, 'deleted', 'major', options),
     ),
 
+    // Deletes a version that has never been released, to the trash.
+    register('eventSpec.deleteVersion', async (target?: Target, options?: Confirm) => {
+      if (!isNode(target) || !target.uri || !/\bdiscardable\b/.test(target.contextValue)) return;
+      const uri = vscode.Uri.parse(target.uri);
+      const version = target.tooltip ?? target.label;
+      const choice = options?.confirmed
+        ? 'Delete'
+        : await vscode.window.showWarningMessage(
+            `Delete ${version}?`,
+            {
+              modal: true,
+              detail: `It hasn't been released, so its file, ${vscode.workspace.asRelativePath(uri)}, moves to the trash, and the event's versions before it stay as they are.`,
+            },
+            'Delete',
+          );
+      if (choice !== 'Delete') return;
+      await discardEditors(uri);
+      try {
+        await vscode.workspace.fs.delete(uri, { useTrash: true });
+      } catch {
+        await vscode.workspace.fs.delete(uri, { useTrash: false });
+      }
+      await views.refresh();
+    }),
+
     // Deletes a source's or destination's file, to the trash.
     register('eventSpec.delete', async (target?: Target, options?: Confirm) => {
       if (!isNode(target) || !target.uri || target.contextValue.includes('readonly')) return;
@@ -242,6 +280,7 @@ export function registerCommands(server: Server, views: CatalogViews): vscode.Di
             'Delete',
           );
       if (choice !== 'Delete') return;
+      await discardEditors(uri);
       try {
         await vscode.workspace.fs.delete(uri, { useTrash: true });
       } catch {
@@ -311,6 +350,38 @@ export function registerCommands(server: Server, views: CatalogViews): vscode.Di
 }
 
 class Cancelled extends Error {}
+
+// discardEditors closes every editor showing uri, text or form, dropping changes not saved:
+// the user has confirmed the file is to go, so VS Code shouldn't ask to save it.
+async function discardEditors(uri: vscode.Uri): Promise<void> {
+  for (const group of vscode.window.tabGroups.all) {
+    for (const tab of [...group.tabs]) {
+      const input = tab.input;
+      if (
+        !(input instanceof vscode.TabInputText || input instanceof vscode.TabInputCustom) ||
+        input.uri.toString() !== uri.toString()
+      ) {
+        continue;
+      }
+      if (!tab.isDirty) {
+        await vscode.window.tabGroups.close(tab);
+        continue;
+      }
+      // Revert and close acts on the active editor: make this tab it.
+      if (input instanceof vscode.TabInputCustom) {
+        await vscode.commands.executeCommand(
+          'vscode.openWith',
+          uri,
+          input.viewType,
+          group.viewColumn,
+        );
+      } else {
+        await vscode.window.showTextDocument(uri, { viewColumn: group.viewColumn, preview: false });
+      }
+      await vscode.commands.executeCommand('workbench.action.revertAndCloseActiveEditor');
+    }
+  }
+}
 
 // Confirm, from a caller that has already asked, such as a test, skips the confirmation.
 interface Confirm {
