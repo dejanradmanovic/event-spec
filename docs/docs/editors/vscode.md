@@ -8,7 +8,13 @@ The Event Spec extension runs the event-spec [language server](../cli/lsp.md) in
 
 ## Install
 
-Install **Event Spec** from the Visual Studio Marketplace, or from Open VSX in VSCodium and other editors that use it. The extension runs `event-spec lsp`, so [install the CLI](../getting-started/installation.md) too: it must be on your `PATH`, or set **Event Spec: Server Path** (`eventSpec.server.path`) to it.
+Each event-spec release on [GitHub](https://github.com/dejanradmanovic/event-spec/releases) has the extension, `event-spec-vscode-<version>.vsix`. Download it, then in VS Code run **Extensions: Install from VSIX…** and pick the file, or run:
+
+```bash
+code --install-extension event-spec-vscode-0.18.0.vsix
+```
+
+The extension runs `event-spec lsp`, so [install the CLI](../getting-started/installation.md) too, the same version or later: it must be on your `PATH`, or set **Event Spec: Server Path** (`eventSpec.server.path`) to it.
 
 The extension starts in a folder with an `event-spec.yaml`, at its root or below it, as in a monorepo. In a folder without one, the Event Spec view offers **New Workspace**.
 

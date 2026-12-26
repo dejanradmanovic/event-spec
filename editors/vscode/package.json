@@ -2,7 +2,7 @@
   "name": "event-spec",
   "displayName": "Event Spec",
   "description": "Tracking plans as code: diagnostics, completion and hover for event-spec files, a catalog of events, sources and destinations, New menus and a form editor.",
-  "version": "0.2.0",
+  "version": "0.0.0",
   "publisher": "dejanradmanovic",
   "license": "AGPL-3.0-only",
   "repository": {

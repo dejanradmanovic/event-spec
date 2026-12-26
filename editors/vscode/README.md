@@ -11,7 +11,7 @@
 
 ## Requirements
 
-The extension runs `event-spec lsp`, the language server in the `event-spec` CLI. [Install event-spec](https://event-spec.io/docs/getting-started/installation), version 0.17.0 or later, and make sure it's on your `PATH`, or set **Event Spec: Server Path**.
+The extension runs `event-spec lsp`, the language server in the `event-spec` CLI. [Install event-spec](https://event-spec.io/docs/getting-started/installation), the same version as the extension or later, and make sure it's on your `PATH`, or set **Event Spec: Server Path**.
 
 ## Settings
 
