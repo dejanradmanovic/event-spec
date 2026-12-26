@@ -12,10 +12,26 @@ function M.remember(uri, root)
   roots[uri] = root
 end
 
---- Fills buf, named uri, with the item's YAML. The plugin calls it on BufReadCmd.
----@param buf integer
+-- Neovim takes a buffer name for a URL only when its scheme is followed by ://, else for a file
+-- path, relative to the working directory. The server's URIs have one slash: event-spec:/git/….
+
+--- The buffer name for a server's event-spec: URI.
 ---@param uri string
-function M.read(buf, uri)
+function M.buffer_name(uri)
+  return (uri:gsub('^event%-spec:/+', 'event-spec://'))
+end
+
+--- The server's URI for a buffer name.
+---@param name string
+function M.uri(name)
+  return (name:gsub('^event%-spec:/+', 'event-spec:/'))
+end
+
+--- Fills buf, named by an event-spec: URI, with the item's YAML. The plugin calls it on BufReadCmd.
+---@param buf integer
+---@param name string
+function M.read(buf, name)
+  local uri = M.uri(name)
   vim.bo[buf].buftype = 'nofile'
   vim.bo[buf].swapfile = false
   vim.bo[buf].bufhidden = 'hide'

@@ -23,10 +23,11 @@ end, {
 
 local group = vim.api.nvim_create_augroup('event-spec', { clear = true })
 
--- A registry item with no file, opened from a picker or with :edit event-spec:/…
+-- A registry item with no file, opened from a picker or with :edit event-spec://…
+-- A pattern without a slash would match only the name's last part.
 vim.api.nvim_create_autocmd('BufReadCmd', {
   group = group,
-  pattern = 'event-spec:*',
+  pattern = 'event-spec://*',
   callback = function(args)
     require('event-spec.document').read(args.buf, args.match)
   end,

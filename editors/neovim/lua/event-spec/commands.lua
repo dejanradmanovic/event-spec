@@ -24,8 +24,9 @@ function M.open(uri, line, root)
   if uri:match('^file:') then
     vim.cmd.edit(vim.fn.fnameescape(vim.uri_to_fname(uri)))
   else
-    require('event-spec.document').remember(uri, root)
-    vim.cmd.edit(vim.fn.fnameescape(uri))
+    local document = require('event-spec.document')
+    document.remember(uri, root)
+    vim.cmd.edit(vim.fn.fnameescape(document.buffer_name(uri)))
   end
   if line and line > 0 then
     pcall(vim.api.nvim_win_set_cursor, 0, { line, 0 })
