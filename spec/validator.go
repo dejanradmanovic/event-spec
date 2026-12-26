@@ -385,6 +385,7 @@ func ValidateDestinationDef(def *DestinationDef) []ValidationError {
 	if def.Provider == "" {
 		add("provider", "required")
 	}
+	checkProviderConfig(def, add)
 
 	return errs
 }

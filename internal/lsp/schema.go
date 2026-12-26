@@ -189,6 +189,9 @@ func merge(a, b schema) schema {
 	for k, v := range a {
 		out[k] = v
 	}
+	if req := unionRequired(a, b); len(req) > 0 {
+		out["required"] = req
+	}
 	bp, _ := b["properties"].(map[string]any)
 	if len(bp) == 0 {
 		return out
@@ -215,6 +218,22 @@ func merge(a, b schema) schema {
 		}
 	}
 	out[orderKey] = order
+	return out
+}
+
+// unionRequired is the keys either schema requires, a's first.
+func unionRequired(a, b schema) []any {
+	var out []any
+	seen := map[any]bool{}
+	for _, s := range []schema{a, b} {
+		req, _ := s["required"].([]any)
+		for _, r := range req {
+			if !seen[r] {
+				seen[r] = true
+				out = append(out, r)
+			}
+		}
+	}
 	return out
 }
 

@@ -382,7 +382,62 @@ func validDestinationDef() *DestinationDef {
 	return &DestinationDef{
 		Name:       "amplitude",
 		Provider:   "amplitude",
+		Config:     map[string]any{"api_key": "${AMPLITUDE_API_KEY}"},
 		SourcePath: "destinations/amplitude.yaml",
+	}
+}
+
+func TestValidateDestinationDef_providerConfig(t *testing.T) {
+	for _, tc := range []struct {
+		name     string
+		provider string
+		config   map[string]any
+		want     []string // "field: message"
+	}{
+		{"no config", "rudderstack", nil, []string{
+			"config.api_key: required by the rudderstack provider",
+			"config.data_plane_url: required by the rudderstack provider",
+		}},
+		{"a reference is set", "posthog", map[string]any{"api_key": "${POSTHOG_API_KEY}"}, nil},
+		{"an empty value isn't", "segment", map[string]any{"api_key": " "}, []string{"config.api_key: required by the segment provider"}},
+		{"null isn't", "mixpanel", map[string]any{"api_key": nil}, []string{"config.api_key: required by the mixpanel provider"}},
+		{"generic-http needs a base URL only", "generic-http", map[string]any{"base_url": "https://x.example"}, nil},
+		{"ga4 needs a stream", "ga4", map[string]any{"api_key": "${K}"}, []string{
+			"config.measurement_id: required by the ga4 provider: set measurement_id or firebase_app_id",
+		}},
+		{"ga4 web stream", "ga4", map[string]any{"api_key": "${K}", "measurement_id": "G-1"}, nil},
+		{"ga4 app stream", "ga4", map[string]any{"api_key": "${K}", "firebase_app_id": "1:2:android:3"}, nil},
+		{"ga4 not both", "ga4", map[string]any{"api_key": "${K}", "measurement_id": "G-1", "firebase_app_id": "1:2:android:3"}, []string{
+			"config.firebase_app_id: set only one of measurement_id or firebase_app_id",
+		}},
+		{"providers set up in code", "noop", nil, nil},
+		{"a custom provider", "acme", map[string]any{"x": 1}, nil},
+	} {
+		def := &DestinationDef{Name: "d", Provider: tc.provider, Config: tc.config, SourcePath: "f"}
+		var got []string
+		for _, e := range ValidateDestinationDef(def) {
+			got = append(got, e.Field+": "+e.Message)
+		}
+		if strings.Join(got, "\n") != strings.Join(tc.want, "\n") {
+			t.Errorf("%s: got %q, want %q", tc.name, got, tc.want)
+		}
+	}
+}
+
+// TestScaffoldedDestinationsValidate: what new destination writes passes, for every provider.
+func TestScaffoldedDestinationsValidate(t *testing.T) {
+	for _, provider := range DestinationProviders {
+		content, err := ScaffoldDestination("d", provider)
+		if err != nil {
+			t.Fatal(err)
+		}
+		def, err := loadDestinationDef(func(string) ([]byte, error) { return content, nil }, "d.yaml")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if errs := ValidateDestinationDef(def); len(errs) != 0 {
+			t.Errorf("%s: %v", provider, errs)
+		}
 	}
 }
 
