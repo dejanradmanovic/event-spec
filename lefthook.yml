@@ -34,6 +34,15 @@ pre-commit:
         else
           echo stylua unavailable - skipping neovim-fmt
         fi
+    # Guarded on Rust, as neovim-fmt is on StyLua; CI (ci-zed.yml) is the enforcement point.
+    zed-fmt:
+      glob: "editors/zed/**"
+      run: |
+        if command -v cargo >/dev/null 2>&1; then
+          cargo fmt --manifest-path editors/zed/Cargo.toml --check
+        else
+          echo cargo unavailable - skipping zed-fmt
+        fi
     # Guarded on the toolchain as well as the glob, so contributors without Swift can
     # still commit; CI (ci-swift.yml) is the enforcement point. `swift format` is only
     # a toolchain subcommand on recent Swift releases, hence the --version probe.

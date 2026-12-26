@@ -1,0 +1,12 @@
+id = "event-spec-lsp"
+name = "Event Spec"
+# Set to event-spec's version when the extension is published to Zed's registry.
+version = "0.0.0"
+schema_version = 1
+authors = ["Dejan Radmanovic"]
+description = "Event Spec tracking plans: diagnostics, completion, hover and commands for event specs, sources and destinations."
+repository = "https://github.com/dejanradmanovic/event-spec"
+
+[language_servers.event-spec]
+name = "Event Spec"
+languages = ["YAML"]

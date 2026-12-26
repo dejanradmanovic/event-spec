@@ -1,0 +1,45 @@
+name: CI - Zed extension
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'editors/zed/**'
+      - '.github/workflows/ci-zed.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'editors/zed/**'
+      - '.github/workflows/ci-zed.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  zed:
+    name: Zed extension
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: editors/zed
+
+    steps:
+      - uses: actions/checkout@v7
+
+      # Zed builds an extension for wasm32-wasip2.
+      - name: Install Rust
+        run: |
+          rustup toolchain install stable --profile minimal --component rustfmt,clippy --target wasm32-wasip2
+          rustup default stable
+
+      - name: Format check
+        run: cargo fmt --check
+
+      - name: Lint
+        run: cargo clippy --locked --target wasm32-wasip2 -- -D warnings
+
+      - name: Build
+        run: cargo build --locked --release --target wasm32-wasip2
+
+      - name: Test
+        run: cargo test --locked

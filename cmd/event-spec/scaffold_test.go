@@ -177,3 +177,44 @@ func TestNewVersionStatus(t *testing.T) {
 		t.Errorf("an unknown status: %s", out)
 	}
 }
+
+func TestNewSourceAndDestinationAsk(t *testing.T) {
+	dir := t.TempDir()
+	withWorkDir(t, dir)
+	if _, err := runRoot(t, "init"); err != nil {
+		t.Fatal(err)
+	}
+	ask := func(input string, args ...string) (string, error) {
+		root := newRootCmd()
+		var out bytes.Buffer
+		root.SetOut(&out)
+		root.SetErr(&out)
+		root.SetIn(strings.NewReader(input))
+		root.SetArgs(args)
+		err := root.Execute()
+		return out.String(), err
+	}
+	out, err := ask("web\ngo\n", "new", "source")
+	if err != nil || !strings.Contains(out, "Source name: Language [go|") || !strings.Contains(out, "Created sources/web.yaml") {
+		t.Errorf("new source asking = %v\n%s", err, out)
+	}
+	// A flag that is set isn't asked for.
+	out, err = ask("ga\n", "new", "destination", "--provider", "ga4")
+	if err != nil || strings.Contains(out, "Provider") || !strings.Contains(out, "Created destinations/ga.yaml") {
+		t.Errorf("new destination asking = %v\n%s", err, out)
+	}
+	for _, tc := range []struct {
+		input string
+		args  []string
+		want  string
+	}{
+		{"", []string{"new", "source", "app"}, `required flag(s) "language" not set`},
+		{"", []string{"new", "destination", "amp"}, `required flag(s) "provider" not set`},
+		{"\n", []string{"new", "source"}, "a name is required"},
+		{"amp\n\n", []string{"new", "destination"}, "a provider is required"},
+	} {
+		if _, err := ask(tc.input, tc.args...); err == nil || !strings.Contains(err.Error(), tc.want) {
+			t.Errorf("%v with %q = %v, want %q", tc.args, tc.input, err, tc.want)
+		}
+	}
+}

@@ -1162,6 +1162,13 @@ func TestInitializeRootOption(t *testing.T) {
 			"rootUri":          pathToURI(other),
 		}, want},
 		{"rootUri", map[string]any{"rootUri": pathToURI(want)}, want},
+		{"option path", map[string]any{
+			"rootUri": pathToURI(other), "initializationOptions": map[string]any{"root": want},
+		}, want},
+		{"option relative to the folder", map[string]any{
+			"workspaceFolders":      []any{map[string]any{"uri": pathToURI(other)}},
+			"initializationOptions": map[string]any{"root": "tracking/plan"},
+		}, filepath.Join(other, "tracking", "plan")},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

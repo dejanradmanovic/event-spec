@@ -364,9 +364,30 @@ jobs:
         env:
           EVENT_SPEC: ${{ runner.temp }}/event-spec
 
+  test-zed:
+    name: Test — Zed extension
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: editors/zed
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Rust
+        run: |
+          rustup toolchain install stable --profile minimal --component clippy --target wasm32-wasip2
+          rustup default stable
+
+      - name: Lint, build and test
+        run: |
+          cargo clippy --locked --target wasm32-wasip2 -- -D warnings
+          cargo build --locked --release --target wasm32-wasip2
+          cargo test --locked
+
   gate:
     name: Gate — all checks passed
-    needs: [preflight, test-go, test-ts, test-kotlin, test-swift, test-python, test-vscode, test-jetbrains, test-eclipse, test-neovim]
+    needs: [preflight, test-go, test-ts, test-kotlin, test-swift, test-python, test-vscode, test-jetbrains, test-eclipse, test-neovim, test-zed]
     runs-on: ubuntu-latest
     steps:
       - name: All release checks passed

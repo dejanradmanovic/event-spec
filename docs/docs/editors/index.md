@@ -120,7 +120,7 @@ The [Event Spec extension](./vscode.md) runs the language server, and adds a vie
 
 ### Zed
 
-Zed starts a language server only through an extension made for it, so it doesn't run `event-spec lsp`. Its built-in YAML language server gives you the schemas: completion, hover and the checks on each file. Run [`event-spec validate`](../cli/validate.md) for the rest.
+The [Event Spec extension](./zed.md) runs the language server, with its commands as code actions, and its docs give tasks that make new events, sources and destinations.
 
 ## Schemas
 
