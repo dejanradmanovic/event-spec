@@ -11,6 +11,7 @@ import io.eventspec.eclipse.Protocol.FormEditParams;
 import io.eventspec.eclipse.Protocol.UriParams;
 import java.io.File;
 import java.net.URI;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
@@ -21,6 +22,7 @@ import org.eclipse.lsp4e.LSPEclipseUtils;
 import org.eclipse.lsp4e.LanguageClientImpl;
 import org.eclipse.lsp4e.server.ProcessStreamConnectionProvider;
 import org.eclipse.lsp4j.WorkspaceEdit;
+import org.eclipse.lsp4j.WorkspaceFolder;
 import org.eclipse.lsp4j.jsonrpc.services.JsonNotification;
 import org.eclipse.lsp4j.jsonrpc.services.JsonRequest;
 import org.eclipse.lsp4j.services.LanguageServer;
@@ -51,6 +53,26 @@ public final class Server {
     @JsonNotification(Protocol.CATALOG_CHANGED)
     public void catalogChanged() {
       Workspaces.get().serverChanged(getLanguageServer());
+    }
+
+    /**
+     * The open projects' Event Spec workspaces, not every open project, which is what LSP4E lists.
+     * A server that predates initializationOptions.root works on the first, so with one such
+     * project it still works on the right folder.
+     */
+    @Override
+    public CompletableFuture<List<WorkspaceFolder>> workspaceFolders() {
+      List<WorkspaceFolder> folders = new ArrayList<>();
+      for (EventSpecWorkspace w : Workspaces.get().all()) {
+        IContainer root = w.root();
+        if (root != null) {
+          folders.add(
+              new WorkspaceFolder(LSPEclipseUtils.toUri(root).toASCIIString(), root.getName()));
+        }
+      }
+      return folders.isEmpty()
+          ? super.workspaceFolders()
+          : CompletableFuture.completedFuture(folders);
     }
   }
 

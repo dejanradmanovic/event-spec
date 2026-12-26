@@ -120,6 +120,38 @@ public class ServerIntegrationTest {
   }
 
   @Test
+  public void eachProjectHasItsOwnServer() throws Exception {
+    // A second workspace, in a folder below its project, that LSP4E lists before this one.
+    IProject two = ResourcesPlugin.getWorkspace().getRoot().getProject("aaa-two");
+    two.create(null);
+    two.open(null);
+    try {
+      var folder = two.getFolder("analytics");
+      folder.create(true, true, null);
+      folder.getFolder("sources").create(true, true, null);
+      folder.getFile("event-spec.yaml").create(stream("version: 1\nworkspace: two\n"), true, null);
+      folder
+          .getFile("sources/ios.yaml")
+          .create(stream("name: ios\nlanguage: swift\nevents: []\n"), true, null);
+      EventSpecWorkspace w2 = Workspaces.get().of(two);
+      assertNotNull(w2);
+      assertEquals(folder, w2.root());
+
+      assertEquals(
+          List.of("ios"), get(w2.refreshCatalog()).sources().stream().map(s -> s.name()).toList());
+      assertEquals(
+          List.of("web"), get(w.refreshCatalog()).sources().stream().map(s -> s.name()).toList());
+    } finally {
+      Workspaces.get().of(two).stop();
+      two.delete(true, true, null);
+    }
+  }
+
+  private static ByteArrayInputStream stream(String text) {
+    return new ByteArrayInputStream(text.getBytes(StandardCharsets.UTF_8));
+  }
+
+  @Test
   public void hearsOfFilesMadeOutsideTheEditor() throws Exception {
     get(w.refreshCatalog());
     var changed = new CountDownLatch(1);
