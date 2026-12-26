@@ -1144,3 +1144,35 @@ func TestValidateSource(t *testing.T) {
 		t.Errorf("an unknown source = %v", resp)
 	}
 }
+
+// A client can name the folder to work on in initializationOptions, over its workspace folders.
+func TestInitializeRootOption(t *testing.T) {
+	want, other := t.TempDir(), t.TempDir()
+	tests := []struct {
+		name   string
+		params map[string]any
+		want   string
+	}{
+		{"option", map[string]any{
+			"workspaceFolders":      []any{map[string]any{"uri": pathToURI(other)}},
+			"initializationOptions": map[string]any{"root": pathToURI(want)},
+		}, want},
+		{"folders", map[string]any{
+			"workspaceFolders": []any{map[string]any{"uri": pathToURI(want)}},
+			"rootUri":          pathToURI(other),
+		}, want},
+		{"rootUri", map[string]any{"rootUri": pathToURI(want)}, want},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var got string
+			c := start(t, Config{Open: func(root string) error { got = root; return nil }})
+			if resp := c.request("initialize", tt.params); resp["error"] != nil {
+				t.Fatalf("initialize: %v", resp["error"])
+			}
+			if got != cleanPath(tt.want) {
+				t.Errorf("root = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}

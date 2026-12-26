@@ -1,0 +1,10 @@
+Manifest-Version: 1.0
+Bundle-ManifestVersion: 2
+Bundle-Name: Event Spec Tests
+Bundle-SymbolicName: io.eventspec.eclipse.tests
+Bundle-Version: 0.0.0.qualifier
+Bundle-Vendor: event-spec
+Fragment-Host: io.eventspec.eclipse
+Bundle-RequiredExecutionEnvironment: JavaSE-21
+Automatic-Module-Name: io.eventspec.eclipse.tests
+Require-Bundle: org.junit;bundle-version="4.13.0"

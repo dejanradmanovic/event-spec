@@ -1,0 +1,74 @@
+name: CI - Eclipse plugin
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'editors/eclipse/**'
+      # The language server the plugin is a client of.
+      - 'internal/lsp/**'
+      - 'cmd/event-spec/lsp*.go'
+      - '.github/workflows/ci-eclipse.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'editors/eclipse/**'
+      - 'internal/lsp/**'
+      - 'cmd/event-spec/lsp*.go'
+      - '.github/workflows/ci-eclipse.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  eclipse:
+    # The oldest Eclipse the plugin supports, which the release is built against, and the latest.
+    name: Eclipse plugin (${{ matrix.release }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - release: '2026-03'
+            java: '21'
+          - release: latest
+            java: '25'
+    defaults:
+      run:
+        working-directory: editors/eclipse
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: ${{ matrix.java }}
+          cache: maven
+
+      - name: Format check
+        run: ./mvnw -B spotless:check
+
+      - name: Build event-spec
+        working-directory: .
+        run: go build -o "$RUNNER_TEMP/event-spec" ./cmd/event-spec
+
+      # Unit tests, and integration tests in a workbench with the language server built above,
+      # then the update site.
+      - name: Build and test
+        run: >-
+          xvfb-run -a ./mvnw -B verify
+          -Declipse.release=${{ matrix.release }}
+          -Declipse.java=JavaSE-${{ matrix.java }}
+        env:
+          EVENT_SPEC: ${{ runner.temp }}/event-spec
+
+      - uses: actions/upload-artifact@v7
+        if: matrix.release == '2026-03'
+        with:
+          name: event-spec-eclipse
+          path: editors/eclipse/sites/io.eventspec.eclipse.site/target/*.zip

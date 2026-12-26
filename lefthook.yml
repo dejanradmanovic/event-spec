@@ -21,6 +21,9 @@ pre-commit:
     jetbrains-fmt:
       glob: "editors/jetbrains/**"
       run: ./editors/jetbrains/gradlew -p editors/jetbrains ktfmtCheck
+    eclipse-fmt:
+      glob: "editors/eclipse/**"
+      run: ./editors/eclipse/mvnw -B -q -f editors/eclipse spotless:check
     # Guarded on the toolchain as well as the glob, so contributors without Swift can
     # still commit; CI (ci-swift.yml) is the enforcement point. `swift format` is only
     # a toolchain subcommand on recent Swift releases, hence the --version probe.
@@ -75,6 +78,9 @@ pre-push:
     jetbrains-tests:
       glob: "editors/jetbrains/**"
       run: ./editors/jetbrains/gradlew -p editors/jetbrains test
+    eclipse-tests:
+      glob: "editors/eclipse/**"
+      run: ./editors/eclipse/mvnw -B -q -f editors/eclipse verify
     # Guarded on the toolchain as well as the glob: on the first push of a branch the
     # glob is ignored (see above), and this repo must stay pushable without Swift.
     # if/then/else, not `cmd && cmd || echo`: the latter returns 0 when swift test

@@ -116,6 +116,10 @@ if executable('event-spec')
 endif
 ```
 
+### Eclipse
+
+The [Event Spec plugin](./eclipse.md) runs the language server through LSP4E, and adds a view of the workspace's events, sources and destinations, New wizards, and a form editor.
+
 ### JetBrains IDEs
 
 The [Event Spec plugin](./jetbrains.md) runs the language server through LSP4IJ, and adds a tool window of the workspace's events, sources and destinations, New menus, and a form editor.
