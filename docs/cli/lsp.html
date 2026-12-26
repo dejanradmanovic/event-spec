@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="generator" content="Docusaurus v3.10.2">
 <title data-rh="true">lsp | event-spec</title><meta data-rh="true" name="viewport" content="width=device-width,initial-scale=1"><meta data-rh="true" name="twitter:card" content="summary_large_image"><meta data-rh="true" property="og:image" content="https://event-spec.io/img/social-card.png"><meta data-rh="true" name="twitter:image" content="https://event-spec.io/img/social-card.png"><meta data-rh="true" property="og:url" content="https://event-spec.io/docs/cli/lsp"><meta data-rh="true" property="og:locale" content="en"><meta data-rh="true" name="docusaurus_locale" content="en"><meta data-rh="true" name="docsearch:language" content="en"><meta data-rh="true" name="docusaurus_version" content="current"><meta data-rh="true" name="docusaurus_tag" content="docs-default-current"><meta data-rh="true" name="docsearch:version" content="current"><meta data-rh="true" name="docsearch:docusaurus_tag" content="docs-default-current"><meta data-rh="true" property="og:title" content="lsp | event-spec"><meta data-rh="true" name="description" content="Run the event-spec language server, for editors."><meta data-rh="true" property="og:description" content="Run the event-spec language server, for editors."><link data-rh="true" rel="icon" href="/img/favicon.svg"><link data-rh="true" rel="canonical" href="https://event-spec.io/docs/cli/lsp"><link data-rh="true" rel="alternate" href="https://event-spec.io/docs/cli/lsp" hreflang="en"><link data-rh="true" rel="alternate" href="https://event-spec.io/docs/cli/lsp" hreflang="x-default"><script data-rh="true" type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"lsp","item":"https://event-spec.io/docs/cli/lsp"}]}</script><link rel="stylesheet" href="/assets/css/styles.4bce94fc.css">
-<script src="/assets/js/runtime~main.3b587306.js" defer="defer"></script>
+<script src="/assets/js/runtime~main.ae907cd7.js" defer="defer"></script>
 <script src="/assets/js/main.77652adb.js" defer="defer"></script>
 </head>
 <body>
@@ -25,7 +25,14 @@
 <p><strong>Diagnostics.</strong> The server reports what <a class="" href="/docs/cli/validate"><code>validate</code></a> reports, on each file at the line it&#x27;s about: errors, warnings and notes. It checks the text in the editor, saved or not, a moment after you stop typing, so an unsaved change to one file shows up in the others it affects.</p>
 </li>
 <li class="">
-<p><strong>Completion.</strong> Keys and values from the file&#x27;s <a class="" href="/docs/editors#schemas">JSON Schema</a>: an event spec&#x27;s keys, a property&#x27;s <code>type</code>, a source&#x27;s <code>language</code>, a destination&#x27;s <code>provider</code>, and the provider&#x27;s <code>config</code> keys once <code>provider</code> is set.</p>
+<p><strong>Completion.</strong> Keys and values from the file&#x27;s <a class="" href="/docs/editors#schemas">JSON Schema</a>: an event spec&#x27;s keys, a property&#x27;s <code>type</code>, a source&#x27;s <code>language</code>, a destination&#x27;s <code>provider</code>, and the provider&#x27;s <code>config</code> keys once <code>provider</code> is set. Where a source or an event spec names what the workspace has, it completes that instead, as the form offers it:</p>
+<ul>
+<li class="">a source&#x27;s <code>events</code> items: <code>**</code>, each namespace as <code>namespace/**</code>, and each event;</li>
+<li class="">its <code>version_pinning</code> keys, the events not pinned yet, and a pin&#x27;s value, that event&#x27;s versions;</li>
+<li class=""><code>destinations</code> items, in a source or an event spec: each destination;</li>
+<li class="">an event spec&#x27;s <code>provider_overrides</code> keys, each destination and the provider types they use, and the keys of an override&#x27;s <code>property_map</code>, the event&#x27;s properties.</li>
+</ul>
+<p>Completion is triggered by <code>:</code> and by a space, so it opens after <code>- </code> and in an empty line of a mapping.</p>
 </li>
 <li class="">
 <p><strong>Hover.</strong> A key&#x27;s description, its type and the values it allows.</p>
@@ -84,7 +91,7 @@
 <li class=""><code>findings</code> on the field.</li>
 </ul>
 <p>An <code>object</code> has <code>fields</code>. A <code>list</code> has <code>items</code> and a <code>map</code> has <code>entries</code>, each a field, and <code>template</code>, the field a new item or entry starts from; its <code>path</code> is null, so append the index or key. A <code>map</code> may have <code>keys</code>, the keys a new entry is offered.</p>
-<p>Where a source or an event spec names the workspace&#x27;s events and destinations, the server offers them, as an <code>enum</code> with <code>allowOther</code>: a source&#x27;s <code>events</code> offer <code>**</code>, each namespace&#x27;s <code>namespace/**</code> and each event, its <code>version_pinning</code> offers each event as <code>keys</code> and each pinned event&#x27;s versions, and <code>destinations</code> offer each destination.</p>
+<p>Where a source or an event spec names the workspace&#x27;s events and destinations, the server offers them, as an <code>enum</code> with <code>allowOther</code>: a source&#x27;s <code>events</code> offer <code>**</code>, each namespace&#x27;s <code>namespace/**</code> and each event, its <code>version_pinning</code> offers each event as <code>keys</code> and each pinned event&#x27;s versions, and <code>destinations</code> offer each destination. An event spec&#x27;s <code>provider_overrides</code> offers each destination and the provider types they use as <code>keys</code>, and each override&#x27;s <code>property_map</code> offers the event&#x27;s properties as <code>keys</code>.</p>
 </li>
 <li class="">
 <p><strong><code>secret</code>.</strong> The value is a credential. The form takes a <code>&quot;${VAR}&quot;</code> reference only, never the secret itself, which stays in the environment.</p>
