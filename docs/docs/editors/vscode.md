@@ -20,7 +20,7 @@ The extension starts in a folder with an `event-spec.yaml`, at its root or below
 
 ## Checks, completion and hover
 
-Event specs, sources, destinations and `event-spec.yaml` get what [`event-spec validate`](../cli/validate.md) reports, on each file at the line it's about, as you type. Keys and values complete, and hover shows their descriptions, from the [JSON Schemas](./index.md#schemas). **Event Spec: Validate Workspace** and **Event Spec: Generate Code** run `validate` and `generate`.
+Event specs, sources, destinations and `event-spec.yaml` get what [`event-spec validate`](../cli/validate.md) reports, on each file at the line it's about, as you type. Keys and values complete, and hover shows their descriptions, from the [JSON Schemas](./index.md#schemas). **Event Spec: Validate Workspace** and **Event Spec: Generate Code** run `validate` and `generate`: from the buttons in the Events and Sources title bars, the Events **⋯** menu or the command palette. Each source in the Sources list has its own **Validate** and **Generate** buttons: Validate reports only what concerns that source, its file, the events it includes and the destinations it sends to.
 
 ## The Event Spec view
 
@@ -32,9 +32,11 @@ The Event Spec icon in the activity bar opens three lists, from whichever [regis
 
 The Events list's title shows the registry: `local`, the git ref and commit, or the server's host. Click an item to open its file. A registry item without a file in the workspace, such as an event in a git registry's cache or on a server, opens read-only.
 
-Right-click a source or destination, or use its trash button, to **Delete** it: its file moves to the trash. Right-click an event to **Deprecate** or **Delete** it. Every change to an event is a new version, so these make its next version with that status, minor for deprecated and major for deleted, and open it. They need an `event-spec` CLI of the extension's version or later. The versions before it stay, and sources that pin one keep working.
+Right-click a source or destination, or use its trash button, to **Delete** it: its file moves to the trash. Right-click an event to **Deprecate** or **Delete** it. Every change to an event is a new version, so these make its next version with that status, minor for deprecated and major for deleted, and open it. They need an `event-spec` CLI of the extension's version or later.
 
-To change the workspace's own settings, `event-spec.yaml`, click the gear in the Events title bar, or run **Event Spec: Open Workspace Settings**: it opens the file in the form editor.
+A version that hasn't been released yet can be deleted instead, if you change your mind about it: right-click it, or use its trash button, and **Delete Version**. With a server registry that's a version the server doesn't have yet; with a local registry, the event's latest version while it's a `draft`. A released version never changes, so it can't be deleted, only followed by a new one. The versions before it stay, and sources that pin one keep working.
+
+To change the workspace's own settings, `event-spec.yaml`, click the gear in the title bar of the Events, Sources or Destinations list, or run **Event Spec: Open Workspace Settings**: it opens the file in the form editor.
 
 To find an event, click the search button in the Events title bar, or press Ctrl+F (Cmd+F on macOS) in the list, and type: the list shows only the events whose `namespace/name` or event name has every word you type. Enter keeps the search, Escape drops it, and **Clear Search** lists every event again.
 

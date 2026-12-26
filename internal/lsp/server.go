@@ -487,6 +487,13 @@ func (s *Server) executeCommand(p executeCommandParams) (any, error) {
 	switch p.Command {
 	case CommandValidate:
 		report := s.validate()
+		if len(p.Arguments) > 0 {
+			name, ok := p.Arguments[0].(string)
+			if !ok || name == "" {
+				return nil, &rpcError{Code: codeInvalidParams, Message: "event-spec.validate takes a source name"}
+			}
+			return s.validateSource(report, name)
+		}
 		errs, warns := report.Count(spec.SeverityError), report.Count(spec.SeverityWarning)
 		msgType := messageInfo
 		if errs > 0 {
