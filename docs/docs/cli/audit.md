@@ -25,15 +25,23 @@ event-spec audit [source] [flags]
 
 ## Supported languages
 
-| Language | Scanner |
-|----------|---------|
-| Go | AST-based (parses generated wrapper call sites) |
-| TypeScript | AST-based (parses import and call expressions) |
-| Swift | AST-based (planned) |
-| Kotlin | Tokenized: skips comments and strings, and matches calls to the generated wrappers |
-| Python | Tokenized: skips comments and strings, and matches calls to the generated functions |
+| Language | How it reads the code |
+|----------|-----------------------|
+| Go | Parses each file, and finds calls to the generated wrapper methods |
+| TypeScript and JavaScript | Tokenizes each file, skipping comments, strings and template literals, and finds calls by their shape |
+| Swift | Tokenizes each file, skipping comments and every kind of string literal, and finds calls by their shape |
+| Kotlin | Tokenizes each file, skipping comments and every kind of string literal, and finds calls by their shape |
+| Python | Tokenizes each file, skipping comments, strings and docstrings, and finds calls to the generated functions, bare or through their module |
 
-The scanner is language-aware and understands generated wrapper naming conventions so it doesn't require manual annotation.
+Sources in other languages can't be audited yet.
+
+The scanner knows each language's generated wrapper names, so the code needs no annotations. It matches calls by name: it doesn't know the type of the object a method is called on. So it can miss or overcount:
+
+- **Same-named methods.** A method on another object with the same name as a wrapper, such as `cart.productViewed()`, counts as a use.
+- **Indirect calls.** A wrapper called through a variable, a callback or a dynamically built name isn't found.
+- **Raw calls with a computed name.** A raw `track` call whose event name isn't a string literal isn't reported.
+
+Generated files are never scanned, so the scanned path can include the generated code.
 
 ## Used, unused and rogue events
 
@@ -63,16 +71,24 @@ event-spec audit --coverage-min 80 --strict
 ## Output (text)
 
 ```
-Source: web-app  Language: typescript  Scanned: ./src
+Event Coverage Report: web-app
+================================================================================
+Source:     web-app (typescript)
+Scanned:    2 files
+Events:     3 defined, 2 used (66.7% coverage)
 
-EVENT                          STATUS     CALLS   FILES
-ecommerce/product_viewed       used       12      3
-ecommerce/checkout_started     used       4       2
-auth/user_signed_up            unused     0       0
-auth/password_reset            used       2       1
+✅ USED (2 events)
+  ecommerce/checkout_started                          src/pages/pdp.ts:2
+  ecommerce/product_viewed                            src/pages/home.ts:1
 
-Coverage: 75.0% (3/4 events used)
+⚠️  UNUSED (1 events - defined in spec but not found in code)
+  auth/user_signed_up                                Declared in specs/auth/user_signed_up/1-0-0.yaml
+
+❌ ROGUE EVENTS (1 - sent but not in spec)
+  Promo Clicked                                       src/pages/pdp.ts:3
 ```
+
+A used event shows the first call found, and a required unused event is marked `[required]`.
 
 ## Output (JSON)
 
@@ -80,16 +96,39 @@ Coverage: 75.0% (3/4 events used)
 {
   "source": "web-app",
   "language": "typescript",
-  "coverage_pct": 75.0,
-  "events": [
-    { "event_key": "ecommerce/product_viewed", "used": true, "call_count": 12, "files": ["src/pages/pdp.ts"] },
-    { "event_key": "auth/user_signed_up", "used": false, "call_count": 0, "files": [] }
+  "scanned_files": 2,
+  "coverage": {
+    "total_events": 3,
+    "used_events": 2,
+    "unused_events": 1,
+    "rogue_events": 1,
+    "coverage_pct": 66.66666666666666
+  },
+  "used": [
+    {
+      "event": "ecommerce/checkout_started",
+      "version": "1-0-0",
+      "locations": [{ "file": "src/pages/pdp.ts", "line": 2 }]
+    },
+    {
+      "event": "ecommerce/product_viewed",
+      "version": "1-0-0",
+      "locations": [
+        { "file": "src/pages/home.ts", "line": 1 },
+        { "file": "src/pages/pdp.ts", "line": 1 }
+      ]
+    }
   ],
   "unused": [
-    { "event_key": "auth/user_signed_up", "spec_file": "specs/auth/user_signed_up/1-0-0.yaml", "required": false }
+    { "event": "auth/user_signed_up", "version": "1-0-0", "spec_file": "specs/auth/user_signed_up/1-0-0.yaml" }
+  ],
+  "rogue": [
+    { "event_name": "Promo Clicked", "locations": [{ "file": "src/pages/pdp.ts", "line": 3 }] }
   ]
 }
 ```
+
+An unused event that's [required](../spec-reference/event.md) has `"required": true`. The JSON lists every call of each used event.
 
 ## Audit settings
 
