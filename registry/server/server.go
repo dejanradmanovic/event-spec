@@ -133,14 +133,49 @@ func NewSQL(db *sql.DB, driver string, cfg Config) (*Server, error) {
 // creates a Server. The caller must blank-import the required driver package:
 //
 //   - PostgreSQL (prefix postgres:// or postgresql:// or "host="): github.com/lib/pq
-//   - SQLite (any other value): modernc.org/sqlite or github.com/mattn/go-sqlite3
+//   - SQLite (any other value): modernc.org/sqlite
+//
+// For SQLite it adds the settings concurrent requests need, unless the DSN sets them: see
+// sqliteDSN.
 func NewFromDSN(dsn string, cfg Config) (*Server, error) {
 	driver := detectDriver(dsn)
+	if driver == "sqlite" {
+		dsn = sqliteDSN(dsn)
+	}
 	db, err := sql.Open(driver, dsn)
 	if err != nil {
 		return nil, fmt.Errorf("open db: %w", err)
 	}
 	return NewSQL(db, driver, cfg)
+}
+
+// sqliteDSN adds to a SQLite DSN, in modernc.org/sqlite's syntax, what lets concurrent
+// requests share the database, each unless the DSN already sets it:
+//
+//   - busy_timeout(5000): a connection that finds the database locked waits up to 5 seconds
+//     for it, instead of failing at once with SQLITE_BUSY;
+//   - journal_mode(WAL): readers don't block the writer, nor the writer readers. Not for an
+//     in-memory database, which has no WAL.
+//
+// Each _pragma applies to every connection the pool opens.
+func sqliteDSN(dsn string) string {
+	lower := strings.ToLower(dsn)
+	var add []string
+	if !strings.Contains(lower, "busy_timeout") {
+		add = append(add, "_pragma=busy_timeout(5000)")
+	}
+	memory := strings.Contains(lower, ":memory:") || strings.Contains(lower, "mode=memory")
+	if !memory && !strings.Contains(lower, "journal_mode") {
+		add = append(add, "_pragma=journal_mode(WAL)")
+	}
+	if len(add) == 0 {
+		return dsn
+	}
+	sep := "?"
+	if strings.Contains(dsn, "?") {
+		sep = "&"
+	}
+	return dsn + sep + strings.Join(add, "&")
 }
 
 func detectDriver(dsn string) string {

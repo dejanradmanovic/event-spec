@@ -33,6 +33,10 @@ event-spec serve \
 event-spec serve --db file:/tmp/registry.db &
 ```
 
+### SQLite and concurrent requests
+
+With SQLite, the server opens the database so concurrent requests can share it. A write that finds the database locked waits up to 5 seconds for the lock instead of failing (`busy_timeout`). Reads and the write don't block each other (`journal_mode=WAL`). WAL keeps two files next to the database, `registry.db-wal` and `registry.db-shm`, so keep them on the same volume, and back up all three together or with the server stopped. A DSN that sets either pragma keeps its own value, for example `file:./registry.db?_pragma=busy_timeout(10000)`.
+
 ## Server flags
 
 | Flag | Default | Description |
