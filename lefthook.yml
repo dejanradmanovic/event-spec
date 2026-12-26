@@ -118,6 +118,15 @@ pre-push:
         else
           echo nvim unavailable - skipping neovim-tests
         fi
+    # Guarded on Emacs, as neovim-tests is on Neovim.
+    emacs-tests:
+      glob: "editors/emacs/**"
+      run: |
+        if command -v emacs >/dev/null 2>&1; then
+          cd editors/emacs && emacs -Q --batch -L . -l test/event-spec-test.el -f ert-run-tests-batch-and-exit
+        else
+          echo emacs unavailable - skipping emacs-tests
+        fi
     sublime-tests:
       glob: "editors/sublime/**"
       run: |

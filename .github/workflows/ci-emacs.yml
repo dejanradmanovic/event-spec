@@ -1,0 +1,79 @@
+name: CI - Emacs package
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'editors/emacs/**'
+      # The language server the package is a client of.
+      - 'internal/lsp/**'
+      - 'cmd/event-spec/lsp*.go'
+      - '.github/workflows/ci-emacs.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'editors/emacs/**'
+      - 'internal/lsp/**'
+      - 'cmd/event-spec/lsp*.go'
+      - '.github/workflows/ci-emacs.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  emacs:
+    # The oldest Emacs the package supports, and the latest release.
+    name: Emacs package (${{ matrix.emacs }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        emacs: ['29.1', '30.2']
+    defaults:
+      run:
+        working-directory: editors/emacs
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: purcell/setup-emacs@v8.0
+        with:
+          version: ${{ matrix.emacs }}
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - name: Build event-spec
+        working-directory: .
+        run: go build -o "$RUNNER_TEMP/event-spec" ./cmd/event-spec
+
+      # lsp-mode for its integration test, and package-lint, as MELPA checks a package.
+      - name: Install lsp-mode and package-lint
+        run: |
+          cat > "$RUNNER_TEMP/packages.el" <<'ELISP'
+          (require 'package)
+          (setq package-user-dir (expand-file-name "elpa" (getenv "RUNNER_TEMP")))
+          (add-to-list 'package-archives '("melpa" . "https://melpa.org/packages/") t)
+          (package-initialize)
+          ELISP
+          emacs -Q --batch -l "$RUNNER_TEMP/packages.el" \
+            --eval '(progn (package-refresh-contents) (package-install (quote lsp-mode)) (package-install (quote package-lint)))'
+
+      - name: Byte-compile, checkdoc and package-lint
+        run: |
+          emacs -Q --batch --eval '(setq byte-compile-error-on-warn t)' -f batch-byte-compile event-spec.el
+          rm -f event-spec.elc
+          emacs -Q --batch --eval '(checkdoc-file "event-spec.el")' 2>&1 | tee checkdoc.log
+          ! grep -q . checkdoc.log
+          emacs -Q --batch -l "$RUNNER_TEMP/packages.el" --eval "(require 'package-lint)" \
+            -f package-lint-batch-and-exit event-spec.el
+
+      # Unit tests, and integration tests with the language server built above, through
+      # eglot and lsp-mode.
+      - name: Test
+        run: |
+          emacs -Q --batch -l "$RUNNER_TEMP/packages.el" -L . -l test/event-spec-test.el \
+            -f ert-run-tests-batch-and-exit
+        env:
+          EVENT_SPEC: ${{ runner.temp }}/event-spec
