@@ -1,13 +1,12 @@
-// Package audit implements AST-based event usage scanning and coverage reporting.
+// Package audit scans a codebase for calls to generated event wrappers and reports
+// coverage against the specs. Go is parsed with go/parser; the other languages are
+// tokenized, so comments and strings are skipped, and their calls matched by shape.
 package audit
 
 import (
-	"bufio"
-	"bytes"
 	"go/ast"
 	"go/parser"
 	"go/token"
-	"regexp"
 	"strings"
 )
 
@@ -116,61 +115,17 @@ func extractGoEventName(expr ast.Expr) (string, bool) {
 
 // ─── TypeScript matcher ───────────────────────────────────────────────────────
 
-// tsMethodCallRe matches `.methodName(` with an optional space before the paren.
-var tsMethodCallRe = regexp.MustCompile(`\.([a-zA-Z][a-zA-Z0-9_]*)\s*\(`)
-
-// tsRawTrackRe matches `.track({...name: "EventName"...}` or `.track({ name: 'EventName'`.
-var tsRawTrackRe = regexp.MustCompile(`\.track\s*\(\s*\{[^}]*?name\s*:\s*["']([^"']+)["']`)
-
 type tsMatcher struct{}
 
 func (tsMatcher) Language() string         { return "typescript" }
 func (tsMatcher) FileExtensions() []string { return []string{".ts", ".tsx", ".js", ".jsx"} }
 
 func (tsMatcher) FindUsages(path string, content []byte) (methodCalls, rawTrackCalls map[string][]Location, err error) {
-	methods := make(map[string][]Location)
-	rawTracks := make(map[string][]Location)
-
-	scanner := bufio.NewScanner(bytes.NewReader(content))
-	lineNum := 0
-	for scanner.Scan() {
-		lineNum++
-		line := scanner.Text()
-
-		// Skip comment lines.
-		trimmed := strings.TrimSpace(line)
-		if strings.HasPrefix(trimmed, "//") || strings.HasPrefix(trimmed, "*") {
-			continue
-		}
-
-		// Find raw .track({ name: ... }) calls first (before generic method scan).
-		if matches := tsRawTrackRe.FindAllStringSubmatch(line, -1); len(matches) > 0 {
-			for _, m := range matches {
-				rawTracks[m[1]] = append(rawTracks[m[1]], Location{File: path, Line: lineNum})
-			}
-			continue
-		}
-
-		// Find all .methodName( calls.
-		for _, m := range tsMethodCallRe.FindAllStringSubmatch(line, -1) {
-			name := m[1]
-			if name == "track" || name == "identify" || name == "group" || name == "page" || name == "alias" {
-				// These are core analytics calls, not generated event methods.
-				continue
-			}
-			methods[name] = append(methods[name], Location{File: path, Line: lineNum})
-		}
-	}
-	return methods, rawTracks, scanner.Err()
+	methodCalls, rawTrackCalls = findCalls(path, tokenize(content, typeScriptSyntax))
+	return methodCalls, rawTrackCalls, nil
 }
 
 // ─── Swift matcher ────────────────────────────────────────────────────────────
-
-// swiftMethodCallRe matches `.methodName(` call sites.
-var swiftMethodCallRe = regexp.MustCompile(`\.([a-zA-Z][a-zA-Z0-9_]*)\s*\(`)
-
-// swiftRawTrackRe matches `.track(event: "EventName"` or `.track("EventName"`.
-var swiftRawTrackRe = regexp.MustCompile(`\.track\s*\(\s*(?:event:\s*)?["']([^"']+)["']`)
 
 type swiftMatcher struct{}
 
@@ -178,34 +133,6 @@ func (swiftMatcher) Language() string         { return "swift" }
 func (swiftMatcher) FileExtensions() []string { return []string{".swift"} }
 
 func (swiftMatcher) FindUsages(path string, content []byte) (methodCalls, rawTrackCalls map[string][]Location, err error) {
-	methods := make(map[string][]Location)
-	rawTracks := make(map[string][]Location)
-
-	scanner := bufio.NewScanner(bytes.NewReader(content))
-	lineNum := 0
-	for scanner.Scan() {
-		lineNum++
-		line := scanner.Text()
-
-		trimmed := strings.TrimSpace(line)
-		if strings.HasPrefix(trimmed, "//") {
-			continue
-		}
-
-		if matches := swiftRawTrackRe.FindAllStringSubmatch(line, -1); len(matches) > 0 {
-			for _, m := range matches {
-				rawTracks[m[1]] = append(rawTracks[m[1]], Location{File: path, Line: lineNum})
-			}
-			continue
-		}
-
-		for _, m := range swiftMethodCallRe.FindAllStringSubmatch(line, -1) {
-			name := m[1]
-			if name == "track" || name == "identify" || name == "group" || name == "page" || name == "alias" {
-				continue
-			}
-			methods[name] = append(methods[name], Location{File: path, Line: lineNum})
-		}
-	}
-	return methods, rawTracks, scanner.Err()
+	methodCalls, rawTrackCalls = findCalls(path, tokenize(content, swiftSyntax))
+	return methodCalls, rawTrackCalls, nil
 }

@@ -74,6 +74,15 @@ version heading in a separate pull request just before the release is dispatched
   check, the counts and the action's outputs are unchanged. The check now needs `jq` on the
   runner, which GitHub-hosted runners have.
 
+### Fixed
+
+- **`event-spec audit` reads TypeScript and Swift calls correctly.** A call in a comment, a
+  string or a template literal no longer counts as a call, a call split across lines is found,
+  and a file with a very long line, such as a minified bundle, is scanned instead of skipped.
+  Raw `track` calls are reported as rogue in the shapes the SDKs take:
+  `track("Event Name", …)` and `track({ name: "Event Name" })` in TypeScript, and
+  `track(Event(name: "Event Name"))` in Swift.
+
 ## [0.16.0] - 2026-12-25
 
 Adds editor support. `event-spec lsp` is a language server that reports `validate`'s findings
