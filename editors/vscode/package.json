@@ -280,6 +280,26 @@
           "command": "eventSpec.newDestination",
           "when": "view == eventSpec.destinations && eventSpec.hasWorkspace",
           "group": "navigation@1"
+        },
+        {
+          "command": "eventSpec.validate",
+          "when": "view == eventSpec.sources && eventSpec.hasWorkspace",
+          "group": "navigation@2"
+        },
+        {
+          "command": "eventSpec.generate",
+          "when": "view == eventSpec.sources && eventSpec.hasWorkspace",
+          "group": "navigation@3"
+        },
+        {
+          "command": "eventSpec.openWorkspace",
+          "when": "view == eventSpec.sources && eventSpec.hasWorkspace",
+          "group": "navigation@4"
+        },
+        {
+          "command": "eventSpec.openWorkspace",
+          "when": "view == eventSpec.destinations && eventSpec.hasWorkspace",
+          "group": "navigation@4"
         }
       ],
       "view/item/context": [
