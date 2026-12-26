@@ -69,6 +69,10 @@ version heading in a separate pull request just before the release is dispatched
 
 ### Fixed
 
+- **`event-spec audit` no longer reports ordinary method calls as rogue events.** Every
+  method call that wasn't an event wrapper, such as `fmt.Println`, was listed as an event
+  "sent but not in spec". Rogue events are now only raw `track` calls with a literal event
+  name, which send an event past the typed wrappers.
 - **`event-spec audit` reads TypeScript and Swift calls correctly.** A call in a comment, a
   string or a template literal no longer counts as a call, a call split across lines is found,
   and a file with a very long line, such as a minified bundle, is scanned instead of skipped.
