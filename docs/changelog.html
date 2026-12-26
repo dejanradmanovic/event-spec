@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="generator" content="Docusaurus v3.10.2">
 <title data-rh="true">Changelog | event-spec</title><meta data-rh="true" name="viewport" content="width=device-width,initial-scale=1"><meta data-rh="true" name="twitter:card" content="summary_large_image"><meta data-rh="true" property="og:image" content="https://event-spec.io/img/social-card.png"><meta data-rh="true" name="twitter:image" content="https://event-spec.io/img/social-card.png"><meta data-rh="true" property="og:url" content="https://event-spec.io/docs/changelog"><meta data-rh="true" property="og:locale" content="en"><meta data-rh="true" name="docusaurus_locale" content="en"><meta data-rh="true" name="docsearch:language" content="en"><meta data-rh="true" name="docusaurus_version" content="current"><meta data-rh="true" name="docusaurus_tag" content="docs-default-current"><meta data-rh="true" name="docsearch:version" content="current"><meta data-rh="true" name="docsearch:docusaurus_tag" content="docs-default-current"><meta data-rh="true" property="og:title" content="Changelog | event-spec"><meta data-rh="true" name="description" content="All notable changes to event-spec are recorded here."><meta data-rh="true" property="og:description" content="All notable changes to event-spec are recorded here."><link data-rh="true" rel="icon" href="/img/favicon.svg"><link data-rh="true" rel="canonical" href="https://event-spec.io/docs/changelog"><link data-rh="true" rel="alternate" href="https://event-spec.io/docs/changelog" hreflang="en"><link data-rh="true" rel="alternate" href="https://event-spec.io/docs/changelog" hreflang="x-default"><script data-rh="true" type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Changelog","item":"https://event-spec.io/docs/changelog"}]}</script><link rel="stylesheet" href="/assets/css/styles.4bce94fc.css">
-<script src="/assets/js/runtime~main.cd279f6b.js" defer="defer"></script>
+<script src="/assets/js/runtime~main.a046f1d9.js" defer="defer"></script>
 <script src="/assets/js/main.39b75636.js" defer="defer"></script>
 </head>
 <body>
@@ -19,13 +19,27 @@ this project adheres to <a href="https://semver.org/spec/v2.0.0.html" target="_b
 under <code>## [Unreleased]</code> in the pull request that makes the change, and is promoted to a
 version heading in a separate pull request just before the release is dispatched.</p>
 <h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="unreleased">[Unreleased]<a href="#unreleased" class="hash-link" aria-label="Direct link to [Unreleased]" title="Direct link to [Unreleased]" translate="no">​</a></h2>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="added">Added<a href="#added" class="hash-link" aria-label="Direct link to Added" title="Direct link to Added" translate="no">​</a></h3>
+<ul>
+<li class=""><strong><code>event-spec new version --status</code></strong> makes the next version with a status other than <code>draft</code>, such as <code>--status deprecated</code>, or <code>--major --status deleted</code> to delete an event while its earlier versions stay. The language server&#x27;s <code>event-spec.new.version</code> takes <code>status</code> too.</li>
+<li class=""><strong>The VS Code extension is released with event-spec</strong>, with the same version: each GitHub release has <code>event-spec-vscode-&lt;version&gt;.vsix</code>.</li>
+<li class=""><strong>A form changes <code>$schema</code></strong>, choosing between the schema versions for the file, to move it to another one; a <code>$schema</code> the form adds goes first in the file.</li>
+<li class=""><strong>The VS Code extension&#x27;s form editor has a Save button</strong>, enabled while the file has changes not saved yet.</li>
+<li class=""><strong>The VS Code extension opens the workspace settings</strong>, <code>event-spec.yaml</code>, in the form editor, from a gear in the Events view or <strong>Event Spec: Open Workspace Settings</strong>.</li>
+<li class=""><strong>The VS Code extension searches events.</strong> The Events view&#x27;s search button, or Ctrl+F in it, lists only the events whose <code>namespace/name</code> or event name matches what you type.</li>
+<li class=""><strong>The VS Code extension deletes and retires.</strong> Delete a source or destination from the Event Spec view, and deprecate or delete an event, as its next version with that status. The form editor has a remove button on every optional setting the file has. A setting that lists values but takes others too, such as a destination&#x27;s <code>provider</code>, is a dropdown of every value with <strong>Other…</strong> for any other, where it used to suggest only values matching the one set. A source&#x27;s events, version pins and destinations are dropdowns of the workspace&#x27;s events, namespaces, versions and destinations, with <strong>Other…</strong> for a glob of your own; the language server&#x27;s form offers them to any editor.</li>
+</ul>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="fixed">Fixed<a href="#fixed" class="hash-link" aria-label="Direct link to Fixed" title="Direct link to Fixed" translate="no">​</a></h3>
+<ul>
+<li class=""><strong>The form editor no longer re-renders itself over and over</strong> while a file has findings, which closed an open dropdown and made the form unusable. Describing a form published diagnostics, and the editor asked for the form again whenever diagnostics changed; the language server&#x27;s <code>event-spec/form</code> now publishes nothing.</li>
+</ul>
 <h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="0170---2026-12-26">[0.17.0] - 2026-12-26<a href="#0170---2026-12-26" class="hash-link" aria-label="Direct link to [0.17.0] - 2026-12-26" title="Direct link to [0.17.0] - 2026-12-26" translate="no">​</a></h2>
 <p>Brings the tracking plan into the editor. A VS Code extension shows the workspace&#x27;s events,
 sources and destinations, makes new ones, and edits any workspace file in a form, on top of
 the language server, which now lists the catalog, scaffolds files and describes forms for any
 editor. <code>event-spec audit</code> scans Kotlin and Python and reports only raw track calls as rogue,
 and <code>validate</code> checks that a destination sets the keys its provider needs.</p>
-<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="added">Added<a href="#added" class="hash-link" aria-label="Direct link to Added" title="Direct link to Added" translate="no">​</a></h3>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="added-1">Added<a href="#added-1" class="hash-link" aria-label="Direct link to Added" title="Direct link to Added" translate="no">​</a></h3>
 <ul>
 <li class="">
 <p><strong>VS Code extension</strong> (<code>editors/vscode</code>), for VS Code and editors built on it: diagnostics, completion and hover from <code>event-spec lsp</code>; an Event Spec view of the workspace&#x27;s events (with their versions, status and usage per source), sources and destinations, from any registry mode, with Pull and Publish; New Workspace, Event, Source, Destination and Version from the explorer and the command palette; and a form editor for any workspace file, whose edits keep the file&#x27;s comments and undo as usual.</p>
@@ -117,7 +131,7 @@ check, the counts and the action&#x27;s outputs are unchanged. The check now nee
 runner, which GitHub-hosted runners have.</p>
 </li>
 </ul>
-<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="fixed">Fixed<a href="#fixed" class="hash-link" aria-label="Direct link to Fixed" title="Direct link to Fixed" translate="no">​</a></h3>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="fixed-1">Fixed<a href="#fixed-1" class="hash-link" aria-label="Direct link to Fixed" title="Direct link to Fixed" translate="no">​</a></h3>
 <ul>
 <li class=""><strong><code>event-spec audit</code> no longer reports ordinary method calls as rogue events.</strong> Every
 method call that wasn&#x27;t an event wrapper, such as <code>fmt.Println</code>, was listed as an event
@@ -136,7 +150,7 @@ longer reported as rogue when the scanned path includes the generated code.</li>
 <p>Adds editor support. <code>event-spec lsp</code> is a language server that reports <code>validate</code>&#x27;s findings
 as you type and completes and describes keys and values, and every workspace file has a JSON
 Schema that YAML language servers can use, named in a <code>$schema</code> key.</p>
-<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="added-1">Added<a href="#added-1" class="hash-link" aria-label="Direct link to Added" title="Direct link to Added" translate="no">​</a></h3>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="added-2">Added<a href="#added-2" class="hash-link" aria-label="Direct link to Added" title="Direct link to Added" translate="no">​</a></h3>
 <ul>
 <li class=""><strong><code>event-spec lsp</code>, a language server for editors.</strong> An editor starts it over stdin and
 stdout. It reports what <code>event-spec validate</code> reports, on the unsaved text and at the line
@@ -157,7 +171,7 @@ value other than their own schema&#x27;s. A destination&#x27;s schema knows each
 and <code>page</code> calls to a GA4 web or app data stream through the Measurement Protocol, with
 <code>identify</code> traits as user properties, and nested properties as JSON. <code>provider_overrides</code> are
 now applied, and <code>event-spec validate</code> can write its findings as JSON.</p>
-<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="added-2">Added<a href="#added-2" class="hash-link" aria-label="Direct link to Added" title="Direct link to Added" translate="no">​</a></h3>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="added-3">Added<a href="#added-3" class="hash-link" aria-label="Direct link to Added" title="Direct link to Added" translate="no">​</a></h3>
 <ul>
 <li class=""><strong><code>event-spec validate --format json</code>.</strong> Writes one JSON document to stdout, with <code>ok</code>,
 the error and warning counts, and every finding: its severity, file, line and column, the
@@ -230,7 +244,7 @@ properties under one name, an <code>event_name</code> on an event that isn&#x27;
 <p>Adds the RudderStack provider, in every SDK and on the registry server. It sends <code>track</code>,
 <code>identify</code>, <code>group</code>, <code>page</code> and <code>alias</code> to the HTTP API of a RudderStack data plane, Cloud or
 self-hosted.</p>
-<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="added-3">Added<a href="#added-3" class="hash-link" aria-label="Direct link to Added" title="Direct link to Added" translate="no">​</a></h3>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="added-4">Added<a href="#added-4" class="hash-link" aria-label="Direct link to Added" title="Direct link to Added" translate="no">​</a></h3>
 <ul>
 <li class=""><strong>RudderStack provider (Python).</strong> The <code>event-spec-rudderstack</code> distribution sends the same
 requests as the Go provider: <code>track</code>, <code>identify</code>, <code>group</code>, <code>page</code> and <code>alias</code> to the HTTP API of
@@ -265,7 +279,7 @@ destinations.</li>
 <p>Adds the Segment provider, in every SDK and on the registry server. It sends <code>track</code>,
 <code>identify</code>, <code>group</code>, <code>page</code> and <code>alias</code> to Segment&#x27;s HTTP Tracking API, in the US or EU region.
 A Kotlin reverse proxy now keeps the request&#x27;s query string.</p>
-<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="added-4">Added<a href="#added-4" class="hash-link" aria-label="Direct link to Added" title="Direct link to Added" translate="no">​</a></h3>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="added-5">Added<a href="#added-5" class="hash-link" aria-label="Direct link to Added" title="Direct link to Added" translate="no">​</a></h3>
 <ul>
 <li class=""><strong>Segment provider (Python).</strong> The <code>event-spec-segment</code> distribution sends the same requests
 as the Go provider: <code>track</code>, <code>identify</code>, <code>group</code>, <code>page</code> and <code>alias</code> to Segment&#x27;s HTTP
@@ -292,7 +306,7 @@ without an ID or larger than 32 KB, fails when it is made. The write key can be 
 environment variable or a file. It uses only the standard library. The registry server
 accepts <code>provider: segment</code> destinations.</li>
 </ul>
-<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="fixed-1">Fixed<a href="#fixed-1" class="hash-link" aria-label="Direct link to Fixed" title="Direct link to Fixed" translate="no">​</a></h3>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="fixed-2">Fixed<a href="#fixed-2" class="hash-link" aria-label="Direct link to Fixed" title="Direct link to Fixed" translate="no">​</a></h3>
 <ul>
 <li class=""><strong>A Kotlin reverse proxy keeps the request&#x27;s query string.</strong> With <code>proxyMode</code> set to
 <code>REVERSE_PROXY</code>, the PostHog, Amplitude and event-spec providers sent requests to the proxy
@@ -310,7 +324,7 @@ endpoint for an older self-hosted PostHog.</p>
 <code>page</code> and <code>alias</code> return the unsupported-operation error.</p>
 <p>For both, every SDK sends the same requests as the Go provider, and none adds a vendor
 dependency.</p>
-<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="added-5">Added<a href="#added-5" class="hash-link" aria-label="Direct link to Added" title="Direct link to Added" translate="no">​</a></h3>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="added-6">Added<a href="#added-6" class="hash-link" aria-label="Direct link to Added" title="Direct link to Added" translate="no">​</a></h3>
 <ul>
 <li class=""><strong>Mixpanel provider (Python).</strong> The <code>event-spec-mixpanel</code> distribution sends the same requests
 as the Go provider: <code>track</code> to Mixpanel&#x27;s track API by default, or its import API, and
@@ -379,7 +393,7 @@ API, <code>event-spec publish</code> and the <code>validate</code> action as in 
 <code>mode</code>, <code>runtime_endpoint</code> and <code>client_validation</code>, which never had an effect, are removed.
 This release also fixes <code>property_priority</code>, <code>context_properties</code> and <code>destinations</code> in event
 specs, which providers didn&#x27;t honor, and Kotlin providers, which got no call context.</p>
-<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="added-6">Added<a href="#added-6" class="hash-link" aria-label="Direct link to Added" title="Direct link to Added" translate="no">​</a></h3>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="added-7">Added<a href="#added-7" class="hash-link" aria-label="Direct link to Added" title="Direct link to Added" translate="no">​</a></h3>
 <ul>
 <li class="">
 <p><strong>Generic HTTP provider (Python).</strong> <code>event-spec-generic-http</code> sends the same requests as
@@ -505,7 +519,7 @@ catalog&#x27;s schema lookup (in Go, a lookup that reads specs from the registry
 <code>event-spec validate</code> now reports the key as unknown, so delete it from any source that
 sets it. The admin UI no longer shows it.</li>
 </ul>
-<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="fixed-2">Fixed<a href="#fixed-2" class="hash-link" aria-label="Direct link to Fixed" title="Direct link to Fixed" translate="no">​</a></h3>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="fixed-3">Fixed<a href="#fixed-3" class="hash-link" aria-label="Direct link to Fixed" title="Direct link to Fixed" translate="no">​</a></h3>
 <ul>
 <li class=""><strong>A failed timed flush no longer stops a Kotlin provider&#x27;s flushing.</strong> When a queue&#x27;s
 flush interval passed and the flush failed, the exception ended the timer, so queued events
@@ -614,7 +628,7 @@ to empty, so each source&#x27;s <code>audit.coverage_min</code> applies, then th
 <code>coverage-min: 80</code> to keep the old minimum for every source.</p>
 </li>
 </ul>
-<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="added-7">Added<a href="#added-7" class="hash-link" aria-label="Direct link to Added" title="Direct link to Added" translate="no">​</a></h3>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="added-8">Added<a href="#added-8" class="hash-link" aria-label="Direct link to Added" title="Direct link to Added" translate="no">​</a></h3>
 <ul>
 <li class="">
 <p><strong><code>event-spec generate</code> with no arguments generates every source</strong>, each with its own
@@ -651,7 +665,7 @@ unless the client allows draft dispatch, as a draft <code>track</code> is. Gener
 draft events of these types set it.</p>
 </li>
 </ul>
-<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="fixed-3">Fixed<a href="#fixed-3" class="hash-link" aria-label="Direct link to Fixed" title="Direct link to Fixed" translate="no">​</a></h3>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="fixed-4">Fixed<a href="#fixed-4" class="hash-link" aria-label="Direct link to Fixed" title="Direct link to Fixed" translate="no">​</a></h3>
 <ul>
 <li class=""><strong>The TypeScript, Kotlin, Swift and Python hooks ignored an event&#x27;s <code>hooks.sampling</code> and
 <code>hooks.validation.mode</code>.</strong> They had no way to read the spec, so sampling and validation
@@ -732,7 +746,7 @@ context. Each hook depends on a tracing API only (the OpenTelemetry API, or
 swift-distributed-tracing in Swift), never an SDK, and is a separate module, package or
 package trait to add only if you want it. Every SDK gains the hook stages it is built on, and
 the TypeScript packages now ship their type declarations.</p>
-<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="added-8">Added<a href="#added-8" class="hash-link" aria-label="Direct link to Added" title="Direct link to Added" translate="no">​</a></h3>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="added-9">Added<a href="#added-9" class="hash-link" aria-label="Direct link to Added" title="Direct link to Added" translate="no">​</a></h3>
 <ul>
 <li class=""><strong>OpenTelemetry hook for Go</strong>, the module <code>github.com/dejanradmanovic/event-spec/hooks/otel</code>:
 <code>otel.New()</code> records a span for every analytics call, as a child of the active span, and
@@ -807,7 +821,7 @@ define them, so other hooks are unchanged.</li>
 <li class=""><strong>Python: <code>ProviderConfig.request_headers</code></strong>, extra headers for every request a provider
 makes, retries included, such as the trace context.</li>
 </ul>
-<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="fixed-4">Fixed<a href="#fixed-4" class="hash-link" aria-label="Direct link to Fixed" title="Direct link to Fixed" translate="no">​</a></h3>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="fixed-5">Fixed<a href="#fixed-5" class="hash-link" aria-label="Direct link to Fixed" title="Direct link to Fixed" translate="no">​</a></h3>
 <ul>
 <li class=""><strong>Hooks now see the identified user on <code>identify</code> and <code>alias</code></strong> in Go, TypeScript, Kotlin
 and Python, as they already did in Swift. When no global, transaction or client context
@@ -845,7 +859,7 @@ to keep the old behaviour.</li>
 as in Go and TypeScript, instead of the <code>TrackMessage</code>. A custom hook that casts
 <code>hc.message</code> to <code>TrackMessage</code> there needs to read the <code>EventEnvelope</code> instead.</li>
 </ul>
-<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="added-9">Added<a href="#added-9" class="hash-link" aria-label="Direct link to Added" title="Direct link to Added" translate="no">​</a></h3>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="added-10">Added<a href="#added-10" class="hash-link" aria-label="Direct link to Added" title="Direct link to Added" translate="no">​</a></h3>
 <ul>
 <li class=""><strong>Logging hook for Go</strong>, <code>hooks/logging</code>: <code>logging.New(logger)</code> writes a structured
 <code>log/slog</code> line for every analytics call and one per provider: delivered or dropped at the
@@ -881,7 +895,7 @@ on <code>event-spec</code>.</li>
 <code>page</code> and <code>alias</code> still throw a provider&#x27;s error, but only after every provider has
 finished. Each provider now gets its own message ID, as in Go.</li>
 </ul>
-<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="fixed-5">Fixed<a href="#fixed-5" class="hash-link" aria-label="Direct link to Fixed" title="Direct link to Fixed" translate="no">​</a></h3>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="fixed-6">Fixed<a href="#fixed-6" class="hash-link" aria-label="Direct link to Fixed" title="Direct link to Fixed" translate="no">​</a></h3>
 <ul>
 <li class=""><strong>TypeScript: a hook&#x27;s <code>before</code> now sees the envelope returned by the hook before it</strong> as
 <code>hc.message</code>, as in Go. Before, it saw the original envelope, so a hook that returned a
@@ -898,7 +912,7 @@ what providers receive, its context included.</li>
 two providers are published to PyPI next to the runtime: <code>event-spec-amplitude</code> and
 <code>event-spec-provider</code> (the event-spec server provider). Every SDK now ships a built-in
 <code>NoopProvider</code>. Nothing in this release is breaking.</p>
-<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="added-10">Added<a href="#added-10" class="hash-link" aria-label="Direct link to Added" title="Direct link to Added" translate="no">​</a></h3>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="added-11">Added<a href="#added-11" class="hash-link" aria-label="Direct link to Added" title="Direct link to Added" translate="no">​</a></h3>
 <ul>
 <li class=""><strong><code>NoopProvider</code> in the TypeScript, Kotlin, Swift and Python core packages</strong>, matching
 Go&#x27;s <code>provider/noop</code>. It accepts every call and discards it, for development, tests, or
@@ -966,7 +980,7 @@ offline cache starts empty after the upgrade, because entries written by older v
 are no longer read.</p>
 </li>
 </ul>
-<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="added-11">Added<a href="#added-11" class="hash-link" aria-label="Direct link to Added" title="Direct link to Added" translate="no">​</a></h3>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="added-12">Added<a href="#added-12" class="hash-link" aria-label="Direct link to Added" title="Direct link to Added" translate="no">​</a></h3>
 <ul>
 <li class=""><strong>Python runtime</strong>, <code>pip install event-spec</code> (Python 3.11 or later, no dependencies). It
 has the same model as the other SDKs: a <code>Client</code> that merges global, transaction, client
@@ -985,7 +999,7 @@ Central: <code>io.event-spec:kotlin-api</code>, <code>kotlin-provider-amplitude<
 <code>kotlin-provider-event-spec</code>. The installation docs now use the correct artifact IDs
 and explain how to authenticate.</li>
 </ul>
-<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="fixed-6">Fixed<a href="#fixed-6" class="hash-link" aria-label="Direct link to Fixed" title="Direct link to Fixed" translate="no">​</a></h3>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="fixed-7">Fixed<a href="#fixed-7" class="hash-link" aria-label="Direct link to Fixed" title="Direct link to Fixed" translate="no">​</a></h3>
 <ul>
 <li class=""><strong>Kotlin releases are published on Maven Central without a manual step.</strong> Earlier
 releases uploaded the artifacts but never completed the publication, so no version could
@@ -1016,7 +1030,7 @@ The next relayed event now uses the new definition.</li>
 Go modules and Swift Package Manager can resolve since 0.5.0: the 0.5.1 run tagged
 <code>vv0.5.1</code> by mistake, and that tag has been removed. The 0.5.1 npm packages and Maven
 artifacts are unaffected; for Go and Swift, use <code>0.5.2</code>.</p>
-<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="added-12">Added<a href="#added-12" class="hash-link" aria-label="Direct link to Added" title="Direct link to Added" translate="no">​</a></h3>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="added-13">Added<a href="#added-13" class="hash-link" aria-label="Direct link to Added" title="Direct link to Added" translate="no">​</a></h3>
 <ul>
 <li class=""><strong>Swift event-spec server provider</strong>, as the separate <code>EventSpecServerProvider</code> product.
 <code>EventSpecProvider</code> sends track, identify, group, page and alias to an event-spec
@@ -1067,7 +1081,7 @@ a broken key. Your git <strong>config</strong> is untouched: <code>url.*.instead
 <a href="https://github.com/dejanradmanovic/event-spec/pull/197" target="_blank" rel="noopener noreferrer" class="">PR #197</a>.</p>
 </li>
 </ul>
-<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="added-13">Added<a href="#added-13" class="hash-link" aria-label="Direct link to Added" title="Direct link to Added" translate="no">​</a></h3>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="added-14">Added<a href="#added-14" class="hash-link" aria-label="Direct link to Added" title="Direct link to Added" translate="no">​</a></h3>
 <ul>
 <li class=""><strong>Swift SDK.</strong> Add this repository as a Swift package and depend on the
 <code>EventSpecAnalytics</code> product: <code>Client</code>, <code>Provider</code> and <code>Hook</code>, the four-level context
@@ -1091,7 +1105,7 @@ for the SDK above.
 at the top of the GitHub Release body.
 (<a href="https://github.com/dejanradmanovic/event-spec/issues/205" target="_blank" rel="noopener noreferrer" class="">issue #205</a>)</li>
 </ul>
-<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="fixed-7">Fixed<a href="#fixed-7" class="hash-link" aria-label="Direct link to Fixed" title="Direct link to Fixed" translate="no">​</a></h3>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="fixed-8">Fixed<a href="#fixed-8" class="hash-link" aria-label="Direct link to Fixed" title="Direct link to Fixed" translate="no">​</a></h3>
 <ul>
 <li class="">
 <p><strong><code>event-spec pull</code> kept the cache frozen when <code>registry.ref</code> named a branch.</strong> A
@@ -1145,6 +1159,6 @@ notes — a flat list of merged pull request titles — and are deliberately <st
 backfilled: splitting those titles into Added/Changed/Breaking sections after the fact
 would read as recorded history while being reconstruction. For anything released before
 this file existed, read the published notes on
-<a href="https://github.com/dejanradmanovic/event-spec/releases" target="_blank" rel="noopener noreferrer" class="">the releases page</a>.</p></div><footer class="theme-doc-footer docusaurus-mt-lg"><div class="row margin-top--sm theme-doc-footer-edit-meta-row"><div class="col noPrint_WFHX"><a href="https://github.com/dejanradmanovic/event-spec/edit/main/docs/docs/changelog.md" target="_blank" rel="noopener noreferrer" class="theme-edit-this-page"><svg fill="currentColor" height="20" width="20" viewBox="0 0 40 40" class="iconEdit_Z9Sw" aria-hidden="true"><g><path d="m34.5 11.7l-3 3.1-6.3-6.3 3.1-3q0.5-0.5 1.2-0.5t1.1 0.5l3.9 3.9q0.5 0.4 0.5 1.1t-0.5 1.2z m-29.5 17.1l18.4-18.5 6.3 6.3-18.4 18.4h-6.3v-6.2z"></path></g></svg>Edit this page</a></div><div class="col lastUpdated_JAkA"></div></div></footer></article><nav class="docusaurus-mt-lg pagination-nav" aria-label="Docs pages"><a class="pagination-nav__link pagination-nav__link--prev" href="/docs/contributing/license"><div class="pagination-nav__sublabel">Previous</div><div class="pagination-nav__label">License</div></a></nav></div></div><div class="col col--3"><div class="tableOfContents_bqdL thin-scrollbar theme-doc-toc-desktop"><ul class="table-of-contents table-of-contents__left-border"><li><a href="#unreleased" class="table-of-contents__link toc-highlight">[Unreleased]</a></li><li><a href="#0170---2026-12-26" class="table-of-contents__link toc-highlight">[0.17.0] - 2026-12-26</a><ul><li><a href="#added" class="table-of-contents__link toc-highlight">Added</a></li><li><a href="#changed" class="table-of-contents__link toc-highlight">Changed</a></li><li><a href="#fixed" class="table-of-contents__link toc-highlight">Fixed</a></li></ul></li><li><a href="#0160---2026-12-25" class="table-of-contents__link toc-highlight">[0.16.0] - 2026-12-25</a><ul><li><a href="#added-1" class="table-of-contents__link toc-highlight">Added</a></li></ul></li><li><a href="#0150---2026-12-25" class="table-of-contents__link toc-highlight">[0.15.0] - 2026-12-25</a><ul><li><a href="#added-2" class="table-of-contents__link toc-highlight">Added</a></li><li><a href="#changed-1" class="table-of-contents__link toc-highlight">Changed</a></li></ul></li><li><a href="#0140---2026-12-25" class="table-of-contents__link toc-highlight">[0.14.0] - 2026-12-25</a><ul><li><a href="#added-3" class="table-of-contents__link toc-highlight">Added</a></li></ul></li><li><a href="#0130---2026-12-25" class="table-of-contents__link toc-highlight">[0.13.0] - 2026-12-25</a><ul><li><a href="#added-4" class="table-of-contents__link toc-highlight">Added</a></li><li><a href="#fixed-1" class="table-of-contents__link toc-highlight">Fixed</a></li></ul></li><li><a href="#0120---2026-12-25" class="table-of-contents__link toc-highlight">[0.12.0] - 2026-12-25</a><ul><li><a href="#added-5" class="table-of-contents__link toc-highlight">Added</a></li></ul></li><li><a href="#0110---2026-12-24" class="table-of-contents__link toc-highlight">[0.11.0] - 2026-12-24</a><ul><li><a href="#added-6" class="table-of-contents__link toc-highlight">Added</a></li><li><a href="#changed-2" class="table-of-contents__link toc-highlight">Changed</a></li><li><a href="#removed" class="table-of-contents__link toc-highlight">Removed</a></li><li><a href="#fixed-2" class="table-of-contents__link toc-highlight">Fixed</a></li></ul></li><li><a href="#0100---2026-12-24" class="table-of-contents__link toc-highlight">[0.10.0] - 2026-12-24</a><ul><li><a href="#breaking" class="table-of-contents__link toc-highlight">Breaking</a></li><li><a href="#added-7" class="table-of-contents__link toc-highlight">Added</a></li><li><a href="#fixed-3" class="table-of-contents__link toc-highlight">Fixed</a></li></ul></li><li><a href="#090---2026-12-24" class="table-of-contents__link toc-highlight">[0.9.0] - 2026-12-24</a><ul><li><a href="#added-8" class="table-of-contents__link toc-highlight">Added</a></li><li><a href="#fixed-4" class="table-of-contents__link toc-highlight">Fixed</a></li></ul></li><li><a href="#080---2026-12-23" class="table-of-contents__link toc-highlight">[0.8.0] - 2026-12-23</a><ul><li><a href="#breaking-1" class="table-of-contents__link toc-highlight">Breaking</a></li><li><a href="#added-9" class="table-of-contents__link toc-highlight">Added</a></li><li><a href="#changed-3" class="table-of-contents__link toc-highlight">Changed</a></li><li><a href="#fixed-5" class="table-of-contents__link toc-highlight">Fixed</a></li></ul></li><li><a href="#070---2026-12-21" class="table-of-contents__link toc-highlight">[0.7.0] - 2026-12-21</a><ul><li><a href="#added-10" class="table-of-contents__link toc-highlight">Added</a></li></ul></li><li><a href="#060---2026-12-21" class="table-of-contents__link toc-highlight">[0.6.0] - 2026-12-21</a><ul><li><a href="#breaking-2" class="table-of-contents__link toc-highlight">Breaking</a></li><li><a href="#added-11" class="table-of-contents__link toc-highlight">Added</a></li><li><a href="#fixed-6" class="table-of-contents__link toc-highlight">Fixed</a></li></ul></li><li><a href="#052---2026-12-20" class="table-of-contents__link toc-highlight">[0.5.2] - 2026-12-20</a><ul><li><a href="#added-12" class="table-of-contents__link toc-highlight">Added</a></li></ul></li><li><a href="#051---2026-12-20" class="table-of-contents__link toc-highlight">[0.5.1] - 2026-12-20</a><ul><li><a href="#breaking-3" class="table-of-contents__link toc-highlight">Breaking</a></li><li><a href="#added-13" class="table-of-contents__link toc-highlight">Added</a></li><li><a href="#fixed-7" class="table-of-contents__link toc-highlight">Fixed</a></li></ul></li><li><a href="#earlier-releases" class="table-of-contents__link toc-highlight">Earlier releases</a></li></ul></div></div></div></div></main></div></div></div><footer class="theme-layout-footer footer footer--dark"><div class="container container-fluid"><div class="row footer__links"><div class="theme-layout-footer-column col footer__col"><div class="footer__title">Docs</div><ul class="footer__items clean-list"><li class="footer__item"><a class="footer__link-item" href="/docs/getting-started">Getting Started</a></li><li class="footer__item"><a class="footer__link-item" href="/docs/cli">CLI Reference</a></li><li class="footer__item"><a class="footer__link-item" href="/docs/sdks/go">SDK — Go</a></li><li class="footer__item"><a class="footer__link-item" href="/docs/sdks/typescript">SDK — TypeScript</a></li><li class="footer__item"><a class="footer__link-item" href="/docs/sdks/kotlin">SDK — Kotlin</a></li><li class="footer__item"><a class="footer__link-item" href="/docs/sdks/swift">SDK — Swift</a></li><li class="footer__item"><a class="footer__link-item" href="/docs/sdks/python">SDK — Python</a></li></ul></div><div class="theme-layout-footer-column col footer__col"><div class="footer__title">Concepts</div><ul class="footer__items clean-list"><li class="footer__item"><a class="footer__link-item" href="/docs/concepts/event-contract">Event Contract</a></li><li class="footer__item"><a class="footer__link-item" href="/docs/concepts/providers">Providers</a></li><li class="footer__item"><a class="footer__link-item" href="/docs/concepts/hooks">Hooks</a></li><li class="footer__item"><a class="footer__link-item" href="/docs/concepts/registry">Registry</a></li></ul></div><div class="theme-layout-footer-column col footer__col"><div class="footer__title">CI &amp; Deploy</div><ul class="footer__items clean-list"><li class="footer__item"><a class="footer__link-item" href="/docs/ci-integrations">CI Integrations</a></li><li class="footer__item"><a class="footer__link-item" href="/docs/ci-integrations/github-actions">GitHub Actions</a></li><li class="footer__item"><a class="footer__link-item" href="/docs/ci-integrations/docker">Docker</a></li></ul></div><div class="theme-layout-footer-column col footer__col"><div class="footer__title">More</div><ul class="footer__items clean-list"><li class="footer__item"><a href="https://github.com/dejanradmanovic/event-spec" target="_blank" rel="noopener noreferrer" class="footer__link-item">GitHub<svg width="13.5" height="13.5" aria-label="(opens in new tab)" class="iconExternalLink_nPIU"><use href="#theme-svg-external-link"></use></svg></a></li><li class="footer__item"><a class="footer__link-item" href="/docs/contributing">Contributing</a></li><li class="footer__item"><a class="footer__link-item" href="/docs/changelog">Changelog</a></li><li class="footer__item"><a class="footer__link-item" href="/docs/contributing/license">License</a></li></ul></div></div><div class="footer__bottom text--center"><div class="footer__copyright">Copyright © 2026 event-spec contributors. Built with Docusaurus.</div></div></div></footer></div>
+<a href="https://github.com/dejanradmanovic/event-spec/releases" target="_blank" rel="noopener noreferrer" class="">the releases page</a>.</p></div><footer class="theme-doc-footer docusaurus-mt-lg"><div class="row margin-top--sm theme-doc-footer-edit-meta-row"><div class="col noPrint_WFHX"><a href="https://github.com/dejanradmanovic/event-spec/edit/main/docs/docs/changelog.md" target="_blank" rel="noopener noreferrer" class="theme-edit-this-page"><svg fill="currentColor" height="20" width="20" viewBox="0 0 40 40" class="iconEdit_Z9Sw" aria-hidden="true"><g><path d="m34.5 11.7l-3 3.1-6.3-6.3 3.1-3q0.5-0.5 1.2-0.5t1.1 0.5l3.9 3.9q0.5 0.4 0.5 1.1t-0.5 1.2z m-29.5 17.1l18.4-18.5 6.3 6.3-18.4 18.4h-6.3v-6.2z"></path></g></svg>Edit this page</a></div><div class="col lastUpdated_JAkA"></div></div></footer></article><nav class="docusaurus-mt-lg pagination-nav" aria-label="Docs pages"><a class="pagination-nav__link pagination-nav__link--prev" href="/docs/contributing/license"><div class="pagination-nav__sublabel">Previous</div><div class="pagination-nav__label">License</div></a></nav></div></div><div class="col col--3"><div class="tableOfContents_bqdL thin-scrollbar theme-doc-toc-desktop"><ul class="table-of-contents table-of-contents__left-border"><li><a href="#unreleased" class="table-of-contents__link toc-highlight">[Unreleased]</a><ul><li><a href="#added" class="table-of-contents__link toc-highlight">Added</a></li><li><a href="#fixed" class="table-of-contents__link toc-highlight">Fixed</a></li></ul></li><li><a href="#0170---2026-12-26" class="table-of-contents__link toc-highlight">[0.17.0] - 2026-12-26</a><ul><li><a href="#added-1" class="table-of-contents__link toc-highlight">Added</a></li><li><a href="#changed" class="table-of-contents__link toc-highlight">Changed</a></li><li><a href="#fixed-1" class="table-of-contents__link toc-highlight">Fixed</a></li></ul></li><li><a href="#0160---2026-12-25" class="table-of-contents__link toc-highlight">[0.16.0] - 2026-12-25</a><ul><li><a href="#added-2" class="table-of-contents__link toc-highlight">Added</a></li></ul></li><li><a href="#0150---2026-12-25" class="table-of-contents__link toc-highlight">[0.15.0] - 2026-12-25</a><ul><li><a href="#added-3" class="table-of-contents__link toc-highlight">Added</a></li><li><a href="#changed-1" class="table-of-contents__link toc-highlight">Changed</a></li></ul></li><li><a href="#0140---2026-12-25" class="table-of-contents__link toc-highlight">[0.14.0] - 2026-12-25</a><ul><li><a href="#added-4" class="table-of-contents__link toc-highlight">Added</a></li></ul></li><li><a href="#0130---2026-12-25" class="table-of-contents__link toc-highlight">[0.13.0] - 2026-12-25</a><ul><li><a href="#added-5" class="table-of-contents__link toc-highlight">Added</a></li><li><a href="#fixed-2" class="table-of-contents__link toc-highlight">Fixed</a></li></ul></li><li><a href="#0120---2026-12-25" class="table-of-contents__link toc-highlight">[0.12.0] - 2026-12-25</a><ul><li><a href="#added-6" class="table-of-contents__link toc-highlight">Added</a></li></ul></li><li><a href="#0110---2026-12-24" class="table-of-contents__link toc-highlight">[0.11.0] - 2026-12-24</a><ul><li><a href="#added-7" class="table-of-contents__link toc-highlight">Added</a></li><li><a href="#changed-2" class="table-of-contents__link toc-highlight">Changed</a></li><li><a href="#removed" class="table-of-contents__link toc-highlight">Removed</a></li><li><a href="#fixed-3" class="table-of-contents__link toc-highlight">Fixed</a></li></ul></li><li><a href="#0100---2026-12-24" class="table-of-contents__link toc-highlight">[0.10.0] - 2026-12-24</a><ul><li><a href="#breaking" class="table-of-contents__link toc-highlight">Breaking</a></li><li><a href="#added-8" class="table-of-contents__link toc-highlight">Added</a></li><li><a href="#fixed-4" class="table-of-contents__link toc-highlight">Fixed</a></li></ul></li><li><a href="#090---2026-12-24" class="table-of-contents__link toc-highlight">[0.9.0] - 2026-12-24</a><ul><li><a href="#added-9" class="table-of-contents__link toc-highlight">Added</a></li><li><a href="#fixed-5" class="table-of-contents__link toc-highlight">Fixed</a></li></ul></li><li><a href="#080---2026-12-23" class="table-of-contents__link toc-highlight">[0.8.0] - 2026-12-23</a><ul><li><a href="#breaking-1" class="table-of-contents__link toc-highlight">Breaking</a></li><li><a href="#added-10" class="table-of-contents__link toc-highlight">Added</a></li><li><a href="#changed-3" class="table-of-contents__link toc-highlight">Changed</a></li><li><a href="#fixed-6" class="table-of-contents__link toc-highlight">Fixed</a></li></ul></li><li><a href="#070---2026-12-21" class="table-of-contents__link toc-highlight">[0.7.0] - 2026-12-21</a><ul><li><a href="#added-11" class="table-of-contents__link toc-highlight">Added</a></li></ul></li><li><a href="#060---2026-12-21" class="table-of-contents__link toc-highlight">[0.6.0] - 2026-12-21</a><ul><li><a href="#breaking-2" class="table-of-contents__link toc-highlight">Breaking</a></li><li><a href="#added-12" class="table-of-contents__link toc-highlight">Added</a></li><li><a href="#fixed-7" class="table-of-contents__link toc-highlight">Fixed</a></li></ul></li><li><a href="#052---2026-12-20" class="table-of-contents__link toc-highlight">[0.5.2] - 2026-12-20</a><ul><li><a href="#added-13" class="table-of-contents__link toc-highlight">Added</a></li></ul></li><li><a href="#051---2026-12-20" class="table-of-contents__link toc-highlight">[0.5.1] - 2026-12-20</a><ul><li><a href="#breaking-3" class="table-of-contents__link toc-highlight">Breaking</a></li><li><a href="#added-14" class="table-of-contents__link toc-highlight">Added</a></li><li><a href="#fixed-8" class="table-of-contents__link toc-highlight">Fixed</a></li></ul></li><li><a href="#earlier-releases" class="table-of-contents__link toc-highlight">Earlier releases</a></li></ul></div></div></div></div></main></div></div></div><footer class="theme-layout-footer footer footer--dark"><div class="container container-fluid"><div class="row footer__links"><div class="theme-layout-footer-column col footer__col"><div class="footer__title">Docs</div><ul class="footer__items clean-list"><li class="footer__item"><a class="footer__link-item" href="/docs/getting-started">Getting Started</a></li><li class="footer__item"><a class="footer__link-item" href="/docs/cli">CLI Reference</a></li><li class="footer__item"><a class="footer__link-item" href="/docs/sdks/go">SDK — Go</a></li><li class="footer__item"><a class="footer__link-item" href="/docs/sdks/typescript">SDK — TypeScript</a></li><li class="footer__item"><a class="footer__link-item" href="/docs/sdks/kotlin">SDK — Kotlin</a></li><li class="footer__item"><a class="footer__link-item" href="/docs/sdks/swift">SDK — Swift</a></li><li class="footer__item"><a class="footer__link-item" href="/docs/sdks/python">SDK — Python</a></li></ul></div><div class="theme-layout-footer-column col footer__col"><div class="footer__title">Concepts</div><ul class="footer__items clean-list"><li class="footer__item"><a class="footer__link-item" href="/docs/concepts/event-contract">Event Contract</a></li><li class="footer__item"><a class="footer__link-item" href="/docs/concepts/providers">Providers</a></li><li class="footer__item"><a class="footer__link-item" href="/docs/concepts/hooks">Hooks</a></li><li class="footer__item"><a class="footer__link-item" href="/docs/concepts/registry">Registry</a></li></ul></div><div class="theme-layout-footer-column col footer__col"><div class="footer__title">CI &amp; Deploy</div><ul class="footer__items clean-list"><li class="footer__item"><a class="footer__link-item" href="/docs/ci-integrations">CI Integrations</a></li><li class="footer__item"><a class="footer__link-item" href="/docs/ci-integrations/github-actions">GitHub Actions</a></li><li class="footer__item"><a class="footer__link-item" href="/docs/ci-integrations/docker">Docker</a></li></ul></div><div class="theme-layout-footer-column col footer__col"><div class="footer__title">More</div><ul class="footer__items clean-list"><li class="footer__item"><a href="https://github.com/dejanradmanovic/event-spec" target="_blank" rel="noopener noreferrer" class="footer__link-item">GitHub<svg width="13.5" height="13.5" aria-label="(opens in new tab)" class="iconExternalLink_nPIU"><use href="#theme-svg-external-link"></use></svg></a></li><li class="footer__item"><a class="footer__link-item" href="/docs/contributing">Contributing</a></li><li class="footer__item"><a class="footer__link-item" href="/docs/changelog">Changelog</a></li><li class="footer__item"><a class="footer__link-item" href="/docs/contributing/license">License</a></li></ul></div></div><div class="footer__bottom text--center"><div class="footer__copyright">Copyright © 2026 event-spec contributors. Built with Docusaurus.</div></div></div></footer></div>
 </body>
 </html>
