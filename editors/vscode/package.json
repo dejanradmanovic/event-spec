@@ -257,21 +257,6 @@
           "group": "navigation@5"
         },
         {
-          "command": "eventSpec.openWorkspace",
-          "when": "view == eventSpec.events && eventSpec.hasWorkspace",
-          "group": "navigation@6"
-        },
-        {
-          "command": "eventSpec.validate",
-          "when": "view == eventSpec.events && eventSpec.hasWorkspace",
-          "group": "navigation@1"
-        },
-        {
-          "command": "eventSpec.generate",
-          "when": "view == eventSpec.events && eventSpec.hasWorkspace",
-          "group": "navigation@2"
-        },
-        {
           "command": "eventSpec.newSource",
           "when": "view == eventSpec.sources && eventSpec.hasWorkspace",
           "group": "navigation@1"
@@ -280,21 +265,6 @@
           "command": "eventSpec.newDestination",
           "when": "view == eventSpec.destinations && eventSpec.hasWorkspace",
           "group": "navigation@1"
-        },
-        {
-          "command": "eventSpec.generate",
-          "when": "view == eventSpec.sources && eventSpec.hasWorkspace",
-          "group": "navigation@0"
-        },
-        {
-          "command": "eventSpec.validate",
-          "when": "view == eventSpec.events && eventSpec.hasWorkspace",
-          "group": "1_actions@1"
-        },
-        {
-          "command": "eventSpec.generate",
-          "when": "view == eventSpec.events && eventSpec.hasWorkspace",
-          "group": "1_actions@2"
         }
       ],
       "view/item/context": [
@@ -409,6 +379,11 @@
     "views": {
       "eventSpec": [
         {
+          "id": "eventSpec.workspace",
+          "name": "Workspace",
+          "when": "eventSpec.hasWorkspace"
+        },
+        {
           "id": "eventSpec.events",
           "name": "Events"
         },
@@ -423,6 +398,11 @@
       ]
     },
     "viewsWelcome": [
+      {
+        "view": "eventSpec.workspace",
+        "contents": "[Validate](command:eventSpec.validate)\n[Generate Code](command:eventSpec.generate)\n[Workspace Settings](command:eventSpec.openWorkspace)",
+        "when": "eventSpec.hasWorkspace"
+      },
       {
         "view": "eventSpec.events",
         "contents": "This folder has no event-spec workspace.\n[New Workspace](command:eventSpec.newWorkspace)\n[Read the quickstart](https://event-spec.io/docs/getting-started/quickstart)",
