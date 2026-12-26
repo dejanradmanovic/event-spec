@@ -995,3 +995,25 @@ func TestFormChoicesRegistry(t *testing.T) {
 		t.Errorf("index read %d times after Refresh, want 4", calls)
 	}
 }
+
+// TestFormPublishesNothing: describing a form publishes no diagnostics. A client asks for the
+// form again when diagnostics change, so publishing would make it ask forever.
+func TestFormPublishesNothing(t *testing.T) {
+	dir, ws := workspace(t)
+	c := start(t, Config{Workspace: ws})
+	c.initialize(dir)
+	web := filepath.Join(dir, "sources", "web.yaml")
+	if len(c.diagnostics(pathToURI(web))) == 0 {
+		t.Fatal("web.yaml has a finding")
+	}
+	c.sawNotification("") // forget what came before
+	for range 3 {
+		form := formOf(t, c, pathToURI(web))
+		if findings, _ := formFields(t, form)["language"]["findings"].([]any); len(findings) == 0 {
+			t.Fatal("the form lost its findings")
+		}
+	}
+	if c.sawNotification("textDocument/publishDiagnostics") {
+		t.Error("describing a form published diagnostics")
+	}
+}

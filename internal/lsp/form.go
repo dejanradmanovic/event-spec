@@ -187,7 +187,7 @@ func (s *Server) form(p formParams) (any, error) {
 	}
 
 	// The findings validate reports on this file, on the field each is about.
-	report := s.validate()
+	report := s.report()
 	byPath, byLine := map[string]*FormField{}, map[int]*FormField{}
 	var index func(fields []FormField)
 	index = func(fields []FormField) {

@@ -284,6 +284,13 @@ export function registerCommands(server: Server, views: CatalogViews): vscode.Di
     options?: Confirm,
   ) {
     if (!isNode(target)) return undefined;
+    // An older event-spec ignores the status, and would make a draft.
+    await server.need();
+    if (!server.capability('versionStatus')) {
+      throw new Error(
+        `Deprecating and deleting an event need a newer event-spec than ${server.version ?? 'the one running'}. Update it, or set Event Spec: Server Path to a newer one.`,
+      );
+    }
     const event = target.id.replace(/^event:/, '');
     const choice = options?.confirmed
       ? true

@@ -40,6 +40,8 @@ The server works on the workspace that holds the folder the editor opened: the n
 
   `event-spec.new.event` writes the file into the specs directory in every registry mode, so the event can be edited before it's [published](./publish.md).
 
+  A server whose `event-spec.new.version` takes `status` says so in its `initialize` result, under `capabilities.experimental.eventSpec.versionStatus`. An older one ignores `status` and writes a `draft`.
+
   For a client that offers these values in a picker, the request `event-spec/choices`, with no params, returns them from the JSON Schemas. A server that offers it says so in its `initialize` result, under `capabilities.experimental.eventSpec.choices`:
 
   ```json

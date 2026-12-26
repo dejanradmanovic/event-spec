@@ -15,6 +15,7 @@ export interface Host {
   edit(changes: FormChange[]): void;
   run(action: FormAction): void;
   openText(line?: number): void;
+  save(): void;
 }
 
 type Attrs = Record<string, string | boolean | undefined>;
@@ -34,6 +35,19 @@ function el<K extends keyof HTMLElementTagNameMap>(
     if (c !== undefined) e.append(c);
   }
   return e;
+}
+
+const SaveKey = 'save';
+
+// setDirty enables the Save button while the file has changes not saved yet.
+export function setDirty(
+  root: HTMLElement,
+  dirty: boolean,
+  save = byKey<HTMLButtonElement>(root, SaveKey),
+): void {
+  if (!save) return;
+  (save as HTMLButtonElement).disabled = !dirty;
+  save.textContent = dirty ? 'Save' : 'Saved';
 }
 
 // keyOf identifies a control across renders, to keep focus where it was.
@@ -381,7 +395,7 @@ function fieldElement(ctx: Context, f: FormField, depth: number, removable = fal
 }
 
 // renderForm replaces root's content with form, keeping the focused control focused.
-export function renderForm(root: HTMLElement, form: Form, host: Host): void {
+export function renderForm(root: HTMLElement, form: Form, host: Host, dirty = false): void {
   const active = document.activeElement as HTMLInputElement | null;
   const focusKey = active?.getAttribute?.('data-key');
   const selection = active && 'selectionStart' in active ? active.selectionStart : null;
@@ -406,6 +420,16 @@ export function renderForm(root: HTMLElement, form: Form, host: Host): void {
   const text = el('button', { class: 'secondary' }, 'Open as Text');
   text.addEventListener('click', () => host.openText());
   buttons.append(text);
+  if (!form.readOnly) {
+    const save = el(
+      'button',
+      { class: 'primary', 'data-key': SaveKey, title: 'Save (Ctrl+S)' },
+      'Save',
+    );
+    save.addEventListener('click', () => host.save());
+    buttons.append(save);
+    setDirty(root, dirty, save);
+  }
   header.append(buttons);
 
   const nodes: Node[] = [header];

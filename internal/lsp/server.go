@@ -304,7 +304,11 @@ func (s *Server) initialize(raw json.RawMessage) (any, error) {
 		"capabilities": map[string]any{
 			// What the server offers beyond the protocol, for clients that show a catalog.
 			"experimental": map[string]any{
-				"eventSpec": map[string]any{"catalog": s.cfg.Catalog != nil, "form": true, "choices": true},
+				"eventSpec": map[string]any{
+					"catalog": s.cfg.Catalog != nil, "form": true, "choices": true,
+					// event-spec.new.version takes a status.
+					"versionStatus": true,
+				},
 			},
 			"textDocumentSync": map[string]any{
 				"openClose": true,
@@ -371,7 +375,14 @@ func (s *Server) stopTimer() {
 
 // validate runs the checks event-spec validate runs, on the open documents' text, and
 // publishes the findings: each file's, and an empty list for a file that had some before.
-func (s *Server) validate() spec.Report {
+// validate checks the workspace and publishes its findings as diagnostics.
+func (s *Server) validate() spec.Report { return s.check(true) }
+
+// report checks the workspace without publishing anything. A form uses it: a client that
+// asks for the form again when diagnostics change would otherwise never stop asking.
+func (s *Server) report() spec.Report { return s.check(false) }
+
+func (s *Server) check(publish bool) spec.Report {
 	s.validating.Lock()
 	defer s.validating.Unlock()
 
@@ -395,6 +406,9 @@ func (s *Server) validate() spec.Report {
 	s.mu.Unlock()
 
 	report := spec.ValidateWorkspace(opts)
+	if !publish {
+		return report
+	}
 
 	diags := map[string][]diagnostic{}
 	add := func(path string, line, column int, sev spec.Severity, message string) {

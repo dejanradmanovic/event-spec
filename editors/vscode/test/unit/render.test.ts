@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Form, FormAction, FormChange, FormField } from '../../src/protocol';
-import { byKey, keyOf, renderForm, type Host } from '../../webview/render';
+import { byKey, keyOf, renderForm, setDirty, type Host } from '../../webview/render';
 
 const f = (x: Partial<FormField> & Pick<FormField, 'path' | 'key'>): FormField => ({
   label: x.key,
@@ -110,6 +110,7 @@ function destination(): Form {
 let root: HTMLElement;
 let edits: FormChange[][];
 let runs: FormAction[];
+let saves: number;
 let host: Host;
 
 beforeEach(() => {
@@ -117,7 +118,13 @@ beforeEach(() => {
   root = document.getElementById('root')!;
   edits = [];
   runs = [];
-  host = { edit: (c) => edits.push(c), run: (a) => runs.push(a), openText: () => undefined };
+  saves = 0;
+  host = {
+    edit: (c) => edits.push(c),
+    run: (a) => runs.push(a),
+    openText: () => undefined,
+    save: () => saves++,
+  };
 });
 
 const control = <T extends HTMLElement>(path: (string | number)[], part = 'value') =>
@@ -289,6 +296,22 @@ describe('renderForm', () => {
       [{ path: ['version_pinning', 'shop/order_placed'], value: '' }],
       [{ path: ['events', 1], value: 'auth/*' }],
     ]);
+  });
+
+  it('saves, while the file has changes', () => {
+    renderForm(root, destination(), host);
+    const save = byKey<HTMLButtonElement>(root, 'save')!;
+    expect(save.disabled).toBe(true);
+    expect(save.textContent).toBe('Saved');
+    setDirty(root, true);
+    expect(save.disabled).toBe(false);
+    save.click();
+    expect(saves).toBe(1);
+    renderForm(root, destination(), host, true);
+    expect(byKey<HTMLButtonElement>(root, 'save')!.textContent).toBe('Save');
+    // A read-only file has nothing to save.
+    renderForm(root, { ...destination(), readOnly: true }, host);
+    expect(byKey(root, 'save')).toBeNull();
   });
 
   it('removes any optional setting the file has', () => {

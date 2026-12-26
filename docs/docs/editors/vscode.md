@@ -32,7 +32,7 @@ The Event Spec icon in the activity bar opens three lists, from whichever [regis
 
 The Events list's title shows the registry: `local`, the git ref and commit, or the server's host. Click an item to open its file. A registry item without a file in the workspace, such as an event in a git registry's cache or on a server, opens read-only.
 
-Right-click a source or destination, or use its trash button, to **Delete** it: its file moves to the trash. Right-click an event to **Deprecate** or **Delete** it. Every change to an event is a new version, so these make its next version with that status, minor for deprecated and major for deleted, and open it. The versions before it stay, and sources that pin one keep working.
+Right-click a source or destination, or use its trash button, to **Delete** it: its file moves to the trash. Right-click an event to **Deprecate** or **Delete** it. Every change to an event is a new version, so these make its next version with that status, minor for deprecated and major for deleted, and open it. They need an `event-spec` CLI of the extension's version or later. The versions before it stay, and sources that pin one keep working.
 
 To change the workspace's own settings, `event-spec.yaml`, click the gear in the Events title bar, or run **Event Spec: Open Workspace Settings**: it opens the file in the form editor.
 
@@ -61,7 +61,7 @@ Right-click a workspace file and choose **Open With… → Event Spec Editor**, 
 - Every setting the file can have is listed, with its description, from the file's JSON Schema: a destination's settings follow its provider. Lists and maps have **Add** buttons. Every optional setting the file has, and every list item and map entry, has a remove button, which deletes it from the file. A setting the schema doesn't describe is listed too, so you can remove it.
 - A source's events, version pins and destinations are dropdowns of what the workspace has: its events, each namespace as `namespace/**`, each event's versions and its destinations, as is an event's destinations. **Other…** takes any other value, such as a glob of your own.
 - What `validate` reports appears on the setting it's about.
-- A change is an ordinary edit of the file: comments, key order and formatting stay as they are, the file shows as modified until you save it, and undo works.
+- A change is an ordinary edit of the file: comments, key order and formatting stay as they are, the file shows as modified until you save it, with **Save** in the form or Ctrl+S (Cmd+S on macOS), and undo works.
 - A secret, such as a provider's API key, takes only a `${VAR}` reference. Set the variable in the environment.
 - An event's namespace, name and version are where its file is, so the form doesn't change them. Every change to an event is a new version: a version already in the workspace's git or server registry is read-only, and the form offers **New version** instead.
 
