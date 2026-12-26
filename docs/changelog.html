@@ -4,8 +4,8 @@
 <meta charset="UTF-8">
 <meta name="generator" content="Docusaurus v3.10.2">
 <title data-rh="true">Changelog | event-spec</title><meta data-rh="true" name="viewport" content="width=device-width,initial-scale=1"><meta data-rh="true" name="twitter:card" content="summary_large_image"><meta data-rh="true" property="og:image" content="https://event-spec.io/img/social-card.png"><meta data-rh="true" name="twitter:image" content="https://event-spec.io/img/social-card.png"><meta data-rh="true" property="og:url" content="https://event-spec.io/docs/changelog"><meta data-rh="true" property="og:locale" content="en"><meta data-rh="true" name="docusaurus_locale" content="en"><meta data-rh="true" name="docsearch:language" content="en"><meta data-rh="true" name="docusaurus_version" content="current"><meta data-rh="true" name="docusaurus_tag" content="docs-default-current"><meta data-rh="true" name="docsearch:version" content="current"><meta data-rh="true" name="docsearch:docusaurus_tag" content="docs-default-current"><meta data-rh="true" property="og:title" content="Changelog | event-spec"><meta data-rh="true" name="description" content="All notable changes to event-spec are recorded here."><meta data-rh="true" property="og:description" content="All notable changes to event-spec are recorded here."><link data-rh="true" rel="icon" href="/img/favicon.svg"><link data-rh="true" rel="canonical" href="https://event-spec.io/docs/changelog"><link data-rh="true" rel="alternate" href="https://event-spec.io/docs/changelog" hreflang="en"><link data-rh="true" rel="alternate" href="https://event-spec.io/docs/changelog" hreflang="x-default"><script data-rh="true" type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Changelog","item":"https://event-spec.io/docs/changelog"}]}</script><link rel="stylesheet" href="/assets/css/styles.4bce94fc.css">
-<script src="/assets/js/runtime~main.d7adf559.js" defer="defer"></script>
-<script src="/assets/js/main.32317004.js" defer="defer"></script>
+<script src="/assets/js/runtime~main.aa1f45da.js" defer="defer"></script>
+<script src="/assets/js/main.7d875150.js" defer="defer"></script>
 </head>
 <body>
 <svg style="display: none;"><defs>
@@ -21,6 +21,12 @@ version heading in a separate pull request just before the release is dispatched
 <h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="unreleased">[Unreleased]<a href="#unreleased" class="hash-link" aria-label="Direct link to [Unreleased]" title="Direct link to [Unreleased]" translate="no">​</a></h2>
 <h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="added">Added<a href="#added" class="hash-link" aria-label="Direct link to Added" title="Direct link to Added" translate="no">​</a></h3>
 <ul>
+<li class="">
+<p><strong>Docs for Helix, Kakoune and Kate</strong>, whose own language server clients run <code>event-spec lsp</code> with no plugin: the setup for each, with yaml-language-server alongside, the server&#x27;s commands as code actions, and, in Helix and Kakoune, the commands to run by name, with their JSON arguments, to make a new event, source or destination.</p>
+</li>
+<li class="">
+<p><strong>The language server&#x27;s <code>initializationOptions.showDocument</code></strong>, for an editor that opens a file the server asks it to but doesn&#x27;t say so in its capabilities, such as Helix and Kate: with <code>codeActions</code>, the server then opens the file a command writes, such as a new event&#x27;s.</p>
+</li>
 <li class="">
 <p><strong>Emacs package</strong> (<code>editors/emacs</code>), for Emacs 29 or later, with eglot or lsp-mode: the language server for an Event Spec workspace&#x27;s YAML files, from the nearest <code>event-spec.yaml</code> up, so in a monorepo too, with <code>event-spec-eglot-setup</code> or <code>event-spec-lsp-setup</code>. Elsewhere, eglot keeps the server it had for YAML files. <code>event-spec-find-event</code>, <code>-source</code> and <code>-destination</code> list the workspace with <code>completing-read</code> and open the one chosen, a registry copy without a file in a read-only buffer; <code>event-spec-dispatch</code> is a menu of the new commands, for a workspace, an event, a source, a destination or an event&#x27;s next version, and of validate, generate, pull and publish. It runs the <code>event-spec</code> on <code>PATH</code>, or <code>event-spec-executable</code>.</p>
 </li>
