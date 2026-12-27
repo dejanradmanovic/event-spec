@@ -2,6 +2,7 @@ package provider_test
 
 import (
 	"context"
+	"math"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -389,5 +390,29 @@ func TestQueue_DefaultConfig(t *testing.T) {
 	case <-called:
 	case <-time.After(500 * time.Millisecond):
 		t.Fatal("expected auto-flush to fire within 500ms")
+	}
+}
+
+// TestQueue_HugeBatchSize verifies that a BatchSize far larger than any real batch, such
+// as one from a destination config sent to the registry server, doesn't allocate a buffer
+// of that size: before the cap, math.MaxInt panicked with "makeslice: cap out of range".
+func TestQueue_HugeBatchSize(t *testing.T) {
+	var mu sync.Mutex
+	var collected [][]provider.QueuedMessage
+
+	cfg := provider.ProviderConfig{BatchSize: math.MaxInt, FlushInterval: time.Hour, MaxQueueSize: 100}
+	q := provider.NewQueue(cfg, collectFlushFunc(&mu, &collected))
+	defer q.Shutdown(context.Background()) //nolint:errcheck
+
+	if err := q.Enqueue(context.Background(), trackMsg("A")); err != nil {
+		t.Fatalf("Enqueue: %v", err)
+	}
+	if err := q.Flush(context.Background()); err != nil {
+		t.Fatalf("Flush: %v", err)
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if total := totalMessages(collected); total != 1 {
+		t.Errorf("expected 1 message flushed, got %d", total)
 	}
 }

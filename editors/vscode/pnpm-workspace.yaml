@@ -3,3 +3,9 @@ packages:
 
 allowBuilds:
   esbuild: true
+
+# Security fixes in dependencies of mocha and @vscode/vsce, which still ask for the older
+# majors: GHSA advisories against glob up to 14.0.5 and minimatch up to 11.0.7.
+overrides:
+  glob@<14.0.6: ^14.0.6
+  minimatch@<11.0.8: ^11.0.8

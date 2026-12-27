@@ -23,3 +23,8 @@ catalog:
   vite: '^8.4.5'
   vite-plugin-dts: '^5.1.2'
   vitest: '^5.1.2'
+
+# A security fix in semver, which @microsoft/api-extractor pins to ~7.7.4: a ReDoS in range
+# parsing before 7.8.6.
+overrides:
+  semver@<7.8.6: ^7.8.6
