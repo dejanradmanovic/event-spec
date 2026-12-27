@@ -11,7 +11,20 @@ const (
 	defaultBatchSize     = 100
 	defaultFlushInterval = 10 * time.Second
 	defaultMaxQueueSize  = 10_000
+	// maxPreallocated caps the buffer capacity allocated up front, so a very large
+	// BatchSize, such as one from a destination config sent to the registry server,
+	// can't allocate memory for messages that haven't arrived. The buffer still grows to
+	// BatchSize, and to MaxQueueSize, as messages are enqueued.
+	maxPreallocated = 1024
 )
+
+// bufferCapacity is the capacity to allocate for a buffer of batchSize messages.
+func bufferCapacity(batchSize int) int {
+	if batchSize > maxPreallocated {
+		return maxPreallocated
+	}
+	return batchSize
+}
 
 // ErrQueueClosed is returned by Enqueue after Shutdown has been called.
 var ErrQueueClosed = errors.New("provider: queue is closed")
@@ -88,7 +101,7 @@ func NewQueue(cfg ProviderConfig, fn FlushFunc) *Queue {
 		maxSize:   maxSize,
 		overflow:  overflow,
 		fn:        fn,
-		buf:       make([]QueuedMessage, 0, batchSize),
+		buf:       make([]QueuedMessage, 0, bufferCapacity(batchSize)),
 		flushCh:   make(chan flushReq, 1),
 		stopCh:    make(chan struct{}),
 	}
@@ -258,7 +271,7 @@ func (q *Queue) doFlush(ctx context.Context) error {
 		return nil
 	}
 	batch := q.buf
-	q.buf = make([]QueuedMessage, 0, q.batchSize)
+	q.buf = make([]QueuedMessage, 0, bufferCapacity(q.batchSize))
 	if q.overflow == OverflowBlock {
 		q.cond.Broadcast() // space freed; wake any blocked Enqueue callers
 	}

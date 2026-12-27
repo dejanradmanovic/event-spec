@@ -3,15 +3,44 @@ package provider
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"math/rand"
 	"net/http"
 	"net/url"
 	"os"
+	"regexp"
 	"strings"
 	"time"
 )
+
+// envVarName matches a conventional environment variable name, such as AMPLITUDE_API_KEY.
+var envVarName = regexp.MustCompile(`^[A-Z_][A-Z0-9_]*$`)
+
+// secretRef is how an error names a configured secret's variable or file: the value
+// itself when it looks like one, else a placeholder. A secret put in place of the name or
+// path by mistake then stays out of the error, and so out of logs.
+func secretRef(value string, isName func(string) bool) string {
+	if isName(value) {
+		return fmt.Sprintf("%q", value)
+	}
+	return "(the configured value, not shown)"
+}
+
+func looksLikeEnvVar(s string) bool { return envVarName.MatchString(s) }
+
+func looksLikePath(s string) bool { return strings.ContainsAny(s, `/\`) }
+
+// withoutPath is err with the path a *fs.PathError carries left out.
+func withoutPath(err error) error {
+	var pe *fs.PathError
+	if errors.As(err, &pe) {
+		return fmt.Errorf("%s: %w", pe.Op, pe.Err)
+	}
+	return err
+}
 
 const (
 	defaultMaxRetries     = 3
@@ -216,14 +245,17 @@ func ResolveSecret(apiKey string, st SecretType) (string, error) {
 		}
 		val := os.Getenv(varName)
 		if val == "" {
-			return "", fmt.Errorf("provider: env var %q is not set", varName)
+			return "", fmt.Errorf("provider: env var %s is not set", secretRef(varName, looksLikeEnvVar))
 		}
 		return val, nil
 
 	case SecretFile:
 		data, err := os.ReadFile(apiKey)
 		if err != nil {
-			return "", fmt.Errorf("provider: reading secret file %q: %w", apiKey, err)
+			if !looksLikePath(apiKey) {
+				err = withoutPath(err)
+			}
+			return "", fmt.Errorf("provider: reading secret file %s: %w", secretRef(apiKey, looksLikePath), err)
 		}
 		return strings.TrimSpace(string(data)), nil
 

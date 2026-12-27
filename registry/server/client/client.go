@@ -520,8 +520,10 @@ func urlCacheKey(rawURL string) string {
 	return sanitizeForFS(strings.TrimLeft(key, "/"))
 }
 
+// sanitizeForFS makes s one file name: separators of every OS, and "..", can't take the
+// file out of the cache directory, whatever a namespace or an event's name holds.
 func sanitizeForFS(s string) string {
-	return strings.NewReplacer("/", "_", "?", "_", "&", "_", "=", "_").Replace(s)
+	return strings.NewReplacer("/", "_", "\\", "_", ":", "_", "?", "_", "&", "_", "=", "_", "..", "_").Replace(s)
 }
 
 // cacheFileSuffix carries the cache format version. v2 is the snake_case spec JSON
@@ -529,13 +531,31 @@ func sanitizeForFS(s string) string {
 // decode with those fields empty, so they are left unread.
 const cacheFileSuffix = ".v2.json"
 
+// cachePath is the cache file for key, which must be in the cache directory.
+func (c *Client) cachePath(key string) (string, error) {
+	dir := filepath.Clean(c.cfg.CacheDir)
+	path := filepath.Join(dir, key+cacheFileSuffix)
+	if !strings.HasPrefix(path, dir+string(filepath.Separator)) {
+		return "", fmt.Errorf("cache key %q is outside the cache directory", key)
+	}
+	return path, nil
+}
+
 func (c *Client) readCache(key string) ([]byte, error) {
-	return os.ReadFile(filepath.Join(c.cfg.CacheDir, key+cacheFileSuffix))
+	path, err := c.cachePath(key)
+	if err != nil {
+		return nil, err
+	}
+	return os.ReadFile(path)
 }
 
 func (c *Client) writeCache(key string, data []byte) error {
+	path, err := c.cachePath(key)
+	if err != nil {
+		return err
+	}
 	if err := os.MkdirAll(c.cfg.CacheDir, 0o755); err != nil {
 		return err
 	}
-	return os.WriteFile(filepath.Join(c.cfg.CacheDir, key+cacheFileSuffix), data, 0o644)
+	return os.WriteFile(path, data, 0o644)
 }

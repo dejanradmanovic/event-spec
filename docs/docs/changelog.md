@@ -18,6 +18,12 @@ version heading in a separate pull request just before the release is dispatched
 
 ## [Unreleased]
 
+### Security
+
+- **The registry server no longer allocates a destination's whole `batch_size` up front.** A destination config with a very large `batch_size`, which anyone allowed to create or update destinations could send, made the server allocate a buffer of that size when it checked the destination or built its provider, failing the request or using up its memory. A provider's queue now allocates room for at most 1,024 messages to start with, and grows as messages arrive, to `batch_size` and `max_queue_size` as before.
+- **A secret given in place of its variable name or file path stays out of errors.** With `secret_type: env_var` or `file`, an error that the variable isn't set or the file can't be read showed the configured value, so a key put there by mistake was written to logs. The value is shown only when it looks like a variable name, in capitals such as `AMPLITUDE_API_KEY`, or a path with a separator.
+- **The registry client's offline cache keeps its files in the cache directory**: a namespace or an event's name holding a backslash, a colon or `..` can no longer name a file outside it, on Windows too.
+
 ## [0.20.0] - 2026-12-26
 
 Brings event-spec to four more editors: a Zed extension, with the language server's commands as
