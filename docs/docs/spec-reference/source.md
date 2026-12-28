@@ -44,6 +44,8 @@ events:
   - ecommerce/**          # all events in the ecommerce namespace
   - auth/user_signed_up   # exact match
   - auth/*                # all events directly in auth (not nested)
+  - shop*/**              # all events in every namespace that starts with shop
+  - "**"                  # every event
 ```
 
 ## Complete example

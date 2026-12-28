@@ -13,6 +13,7 @@ import (
 //
 //	"**"              every event
 //	"ecommerce/**"    every event in the ecommerce namespace, or a namespace under it
+//	"shop*/**"        the same for every namespace the glob matches; "**/**" is every event
 //	"ecommerce/*"     a single-level glob, as path.Match
 //	"auth/user_login" exactly that event
 func MatchesEventPattern(pattern, namespace, name string) bool {
@@ -24,10 +25,24 @@ func MatchesEventPattern(pattern, namespace, name string) bool {
 		return true
 	}
 	if prefix, ok := strings.CutSuffix(pattern, "/**"); ok {
-		return namespace == prefix || strings.HasPrefix(namespace, prefix+"/")
+		return prefix == "**" || inNamespace(prefix, namespace)
 	}
 	ok, err := path.Match(pattern, eventPath)
 	return err == nil && ok
+}
+
+// inNamespace reports whether the glob matches the namespace or one it is under.
+func inNamespace(glob, namespace string) bool {
+	for {
+		if ok, err := path.Match(glob, namespace); glob == namespace || err == nil && ok {
+			return true
+		}
+		i := strings.LastIndex(namespace, "/")
+		if i < 0 {
+			return false
+		}
+		namespace = namespace[:i]
+	}
 }
 
 // SourceSendsEvent reports whether any of a source's event patterns matches the event.
