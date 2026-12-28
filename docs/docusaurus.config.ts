@@ -98,6 +98,11 @@ const config: Config = {
           label: 'Providers',
         },
         {
+          href: 'https://cloud.event-spec.io',
+          label: 'Cloud',
+          position: 'left',
+        },
+        {
           href: 'https://github.com/dejanradmanovic/event-spec',
           label: 'GitHub',
           position: 'right',
