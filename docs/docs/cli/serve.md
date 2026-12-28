@@ -73,7 +73,7 @@ All endpoints except `POST /v1/admin/keys` and `GET /v1/health` require `Authori
 
 ## Graceful shutdown
 
-The server handles `SIGINT` and `SIGTERM` with a 30-second shutdown timeout — in-flight requests complete before the process exits.
+On `SIGINT` and `SIGTERM`, the server completes the requests in flight, and then sends the relayed events it still holds, before the process exits. Both together take at most 30 seconds, so give it as long before killing it, for example with `stop_grace_period: 35s` in Docker Compose, whose default is 10 seconds.
 
 ## See also
 

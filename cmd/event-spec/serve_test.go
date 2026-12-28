@@ -88,3 +88,34 @@ registry:
 		t.Errorf("expected 401 for unauthenticated request, got %d", resp.StatusCode)
 	}
 }
+
+func TestDescribeDB(t *testing.T) {
+	for dsn, want := range map[string]string{
+		"postgres://user:hunter2@db.internal:5432/specs?sslmode=require": "postgres://db.internal:5432/specs",
+		"postgresql://db/specs?user=u&password=hunter2":                  "postgres://db/specs",
+		"postgres://user:hunter2/x@db/specs":                             "postgres",
+		"host=db user=u password=hunter2":                                "postgres",
+		"file:./registry.db?_pragma=busy_timeout(10000)":                 "file:./registry.db",
+	} {
+		if got := describeDB(dsn); got != want {
+			t.Errorf("describeDB(%q) = %q, want %q", dsn, got, want)
+		}
+	}
+}
+
+func TestServeCmd_ErrorHidesPassword(t *testing.T) {
+	for _, dsn := range []string{"postgres://user:hunter2/x@127.0.0.1:1/specs", "postgres://user:hunter2@127.0.0.1:1/specs?sslmode=disable"} {
+		var out bytes.Buffer
+		cmd := newServeCmd()
+		cmd.SetOut(&out)
+		cmd.SetErr(&out)
+		cmd.SetArgs([]string{"--db", dsn})
+		err := cmd.Execute()
+		if err == nil {
+			t.Fatal("no error")
+		}
+		if all := err.Error() + out.String(); strings.Contains(all, "hunter2") {
+			t.Errorf("shows the password: %s", all)
+		}
+	}
+}

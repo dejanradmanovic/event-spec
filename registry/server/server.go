@@ -17,7 +17,6 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/dejanradmanovic/event-spec/analytics"
 	"github.com/dejanradmanovic/event-spec/registry"
 	"github.com/dejanradmanovic/event-spec/spec"
 )
@@ -45,7 +44,13 @@ type Server struct {
 	startedAt time.Time
 
 	clientsMu sync.RWMutex
-	clients   map[string]*analytics.Client // analytics clients keyed by source name
+	clients   map[string]*relayClient // analytics clients keyed by source name
+
+	// draining counts clients that were dropped and still send what they hold; drainErr is
+	// what they failed to send.
+	draining   sync.WaitGroup
+	drainErrMu sync.Mutex
+	drainErr   error
 
 	// hooksEnabled is the live toggle for analytics relay hooks.
 	// Reads/writes use atomic operations so the admin endpoint can flip the flag
@@ -102,9 +107,13 @@ func New(st Store, cfg Config) *Server {
 		cfg:       cfg,
 		mux:       http.NewServeMux(),
 		startedAt: time.Now(),
-		clients:   make(map[string]*analytics.Client),
+		clients:   make(map[string]*relayClient),
 	}
-	s.st = &eventCacheStore{Store: st, invalidate: s.invalidateEventCache}
+	s.st = &relayCacheStore{
+		Store:              &eventCacheStore{Store: st, invalidate: s.invalidateEventCache},
+		sourceChanged:      s.dropSource,
+		destinationChanged: s.dropDestination,
+	}
 	s.hooksEnabled.Store(!cfg.HooksDisabled)
 
 	// DB setting overrides the startup Config value so the admin endpoint

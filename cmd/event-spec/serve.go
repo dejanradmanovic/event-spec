@@ -2,10 +2,13 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
+	"net/url"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 
@@ -37,13 +40,17 @@ func newServeCmd() *cobra.Command {
 
 			srv, err := registryserver.NewFromDSN(dsn, registryserver.Config{Port: port})
 			if err != nil {
+				if _, ok := errors.AsType[*url.Error](err); ok {
+					// The error quotes the address, which has the password.
+					return errors.New("--db is not a valid address: special characters in the user name or password must be percent-encoded")
+				}
 				return fmt.Errorf("init registry server: %w", err)
 			}
 
 			if workspace != "" {
 				_, _ = fmt.Fprintf(cmd.OutOrStdout(), "workspace: %s\n", workspace)
 			}
-			_, _ = fmt.Fprintf(cmd.OutOrStdout(), "Listening on :%d (db: %s)\n", port, dsn)
+			_, _ = fmt.Fprintf(cmd.OutOrStdout(), "Listening on :%d (db: %s)\n", port, describeDB(dsn))
 
 			httpSrv := &http.Server{
 				Addr:    fmt.Sprintf(":%d", port),
@@ -70,7 +77,8 @@ func newServeCmd() *cobra.Command {
 
 			ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 			defer cancel()
-			return httpSrv.Shutdown(ctx)
+			// Requests first, since each may add events, and then the events still held.
+			return errors.Join(httpSrv.Shutdown(ctx), srv.Shutdown(ctx))
 		},
 	}
 
@@ -78,4 +86,21 @@ func newServeCmd() *cobra.Command {
 	cmd.Flags().StringVar(&dsn, "db", "", "database DSN (postgres://... or file:./registry.db)")
 
 	return cmd
+}
+
+// describeDB names the database of a DSN for the log, with nothing that could be a secret: a
+// password can be in the address, in its parameters, or in a "host=... password=..." DSN.
+func describeDB(dsn string) string {
+	if strings.HasPrefix(dsn, "host=") {
+		return "postgres"
+	}
+	if strings.HasPrefix(dsn, "postgres://") || strings.HasPrefix(dsn, "postgresql://") {
+		u, err := url.Parse(dsn)
+		if err != nil {
+			return "postgres"
+		}
+		return "postgres://" + u.Host + u.Path
+	}
+	path, _, _ := strings.Cut(dsn, "?")
+	return path
 }

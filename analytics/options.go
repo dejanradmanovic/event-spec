@@ -2,6 +2,7 @@ package analytics
 
 import (
 	"log/slog"
+	"time"
 
 	"github.com/dejanradmanovic/event-spec/hooks"
 	"github.com/dejanradmanovic/event-spec/provider"
@@ -13,6 +14,7 @@ type trackOptions struct {
 	hints           hooks.HookHints
 	noop            bool
 	status          string
+	timestamp       time.Time       // zero: when the call is made
 	destinations    map[string]bool // nil: every provider
 	contextProps    map[string]bool // nil: every context attribute
 	priority        string          // property_priority; "" means event_wins
@@ -86,6 +88,14 @@ func WithNoop() TrackOption {
 func WithStatus(status string) TrackOption {
 	return func(o *trackOptions) {
 		o.status = status
+	}
+}
+
+// WithTimestamp sets when the event happened, for a call made later than that, such as one
+// that relays an event another program sent. A zero time means now, as without the option.
+func WithTimestamp(at time.Time) TrackOption {
+	return func(o *trackOptions) {
+		o.timestamp = at
 	}
 }
 
