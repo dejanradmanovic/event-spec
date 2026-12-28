@@ -39,7 +39,8 @@ jobs:
         env:
           VERSION: ${{ inputs.version }}
         run: |
-          if ! printf '%s' "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+          # Matches the whole value; grep would accept one that has such a line among others.
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             echo "::error::version must look like 1.2.3 (no leading v, no suffix); got '$VERSION'"
             exit 1
           fi
@@ -557,6 +558,8 @@ jobs:
             --jq .body >> release-notes.md
 
       - name: Build CLI binaries for all platforms
+        env:
+          VERSION: ${{ inputs.version }}
         run: |
           mkdir -p dist
           declare -a PLATFORMS=(
@@ -571,10 +574,10 @@ jobs:
             GOARCH="${platform#*/}"
             EXT=""
             [ "$GOOS" = "windows" ] && EXT=".exe"
-            ARCHIVE="event-spec_v${{ inputs.version }}_${GOOS}_${GOARCH}"
+            ARCHIVE="event-spec_v${VERSION}_${GOOS}_${GOARCH}"
             mkdir -p "dist/${ARCHIVE}"
             GOOS=$GOOS GOARCH=$GOARCH CGO_ENABLED=0 go build \
-              -ldflags="-s -w -X main.version=${{ inputs.version }}" \
+              -ldflags="-s -w -X main.version=${VERSION}" \
               -o "dist/${ARCHIVE}/event-spec${EXT}" \
               ./cmd/event-spec
             if [ "$GOOS" = "windows" ]; then
@@ -587,15 +590,17 @@ jobs:
       - name: Create GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ inputs.version }}
         run: |
-          gh release create "v${{ inputs.version }}" \
-            --title "v${{ inputs.version }}" \
+          gh release create "v$VERSION" \
+            --title "v$VERSION" \
             --notes-file release-notes.md \
             dist/*.tar.gz dist/*.zip
 
       - name: Stage Linux binaries for Docker
+        env:
+          VERSION: ${{ inputs.version }}
         run: |
-          VERSION="${{ inputs.version }}"
           cp "dist/event-spec_v${VERSION}_linux_amd64/event-spec" docker/cli/event-spec-amd64
           cp "dist/event-spec_v${VERSION}_linux_arm64/event-spec" docker/cli/event-spec-arm64
           cp "dist/event-spec_v${VERSION}_linux_amd64/event-spec" docker/server/event-spec-amd64
@@ -865,7 +870,9 @@ jobs:
 
       - name: Set version
         working-directory: sdk/typescript
-        run: pnpm -r exec npm version ${{ inputs.version }} --no-git-tag-version
+        env:
+          VERSION: ${{ inputs.version }}
+        run: pnpm -r exec npm version "$VERSION" --no-git-tag-version
 
       - name: Publish all packages
         working-directory: sdk/typescript
