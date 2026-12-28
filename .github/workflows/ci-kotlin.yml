@@ -12,6 +12,7 @@ on:
       - 'provider/segment/testdata/**'
       - 'provider/rudderstack/testdata/**'
       - 'provider/ga4/testdata/**'
+      - 'Makefile'
       - '.github/workflows/ci-kotlin.yml'
   pull_request:
     branches: [main]
@@ -24,6 +25,7 @@ on:
       - 'provider/segment/testdata/**'
       - 'provider/rudderstack/testdata/**'
       - 'provider/ga4/testdata/**'
+      - 'Makefile'
       - '.github/workflows/ci-kotlin.yml'
 
 permissions:
@@ -49,5 +51,11 @@ jobs:
       - name: Build
         run: ./gradlew build -x test
 
+      # Through make, as contributors run them.
+      - name: Formatting
+        working-directory: .
+        run: make lint-kotlin
+
       - name: Test
-        run: ./gradlew test
+        working-directory: .
+        run: make test-kotlin
