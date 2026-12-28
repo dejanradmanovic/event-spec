@@ -3,6 +3,8 @@ package lsp
 import (
 	"slices"
 	"strings"
+
+	"github.com/dejanradmanovic/event-spec/form"
 )
 
 // index is the workspace's events and destinations, for a form's choices. It is cached until
@@ -83,7 +85,7 @@ func (n names) eventsChoices() []string {
 // and then by that event's versions; either's destinations; and an event's provider overrides,
 // by destination or provider type and then, in each property map, by the event's properties.
 // Each still takes any value.
-func addChoices(kind string, fields []FormField, c *Catalog) {
+func addChoices(kind string, fields []form.Field, c *Catalog) {
 	if c == nil || kind != "source" && kind != "event" {
 		return
 	}
@@ -121,7 +123,7 @@ func addChoices(kind string, fields []FormField, c *Catalog) {
 }
 
 // offerPropertyMap offers the event's properties as the keys of an override's property_map.
-func offerPropertyMap(override *FormField, properties []string) {
+func offerPropertyMap(override *form.Field, properties []string) {
 	for i := range override.Fields {
 		if f := &override.Fields[i]; f.Key == "property_map" && f.Type == "map" {
 			f.Keys = properties
@@ -129,7 +131,7 @@ func offerPropertyMap(override *FormField, properties []string) {
 	}
 }
 
-func offerItems(fld *FormField, values []string) {
+func offerItems(fld *form.Field, values []string) {
 	for i := range fld.Items {
 		offer(&fld.Items[i], values)
 	}
@@ -139,7 +141,7 @@ func offerItems(fld *FormField, values []string) {
 }
 
 // offer makes a text setting a choice of values that also takes others.
-func offer(fld *FormField, values []string) {
+func offer(fld *form.Field, values []string) {
 	if fld.Type != "text" || len(values) == 0 {
 		return
 	}

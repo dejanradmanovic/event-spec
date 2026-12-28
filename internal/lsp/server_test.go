@@ -17,8 +17,11 @@ import (
 
 	"gopkg.in/yaml.v3"
 
+	"github.com/dejanradmanovic/event-spec/form"
 	"github.com/dejanradmanovic/event-spec/spec"
 )
+
+func isSecretKey(kind string, path []any) bool { return form.IsSecret(kind, path) }
 
 const eventSpec = `$schema: "https://event-spec.io/schemas/event/v1"
 name: order_placed
@@ -802,7 +805,7 @@ func TestFormDestinationConfigFollowsProvider(t *testing.T) {
 			if f == nil || f["set"] != true {
 				t.Errorf("%s: config.%s = %v", provider, key, f)
 			}
-			if secretKeys[key] && f["secret"] != true {
+			if isSecretKey("destination", []any{"config", key}) && f["secret"] != true {
 				t.Errorf("%s: config.%s isn't secret", provider, key)
 			}
 		}

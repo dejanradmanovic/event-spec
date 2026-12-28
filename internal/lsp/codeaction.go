@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/dejanradmanovic/event-spec/internal/specschema"
 	"github.com/dejanradmanovic/event-spec/spec"
 )
 
@@ -50,7 +51,7 @@ func (s *Server) codeActions(raw json.RawMessage) ([]codeAction, error) {
 	if !ok {
 		return actions, nil
 	}
-	top := topScalars(strings.Split(text, "\n"))
+	top := specschema.TopScalars(strings.Split(text, "\n"))
 	kind := s.kindOf(path, top)
 	if kind == "" {
 		return actions, nil

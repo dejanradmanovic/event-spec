@@ -1232,9 +1232,13 @@ ChangeRenameProp       ChangeKind = "rename_prop" // MAJOR
 ChangeTypeChanged      ChangeKind = "type_changed"  // MAJOR
 ChangeMakeRequired     ChangeKind = "make_required" // MAJOR
 ChangeRemoveEnumValue  ChangeKind = "remove_enum_value" // MAJOR
+ChangeTightenConstraint ChangeKind = "tighten_constraint" // MAJOR
 ChangeMakeOptional     ChangeKind = "make_optional"     // MINOR
 ChangeAddOptionalProp  ChangeKind = "add_optional_prop" // MINOR
 ChangeAddEnumValue     ChangeKind = "add_enum_value"    // MINOR
+ChangeLoosenConstraint ChangeKind = "loosen_constraint" // MINOR
+ChangeDefaultChanged   ChangeKind = "default_changed"   // MINOR
+ChangeAliasesModified  ChangeKind = "aliases_modified"  // PATCH
 )
 
 type Change struct {

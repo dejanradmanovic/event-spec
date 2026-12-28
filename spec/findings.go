@@ -162,6 +162,26 @@ func ValidateWorkspace(opts WorkspaceOptions) Report {
 	}
 }
 
+// CheckEventDef checks the text of one event spec on its own, as [ValidateWorkspace] checks a
+// file, for text that isn't in a workspace. The event is nil when the text doesn't parse.
+func CheckEventDef(data []byte) (*EventDef, []Finding) {
+	const path = "event.yaml" // a name to find positions by; the findings don't have it
+	c := collector{lines: map[string]*yaml.Node{}, read: func(string) ([]byte, error) { return data, nil }}
+	def, err := ParseEventDefBytes(data, path)
+	if err != nil {
+		c.errs([]error{err})
+	} else {
+		for _, verr := range ValidateEventDef(def) {
+			c.validation(SeverityError, verr)
+		}
+		def.SourcePath = ""
+	}
+	for i := range c.findings {
+		c.findings[i].Path = ""
+	}
+	return def, c.findings
+}
+
 type collector struct {
 	findings []Finding
 	lines    map[string]*yaml.Node // parsed files, for positions; nil when a file can't be parsed

@@ -62,16 +62,20 @@ event-spec uses **SchemaVer** (`MAJOR-MINOR-PATCH`) for event versions — borro
 | Change event type (`track` → `page` etc.) | **MAJOR** |
 | Make optional → required | **MAJOR** |
 | Remove enum value | **MAJOR** |
+| Add an `enum` or `pattern`, change a `pattern`, raise a `minimum`, lower a `maximum` | **MAJOR** |
 | Status changed to `deleted` | **MAJOR** |
 | Make required → optional | MINOR |
 | Add optional property | MINOR |
 | Add enum value | MINOR |
+| Remove an `enum` or `pattern`, lower or remove a `minimum`, raise or remove a `maximum` | MINOR |
+| Change a property's `default` | MINOR |
 | Status changed (non-`deleted`) | MINOR |
 | Sampling config added / changed / removed | MINOR |
 | Context properties changed | MINOR |
 | Provider overrides changed | MINOR |
 | Property description-only change | PATCH |
-| Metadata changed (`display_name`, `description`, `owner`, `tags`) | PATCH |
+| Change a property's `aliases` | PATCH |
+| Metadata changed (`display_name`, `description`, `owner`, `tags`, `required`) | PATCH |
 | Destinations changed | PATCH |
 | Property priority changed | PATCH |
 

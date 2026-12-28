@@ -1,8 +1,10 @@
 package spec
 
 import (
+	"encoding/json"
 	"fmt"
 	"sort"
+	"strconv"
 	"strings"
 )
 
@@ -18,6 +20,9 @@ const (
 	ChangeTypeChanged     ChangeKind = "type_changed"
 	ChangeMakeRequired    ChangeKind = "make_required"
 	ChangeRemoveEnumValue ChangeKind = "remove_enum_value"
+	// ChangeTightenConstraint: an enum, pattern, minimum or maximum now refuses values that
+	// the property took before.
+	ChangeTightenConstraint ChangeKind = "tighten_constraint"
 	// Event-level — MAJOR
 	ChangeRenameEvent      ChangeKind = "rename_event"       // event_name or name changed
 	ChangeEventTypeChanged ChangeKind = "event_type_changed" // type field changed (track→page etc.)
@@ -31,10 +36,15 @@ const (
 	ChangeMakeOptional    ChangeKind = "make_optional"
 	ChangeAddOptionalProp ChangeKind = "add_optional_prop"
 	ChangeAddEnumValue    ChangeKind = "add_enum_value"
+	// ChangeLoosenConstraint: an enum, pattern, minimum or maximum was removed or moved, and
+	// refuses nothing that the property took before.
+	ChangeLoosenConstraint ChangeKind = "loosen_constraint"
+	ChangeDefaultChanged   ChangeKind = "default_changed"
 	// Property-level — PATCH
 	ChangeDescriptionOnly ChangeKind = "description_only"
+	ChangeAliasesModified ChangeKind = "aliases_modified"
 	// Event-level — PATCH
-	ChangeMetadataOnly            ChangeKind = "metadata_only" // description, display_name, owner, tags
+	ChangeMetadataOnly            ChangeKind = "metadata_only" // description, display_name, owner, tags, required
 	ChangeDestinationsModified    ChangeKind = "destinations_modified"
 	ChangePropertyPriorityChanged ChangeKind = "property_priority_changed"
 )
@@ -151,13 +161,13 @@ func Diff(from, to *EventDef) []Change {
 		})
 	}
 
-	// Metadata-only changes: description, display_name, owner, tags.
+	// Metadata-only changes: description, display_name, owner, tags, required.
 	// display_name is not checked separately when a rename is already detected,
 	// since it typically changes together with event_name and is subsumed by it.
 	hasRename := from.Name != to.Name || from.EventName != to.EventName
 	if from.Description != to.Description ||
 		(!hasRename && from.DisplayName != to.DisplayName) ||
-		from.Owner != to.Owner || !strSliceEqual(from.Tags, to.Tags) {
+		from.Owner != to.Owner || from.Required != to.Required || !strSliceEqual(from.Tags, to.Tags) {
 		changes = append(changes, Change{
 			Kind:     ChangeMetadataOnly,
 			Property: "metadata",
@@ -251,11 +261,9 @@ func Diff(from, to *EventDef) []Change {
 	return changes
 }
 
-// diffProp returns the changes between two versions of the same-named property.
-// At most one change is returned per structural dimension; description-only is
-// reported only when no other change is detected.
+// diffProp returns every change between two versions of the same-named property. A type
+// change stands for all of them, and a description change is reported only on its own.
 func diffProp(name string, from, to PropertyDef) []Change {
-	// Type change is the most impactful; if present, skip all other checks.
 	if from.Type != to.Type {
 		return []Change{{
 			Kind:     ChangeTypeChanged,
@@ -266,40 +274,99 @@ func diffProp(name string, from, to PropertyDef) []Change {
 		}}
 	}
 
-	// Required status changes.
+	var changes []Change
+	add := func(kind ChangeKind, breaking bool, was, is string) {
+		changes = append(changes, Change{Kind: kind, Property: name, Breaking: breaking, From: was, To: is})
+	}
+	constraint := func(tighter bool, was, is string) {
+		if tighter {
+			add(ChangeTightenConstraint, true, was, is)
+		} else {
+			add(ChangeLoosenConstraint, false, was, is)
+		}
+	}
+
 	if !from.Required && to.Required {
-		return []Change{{Kind: ChangeMakeRequired, Property: name, Breaking: true}}
+		add(ChangeMakeRequired, true, "", "")
 	}
 	if from.Required && !to.Required {
-		return []Change{{Kind: ChangeMakeOptional, Property: name, Breaking: false}}
+		add(ChangeMakeOptional, false, "", "")
 	}
 
-	// Enum value changes.
-	removedEnums := enumDiff(from.Enum, to.Enum)
-	addedEnums := enumDiff(to.Enum, from.Enum)
-	if len(removedEnums) > 0 {
-		return []Change{{
-			Kind:     ChangeRemoveEnumValue,
-			Property: name,
-			Breaking: true,
-			From:     strings.Join(removedEnums, ","),
-		}}
-	}
-	if len(addedEnums) > 0 {
-		return []Change{{
-			Kind:     ChangeAddEnumValue,
-			Property: name,
-			Breaking: false,
-			To:       strings.Join(addedEnums, ","),
-		}}
+	// Without an enum, any value is allowed.
+	switch {
+	case len(from.Enum) == 0 && len(to.Enum) == 0:
+	case len(from.Enum) == 0:
+		constraint(true, "", "enum "+strings.Join(to.Enum, ","))
+	case len(to.Enum) == 0:
+		constraint(false, "enum "+strings.Join(from.Enum, ","), "")
+	default:
+		if removed := enumDiff(from.Enum, to.Enum); len(removed) > 0 {
+			add(ChangeRemoveEnumValue, true, strings.Join(removed, ","), "")
+		}
+		if added := enumDiff(to.Enum, from.Enum); len(added) > 0 {
+			add(ChangeAddEnumValue, false, "", strings.Join(added, ","))
+		}
 	}
 
-	// Description-only change: reported only when no structural change was found.
-	if from.Description != to.Description {
-		return []Change{{Kind: ChangeDescriptionOnly, Property: name, Breaking: false}}
+	// Whether one pattern allows all that another does can't be told, so a new one may not.
+	if from.Pattern != to.Pattern {
+		constraint(to.Pattern != "", named("pattern", from.Pattern), named("pattern", to.Pattern))
+	}
+	if !floatEqual(from.Minimum, to.Minimum) {
+		constraint(to.Minimum != nil && (from.Minimum == nil || *to.Minimum > *from.Minimum),
+			named("minimum", number(from.Minimum)), named("minimum", number(to.Minimum)))
+	}
+	if !floatEqual(from.Maximum, to.Maximum) {
+		constraint(to.Maximum != nil && (from.Maximum == nil || *to.Maximum < *from.Maximum),
+			named("maximum", number(from.Maximum)), named("maximum", number(to.Maximum)))
 	}
 
-	return nil
+	if was, is := defaultStr(from.Default), defaultStr(to.Default); was != is {
+		add(ChangeDefaultChanged, false, was, is)
+	}
+	if !strSliceEqual(from.Aliases, to.Aliases) {
+		add(ChangeAliasesModified, false, strings.Join(from.Aliases, ", "), strings.Join(to.Aliases, ", "))
+	}
+	if len(changes) == 0 && from.Description != to.Description {
+		add(ChangeDescriptionOnly, false, "", "")
+	}
+	return changes
+}
+
+// named is a constraint as a Change shows it, such as "minimum 1", or "" when there is none.
+func named(what, value string) string {
+	if value == "" {
+		return ""
+	}
+	return what + " " + value
+}
+
+func number(f *float64) string {
+	if f == nil {
+		return ""
+	}
+	return strconv.FormatFloat(*f, 'g', -1, 64)
+}
+
+func floatEqual(a, b *float64) bool {
+	if a == nil || b == nil {
+		return a == b
+	}
+	return *a == *b
+}
+
+// defaultStr is a default as JSON, in which a value is the same whether it was read from YAML
+// or JSON.
+func defaultStr(v any) string {
+	if v == nil {
+		return ""
+	}
+	data, err := json.Marshal(v)
+	if err != nil {
+		return fmt.Sprint(v)
+	}
+	return string(data)
 }
 
 // SuggestVersion returns the minimum valid SchemaVer for to given the
@@ -389,7 +456,7 @@ func changeBumpLevel(c Change) int {
 		return 2
 	}
 	switch c.Kind {
-	case ChangeDescriptionOnly, ChangeMetadataOnly, ChangeDestinationsModified, ChangePropertyPriorityChanged:
+	case ChangeDescriptionOnly, ChangeAliasesModified, ChangeMetadataOnly, ChangeDestinationsModified, ChangePropertyPriorityChanged:
 		return 0
 	default:
 		return 1
