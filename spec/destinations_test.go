@@ -14,6 +14,19 @@ func TestMatchesEventPattern(t *testing.T) {
 		{"auth/user_signed_up", "auth", "user_login", false},
 		// double-star catches all
 		{"**", "anything", "goes", true},
+		{"**/**", "anything", "goes", true},
+		{"**/**", "nested/deeper", "goes", true},
+		{"*/*", "anything", "goes", true},
+		{"*/**", "anything", "goes", true},
+		{"*/**", "nested/deeper", "goes", true},
+		// a glob in the namespace
+		{"shop*/**", "shop_eu", "order_placed", true},
+		{"shop*/**", "shop_eu/web", "order_placed", true},
+		{"shop*/**", "auth", "order_placed", false},
+		{"[/**", "auth", "order_placed", false},
+		// nested namespaces
+		{"ecommerce/**", "ecommerce/cart", "opened", true},
+		{"ecommerce/cart/**", "ecommerce", "opened", false},
 		// namespace wildcard
 		{"ecommerce/**", "ecommerce", "product_viewed", true},
 		{"ecommerce/**", "ecommerce", "order_completed", true},
