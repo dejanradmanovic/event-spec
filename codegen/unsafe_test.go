@@ -170,3 +170,28 @@ func TestLiterals(t *testing.T) {
 		}
 	}
 }
+
+// A property_map key with dots is a path into an object, and gets to the runtime as it is.
+func TestGenerate_PathsIntoObjects(t *testing.T) {
+	event := testSessionStartedEvent()
+	event.Properties = map[string]spec.PropertyDef{"price": {Type: spec.PropertyTypeObject}}
+	event.ProviderOverrides = map[string]spec.ProviderOverride{"ga4": {PropertyMap: map[string]string{
+		"price.amount": "price.total", "price.tax.net-eu": "tax",
+	}}}
+	for _, lang := range codegen.RegisteredLangs() {
+		dir := t.TempDir()
+		if err := codegen.Run([]*spec.EventDef{event}, lang, dir, "", "", "", nil); err != nil {
+			t.Errorf("%s: %v", lang, err)
+			continue
+		}
+		var all strings.Builder
+		for _, text := range generated(t, dir) {
+			all.WriteString(text)
+		}
+		for _, want := range []string{`"price.amount"`, `"price.total"`, `"price.tax.net-eu"`} {
+			if !strings.Contains(all.String(), want) {
+				t.Errorf("%s has no %s", lang, want)
+			}
+		}
+	}
+}

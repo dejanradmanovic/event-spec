@@ -49,6 +49,8 @@ Names become identifiers and file names in generated code, so `validate`, publis
 | `event_name` and `enum` values | Any text on one line, without control characters. |
 | `version` | Three whole numbers with `-` between them, and nothing else. |
 
+The dotted paths of a [`property_map`](#provider-overrides), such as `price.amount`, still reach into an object property, and the fields inside an object and the names a provider gets can be anything.
+
 The names of a `deleted` event aren't checked, since it has no generated code. Other text, such as a `description`, can be anything: it is escaped for each language.
 
 When a provider needs a name that isn't allowed here, such as `$revenue` or `page.url`, give the property an allowed name and rename it in [`provider_overrides`](#provider-overrides).

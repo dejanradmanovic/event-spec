@@ -98,3 +98,19 @@ properties:
 		t.Errorf("got %v, want %v", lines, want)
 	}
 }
+
+// Only the names an event declares are restricted: a property_map key with dots is a path into an
+// object, whose fields can have any name, and the provider can get any name.
+func TestValidateEventDef_PathsIntoObjects(t *testing.T) {
+	def := validProductViewedDef()
+	def.Properties["price"] = PropertyDef{Type: PropertyTypeObject}
+	def.ProviderOverrides = map[string]ProviderOverride{"ga4": {PropertyMap: map[string]string{
+		"price.amount": "price_amount", "price.tax.$rate": "$tax", "price.net@eu": "price.net", "product_id": "item.id",
+	}}}
+	if errs := ValidateEventDef(def); len(errs) > 0 {
+		t.Errorf("%v", errs)
+	}
+	if errs := CheckGenerated(def); len(errs) > 0 {
+		t.Errorf("%v", errs)
+	}
+}
