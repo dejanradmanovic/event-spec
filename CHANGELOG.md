@@ -31,6 +31,7 @@ version heading in a separate pull request just before the release is dispatched
 - **The relay keeps an event's `timestamp`.** Destinations got the time the server received the event, although the API documents the field and the SDKs send it.
 - **`event-spec serve` sends the relayed events it still holds before it exits** on `SIGINT` or `SIGTERM`. They were lost.
 - **`event-spec validate` works with a server registry.** It refused to run with `registry.mode: server`. It now checks `event-spec.yaml` and the workspace's files, and what they refer to can also be on the server: the versions sources pin, and the destinations sources and event specs name.
+- **`event-spec audit` works without a source with a server registry.** It refused to run with `registry.mode: server` unless a source was named. A named source can now also be one that is only on the server.
 - **The language server checks version pins and destination names with a server registry** as `validate` does. It marked every pin as an error, and showed a message about the registry mode. While a server registry can't be reached, or a git registry hasn't been pulled, it reports no reference that may be in the registry.
 
 ### Security

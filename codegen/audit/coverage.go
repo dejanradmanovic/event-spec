@@ -25,7 +25,7 @@ type UsedEvent struct {
 type UnusedEvent struct {
 	EventKey string // "namespace/name"
 	Version  string
-	SpecFile string
+	SpecFile string // empty for a spec that isn't a file, such as one on a server
 	Required bool
 }
 
@@ -164,7 +164,7 @@ func (r *Report) WriteText(w io.Writer) {
 			if e.Required {
 				req = " [required]"
 			}
-			_, _ = fmt.Fprintf(w, "  %-50s Declared in %s%s\n", e.EventKey, e.SpecFile, req)
+			_, _ = fmt.Fprintf(w, "  %-50s %s%s\n", e.EventKey, e.declared(), req)
 		}
 		_, _ = fmt.Fprintln(w, "")
 	}
@@ -343,4 +343,11 @@ td{border-bottom:1px solid #eee;padding:.4rem .6rem;vertical-align:top}
 	}
 
 	_, _ = fmt.Fprintln(w, "</body></html>")
+}
+
+func (e UnusedEvent) declared() string {
+	if e.SpecFile == "" {
+		return "Version " + e.Version
+	}
+	return "Declared in " + e.SpecFile
 }

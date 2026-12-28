@@ -83,7 +83,7 @@ func gitCacheDir(cfg *spec.WorkspaceConfig) (string, error) {
 }
 
 // resolveSpecsPath returns the local filesystem path of the specs directory
-// for the given workspace config. It is used by validate, which must walk the
+// for the given workspace config. It is used by audit and validate, which must walk the
 // directory directly to collect every parse error (the registry stops at the
 // first error, which would hide subsequent problems).
 //
