@@ -24,7 +24,8 @@
     },
     "name": {
       "type": "string",
-      "description": "The machine-readable event name, in snake_case."
+      "description": "The machine-readable event name, in snake_case. It names the function and the file in generated code.",
+      "pattern": "^_*[A-Za-z][A-Za-z0-9_-]*$"
     },
     "display_name": {
       "type": "string",
@@ -93,6 +94,9 @@
         "null"
       ],
       "description": "The event's properties, by name.",
+      "propertyNames": {
+        "pattern": "^_*[A-Za-z][A-Za-z0-9_ -]*$"
+      },
       "additionalProperties": {
         "type": "object",
         "description": "A property of the event.",

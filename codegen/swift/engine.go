@@ -5,7 +5,6 @@ import (
 	_ "embed"
 	"fmt"
 	"path/filepath"
-	"strconv"
 	"text/template"
 
 	"github.com/dejanradmanovic/event-spec/codegen"
@@ -23,12 +22,14 @@ var catalogTmpl string
 // swiftCase converts an enum value to a camelCase Swift enum case name,
 // backtick-escaping it when it collides with a reserved word. The raw spec
 // value is kept as the case's String raw value by the template.
-func swiftCase(s string) string { return escapeKeyword(codegen.ToCamelCase(s)) }
+func swiftCase(s string) string {
+	return escapeKeyword(codegen.NotStartingWithDigit(codegen.ToCamelCase(codegen.ValueName(s))))
+}
 
 var funcMap = template.FuncMap{
 	"swiftCase":   swiftCase,
-	"swiftStr":    strconv.Quote,
-	"stringList":  codegen.StringList,
+	"swiftStr":    codegen.SwiftString,
+	"stringList":  codegen.SwiftStringList,
 	"float":       codegen.FormatFloat,
 	"deref":       codegen.Deref,
 	"anySampling": codegen.AnySampling,

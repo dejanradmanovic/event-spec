@@ -10,7 +10,7 @@ export * from './catalog';
 export class EventSpec {
     constructor(private readonly client: Client) {}
 {{range .Events}}{{if .IsDeprecated}}
-    /** @deprecated {{.Description}} */{{end}}
+    /** @deprecated {{comment .Description}} */{{end}}
     readonly {{.MethodName}} = ({{template "lead" .}}{{if .HasProps}}props: {{.ParamsTypeName}}, {{end}}opts?: TrackOptions) =>
         {{.MethodName}}(this.client{{template "leadArgs" .}}{{if .HasProps}}, props{{end}}, opts);
 {{end}}}

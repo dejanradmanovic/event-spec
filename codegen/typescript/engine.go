@@ -2,9 +2,10 @@ package typescript
 
 import (
 	_ "embed"
-	"encoding/json"
 	"fmt"
 	"path/filepath"
+	"regexp"
+	"strings"
 	"text/template"
 
 	"github.com/dejanradmanovic/event-spec/codegen"
@@ -21,16 +22,30 @@ var catalogTmpl string
 
 var funcMap = template.FuncMap{
 	"joinQuoted": codegen.JoinQuoted,
-	"stringList": codegen.StringList,
-	"js":         jsString,
+	"stringList": codegen.JSStringList,
+	"js":         codegen.JSString,
+	"jsKey":      jsKey,
+	"jsQuote":    jsQuote,
+	"comment":    codegen.CommentText,
 	"float":      codegen.FormatFloat,
 	"deref":      codegen.Deref,
 }
 
-// jsString quotes s as a JavaScript string literal.
-func jsString(s string) string {
-	b, _ := json.Marshal(s)
-	return string(b)
+var plainKey = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
+
+// jsKey writes an object key, in quotes if it needs them.
+func jsKey(s string) string {
+	if plainKey.MatchString(s) {
+		return s
+	}
+	return codegen.JSString(s)
+}
+
+// jsQuote is codegen.JSString with single quotes.
+func jsQuote(s string) string {
+	double := codegen.JSString(s)
+	inner := strings.ReplaceAll(double[1:len(double)-1], `\"`, `"`)
+	return "'" + strings.ReplaceAll(inner, "'", `\'`) + "'"
 }
 
 func init() {

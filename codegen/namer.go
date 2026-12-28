@@ -19,7 +19,7 @@ func ToPascalCase(s string) string {
 		if w == "" {
 			continue
 		}
-		words[i] = strings.ToUpper(w[:1]) + strings.ToLower(w[1:])
+		words[i] = capitalize(w)
 	}
 	return strings.Join(words, "")
 }
@@ -34,7 +34,7 @@ func ToCamelCase(s string) string {
 		if i == 0 {
 			words[i] = strings.ToLower(w)
 		} else {
-			words[i] = strings.ToUpper(w[:1]) + strings.ToLower(w[1:])
+			words[i] = capitalize(w)
 		}
 	}
 	return strings.Join(words, "")
@@ -50,9 +50,12 @@ func ToSnakeCase(s string) string {
 	return strings.Join(words, "_")
 }
 
-// SplitWords splits s on underscores, hyphens, and whitespace.
+func capitalize(word string) string {
+	first := []rune(word)[:1]
+	return strings.ToUpper(string(first)) + strings.ToLower(word[len(string(first)):])
+}
+
+// SplitWords splits s on everything that can't be in an identifier, and on underscores.
 func SplitWords(s string) []string {
-	return strings.FieldsFunc(s, func(r rune) bool {
-		return r == '_' || r == '-' || unicode.IsSpace(r)
-	})
+	return strings.FieldsFunc(s, func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) })
 }

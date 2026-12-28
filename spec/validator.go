@@ -48,24 +48,38 @@ func ValidateEventDef(def *EventDef) []ValidationError {
 		add("event_name", "required")
 	}
 
-	switch def.Status {
-	case StatusDraft, StatusActive, StatusDeprecated, StatusDeleted:
-	case "":
+	if def.Status == "" {
 		add("status", "required; must be one of: draft, active, deprecated, deleted")
+	}
+	if def.Type == "" {
+		add("type", "required; must be one of: track, page, identify, group, alias")
+	}
+	validateChoices(def, add)
+	if def.Status != StatusDeleted { // Its names no longer get into generated code.
+		validateNames(def, add)
+	}
+	// An alias call links two user IDs and carries nothing else, so its wrapper would drop them.
+	if def.Type == TypeAlias && len(def.Properties) > 0 {
+		add("properties", "an alias event has no properties")
+	}
+
+	validateProviderOverrides(def, add)
+
+	return errs
+}
+
+// validateChoices checks the fields that take one of a few values.
+func validateChoices(def *EventDef, add func(field, msg string)) {
+	switch def.Status {
+	case StatusDraft, StatusActive, StatusDeprecated, StatusDeleted, "":
 	default:
 		add("status", fmt.Sprintf("invalid value %q; must be one of: draft, active, deprecated, deleted", def.Status))
 	}
 
 	switch def.Type {
-	case TypeTrack, TypePage, TypeIdentify, TypeGroup, TypeAlias:
-	case "":
-		add("type", "required; must be one of: track, page, identify, group, alias")
+	case TypeTrack, TypePage, TypeIdentify, TypeGroup, TypeAlias, "":
 	default:
 		add("type", fmt.Sprintf("invalid value %q; must be one of: track, page, identify, group, alias", def.Type))
-	}
-	// An alias call links two user IDs and carries nothing else, so its wrapper would drop them.
-	if def.Type == TypeAlias && len(def.Properties) > 0 {
-		add("properties", "an alias event has no properties")
 	}
 
 	validPropTypes := map[PropertyType]bool{
@@ -110,10 +124,6 @@ func ValidateEventDef(def *EventDef) []ValidationError {
 			add("property_priority", fmt.Sprintf("invalid value %q; must be one of: event_wins, context_wins, merge", def.PropertyPriority))
 		}
 	}
-
-	validateProviderOverrides(def, add)
-
-	return errs
 }
 
 // validateProviderOverrides checks that each override renames only what the event sends and

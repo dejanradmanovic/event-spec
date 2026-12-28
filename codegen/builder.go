@@ -18,8 +18,9 @@ func buildTemplateData(events []*spec.EventDef, lc LangConfig, workspace, source
 	sort.Slice(sorted, func(i, j int) bool { return sorted[i].Name < sorted[j].Name })
 
 	td := TemplateData{
-		Workspace:   workspace,
-		Source:      source,
+		Workspace: workspace,
+		// Python has it in docstrings, which quotes and backslashes could end.
+		Source:      strings.NewReplacer(`"`, "'", `\`, "/").Replace(CommentText(source)),
 		Package:     pkg,
 		GeneratedAt: time.Now().UTC(),
 		Lang:        lc,
@@ -131,6 +132,11 @@ func eventType(t spec.EventType) string {
 	return string(t)
 }
 
+// notInDestination keeps a destination's name, which is also in comments, from ending them.
+func notInDestination(r rune) bool {
+	return !unicode.IsLetter(r) && !unicode.IsDigit(r) && !strings.ContainsRune(" .:-_", r)
+}
+
 // buildDestinations returns the template data for a source's destinations, sorted by name.
 // It fails on a name that makes no identifier, and on two names that make the same one.
 func buildDestinations(names []string, namer Namer) ([]DestinationTemplateData, error) {
@@ -139,8 +145,11 @@ func buildDestinations(names []string, namer Namer) ([]DestinationTemplateData, 
 	out := make([]DestinationTemplateData, 0, len(sorted))
 	seen := map[string]string{}
 	for _, name := range sorted {
+		if strings.ContainsFunc(name, notInDestination) {
+			return nil, fmt.Errorf("destination %q: the name can have letters, digits, spaces, dots, colons, hyphens and underscores", name)
+		}
 		pascal := ToPascalCase(name)
-		if pascal == "" || !unicode.IsLetter(rune(pascal[0])) {
+		if pascal == "" || !unicode.IsLetter([]rune(pascal)[0]) {
 			return nil, fmt.Errorf("destination %q: the name must start with a letter to make an identifier", name)
 		}
 		if other, ok := seen[pascal]; ok {

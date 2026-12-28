@@ -177,6 +177,10 @@ func TestParseSchemaVer(t *testing.T) {
 		{"1-2-0-extra", 0, 0, 0, true},
 		{"a-b-c", 0, 0, 0, true},
 		{"1.2.0", 0, 0, 0, true},
+		{"1-2-0x", 0, 0, 0, true},
+		{"1-2-0\nx", 0, 0, 0, true},
+		{"1 -2-0", 0, 0, 0, true},
+		{"+1-2-0", 0, 0, 0, true},
 		{"", 0, 0, 0, true},
 	}
 

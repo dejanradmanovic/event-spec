@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"strconv"
 	"strings"
 
 	"gopkg.in/yaml.v3"
@@ -216,14 +217,16 @@ func ParseSchemaVer(v string) (SchemaVer, error) {
 		return SchemaVer{}, fmt.Errorf("invalid SchemaVer %q: must be MAJOR-MINOR-PATCH", v)
 	}
 	sv := SchemaVer{Raw: v}
-	if n, err := fmt.Sscanf(parts[0], "%d", &sv.Major); n != 1 || err != nil {
-		return SchemaVer{}, fmt.Errorf("invalid SchemaVer %q: major is not an integer", v)
-	}
-	if n, err := fmt.Sscanf(parts[1], "%d", &sv.Minor); n != 1 || err != nil {
-		return SchemaVer{}, fmt.Errorf("invalid SchemaVer %q: minor is not an integer", v)
-	}
-	if n, err := fmt.Sscanf(parts[2], "%d", &sv.Patch); n != 1 || err != nil {
-		return SchemaVer{}, fmt.Errorf("invalid SchemaVer %q: patch is not an integer", v)
+	for i, part := range []struct {
+		name string
+		to   *int
+	}{{"major", &sv.Major}, {"minor", &sv.Minor}, {"patch", &sv.Patch}} {
+		// ParseUint takes digits only: no sign, and nothing after them.
+		n, err := strconv.ParseUint(parts[i], 10, 31)
+		if err != nil {
+			return SchemaVer{}, fmt.Errorf("invalid SchemaVer %q: %s is not an integer", v, part.name)
+		}
+		*part.to = int(n)
 	}
 	return sv, nil
 }
