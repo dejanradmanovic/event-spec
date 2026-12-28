@@ -8,9 +8,10 @@ on:
         required: true
         type: string
 
+# A job that tags, writes to the release or publishes a package asks for that itself. The
+# others run code from the repository and its dependencies with a token that only reads.
 permissions:
-  contents: write
-  packages: write
+  contents: read
 
 jobs:
   # ── Gate: nothing below publishes until every check here has passed ───────
@@ -84,6 +85,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-go@v7
         with:
@@ -118,6 +121,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - uses: pnpm/action-setup@v6.1.1
         with:
@@ -157,6 +162,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-java@v6
         with:
@@ -180,6 +187,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       # Without Package.swift this job passes with a notice, so the gate stays green on a
       # branch that has no Swift package.
@@ -217,6 +226,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - uses: astral-sh/setup-uv@v10.4.2
         with:
@@ -251,6 +262,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - uses: pnpm/action-setup@v6.1.1
         with:
@@ -284,6 +297,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-go@v7
         with:
@@ -313,6 +328,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-go@v7
         with:
@@ -342,6 +359,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-go@v7
         with:
@@ -373,6 +392,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - uses: astral-sh/setup-uv@v10.4.2
 
@@ -390,6 +411,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - uses: purcell/setup-emacs@v8.0
         with:
@@ -420,6 +443,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Install Rust
         run: |
@@ -451,8 +476,11 @@ jobs:
     name: Tag — push v{version} (Go modules, Swift package)
     needs: gate
     runs-on: ubuntu-latest
+    permissions:
+      contents: write # pushes the tags
 
     steps:
+      # Keeps the credential, which the pushes below use.
       - uses: actions/checkout@v7
 
       - name: Create and push tag
@@ -494,9 +522,14 @@ jobs:
     name: Go — build, release, publish images
     needs: [gate, tag]
     runs-on: ubuntu-latest
+    permissions:
+      contents: write # creates the release
+      packages: write # pushes the images
 
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-go@v7
         with:
@@ -610,12 +643,16 @@ jobs:
     name: VS Code extension — package, attach to the release
     needs: [gate, release-go]
     runs-on: ubuntu-latest
+    permissions:
+      contents: write # attaches to the release
     defaults:
       run:
         working-directory: editors/vscode
 
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - uses: pnpm/action-setup@v6.1.1
         with:
@@ -653,12 +690,16 @@ jobs:
     name: JetBrains plugin — build, attach to the release
     needs: [gate, release-go]
     runs-on: ubuntu-latest
+    permissions:
+      contents: write # attaches to the release
     defaults:
       run:
         working-directory: editors/jetbrains
 
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-java@v6
         with:
@@ -683,12 +724,16 @@ jobs:
     name: Eclipse plugin — build, attach to the release
     needs: [gate, release-go]
     runs-on: ubuntu-latest
+    permissions:
+      contents: write # attaches to the release
     defaults:
       run:
         working-directory: editors/eclipse
 
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-java@v6
         with:
@@ -719,10 +764,13 @@ jobs:
     name: Neovim plugin — push to event-spec.nvim
     needs: [gate, tag]
     runs-on: ubuntu-latest
+    permissions:
+      contents: read # pushes with a deploy key
 
     steps:
       - uses: actions/checkout@v7
         with:
+          persist-credentials: false
           fetch-depth: 0
 
       - name: Push editors/neovim
@@ -751,10 +799,13 @@ jobs:
     name: Sublime Text package — push to LSP-event-spec
     needs: [gate, tag]
     runs-on: ubuntu-latest
+    permissions:
+      contents: read # pushes with a deploy key
 
     steps:
       - uses: actions/checkout@v7
         with:
+          persist-credentials: false
           fetch-depth: 0
 
       - name: Push editors/sublime
@@ -782,9 +833,14 @@ jobs:
     name: TypeScript — build, publish all packages
     needs: [gate, tag]
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write # publishes to GitHub Packages
 
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - uses: pnpm/action-setup@v6.1.1
         with:
@@ -822,9 +878,14 @@ jobs:
     name: Kotlin — publish to GitHub Packages and Maven Central
     needs: [gate, tag]
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write # publishes to GitHub Packages
 
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-java@v6
         with:
@@ -873,6 +934,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - uses: astral-sh/setup-uv@v10.4.2
 
