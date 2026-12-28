@@ -60,6 +60,12 @@ func annotateOrder(node *yaml.Node, v any) {
 					order = append(order, child.Content[j].Value)
 				}
 				val[orderKey] = order
+				// Its keys are names, not schema keywords: an event has a setting named properties.
+				named, _ := val[key].(map[string]any)
+				for j := 0; j+1 < len(child.Content); j += 2 {
+					annotateOrder(child.Content[j+1], named[child.Content[j].Value])
+				}
+				continue
 			}
 			annotateOrder(child, val[key])
 		}

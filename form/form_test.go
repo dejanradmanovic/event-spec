@@ -51,6 +51,9 @@ func TestDescribe(t *testing.T) {
 	if owner := find(fields, "owner"); owner == nil || owner.Set {
 		t.Errorf("%+v", owner)
 	}
+	if last := fields[len(fields)-1]; last.Key != "property_priority" {
+		t.Errorf("the last field is %s", last.Key)
+	}
 	for _, text := range []string{"- a", "a", "a: ["} {
 		if _, err := form.Describe("event", text); err == nil {
 			t.Errorf("%q is no event", text)
