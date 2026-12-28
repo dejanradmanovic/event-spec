@@ -16,7 +16,6 @@ import (
 
 // openRegistry constructs a Registry from the workspace config.
 // For git mode the local cache must already exist — run 'event-spec pull' first.
-// For server mode an error is returned; the server client is not yet implemented.
 func openRegistry(cfg *spec.WorkspaceConfig) (registry.Registry, error) {
 	switch cfg.Registry.Mode {
 	case spec.RegistryModeGit:
@@ -89,7 +88,7 @@ func gitCacheDir(cfg *spec.WorkspaceConfig) (string, error) {
 // first error, which would hide subsequent problems).
 //
 // For git mode the cache must already exist; run 'event-spec pull' first.
-// For server mode an error is returned (not yet implemented).
+// For server mode an error is returned: the specs aren't files.
 func resolveSpecsPath(cfg *spec.WorkspaceConfig) (string, error) {
 	switch cfg.Registry.Mode {
 	case spec.RegistryModeGit:

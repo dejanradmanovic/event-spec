@@ -33,6 +33,7 @@ It works on the workspace that holds the folder the editor opened.`,
 				Version:   version,
 				Open:      openLSPWorkspace,
 				Workspace: lspWorkspace,
+				Registry:  publishedSpecs.of,
 				Generate:  lspGenerate,
 				Scaffold:  lspScaffold,
 				Catalog:   lspCatalog,
@@ -92,10 +93,17 @@ func lspWorkspace(overlay spec.Overlay) (spec.WorkspaceOptions, error) {
 		opts.DestinationsDir = abs(cfg.DestinationsDir)
 	}
 	opts.Config, opts.ConfigPath = cfg, cfgPath
+	if cfg.Registry.Mode == spec.RegistryModeServer {
+		// What the server has is read when the workspace is checked.
+		if opts.SpecsDir = unpublishedSpecsDir(cfg); opts.SpecsDir != "" {
+			opts.SpecsDir = abs(opts.SpecsDir)
+		}
+		return opts, nil
+	}
 	specsDir, err := resolveSpecsPath(cfg)
 	if err != nil {
-		// A server registry, or a git cache not pulled yet: check the rest.
-		opts.SpecsDir = ""
+		// A git cache not pulled yet: check the rest.
+		opts.SpecsDir, opts.Incomplete = "", true
 		return opts, err
 	}
 	opts.SpecsDir = abs(specsDir)

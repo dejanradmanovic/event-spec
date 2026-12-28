@@ -224,36 +224,6 @@ destinations_dir: destinations
 	}
 }
 
-// TestValidateCmd_ServerMode_NotImplemented — server mode should return a clear error.
-func TestValidateCmd_ServerMode_NotImplemented(t *testing.T) {
-	root := t.TempDir()
-	content := `version: 1
-workspace: test-workspace
-registry:
-  mode: server
-  url: https://registry.example.com
-sources_dir: sources
-destinations_dir: destinations
-`
-	if err := os.WriteFile(filepath.Join(root, "event-spec.yaml"), []byte(content), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	withWorkDir(t, root)
-
-	cmd := newValidateCmd()
-	cmd.SetOut(&bytes.Buffer{})
-	cmd.SetErr(&bytes.Buffer{})
-	cmd.SetArgs([]string{})
-
-	err := cmd.Execute()
-	if err == nil {
-		t.Fatal("expected error for server mode")
-	}
-	if !strings.Contains(err.Error(), "server") {
-		t.Errorf("error should mention 'server', got: %v", err)
-	}
-}
-
 // --- Workspace-mode validation (sources, destinations, workspace config) ---
 
 // TestValidateCmd_WorkspaceMode_ValidatesAll — workspace with specs, sources, and

@@ -43,6 +43,15 @@ event-spec validate ./specs
 event-spec validate ./specs/ecommerce
 ```
 
+## With a server registry
+
+With a [server registry](../registry/server.md), the specs are on the server, which checked them when they were published. `validate` checks the files the workspace has: `event-spec.yaml`, its sources and destinations, and the event specs in `specs_dir` that you are about to publish. It reads what the server holds, with `registry.api_key`, so that these files can refer to it:
+
+- a source can pin a version that is only on the server
+- a source or an event spec can name a destination that is only on the server
+
+A file in the workspace counts instead of the server's copy with the same name. Any role can read the server, so a `viewer` key is enough. If the server can't be reached, `validate` fails.
+
 ## Version pins and retired versions
 
 Deprecated and deleted versions are part of a healthy plan: keep them rather than removing the files, since sources can pin them. On their own they produce no warning, so a plan that keeps them passes `--strict`.
@@ -106,6 +115,11 @@ warning: sources/ios-app.yaml: pins auth/user_logged_out 1-0-0, which is deleted
 On success:
 ```
 validated 12 event spec(s), 3 source(s), 2 destination(s): ok
+```
+
+With a server registry, a second line says what the references were checked against:
+```
+checked against 54 published event version(s) at https://registry.example.com
 ```
 
 ### JSON
