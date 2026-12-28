@@ -2,6 +2,7 @@ package spec
 
 import (
 	"encoding/json"
+	"maps"
 	"strings"
 	"testing"
 )
@@ -68,5 +69,32 @@ func TestNamePatternsInJSONSchema(t *testing.T) {
 	}
 	if got := schema.Properties.Properties.PropertyNames.Pattern; got != propertyNamePattern.String() {
 		t.Errorf("properties: %s", got)
+	}
+}
+
+// Editors mark a name that isn't allowed where it is, also when it has dots.
+func TestCheckEventDef_NamePositions(t *testing.T) {
+	_, findings := CheckEventDef([]byte(`$schema: https://event-spec.io/schemas/event/v1
+namespace: shop
+name: page.viewed
+version: 1-0-0
+status: active
+type: track
+event_name: Page Viewed
+properties:
+  ok:
+    type: string
+  $id:
+    type: string
+  page.url.full:
+    type: string
+`))
+	lines := map[string]int{}
+	for _, f := range findings {
+		lines[f.Field] = f.Line
+	}
+	want := map[string]int{"name": 3, "properties.$id": 11, "properties.page.url.full": 13}
+	if !maps.Equal(lines, want) {
+		t.Errorf("got %v, want %v", lines, want)
 	}
 }

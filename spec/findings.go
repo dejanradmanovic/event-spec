@@ -278,12 +278,19 @@ func (c *collector) position(path, field string) (line, column int) {
 	}
 	node := root
 	var at *yaml.Node
-	for _, seg := range fieldSegments(field) {
-		next, pos := child(node, seg)
+	segs := fieldSegments(field)
+	for len(segs) > 0 {
+		// A key can have dots in it, such as a property named "page.url".
+		var next, pos *yaml.Node
+		n := 0
+		for next == nil && n < len(segs) {
+			n++
+			next, pos = child(node, strings.Join(segs[:n], "."))
+		}
 		if next == nil {
 			break
 		}
-		node, at = next, pos
+		node, at, segs = next, pos, segs[n:]
 	}
 	if at == nil {
 		return 0, 0
