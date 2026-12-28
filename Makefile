@@ -37,9 +37,12 @@ test-cover:
 	go test -coverprofile=coverage.out ./...
 	go tool cover -html=coverage.out
 
+# The Kotlin targets name sh, since make on Windows starts a plain command without one, and
+# Windows can't run the gradlew script itself.
+
 ## test-kotlin: run Kotlin SDK tests
 test-kotlin:
-	./sdk/kotlin/gradlew -p sdk/kotlin test
+	sh ./sdk/kotlin/gradlew -p sdk/kotlin test
 
 ## test-swift: run Swift SDK tests (skipped when no Swift toolchain is present)
 test-swift:
@@ -74,7 +77,7 @@ lint:
 
 ## lint-kotlin: check Kotlin source formatting
 lint-kotlin:
-	./sdk/kotlin/gradlew -p sdk/kotlin ktfmtCheck
+	sh ./sdk/kotlin/gradlew -p sdk/kotlin ktfmtCheck
 
 ## lint-swift: check Swift source formatting (skipped when no Swift toolchain is present)
 lint-swift:
@@ -105,7 +108,7 @@ fmt:
 
 ## fmt-kotlin: format Kotlin source files
 fmt-kotlin:
-	./sdk/kotlin/gradlew -p sdk/kotlin ktfmtFormat
+	sh ./sdk/kotlin/gradlew -p sdk/kotlin ktfmtFormat
 
 ## fmt-swift: format Swift source files (skipped when no Swift toolchain is present)
 fmt-swift:
