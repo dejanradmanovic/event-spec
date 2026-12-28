@@ -2,7 +2,9 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"io/fs"
 	"path/filepath"
 
 	"github.com/dejanradmanovic/event-spec/codegen/audit"
@@ -35,19 +37,16 @@ func newAuditCmd() *cobra.Command {
 			var defs []*spec.EventDef
 			var src *spec.SourceDef
 
-			if len(args) > 0 {
+			switch {
+			case len(args) > 0:
 				if cfgErr != nil {
 					return fmt.Errorf("read event-spec.yaml: %w", cfgErr)
 				}
 				sourceName = args[0]
-				sourcesDir := cfg.SourcesDir
-				if sourcesDir == "" {
-					sourcesDir = "./sources"
-				}
 				var err error
-				src, err = spec.LoadSourceDef(filepath.Join(sourcesDir, sourceName+".yaml"))
+				src, err = sourceToAudit(cfg, sourceName)
 				if err != nil {
-					return fmt.Errorf("load source %q: %w", sourceName, err)
+					return err
 				}
 				language = src.Language
 
@@ -63,7 +62,33 @@ func newAuditCmd() *cobra.Command {
 				for _, w := range deletedPins(allDefs, src) {
 					_, _ = fmt.Fprintf(cmd.ErrOrStderr(), "warning: %s\n", w)
 				}
-			} else {
+			case cfgErr == nil && cfg.Registry.Mode == spec.RegistryModeServer:
+				client, err := serverClient(cfg)
+				if err != nil {
+					return err
+				}
+				allDefs, err := listAllEvents(context.Background(), client)
+				if err != nil {
+					return fmt.Errorf("list events: %w", err)
+				}
+				defs = selectVersions(allDefs, nil)
+
+				// The language of the first source here, or else on the server.
+				if srcDefs, _ := spec.WalkSourceDefs(sourcesDirOf(cfg)); len(srcDefs) > 0 {
+					language = srcDefs[0].Language
+				} else {
+					published, err := client.Sources(context.Background())
+					if err != nil {
+						return fmt.Errorf("list sources: %w", err)
+					}
+					if len(published) > 0 {
+						language = published[0].Language
+					}
+				}
+				if language == "" {
+					language = "go"
+				}
+			default:
 				// No source arg: use local specs and attempt to infer language.
 				var specsDir string
 				if cfgErr == nil {
@@ -174,8 +199,12 @@ func newAuditCmd() *cobra.Command {
 			if strict {
 				for _, u := range report.Unused {
 					if u.Required {
+						declared := u.SpecFile
+						if declared == "" { // It is on a server.
+							declared = "version " + u.Version
+						}
 						violations = append(violations, fmt.Sprintf(
-							"required event %q is unused (spec: %s)", u.EventKey, u.SpecFile,
+							"required event %q is unused (spec: %s)", u.EventKey, declared,
 						))
 					}
 				}
@@ -205,4 +234,30 @@ func newAuditCmd() *cobra.Command {
 	}
 
 	return cmd
+}
+
+// sourceToAudit loads a source from its file. With a server registry, one without a file here can
+// also be on the server.
+func sourceToAudit(cfg *spec.WorkspaceConfig, name string) (*spec.SourceDef, error) {
+	src, err := spec.LoadSourceDef(filepath.Join(sourcesDirOf(cfg), name+".yaml"))
+	if err == nil {
+		return src, nil
+	}
+	if cfg.Registry.Mode != spec.RegistryModeServer || !errors.Is(err, fs.ErrNotExist) {
+		return nil, fmt.Errorf("load source %q: %w", name, err)
+	}
+	client, err := serverClient(cfg)
+	if err != nil {
+		return nil, err
+	}
+	published, err := client.Sources(context.Background())
+	if err != nil {
+		return nil, fmt.Errorf("list sources: %w", err)
+	}
+	for i := range published {
+		if published[i].Name == name {
+			return &published[i], nil
+		}
+	}
+	return nil, fmt.Errorf("source %q is neither in %s nor on the server at %s", name, sourcesDirOf(cfg), cfg.Registry.URL)
 }

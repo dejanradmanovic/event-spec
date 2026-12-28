@@ -154,6 +154,15 @@ audit:
 
 Each setting is taken from the first place that sets it: the CLI flag, then the source's `audit` block (when you name a source), then the workspace file's. Paths are relative to the directory you run `event-spec` in.
 
+## With a server registry
+
+With a [server registry](../registry/server.md), `audit` reads the event specs from the server, with `registry.api_key`. Any role can read the server, so a `viewer` key is enough. If the server can't be reached, `audit` fails.
+
+- **With a source**, it uses the source's file in the workspace. Without one, it uses the source of that name on the server, with its `audit` settings.
+- **Without a source**, it checks every event on the server. The language is that of the first source in the workspace, or else of the first one on the server.
+
+An unused event is listed with its version, since its spec isn't a file here. In the JSON report, its `spec_file` is empty.
+
 ## CI usage
 
 ```bash
