@@ -18,6 +18,16 @@ version heading in a separate pull request just before the release is dispatched
 
 ## [Unreleased]
 
+### Added
+
+- **The `form` package** describes an event spec, source, destination or `event-spec.yaml` as a form, and makes a form's changes to its text while keeping the rest, comments included. The language server's forms are built on it, and Go programs can now use it too.
+- **`spec.CheckEventDef`** checks the text of one event spec that isn't in a workspace, and says which line each problem is on.
+
+### Changed
+
+- **Comparing versions covers a property's `pattern`, `minimum`, `maximum`, `default` and `aliases`, and adding or removing a whole `enum`.** A constraint that may refuse values it took before needs a major version, one that only allows more a minor one. Before, `diff`, `validate`, publishing and the registry's UI didn't notice such a change, so publishing it over the same version was accepted and lost, and a new `enum` counted as harmless. Published versions stay as they are.
+- **Every change to a property is reported.** Making one optional hid a removed enum value in the same version, so a breaking change could pass as a minor one.
+
 ### Security
 
 - **The registry server no longer allocates a destination's whole `batch_size` up front.** A destination config with a very large `batch_size`, which anyone allowed to create or update destinations could send, made the server allocate a buffer of that size when it checked the destination or built its provider, failing the request or using up its memory. A provider's queue now allocates room for at most 1,024 messages to start with, and grows as messages arrive, to `batch_size` and `max_queue_size` as before.

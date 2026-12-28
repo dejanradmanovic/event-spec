@@ -81,9 +81,8 @@ type document struct {
 
 // Server is one language server session.
 type Server struct {
-	cfg     Config
-	out     *writer
-	schemas map[string]map[string]any
+	cfg Config
+	out *writer
 
 	mu          sync.Mutex
 	docs        map[string]*document // by clean path
@@ -111,7 +110,6 @@ func Serve(r io.Reader, w io.Writer, cfg Config) error {
 	s := &Server{
 		cfg:       cfg,
 		out:       &writer{w: w},
-		schemas:   loadSchemas(),
 		docs:      map[string]*document{},
 		published: map[string]bool{},
 	}

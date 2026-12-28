@@ -1,5 +1,7 @@
 package lsp
 
+import "github.com/dejanradmanovic/event-spec/internal/specschema"
+
 // MethodChoices is a request, with no params, for the values the scaffolding commands take,
 // so a client can offer them in a picker.
 const MethodChoices = "event-spec/choices"
@@ -21,11 +23,11 @@ type Choices struct {
 
 func (s *Server) choices() Choices {
 	at := func(kind string, path ...string) []string {
-		sch := s.schemas[kind]
+		sch := specschema.All()[kind]
 		for _, seg := range path {
-			sch = child(sch, seg)
+			sch = specschema.Child(sch, seg)
 		}
-		out := values(sch)
+		out := specschema.Values(sch)
 		if out == nil {
 			out = []string{}
 		}

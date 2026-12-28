@@ -3,6 +3,7 @@ package spec_test
 import (
 	"path/filepath"
 	"sort"
+	"strings"
 	"testing"
 
 	"github.com/dejanradmanovic/event-spec/spec"
@@ -347,5 +348,50 @@ func TestValidateVersionBump(t *testing.T) {
 				t.Errorf("ValidateVersionBump(%s→%s): wantErr=%v, got err=%v", tt.from, tt.to, tt.wantErr, err)
 			}
 		})
+	}
+}
+
+func TestDiffProperty(t *testing.T) {
+	num := func(f float64) *float64 { return &f }
+	diff := func(from, to spec.PropertyDef) string {
+		from.Type, to.Type = spec.PropertyTypeString, spec.PropertyTypeString
+		var out []string
+		for _, c := range spec.Diff(
+			&spec.EventDef{Properties: map[string]spec.PropertyDef{"p": from}},
+			&spec.EventDef{Properties: map[string]spec.PropertyDef{"p": to}},
+		) {
+			line := string(c.Kind)
+			if c.Breaking {
+				line += "!"
+			}
+			out = append(out, strings.TrimSpace(line+" "+c.From+" > "+c.To))
+		}
+		return strings.Join(out, "; ")
+	}
+	for _, tc := range []struct {
+		name     string
+		from, to spec.PropertyDef
+		want     string
+	}{
+		{"nothing", spec.PropertyDef{Default: 1, Minimum: num(1)}, spec.PropertyDef{Default: 1.0, Minimum: num(1)}, ""},
+		{"a new enum", spec.PropertyDef{}, spec.PropertyDef{Enum: []string{"a", "b"}}, "tighten_constraint!  > enum a,b"},
+		{"no enum any more", spec.PropertyDef{Enum: []string{"a"}}, spec.PropertyDef{}, "loosen_constraint enum a >"},
+		{"enum values swapped", spec.PropertyDef{Enum: []string{"a", "b"}}, spec.PropertyDef{Enum: []string{"b", "c"}},
+			"remove_enum_value! a >; add_enum_value  > c"},
+		{"a new pattern", spec.PropertyDef{}, spec.PropertyDef{Pattern: "^a"}, "tighten_constraint!  > pattern ^a"},
+		{"another pattern", spec.PropertyDef{Pattern: "^a"}, spec.PropertyDef{Pattern: "^b"}, "tighten_constraint! pattern ^a > pattern ^b"},
+		{"no pattern any more", spec.PropertyDef{Pattern: "^a"}, spec.PropertyDef{}, "loosen_constraint pattern ^a >"},
+		{"minimum up", spec.PropertyDef{Minimum: num(0)}, spec.PropertyDef{Minimum: num(0.5)}, "tighten_constraint! minimum 0 > minimum 0.5"},
+		{"minimum down", spec.PropertyDef{Minimum: num(1)}, spec.PropertyDef{Minimum: num(0)}, "loosen_constraint minimum 1 > minimum 0"},
+		{"a new maximum", spec.PropertyDef{}, spec.PropertyDef{Maximum: num(9)}, "tighten_constraint!  > maximum 9"},
+		{"maximum up", spec.PropertyDef{Maximum: num(9)}, spec.PropertyDef{Maximum: num(10)}, "loosen_constraint maximum 9 > maximum 10"},
+		{"default and aliases", spec.PropertyDef{Default: "a"}, spec.PropertyDef{Default: "b", Aliases: []string{"q"}},
+			"default_changed \"a\" > \"b\"; aliases_modified  > q"},
+		{"a harmless change doesn't hide a breaking one", spec.PropertyDef{Required: true, Enum: []string{"a", "b"}},
+			spec.PropertyDef{Enum: []string{"a"}, Description: "x"}, "make_optional  >; remove_enum_value! b >"},
+	} {
+		if got := diff(tc.from, tc.to); got != tc.want {
+			t.Errorf("%s: %q, want %q", tc.name, got, tc.want)
+		}
 	}
 }

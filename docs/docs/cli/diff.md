@@ -100,9 +100,12 @@ Version: declared 2-0-0, required 2-0-0 — ok
 | Change property type | Yes |
 | Make optional → required | Yes |
 | Remove enum value | Yes |
+| Add an `enum` or `pattern`, change a `pattern`, raise a `minimum`, lower a `maximum` | Yes |
 | Add optional property | No |
 | Make required → optional | No |
 | Add enum value | No |
+| Remove an `enum` or `pattern`, lower or remove a `minimum`, raise or remove a `maximum` | No |
+| Change a `default` or `aliases` | No |
 | Description-only change | No |
 
 ## CI usage

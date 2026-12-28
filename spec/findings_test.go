@@ -92,3 +92,19 @@ func TestValidateWorkspaceConfigValidateFormat(t *testing.T) {
 		}
 	}
 }
+
+func TestCheckEventDef(t *testing.T) {
+	text := "$schema: https://event-spec.io/schemas/event/v1\nnamespace: shop\nname: viewed\nversion: 1-0-0\n" +
+		"status: active\ntype: track\nevent_name: Viewed\nproperties:\n  id:\n    type: string\n"
+	if def, got := CheckEventDef([]byte(text)); len(got) != 0 || def == nil || def.Name != "viewed" {
+		t.Fatalf("%+v %+v", def, got)
+	}
+	_, got := CheckEventDef([]byte(strings.Replace(text, "type: string", "type: text", 1)))
+	if len(got) != 1 || got[0].Line != 10 || got[0].Field != "properties.id.type" || got[0].Path != "" {
+		t.Fatalf("%+v", got)
+	}
+	def, got := CheckEventDef([]byte("name: x\n  bad: ["))
+	if def != nil || len(got) != 1 || got[0].Line == 0 {
+		t.Fatalf("%+v %+v", def, got)
+	}
+}
