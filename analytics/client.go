@@ -3,8 +3,10 @@ package analytics
 import (
 	"context"
 	"crypto/rand"
+	"errors"
 	"fmt"
 	"log/slog"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -243,6 +245,22 @@ func (c *Client) Flush(ctx context.Context) error {
 	return nil
 }
 
+// Shutdown sends what the configured providers still hold, and stops them. The client must not
+// be used afterwards, nor another client that shares its providers.
+func (c *Client) Shutdown(ctx context.Context) error {
+	c.mu.RLock()
+	ps := slices.Clone(c.providers)
+	c.mu.RUnlock()
+
+	var errs []error
+	for _, p := range ps {
+		if err := p.Shutdown(ctx); err != nil {
+			errs = append(errs, fmt.Errorf("%s: %w", p.Metadata().Name, err))
+		}
+	}
+	return errors.Join(errs...)
+}
+
 // providerFn is the per-provider call executed concurrently during dispatch.
 type providerFn func(ctx context.Context, p provider.Provider, msgID string, ts time.Time, env *hooks.EventEnvelope) error
 
@@ -371,6 +389,11 @@ func (c *Client) dispatchAll(ctx context.Context, operation, eventName, eventSta
 		env = &resolved
 	}
 
+	at := to.timestamp
+	if at.IsZero() {
+		at = time.Now()
+	}
+
 	// Concurrent per-provider dispatch.
 	results := make([]ProviderResult, len(ps))
 	var wg sync.WaitGroup
@@ -393,7 +416,7 @@ func (c *Client) dispatchAll(ctx context.Context, operation, eventName, eventSta
 			}
 
 			start := time.Now()
-			callErr := fn(pctx, p, generateMessageID(), time.Now(), applyOverride(env, operation, to.overrides, dests[i], pName))
+			callErr := fn(pctx, p, generateMessageID(), at, applyOverride(env, operation, to.overrides, dests[i], pName))
 			latency := time.Since(start)
 
 			state := StateDelivered

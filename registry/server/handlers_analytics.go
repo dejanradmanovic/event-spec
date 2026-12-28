@@ -32,25 +32,40 @@ import (
 )
 
 // clientForSource returns (or lazily builds) the analytics.Client for sourceName.
-// The client is constructed from the source's destinations stored in the DB and cached
-// for the lifetime of the server. Thread-safe via double-checked locking.
+// The client is constructed from the source's destinations stored in the DB and cached until
+// the source or one of its destinations changes (see relay_clients.go). The caller must call
+// done once it has finished with the client, which is then free to shut down.
 // Hooks (validation + per-event sampling) are always registered; the eventLookup
 // function respects the hooksEnabled toggle so hook behaviour changes instantly
 // without recreating cached clients.
-func (s *Server) clientForSource(ctx context.Context, sourceName string) (*analytics.Client, error) {
+func (s *Server) clientForSource(ctx context.Context, sourceName string) (c *analytics.Client, done func(), err error) {
 	s.clientsMu.RLock()
-	c, ok := s.clients[sourceName]
+	rc, ok := s.clients[sourceName]
+	if ok {
+		rc.inUse.Add(1)
+	}
 	s.clientsMu.RUnlock()
 	if ok {
-		return c, nil
+		return rc.Client, rc.inUse.Done, nil
 	}
 
+	// The lock is held while the definitions are read, so a change that commits meanwhile
+	// drops this client right after it is cached.
 	s.clientsMu.Lock()
 	defer s.clientsMu.Unlock()
-	if c, ok = s.clients[sourceName]; ok {
-		return c, nil
+	rc, ok = s.clients[sourceName]
+	if !ok {
+		if rc, err = s.buildRelayClient(ctx, sourceName); err != nil {
+			return nil, nil, err
+		}
+		s.clients[sourceName] = rc
 	}
+	rc.inUse.Add(1)
+	return rc.Client, rc.inUse.Done, nil
+}
 
+// buildRelayClient builds the client of a source from its stored definition.
+func (s *Server) buildRelayClient(ctx context.Context, sourceName string) (*relayClient, error) {
 	src, err := s.st.GetSource(ctx, sourceName)
 	if err != nil {
 		return nil, err
@@ -78,7 +93,7 @@ func (s *Server) clientForSource(ctx context.Context, sourceName string) (*analy
 		opts = append(opts, analytics.WithProviders(noop.New()))
 	}
 
-	c = analytics.NewClient(append(opts,
+	c := analytics.NewClient(append(opts,
 		// An event that lists a destination this source doesn't have isn't sent there, by
 		// design, and a missing source destination is logged above: no per-event warning.
 		analytics.WithLogger(slog.New(slog.DiscardHandler)),
@@ -87,8 +102,7 @@ func (s *Server) clientForSource(ctx context.Context, sourceName string) (*analy
 			sampling.New(s.eventLookup),
 		),
 	)...)
-	s.clients[sourceName] = c
-	return c, nil
+	return &relayClient{Client: c, destinations: src.Destinations}, nil
 }
 
 // eventLookup satisfies the hooks.LookupFunc signature used by validation.Hook and sampling.Hook.
@@ -616,16 +630,17 @@ func (s *Server) handleTrack(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	c, err := s.clientForSource(r.Context(), req.Source)
+	c, done, err := s.clientForSource(r.Context(), req.Source)
 	if err != nil {
 		sourceErrResponse(w, req.Source, err)
 		return
 	}
+	defer done()
 
 	err = c.Track(r.Context(), analytics.Event{
 		Name:       req.EventName,
 		Properties: req.Properties,
-	}, append([]analytics.TrackOption{analytics.WithContextOverride(analytics.AnalyticsContext{
+	}, append([]analytics.TrackOption{analytics.WithTimestamp(req.Timestamp), analytics.WithContextOverride(analytics.AnalyticsContext{
 		UserID:      req.Context.UserID,
 		AnonymousID: req.Context.AnonymousID,
 		Attributes:  req.Context.Attributes,
@@ -650,13 +665,15 @@ func (s *Server) handleIdentify(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	c, err := s.clientForSource(r.Context(), req.Source)
+	c, done, err := s.clientForSource(r.Context(), req.Source)
 	if err != nil {
 		sourceErrResponse(w, req.Source, err)
 		return
 	}
+	defer done()
 
 	err = c.Identify(r.Context(), req.UserID, req.Traits,
+		analytics.WithTimestamp(req.Timestamp),
 		analytics.WithContextOverride(analytics.AnalyticsContext{
 			UserID:      req.Context.UserID,
 			AnonymousID: req.Context.AnonymousID,
@@ -681,13 +698,15 @@ func (s *Server) handleGroup(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	c, err := s.clientForSource(r.Context(), req.Source)
+	c, done, err := s.clientForSource(r.Context(), req.Source)
 	if err != nil {
 		sourceErrResponse(w, req.Source, err)
 		return
 	}
+	defer done()
 
 	err = c.Group(r.Context(), req.GroupID, req.Traits,
+		analytics.WithTimestamp(req.Timestamp),
 		analytics.WithContextOverride(analytics.AnalyticsContext{
 			UserID:      req.Context.UserID,
 			AnonymousID: req.Context.AnonymousID,
@@ -712,13 +731,15 @@ func (s *Server) handlePage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	c, err := s.clientForSource(r.Context(), req.Source)
+	c, done, err := s.clientForSource(r.Context(), req.Source)
 	if err != nil {
 		sourceErrResponse(w, req.Source, err)
 		return
 	}
+	defer done()
 
 	err = c.Page(r.Context(), req.Name, req.Properties,
+		analytics.WithTimestamp(req.Timestamp),
 		analytics.WithContextOverride(analytics.AnalyticsContext{
 			UserID:      req.Context.UserID,
 			AnonymousID: req.Context.AnonymousID,
@@ -743,13 +764,15 @@ func (s *Server) handleAlias(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	c, err := s.clientForSource(r.Context(), req.Source)
+	c, done, err := s.clientForSource(r.Context(), req.Source)
 	if err != nil {
 		sourceErrResponse(w, req.Source, err)
 		return
 	}
+	defer done()
 
 	err = c.Alias(r.Context(), req.UserID, req.PreviousID,
+		analytics.WithTimestamp(req.Timestamp),
 		analytics.WithContextOverride(analytics.AnalyticsContext{
 			UserID:      req.Context.UserID,
 			AnonymousID: req.Context.AnonymousID,
@@ -774,11 +797,12 @@ func (s *Server) handleBatch(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	c, err := s.clientForSource(r.Context(), req.Source)
+	c, done, err := s.clientForSource(r.Context(), req.Source)
 	if err != nil {
 		sourceErrResponse(w, req.Source, err)
 		return
 	}
+	defer done()
 
 	for i, item := range req.Events {
 		ec := mergeEventContext(req.Context, item.Context)
@@ -787,21 +811,22 @@ func (s *Server) handleBatch(w http.ResponseWriter, r *http.Request) {
 			AnonymousID: ec.AnonymousID,
 			Attributes:  ec.Attributes,
 		})
+		at := analytics.WithTimestamp(item.Timestamp)
 
 		var dispatchErr error
 		switch item.Type {
 		case "track":
 			dispatchErr = c.Track(r.Context(), analytics.Event{Name: item.EventName, Properties: item.Properties},
-				append([]analytics.TrackOption{ctxOpt}, s.specOptions(item.EventName)...)...)
+				append([]analytics.TrackOption{ctxOpt, at}, s.specOptions(item.EventName)...)...)
 			s.warnUnknownEvent(r.Context(), req.Source, item.EventName)
 		case "identify":
-			dispatchErr = c.Identify(r.Context(), item.UserID, item.Traits, ctxOpt)
+			dispatchErr = c.Identify(r.Context(), item.UserID, item.Traits, ctxOpt, at)
 		case "group":
-			dispatchErr = c.Group(r.Context(), item.GroupID, item.Traits, ctxOpt)
+			dispatchErr = c.Group(r.Context(), item.GroupID, item.Traits, ctxOpt, at)
 		case "page":
-			dispatchErr = c.Page(r.Context(), item.Name, item.Properties, ctxOpt)
+			dispatchErr = c.Page(r.Context(), item.Name, item.Properties, ctxOpt, at)
 		case "alias":
-			dispatchErr = c.Alias(r.Context(), item.UserID, item.PreviousID, ctxOpt)
+			dispatchErr = c.Alias(r.Context(), item.UserID, item.PreviousID, ctxOpt, at)
 		default:
 			jsonError(w, fmt.Sprintf("events[%d]: unknown type %q", i, item.Type), http.StatusBadRequest)
 			return
@@ -828,22 +853,29 @@ func (s *Server) handleFlush(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if req.Source != "" {
-		c, err := s.clientForSource(r.Context(), req.Source)
+		c, done, err := s.clientForSource(r.Context(), req.Source)
 		if err != nil {
 			sourceErrResponse(w, req.Source, err)
 			return
 		}
+		defer done()
 		if err := c.Flush(r.Context()); err != nil {
 			jsonError(w, err.Error(), http.StatusInternalServerError)
 			return
 		}
 	} else {
 		s.clientsMu.RLock()
-		clients := make([]*analytics.Client, 0, len(s.clients))
+		clients := make([]*relayClient, 0, len(s.clients))
 		for _, c := range s.clients {
+			c.inUse.Add(1)
 			clients = append(clients, c)
 		}
 		s.clientsMu.RUnlock()
+		defer func() {
+			for _, c := range clients {
+				c.inUse.Done()
+			}
+		}()
 
 		for _, c := range clients {
 			if err := c.Flush(r.Context()); err != nil {

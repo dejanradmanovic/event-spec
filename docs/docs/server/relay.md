@@ -133,4 +133,12 @@ Each source lists its destination names. When an event arrives:
 3. It builds (or retrieves from cache) an analytics client with one provider per destination.
 4. The event is dispatched to all providers.
 
-Updating a source's destination list takes effect on the next event — the per-source client cache is invalidated automatically.
+Changing or deleting a source or a destination takes effect on the next event: the server drops the cached clients built from it. Events it accepted before the change are still sent where they were going. With several servers on one database, only the one that made the change notices it, so restart the others.
+
+## When an event happened
+
+A request's `timestamp` says when the event happened, and destinations get that time. Every SDK's event-spec server provider sends it, so an event that waited on a device keeps its own time. Without a `timestamp`, the event has the time the server received it.
+
+## Restarting the server
+
+Destinations send events in batches, so the server holds accepted events in memory for a moment. On `SIGINT` and `SIGTERM` it stops taking requests and sends what it still holds, for up to 30 seconds in all. Events it holds when it is killed or crashes are lost.

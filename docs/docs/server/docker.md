@@ -74,6 +74,7 @@ services:
       - ./data:/data
     command: ["--db", "file:/data/registry.db"]
     restart: unless-stopped
+    stop_grace_period: 35s # The server first sends the events it still holds.
 ```
 
 ```bash
@@ -115,6 +116,7 @@ services:
       - "--db"
       - "postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}"
     restart: unless-stopped
+    stop_grace_period: 35s # The server first sends the events it still holds.
 
 volumes:
   pgdata:
