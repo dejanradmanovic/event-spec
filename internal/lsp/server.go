@@ -49,6 +49,10 @@ type Config struct {
 	// workspace config from overlay when it holds it. An error is shown to the user, and the
 	// options it returns are still used.
 	Workspace func(overlay spec.Overlay) (spec.WorkspaceOptions, error)
+	// Registry returns what the workspace's server registry holds, or nil when it has none. It
+	// is asked on every check, so it has to remember its answer. An error is shown to the user,
+	// and the files are checked without it.
+	Registry func(cfg *spec.WorkspaceConfig) (*spec.Published, error)
 	// Generate runs event-spec generate for the sources named, or every source when none are,
 	// and returns what it printed.
 	Generate func(sources []string) (string, error)
@@ -432,6 +436,11 @@ func (s *Server) check(publish bool) spec.Report {
 	var wsErr error
 	if s.cfg.Workspace != nil {
 		opts, wsErr = s.cfg.Workspace(overlay)
+	}
+	if wsErr == nil && s.cfg.Registry != nil && opts.Config != nil {
+		if opts.Published, wsErr = s.cfg.Registry(opts.Config); wsErr != nil {
+			opts.Incomplete = true
+		}
 	}
 	opts.Overlay = overlay
 	s.mu.Lock()

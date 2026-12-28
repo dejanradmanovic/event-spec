@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -54,8 +55,39 @@ type WorkspaceOptions struct {
 	SourcesDir      string
 	DestinationsDir string
 
+	// Published is what a server registry holds. Files can refer to it, and it is not checked
+	// itself: a file of the workspace counts instead of the registry's copy.
+	Published *Published
+
+	// Incomplete is for when the registry couldn't be read. A reference to something that
+	// isn't in the files is then not reported, since it may be in the registry.
+	Incomplete bool
+
 	// Overlay, when set, is read in place of the files on disk it holds.
 	Overlay Overlay
+}
+
+// Published is every event version, source and destination that a registry holds.
+type Published struct {
+	Events       []EventDef
+	Sources      []SourceDef
+	Destinations []DestinationDef
+}
+
+// withPublished returns the workspace's definitions, and those published ones that have no
+// file in the workspace.
+func withPublished[T any](local []*T, published []T, id func(*T) string) []*T {
+	have := make(map[string]bool, len(local))
+	for _, def := range local {
+		have[id(def)] = true
+	}
+	all := slices.Clone(local)
+	for i := range published {
+		if def := &published[i]; !have[id(def)] {
+			all = append(all, def)
+		}
+	}
+	return all
 }
 
 // Report is the result of [ValidateWorkspace]: every finding, in the order the checks ran,
@@ -103,6 +135,14 @@ func ValidateWorkspace(opts WorkspaceOptions) Report {
 		}
 	}
 
+	published := opts.Published
+	if published == nil {
+		published = &Published{}
+	}
+	knownDefs := withPublished(defs, published.Events, func(d *EventDef) string {
+		return d.Namespace + "/" + d.Name + "/" + d.Version
+	})
+
 	var srcDefs []*SourceDef
 	if opts.SourcesDir != "" {
 		var srcErrs []error
@@ -113,7 +153,10 @@ func ValidateWorkspace(opts WorkspaceOptions) Report {
 				c.validation(SeverityError, verr)
 			}
 		}
-		pinErrs, pinWarns, pinNotes := checkPins(srcDefs, defs)
+		pinErrs, pinWarns, pinNotes := checkPins(srcDefs, knownDefs)
+		if opts.Incomplete {
+			pinErrs = nil
+		}
 		for _, groups := range []struct {
 			sev  Severity
 			pins []pinFinding
@@ -139,12 +182,15 @@ func ValidateWorkspace(opts WorkspaceOptions) Report {
 		// The destination names, and every reference to them.
 		nameErrs, nameWarns := CheckDestinationNames(dstDefs)
 		refErrs := nameErrs
-		names := DestinationNameSet(dstDefs)
-		for _, src := range srcDefs {
-			refErrs = append(refErrs, CheckSourceDestinations(src, names)...)
-		}
-		for _, def := range defs {
-			refErrs = append(refErrs, CheckEventDestinations(def, srcDefs, names)...)
+		if !opts.Incomplete {
+			names := DestinationNameSet(withPublished(dstDefs, published.Destinations, func(d *DestinationDef) string { return d.Name }))
+			senders := withPublished(srcDefs, published.Sources, func(d *SourceDef) string { return d.Name })
+			for _, src := range srcDefs {
+				refErrs = append(refErrs, CheckSourceDestinations(src, names)...)
+			}
+			for _, def := range defs {
+				refErrs = append(refErrs, CheckEventDestinations(def, senders, names)...)
+			}
 		}
 		for _, verr := range refErrs {
 			c.validation(SeverityError, verr)

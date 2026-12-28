@@ -57,7 +57,13 @@ func newValidateCmd() *cobra.Command {
 			}
 			if cfgErr == nil {
 				var err error
-				if opts.SpecsDir, err = resolveSpecsPath(cfg); err != nil {
+				if cfg.Registry.Mode == spec.RegistryModeServer {
+					opts.SpecsDir = unpublishedSpecsDir(cfg)
+					opts.Published, err = readPublished(cmd.Context(), cfg)
+				} else {
+					opts.SpecsDir, err = resolveSpecsPath(cfg)
+				}
+				if err != nil {
 					return err
 				}
 				if cfg.SourcesDir != "" {
@@ -68,7 +74,14 @@ func newValidateCmd() *cobra.Command {
 				}
 				opts.Config, opts.ConfigPath = cfg, "event-spec.yaml"
 			}
-			return renderValidation(cmd, spec.ValidateWorkspace(opts), format, strict, true)
+			if err := renderValidation(cmd, spec.ValidateWorkspace(opts), format, strict, true); err != nil {
+				return err
+			}
+			if opts.Published != nil && format == "text" {
+				_, _ = fmt.Fprintf(cmd.OutOrStdout(), "checked against %d published event version(s) at %s\n",
+					len(opts.Published.Events), cfg.Registry.URL)
+			}
+			return nil
 		},
 	}
 

@@ -88,7 +88,7 @@ With `codeActions`, each file of the workspace has these source actions, which r
 
 The server knows a file's kind from its `$schema` key, or else from where it is: an event spec must have `$schema`, a source is in the sources directory, a destination in the destinations directory, and the workspace config is `event-spec.yaml`. Other YAML files, such as CI workflows, get nothing from it.
 
-With a [server registry](../registry/server.md), specs are on the server, so the language server checks sources, destinations and `event-spec.yaml` only. With a [git registry](../registry/git.md) it checks the local cache, after [`pull`](./pull.md).
+With a [server registry](../registry/server.md), specs are on the server. The language server checks the workspace's own files, and reads what the server holds, so that they can refer to it, as [`validate`](./validate.md#with-a-server-registry) does. It reads it again after a minute, after a publish, and when the client asks for the catalog. With a [git registry](../registry/git.md) it checks the local cache, after [`pull`](./pull.md).
 
 ## Catalog
 

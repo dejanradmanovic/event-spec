@@ -29,7 +29,10 @@ const registryTimeout = 15 * time.Second
 // lspCatalog lists the events, sources and destinations of the workspace the language server
 // runs in, from whichever registry it uses. Files that don't parse are left out; diagnostics
 // report them.
-func lspCatalog() (lsp.Catalog, error) { return buildCatalog(true) }
+func lspCatalog() (lsp.Catalog, error) {
+	publishedSpecs.forget() // A client that asks again wants to see what is new.
+	return buildCatalog(true)
+}
 
 // lspIndex is the catalog without usage, for a form's choices.
 func lspIndex() (lsp.Catalog, error) { return buildCatalog(false) }
@@ -281,6 +284,7 @@ func lspPull() (string, error) {
 
 // lspPublish runs event-spec publish on files and returns what it printed.
 func lspPublish(files []string) (string, error) {
+	defer publishedSpecs.forget()
 	return runSubcommand(newPublishCmd(), files)
 }
 
