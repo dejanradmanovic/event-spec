@@ -1,0 +1,72 @@
+package spec
+
+import (
+	"encoding/json"
+	"strings"
+	"testing"
+)
+
+func TestValidateEventDef_Names(t *testing.T) {
+	for _, one := range []struct {
+		change func(*EventDef)
+		field  string // empty when it is fine
+		value  string
+	}{
+		{func(d *EventDef) { d.Name = "../../esc" }, "name", `"../../esc"`},
+		{func(d *EventDef) { d.Name = "a.b" }, "name", `"a.b"`},
+		{func(d *EventDef) { d.Name = "3d_view" }, "name", `"3d_view"`},
+		{func(d *EventDef) { d.Name = "a b" }, "name", `"a b"`},
+		{func(d *EventDef) { d.Name = "_Kebab-case2" }, "", ""},
+		{func(d *EventDef) { d.EventName = "a\nb" }, "event_name", `"a\nb"`},
+		{func(d *EventDef) { d.EventName = `$pageview "24" é \ ${x}` }, "", ""},
+		{func(d *EventDef) { d.Properties = map[string]PropertyDef{`a"b`: {Type: "string"}} }, `properties.a"b`, `"a\"b"`},
+		{func(d *EventDef) { d.Properties = map[string]PropertyDef{"$id": {Type: "string"}} }, "properties.$id", `"$id"`},
+		{func(d *EventDef) { d.Properties = map[string]PropertyDef{"Product ID": {Type: "string"}} }, "", ""},
+		{func(d *EventDef) {
+			d.Properties = map[string]PropertyDef{"a": {Type: "string", Enum: []string{"ok", "x\u2028y"}}}
+		}, "properties.a.enum[1]", `"x\u2028y"`},
+		{func(d *EventDef) {
+			d.Properties = map[string]PropertyDef{"a": {Type: "string", Enum: []string{"N/A", `24"`, ""}}}
+		}, "", ""},
+		{func(d *EventDef) { d.Name, d.Status = "a.b", StatusDeleted }, "", ""},
+		{func(d *EventDef) { d.Description = "two\nlines" }, "", ""},
+	} {
+		def := validProductViewedDef()
+		one.change(def)
+		errs := ValidateEventDef(def)
+		if one.field == "" {
+			if len(errs) > 0 {
+				t.Errorf("%v", errs)
+			}
+			continue
+		}
+		if len(errs) != 1 || errs[0].Field != one.field || !strings.Contains(errs[0].Message, one.value) {
+			t.Errorf("got %v, want one about %s with %s", errs, one.field, one.value)
+		}
+	}
+}
+
+// Editors check names with the JSON Schema.
+func TestNamePatternsInJSONSchema(t *testing.T) {
+	var schema struct {
+		Properties struct {
+			Name       struct{ Pattern string }
+			Properties struct {
+				PropertyNames struct{ Pattern string }
+			}
+		}
+	}
+	raw, ok := JSONSchema("event")
+	if !ok {
+		t.Fatal("no schema")
+	}
+	if err := json.Unmarshal(raw, &schema); err != nil {
+		t.Fatal(err)
+	}
+	if got := schema.Properties.Name.Pattern; got != eventNamePattern.String() {
+		t.Errorf("name: %s", got)
+	}
+	if got := schema.Properties.Properties.PropertyNames.Pattern; got != propertyNamePattern.String() {
+		t.Errorf("properties: %s", got)
+	}
+}

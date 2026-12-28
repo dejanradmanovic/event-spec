@@ -4,11 +4,11 @@
 import EventSpecAnalytics
 {{range $prop := .RequiredProps}}{{if $prop.IsEnum}}
 public enum {{$prop.EnumTypeName}}: String {
-{{range $val := $prop.Enum}}    case {{$val | swiftCase}} = "{{$val}}"
+{{range $val := $prop.Enum}}    case {{$val | swiftCase}} = {{swiftStr $val}}
 {{end}}}
 {{end}}{{end}}{{range $prop := .OptionalProps}}{{if $prop.IsEnum}}
 public enum {{$prop.EnumTypeName}}: String {
-{{range $val := $prop.Enum}}    case {{$val | swiftCase}} = "{{$val}}"
+{{range $val := $prop.Enum}}    case {{$val | swiftCase}} = {{swiftStr $val}}
 {{end}}}
 {{end}}{{end}}{{if .HasProps}}
 public struct {{.ParamsTypeName}} {
@@ -26,8 +26,8 @@ public struct {{.ParamsTypeName}} {
 }
 {{end}}
 {{define "props"}}{{if .HasProps}}[
-{{range .RequiredProps}}                "{{.NameRaw}}": {{if .IsEnum}}props.{{.NameField}}.rawValue{{else}}props.{{.NameField}}{{end}},
-{{end}}{{range .OptionalProps}}                "{{.NameRaw}}": props.{{.NameField}}{{if .IsEnum}}?.rawValue{{end}},
+{{range .RequiredProps}}                {{swiftStr .NameRaw}}: {{if .IsEnum}}props.{{.NameField}}.rawValue{{else}}props.{{.NameField}}{{end}},
+{{end}}{{range .OptionalProps}}                {{swiftStr .NameRaw}}: props.{{.NameField}}{{if .IsEnum}}?.rawValue{{end}},
 {{end}}            ]{{else}}[:]{{end}}{{end}}
 {{- define "draftOpts"}}{{if .IsDraft}}draftOptions(options){{else}}options{{end}}{{end}}
 {{- define "scopeArgs"}}{{if .Destinations}}, destinations: [{{stringList .Destinations}}]{{end}}{{if .ContextProperties}}, contextProperties: [{{stringList .ContextProperties}}]{{end}}{{if .PropertyPriority}}, propertyPriority: .{{swiftCase .PropertyPriority}}{{end}}{{if .ProviderOverrides}}, providerOverrides: [{{range $i, $o := .ProviderOverrides}}{{if $i}}, {{end}}{{swiftStr $o.Key}}: ProviderOverride({{if $o.EventName}}eventName: {{swiftStr $o.EventName}}{{if $o.PropertyMap}}, {{end}}{{end}}{{if $o.PropertyMap}}propertyMap: [{{range $j, $r := $o.PropertyMap}}{{if $j}}, {{end}}{{swiftStr $r.From}}: {{swiftStr $r.To}}{{end}}]{{end}}){{end}}]{{end}}{{end}}
@@ -36,7 +36,7 @@ public struct {{.ParamsTypeName}} {
 {{- define "propsParam"}}{{if .HasProps}}
         _ props: {{.ParamsTypeName}},{{end}}{{end}}
 {{- define "attrs"}}{{if .IsDraft}}    /// Draft: dispatched as no-op unless the client enables draft dispatch.
-{{end}}{{if .IsDeprecated}}    @available(*, deprecated, message: "{{.Description}}")
+{{end}}{{if .IsDeprecated}}    @available(*, deprecated, message: {{swiftStr .Description}})
 {{end}}{{end}}
 {{- if eq .Type "identify"}}public extension EventSpec {
 {{template "attrs" .}}    func {{.MethodName}}(
@@ -89,18 +89,18 @@ public struct {{.ParamsTypeName}} {
 }
 {{else}}public extension EventSpec {
 {{if .IsDraft}}    /// Draft: dispatched as no-op unless the client enables draft dispatch.
-{{end}}{{if .IsDeprecated}}    @available(*, deprecated, message: "{{.Description}}")
+{{end}}{{if .IsDeprecated}}    @available(*, deprecated, message: {{swiftStr .Description}})
 {{end}}    func {{.MethodName}}(
 {{if .HasProps}}        _ props: {{.ParamsTypeName}},
 {{end}}        options: TrackOptions? = nil
     ) async throws {
         try await client.track(
             Event(
-                name: "{{.EventName}}"{{if .IsDraft}},
+                name: {{swiftStr .EventName}}{{if .IsDraft}},
                 status: .draft{{end}}{{if .HasProps}},
                 properties: [
-{{range .RequiredProps}}                    "{{.NameRaw}}": {{if .IsEnum}}props.{{.NameField}}.rawValue{{else}}props.{{.NameField}}{{end}},
-{{end}}{{range .OptionalProps}}                    "{{.NameRaw}}": props.{{.NameField}}{{if .IsEnum}}?.rawValue{{end}},
+{{range .RequiredProps}}                    {{swiftStr .NameRaw}}: {{if .IsEnum}}props.{{.NameField}}.rawValue{{else}}props.{{.NameField}}{{end}},
+{{end}}{{range .OptionalProps}}                    {{swiftStr .NameRaw}}: props.{{.NameField}}{{if .IsEnum}}?.rawValue{{end}},
 {{end}}                ]{{end}}
             ),
             options: {{template "trackOptions" .}}

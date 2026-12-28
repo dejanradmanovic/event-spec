@@ -20,6 +20,7 @@ version heading in a separate pull request just before the release is dispatched
 ### Changed
 
 - **Comparing versions covers a property's `pattern`, `minimum`, `maximum`, `default` and `aliases`, and adding or removing a whole `enum`.** A constraint that may refuse values it took before needs a major version, one that only allows more a minor one. Before, `diff`, `validate`, publishing and the registry's UI didn't notice such a change, so publishing it over the same version was accepted and lost, and a new `enum` counted as harmless. Published versions stay as they are.
+- **Breaking: event names, property names and enum values have [allowed characters](https://event-spec.io/docs/spec-reference/event#allowed-characters).** An event's `name` takes letters, digits, `_` and `-`, a property's name also spaces, and both start with a letter after any `_`. `event_name` and enum values stay on one line, and a version is three numbers with nothing after them. `validate`, publishing and `generate` refuse others and name the field and the value. To keep what providers get, publish the event under an allowed `name` with the same `event_name`, and rename a property such as `$revenue` back in `provider_overrides`.
 - **Every change to a property is reported.** Making one optional hid a removed enum value in the same version, so a breaking change could pass as a minor one.
 
 ### Fixed
@@ -36,6 +37,8 @@ version heading in a separate pull request just before the release is dispatched
 
 ### Security
 
+- **Text in an event spec can no longer become code in what `generate` writes.** Enum values, property names, `event_name` and descriptions were copied into the source as they were, so somebody who could change a spec in a shared registry could run code in the apps generated from it. They are now escaped for each language, and `generate` checks names itself, whether or not the specs were validated.
+- **An event's name can no longer make `generate` write outside `--out`.** A name such as `../../x` did.
 - **`event-spec serve` no longer prints the database password.** The line it logs at startup, and the error about an address that isn't valid, showed the whole `--db` value. Change the password if other people can read the server's logs.
 - **The registry server no longer allocates a destination's whole `batch_size` up front.** A destination config with a very large `batch_size`, which anyone allowed to create or update destinations could send, made the server allocate a buffer of that size when it checked the destination or built its provider, failing the request or using up its memory. A provider's queue now allocates room for at most 1,024 messages to start with, and grows as messages arrive, to `batch_size` and `max_queue_size` as before.
 - **A secret given in place of its variable name or file path stays out of errors.** With `secret_type: env_var` or `file`, an error that the variable isn't set or the file can't be read showed the configured value, so a key put there by mistake was written to logs. The value is shown only when it looks like a variable name, in capitals such as `AMPLITUDE_API_KEY`, or a path with a separator.

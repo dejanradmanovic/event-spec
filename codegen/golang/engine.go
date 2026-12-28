@@ -17,8 +17,8 @@ var eventTmpl string
 var eventSpecTmpl string
 
 var funcMap = template.FuncMap{
-	"toPascal":   codegen.ToPascalCase,
-	"joinQuoted": codegen.JoinQuoted,
+	"valueName":  func(value string) string { return codegen.ToPascalCase(codegen.ValueName(value)) },
+	"comment":    codegen.CommentText,
 	"stringList": codegen.StringList,
 	"goStr":      strconv.Quote,
 }

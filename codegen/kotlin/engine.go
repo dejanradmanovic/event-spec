@@ -5,7 +5,6 @@ import (
 	_ "embed"
 	"fmt"
 	"path/filepath"
-	"strconv"
 	"strings"
 	"text/template"
 
@@ -24,28 +23,21 @@ var catalogTmpl string
 // toUpperSnake converts a snake_case or space-separated value to UPPER_SNAKE_CASE
 // for use as a Kotlin enum constant name.
 func toUpperSnake(s string) string {
-	words := codegen.SplitWords(s)
+	words := codegen.SplitWords(codegen.ValueName(s))
 	upper := make([]string, len(words))
 	for i, w := range words {
 		upper[i] = strings.ToUpper(w)
 	}
-	return strings.Join(upper, "_")
+	return codegen.NotStartingWithDigit(strings.Join(upper, "_"))
 }
 
 var funcMap = template.FuncMap{
-	"joinQuoted":       codegen.JoinQuoted,
 	"kotlinStringList": codegen.KotlinStringList,
 	"toUpperSnake":     toUpperSnake,
-	"ktStr":            ktString,
+	"ktStr":            codegen.KotlinString,
 	"upper":            strings.ToUpper,
 	"float":            codegen.FormatFloat,
 	"deref":            codegen.Deref,
-}
-
-// ktString quotes s as a Kotlin string literal: Go's escapes, plus an escaped "$" so
-// nothing is read as a string template.
-func ktString(s string) string {
-	return strings.ReplaceAll(strconv.Quote(s), "$", `\$`)
 }
 
 func init() {

@@ -8,11 +8,11 @@ package analytics
 {{end}}import io.eventspec.analytics.TrackOptions
 {{range $prop := .RequiredProps}}{{if $prop.IsEnum}}
 enum class {{$prop.EnumTypeName}}(val value: String) {
-{{range $val := $prop.Enum}}    {{$val | toUpperSnake}}("{{$val}}"),
+{{range $val := $prop.Enum}}    {{$val | toUpperSnake}}({{ktStr $val}}),
 {{end}}}
 {{end}}{{end}}{{range $prop := .OptionalProps}}{{if $prop.IsEnum}}
 enum class {{$prop.EnumTypeName}}(val value: String) {
-{{range $val := $prop.Enum}}    {{$val | toUpperSnake}}("{{$val}}"),
+{{range $val := $prop.Enum}}    {{$val | toUpperSnake}}({{ktStr $val}}),
 {{end}}}
 {{end}}{{end}}{{if .HasProps}}
 data class {{.ParamsTypeName}}(
@@ -21,8 +21,8 @@ data class {{.ParamsTypeName}}(
 {{end}})
 {{end}}
 {{define "props"}}{{if .HasProps}}mapOf(
-{{range .RequiredProps}}            "{{.NameRaw}}" to {{if .IsEnum}}props.{{.NameField}}.value{{else}}props.{{.NameField}}{{end}},
-{{end}}{{range .OptionalProps}}            "{{.NameRaw}}" to props.{{.NameField}},
+{{range .RequiredProps}}            {{ktStr .NameRaw}} to {{if .IsEnum}}props.{{.NameField}}.value{{else}}props.{{.NameField}}{{end}},
+{{end}}{{range .OptionalProps}}            {{ktStr .NameRaw}} to props.{{.NameField}},
 {{end}}        ){{else}}emptyMap(){{end}}{{end}}
 {{- define "dest"}}
 {{- if .Destinations}}.let { it.copy(destinations = it.destinations ?: listOf({{kotlinStringList .Destinations}})) }{{end}}
@@ -33,7 +33,7 @@ data class {{.ParamsTypeName}}(
 {{- define "opts"}}{{if or .IsDraft .Scoped}}(opts ?: TrackOptions()){{if .Scoped}}{{template "dest" .}}{{end}}{{if .IsDraft}}.copy(status = EventStatus.DRAFT){{end}}{{else}}opts{{end}}{{end}}
 {{- define "trackOpts"}}{{if .Scoped}}(opts ?: TrackOptions()){{template "dest" .}}{{else}}opts{{end}}{{end}}
 {{- if .IsDraft}}// Draft: dropped unless the client has allowDraftDispatch = true.
-{{end}}{{if .IsDeprecated}}@Deprecated("{{.Description}}")
+{{end}}{{if .IsDeprecated}}@Deprecated({{ktStr .Description}})
 {{end}}{{if eq .Type "identify"}}suspend fun EventSpec.{{.MethodName}}(userId: String, {{if .HasProps}}props: {{.ParamsTypeName}}, {{end}}opts: TrackOptions? = null) {
     client.identify(
         userId,
@@ -61,10 +61,10 @@ data class {{.ParamsTypeName}}(
 {{else}}suspend fun EventSpec.{{.MethodName}}({{if .HasProps}}props: {{.ParamsTypeName}}, {{end}}opts: TrackOptions? = null) {
     client.track(
         Event(
-            name = "{{.EventName}}",
+            name = {{ktStr .EventName}},
 {{if .HasProps}}            properties = mapOf(
-{{range .RequiredProps}}                "{{.NameRaw}}" to {{if .IsEnum}}props.{{.NameField}}.value{{else}}props.{{.NameField}}{{end}},
-{{end}}{{range .OptionalProps}}                "{{.NameRaw}}" to props.{{.NameField}},
+{{range .RequiredProps}}                {{ktStr .NameRaw}} to {{if .IsEnum}}props.{{.NameField}}.value{{else}}props.{{.NameField}}{{end}},
+{{end}}{{range .OptionalProps}}                {{ktStr .NameRaw}} to props.{{.NameField}},
 {{end}}            ),
 {{end}}{{if .IsDraft}}            status = EventStatus.DRAFT,
 {{end}}        ),

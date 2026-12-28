@@ -17,7 +17,7 @@ specs/<namespace>/<event_name>/<version>.yaml
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
 | `$schema` | string | Yes | Schema identifier. Use `"https://event-spec.io/schemas/event/v1"`, the spec format's [JSON Schema](../editors/index.md), which editors load from it. A YAML file without it is not treated as an event spec. |
-| `name` | string | Yes | Machine-readable event name in `snake_case`. |
+| `name` | string | Yes | Machine-readable event name in `snake_case`. See [Allowed characters](#allowed-characters). |
 | `display_name` | string | No | Human-readable name shown in the catalog and the registry UI. Default: `name`. |
 | `version` | string | Yes | SchemaVer string: `MAJOR-MINOR-PATCH` (e.g. `1-0-0`). |
 | `status` | string | Yes | Lifecycle status: `draft` \| `active` \| `deprecated` \| `deleted`. |
@@ -38,6 +38,23 @@ specs/<namespace>/<event_name>/<version>.yaml
 
 Any other key is an error in `event-spec validate`, so a typo can't silently drop a setting. The same applies inside `properties` and `hooks`.
 
+## Allowed characters
+
+Names become identifiers and file names in generated code, so `validate`, publishing to a registry server and `generate` refuse others:
+
+| Value | Allowed |
+|-------|---------|
+| `name` | Letters `a`–`z` and `A`–`Z`, digits, `_` and `-`. The first character other than `_` must be a letter. |
+| Property names | The same, and spaces. |
+| `event_name` and `enum` values | Any text on one line, without control characters. |
+| `version` | Three whole numbers with `-` between them, and nothing else. |
+
+The names of a `deleted` event aren't checked, since it has no generated code. Other text, such as a `description`, can be anything: it is escaped for each language.
+
+When a provider needs a name that isn't allowed here, such as `$revenue` or `page.url`, give the property an allowed name and rename it in [`provider_overrides`](#provider-overrides).
+
+An event that already has a `name` that isn't allowed needs a new one: publish it under an allowed name with the same `event_name`, so providers get the same event as before, and mark the old one `deleted`.
+
 ## What each type generates
 
 `event-spec generate` makes one wrapper per event, and the event's `type` decides which client call it makes:
@@ -54,7 +71,7 @@ Any other key is an error in `event-spec validate`, so a typo can't silently dro
 
 ## Property fields
 
-Each key in `properties` is the property name (in `snake_case`). The value is a property definition:
+Each key in `properties` is the property name (in `snake_case`; see [Allowed characters](#allowed-characters)). The value is a property definition:
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|

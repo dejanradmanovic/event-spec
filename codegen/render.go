@@ -10,29 +10,34 @@ import (
 	"text/template"
 )
 
-// JoinQuoted formats ss as `"a" | "b" | "c"` for use in enum type declarations.
+// JoinQuoted formats ss as `"a" | "b" | "c"`, a TypeScript union of string literals.
 func JoinQuoted(ss []string) string {
 	quoted := make([]string, len(ss))
 	for i, s := range ss {
-		quoted[i] = `"` + s + `"`
+		quoted[i] = JSString(s)
 	}
 	return strings.Join(quoted, " | ")
 }
 
 // StringList formats ss as `"a", "b"`: double-quoted string literals, separated by commas.
-// The escapes are valid in Go, TypeScript, Swift and Python; Kotlin templates use
-// KotlinStringList, which also escapes '$'.
-func StringList(ss []string) string {
+// The escapes are valid in Go and Python; the other languages have their own.
+func StringList(ss []string) string { return listOf(ss, strconv.Quote) }
+
+// JSStringList is StringList for JavaScript and TypeScript.
+func JSStringList(ss []string) string { return listOf(ss, JSString) }
+
+// KotlinStringList is StringList for Kotlin.
+func KotlinStringList(ss []string) string { return listOf(ss, KotlinString) }
+
+// SwiftStringList is StringList for Swift.
+func SwiftStringList(ss []string) string { return listOf(ss, SwiftString) }
+
+func listOf(ss []string, quote func(string) string) string {
 	quoted := make([]string, len(ss))
 	for i, s := range ss {
-		quoted[i] = strconv.Quote(s)
+		quoted[i] = quote(s)
 	}
 	return strings.Join(quoted, ", ")
-}
-
-// KotlinStringList is StringList for Kotlin, where '$' starts a string template.
-func KotlinStringList(ss []string) string {
-	return strings.ReplaceAll(StringList(ss), "$", `\$`)
 }
 
 // RenderFile executes tmpl with data and writes the result to path.
