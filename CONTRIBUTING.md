@@ -143,7 +143,8 @@ Dispatch **Release** (`release.yml`) from `main` with the version **without** a 
 
 Then the `tag` job pushes `v{version}`, which releases the Go module and the Swift package.
 After that, the GitHub Release with binaries and Docker images, the npm packages, the
-Maven artifacts and the PyPI packages are published in parallel. A failure anywhere in the gate leaves nothing
+Maven artifacts and the PyPI packages are published in parallel, and the VS Code extension
+once the GitHub Release is there. A failure anywhere in the gate leaves nothing
 published. A failure after it, in one publish job, doesn't undo the others.
 
 The Kotlin job publishes to GitHub Packages first and Maven Central second. A GitHub
@@ -161,6 +162,13 @@ PyPI uploads use [Trusted Publishing](https://docs.pypi.org/trusted-publishers/)
 is no token secret. Each distribution needs a publisher on pypi.org naming this repository,
 the `release.yml` workflow and the `pypi` environment. A new distribution needs one added (as
 a pending publisher, before its first release) or its upload fails.
+
+The VS Code extension is attached to the GitHub release, and the same file is then published
+to the Visual Studio Marketplace, with
+[Trusted Publishing](https://code.visualstudio.com/api/working-with-extensions/publishing-extension)
+too. The policy, on the `dejanradmanovic` publisher's Trusted Publishing page, names this
+repository and the `release.yml` workflow, and no environment. If publishing fails, rerun the
+failed job: it skips a version that the Marketplace already has.
 
 The release body comes from the version's `CHANGELOG.md` section, so a release needs a
 promoted section. The promotion is an ordinary PR, merged before the release workflow is
