@@ -139,7 +139,7 @@ runs:
               "" \
               "---" \
               "*Opened automatically by [event-spec/generate](https://github.com/dejanradmanovic/event-spec/tree/main/generate)*")" \
-            --base "${{ github.ref_name }}"
+            --base "$GITHUB_REF_NAME"
         else
           git commit -m "chore: regenerate typed wrappers via event-spec"
           git push

@@ -44,6 +44,7 @@ version heading in a separate pull request just before the release is dispatched
 
 ### Security
 
+- **The `generate` action no longer runs what a branch's name says.** With `commit` and `open-pr` it put the name into its script as it was, and Git allows a name such as `x$(command)`, so somebody who could only push a branch could run commands with the workflow's token.
 - **Text in an event spec can no longer become code in what `generate` writes.** Enum values, property names, `event_name` and descriptions were copied into the source as they were, so somebody who could change a spec in a shared registry could run code in the apps generated from it. They are now escaped for each language, and `generate` checks names itself, whether or not the specs were validated.
 - **An event's name can no longer make `generate` write outside `--out`.** A name such as `../../x` did.
 - **`event-spec serve` no longer prints the database password.** The line it logs at startup, and the error about an address that isn't valid, showed the whole `--db` value. Change the password if other people can read the server's logs.
