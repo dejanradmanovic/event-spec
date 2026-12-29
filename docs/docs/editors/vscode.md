@@ -8,10 +8,10 @@ The Event Spec extension runs the event-spec [language server](../cli/lsp.md) in
 
 ## Install
 
-In VS Code, search for **Event Spec** in the Extensions view and install it from the [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=dejanradmanovic.event-spec), which has versions 0.21.0 and later, or run:
+In VS Code, search for **Event Spec** in the Extensions view and install it from the [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=event-spec.event-spec), which has versions 0.21.1 and later, or run:
 
 ```bash
-code --install-extension dejanradmanovic.event-spec
+code --install-extension event-spec.event-spec
 ```
 
 To install it by hand, for example offline or in an editor that doesn't use the Visual Studio Marketplace, such as VSCodium or Cursor, download `event-spec-vscode-@@VERSION@@.vsix` from the [GitHub release](https://github.com/dejanradmanovic/event-spec/releases). Then run **Extensions: Install from VSIX…** and pick the file, or run:
@@ -19,6 +19,8 @@ To install it by hand, for example offline or in an editor that doesn't use the 
 ```bash
 code --install-extension event-spec-vscode-@@VERSION@@.vsix
 ```
+
+The extension had another ID up to 0.21.0. If you have one of those versions, uninstall it first, or both run: `code --uninstall-extension dejanradmanovic.event-spec`.
 
 The extension runs `event-spec lsp`, so [install the CLI](../getting-started/installation.md) too, the same version or later: it must be on your `PATH`, or set **Event Spec: Server Path** (`eventSpec.server.path`) to it.
 

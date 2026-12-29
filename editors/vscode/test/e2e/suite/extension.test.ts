@@ -35,7 +35,7 @@ describe('Event Spec', () => {
   let api: Api;
 
   before(async () => {
-    const ext = vscode.extensions.getExtension<Api>('dejanradmanovic.event-spec')!;
+    const ext = vscode.extensions.getExtension<Api>('event-spec.event-spec')!;
     api = await ext.activate();
   });
 

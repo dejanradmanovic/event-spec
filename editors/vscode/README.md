@@ -11,7 +11,7 @@
 
 ## Install
 
-Install **Event Spec** from the [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=dejanradmanovic.event-spec). To install it by hand, for example offline or in VSCodium or Cursor, download the `.vsix` from a [GitHub release](https://github.com/dejanradmanovic/event-spec/releases) and run **Extensions: Install from VSIX…**.
+Install **Event Spec** from the [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=event-spec.event-spec). To install it by hand, for example offline or in VSCodium or Cursor, download the `.vsix` from a [GitHub release](https://github.com/dejanradmanovic/event-spec/releases) and run **Extensions: Install from VSIX…**.
 
 ## Requirements
 
