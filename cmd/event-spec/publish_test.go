@@ -19,7 +19,7 @@ import (
 // workspace in server mode that publishes to it with a publisher key.
 func newPublishWorkspace(t *testing.T) string {
 	t.Helper()
-	db, err := sql.Open("sqlite", filepath.Join(t.TempDir(), "registry.db"))
+	db, err := sql.Open("sqlite", filepath.Join(t.TempDir(), "registry.db?_pragma=busy_timeout(5000)"))
 	if err != nil {
 		t.Fatal(err)
 	}

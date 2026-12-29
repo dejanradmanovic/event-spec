@@ -20,7 +20,7 @@ import (
 // workspace's key can only read.
 func serverWorkspace(t *testing.T, files map[string]string) *httptest.Server {
 	t.Helper()
-	db, err := sql.Open("sqlite", filepath.Join(t.TempDir(), "r.db"))
+	db, err := sql.Open("sqlite", filepath.Join(t.TempDir(), "r.db?_pragma=busy_timeout(5000)"))
 	if err != nil {
 		t.Fatal(err)
 	}
