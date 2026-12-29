@@ -20,7 +20,7 @@ const untrusted = [];
 for (const folder of readdirSync(packagesDir).sort()) {
   const manifest = JSON.parse(readFileSync(join(packagesDir, folder, 'package.json'), 'utf8'));
   const { name, description, license, homepage, repository } = manifest;
-  const response = await fetch(`${registry}/${name.replace('/', '%2f')}`);
+  const response = await fetch(`${registry}/${encodeURIComponent(name)}`);
   if (!response.ok && response.status !== 404) {
     throw new Error(`${registry} answered ${response.status} for ${name}`);
   }

@@ -15,7 +15,7 @@ const dir = mkdtempSync(join(tmpdir(), 'event-spec-publish-'));
 const shell = process.platform === 'win32';
 
 const published = async (name, version) => {
-  const response = await fetch(`${registry}/${name.replace('/', '%2f')}/${version}`);
+  const response = await fetch(`${registry}/${encodeURIComponent(name)}/${version}`);
   if (response.ok) return true;
   if (response.status === 404) return false;
   throw new Error(`${registry} answered ${response.status} for ${name}@${version}`);
