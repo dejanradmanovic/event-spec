@@ -339,6 +339,22 @@ func TestRefErrorsFitEightyColumns(t *testing.T) {
 			},
 			data: []string{"https://" + strings.Repeat("sub.", 30) + "example.com/org/specs.git", ref, tagRev},
 		},
+		{
+			name: "unresolved ref, remote with hidden credentials",
+			err: unresolvedRefError{
+				key:        "registry.ref",
+				value:      ref,
+				remote:     "https://***@github.com/my-org/analytics-specs.git",
+				cacheDir:   "/home/" + strings.Repeat("dir/", 30) + "cache",
+				candidates: []refCandidate{{kind: "tag", rev: tagRev}},
+				remedy:     remedyAbsentOnRemote,
+			},
+			data: []string{
+				"https://***@github.com/my-org/analytics-specs.git", ref, tagRev,
+				// A command to copy can't be broken into lines.
+				"/home/" + strings.Repeat("dir/", 30) + "cache\" ls-remote --heads --tags origin",
+			},
+		},
 	}
 
 	// Every invalidRefError checkConfig can produce for a ref or a branch, so no

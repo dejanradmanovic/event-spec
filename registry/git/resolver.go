@@ -387,6 +387,9 @@ func (r *Resolver) unresolvedRef(ctx context.Context, cacheDir, key, value strin
 		remote:     gitref.Redact(r.cfg.Remote),
 		candidates: candidates,
 	}
+	if err.remote != r.cfg.Remote {
+		err.cacheDir = cacheDir
+	}
 
 	// A commit SHA is not a ref name, so ls-remote cannot speak to it: the
 	// only honest statement left is about the cache's own depth.
@@ -419,6 +422,9 @@ type unresolvedRefError struct {
 	value string
 	// remote is the clone URL, so the message says which remote was searched.
 	remote string
+	// cacheDir is set when remote isn't the whole URL because its credentials are hidden. The
+	// cache has it, so a command for the reader can go through there.
+	cacheDir string
 	// candidates are the revisions that were looked for, in probe order.
 	candidates []refCandidate
 	// remedy is what the message may promise about fixing this.
@@ -461,10 +467,15 @@ func (e unresolvedRefError) Error() string {
 
 	switch e.remedy {
 	case remedyAbsentOnRemote:
+		list := "git ls-remote --heads --tags " + e.remote
+		if e.cacheDir != "" {
+			// With "/", the path works in every shell, on Windows too.
+			list = `git -C "` + filepath.ToSlash(e.cacheDir) + `" ls-remote --heads --tags origin`
+		}
 		lines = append(lines,
 			"the remote advertises no tag or branch of that name, so there is",
 			"nothing a re-clone would find. list what it does have with",
-			"  git ls-remote --heads --tags "+e.remote)
+			"  "+list)
 	case remedyStaleCache:
 		lines = append(lines, "the remote does advertise it")
 		for _, ref := range e.remoteRefs {
