@@ -18,6 +18,10 @@ version heading in a separate pull request just before the release is dispatched
 
 ## [Unreleased]
 
+## [0.21.1] - 2026-12-29
+
+Puts the VS Code extension on the Visual Studio Marketplace. Nothing else changed since 0.21.0.
+
 ### Fixed
 
 - **The VS Code extension can be installed from the Visual Studio Marketplace.** Publishing 0.21.0 there failed, since the extension named a publisher that doesn't exist. Its ID is now `event-spec.event-spec`. VS Code sees that as another extension, so if you installed a `.vsix` of 0.21.0 or earlier, uninstall that one first: `code --uninstall-extension dejanradmanovic.event-spec`.
