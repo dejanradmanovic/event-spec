@@ -332,8 +332,8 @@ func ValidateWorkspaceConfig(cfg *WorkspaceConfig, path string) []ValidationErro
 		check        func(string) []string
 	}{
 		{"registry.remote", cfg.Registry.Remote, gitref.CheckRemote},
-		{"registry.branch", cfg.Registry.Branch, gitref.CheckName},
-		{"registry.ref", cfg.Registry.Ref, gitref.CheckName},
+		{"registry.branch", cfg.Registry.Branch, gitref.CheckBranch},
+		{"registry.ref", cfg.Registry.Ref, gitref.CheckRef},
 	} {
 		if why := v.check(v.value); why != nil {
 			add(v.field, fmt.Sprintf("invalid value %q; %s", gitref.Redact(v.value), strings.Join(why, " ")))

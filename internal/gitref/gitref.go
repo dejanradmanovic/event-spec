@@ -27,13 +27,33 @@ func CheckRemote(value string) []string {
 	return nil
 }
 
-// CheckName applies git's own refname rules to a configured branch or ref, and returns why value
-// can't be one, in lines, or nil when it can. The leading dash is reported separately from the
-// rest: it is an argument-injection guard rather than revision syntax, and a reader told to
-// look for "~ ^ : ? * [" would not find the dash among them. revExprRe
-// matches it too, so the value stays rejected even if these cases are ever
-// reordered.
-func CheckName(value string) []string {
+// CheckRef returns why value can't be registry.ref, in lines, or nil when it can.
+func CheckRef(value string) []string {
+	if value == "HEAD" {
+		return []string{
+			"HEAD is whichever commit the cache is already on, not a ref the",
+			"remote has: to follow the default branch, use registry.branch",
+		}
+	}
+	return checkName(value)
+}
+
+// CheckBranch returns why value can't be registry.branch, in lines, or nil when it can.
+func CheckBranch(value string) []string {
+	if value == "HEAD" {
+		return []string{
+			"HEAD is whichever commit the cache is already on, not a branch:",
+			"give the name of the branch to follow, such as main",
+		}
+	}
+	return checkName(value)
+}
+
+// checkName applies git's own refname rules, which a branch and a ref share. The leading dash
+// is reported separately from the rest: it is an argument-injection guard rather than revision
+// syntax, and a reader told to look for "~ ^ : ? * [" would not find the dash among them.
+// revExprRe matches it too, so the value stays rejected even if these cases are ever reordered.
+func checkName(value string) []string {
 	switch {
 	case value == "":
 		return nil
@@ -46,11 +66,6 @@ func CheckName(value string) []string {
 		return []string{
 			"it contains revision-expression syntax — a space, ~ ^ : ? * [ \\,",
 			"\"..\" or \"@{\" — which git does not allow in a ref name",
-		}
-	case value == "HEAD":
-		return []string{
-			"HEAD is whichever commit the cache is already on, not a ref the",
-			"remote has: to follow the default branch, use registry.branch",
 		}
 	case strings.HasPrefix(value, "refs/"):
 		return []string{

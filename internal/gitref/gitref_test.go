@@ -1,6 +1,11 @@
 package gitref
 
-import "testing"
+import (
+	"regexp"
+	"slices"
+	"strings"
+	"testing"
+)
 
 func TestRedact(t *testing.T) {
 	for in, want := range map[string]string{
@@ -19,6 +24,32 @@ func TestRedact(t *testing.T) {
 	} {
 		if got := Redact(in); got != want {
 			t.Errorf("Redact(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
+
+// The advice must not be to use the setting the value is already in, nor name another one,
+// unless that one is the way out.
+func TestCheck_AdviceFitsSetting(t *testing.T) {
+	setting := regexp.MustCompile(`registry\.\w+`)
+	for _, value := range []string{"HEAD", "main~1", "a..b", "main@{1}", "refs/heads/main", "-x"} {
+		for name, check := range map[string]func(string) []string{
+			"registry.ref": CheckRef, "registry.branch": CheckBranch, "registry.remote": CheckRemote,
+		} {
+			why := check(value)
+			if why == nil {
+				if name != "registry.remote" {
+					t.Errorf("%s: %s is allowed", name, value)
+				}
+				continue
+			}
+			var want []string
+			if name == "registry.ref" && value == "HEAD" {
+				want = []string{"registry.branch"}
+			}
+			if got := setting.FindAllString(strings.Join(why, " "), -1); !slices.Equal(got, want) {
+				t.Errorf("%s: %s names the settings %q, want %q:\n%s", name, value, got, want, strings.Join(why, "\n"))
+			}
 		}
 	}
 }

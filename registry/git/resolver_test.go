@@ -885,6 +885,7 @@ func TestPull_rejectsRefsThatCannotName(t *testing.T) {
 		{key: "registry.branch", value: "--upload-pack=calc", want: "cannot begin with \"-\""},
 		{key: "registry.remote", value: "--upload-pack=calc", want: "cannot begin with \"-\""},
 		{key: "registry.remote", value: "-ccore.sshCommand=calc", want: "cannot begin with \"-\""},
+		{key: "registry.branch", value: "HEAD", want: "not a branch:"},
 		{key: "registry.branch", value: "main~1", want: "revision-expression syntax"},
 		{key: "registry.branch", value: "refs/heads/main", want: "without the refs/ prefix"},
 	}
