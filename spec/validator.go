@@ -336,7 +336,7 @@ func ValidateWorkspaceConfig(cfg *WorkspaceConfig, path string) []ValidationErro
 		{"registry.ref", cfg.Registry.Ref, gitref.CheckName},
 	} {
 		if why := v.check(v.value); why != nil {
-			add(v.field, fmt.Sprintf("invalid value %q; %s", v.value, strings.Join(why, " ")))
+			add(v.field, fmt.Sprintf("invalid value %q; %s", gitref.Redact(v.value), strings.Join(why, " ")))
 		}
 	}
 	if cfg.Registry.Mode == RegistryModeServer && cfg.Registry.URL == "" {

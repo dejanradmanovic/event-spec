@@ -14,6 +14,9 @@ import (
 	"regexp"
 	"strings"
 	"sync"
+	"time"
+
+	"github.com/mattn/go-isatty"
 
 	"github.com/dejanradmanovic/event-spec/internal/gitref"
 	"github.com/dejanradmanovic/event-spec/registry"
@@ -136,7 +139,7 @@ func (r *Resolver) Pull(ctx context.Context) error {
 			return fmt.Errorf("git clone: %w", err)
 		}
 	} else {
-		if err := r.runGit(ctx, "-C", cacheDir, "fetch", "origin"); err != nil {
+		if err := r.runGit(ctx, append([]string{"-C", cacheDir, "fetch", "origin"}, progressArgs()...)...); err != nil {
 			return fmt.Errorf("git fetch: %w", err)
 		}
 		r.fetchPinnedTag(ctx, cacheDir)
@@ -167,12 +170,21 @@ func (r *Resolver) Pull(ctx context.Context) error {
 // that branch is not, so a pinned config pays for a full clone instead of
 // failing to resolve its own pin on a fresh cache.
 func (r *Resolver) cloneArgs(cacheDir string) []string {
-	args := []string{"clone"}
+	args := append([]string{"clone"}, progressArgs()...)
 	if r.cfg.Ref == "" {
 		args = append(args, "--depth", "1")
 	}
 	// checkConfig has refused values git could read as options; "--" makes sure.
 	return append(args, "--branch", r.cfg.branch(), "--", r.cfg.Remote, cacheDir)
+}
+
+// progressArgs asks git for the progress it shows in a terminal. Git itself sees the pipe that
+// runGit reads its output from.
+func progressArgs() []string {
+	if isatty.IsTerminal(os.Stderr.Fd()) || isatty.IsCygwinTerminal(os.Stderr.Fd()) {
+		return []string{"--progress"}
+	}
+	return nil
 }
 
 // fetchPinnedTag fetches the one tag a configured Ref could name, so that the
@@ -264,7 +276,7 @@ func (c Config) checkConfig() error {
 		{"registry.branch", c.Branch, gitref.CheckName},
 	} {
 		if why := v.check(v.value); why != nil {
-			return invalidRefError{key: v.key, value: v.value, why: why}
+			return invalidRefError{key: v.key, value: gitref.Redact(v.value), why: why}
 		}
 	}
 	return nil
@@ -332,7 +344,7 @@ func (r *Resolver) resolveCheckoutRef(ctx context.Context, cacheDir string) (str
 	}
 	for _, c := range resolved[1:] {
 		if c.sha != resolved[0].sha {
-			return "", ambiguousRefError{ref: r.cfg.Ref, remote: r.cfg.Remote, resolved: resolved}
+			return "", ambiguousRefError{ref: r.cfg.Ref, remote: gitref.Redact(r.cfg.Remote), resolved: resolved}
 		}
 	}
 	// Every candidate that resolved named the same commit, so the order only
@@ -372,7 +384,7 @@ func (r *Resolver) unresolvedRef(ctx context.Context, cacheDir, key, value strin
 	err := unresolvedRefError{
 		key:        key,
 		value:      value,
-		remote:     r.cfg.Remote,
+		remote:     gitref.Redact(r.cfg.Remote),
 		candidates: candidates,
 	}
 
@@ -889,9 +901,15 @@ func lookupExecVarFix(name string) (execVarFix, bool) {
 func (r *Resolver) runGit(ctx context.Context, args ...string) error {
 	cmd := exec.CommandContext(ctx, "git", args...)
 	cmd.Env = gitEnv()
-	cmd.Stdout = os.Stderr
-	cmd.Stderr = os.Stderr
-	if err := cmd.Run(); err != nil {
+	out := &redactingWriter{to: os.Stderr}
+	cmd.Stdout = out
+	cmd.Stderr = out
+	// The output comes through a pipe, which a program git leaves running, such as an SSH
+	// connection it shares, would keep open.
+	cmd.WaitDelay = 2 * time.Second
+	err := cmd.Run()
+	_ = out.Flush()
+	if err != nil && !errors.Is(err, exec.ErrWaitDelay) {
 		if stripped := strippedExecVarsInEnv(); len(stripped) > 0 {
 			// The blank line is the seam between git's own output, which
 			// cmd.Stderr has already written, and event-spec's advice; the

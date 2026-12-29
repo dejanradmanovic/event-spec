@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -239,4 +240,31 @@ func pullEventYAML(namespace, name, version, status string) string {
 		"event_name: " + name + "\n" +
 		"type: track\n" +
 		"properties: {}\n"
+}
+
+func TestPullCmd_HidesCredentials(t *testing.T) {
+	root := t.TempDir()
+	content := fmt.Sprintf(`version: 1
+workspace: test-workspace
+registry:
+  mode: git
+  remote: file://user:SENTINEL@localhost/nowhere.git
+  cache_dir: %s
+`, filepath.Join(root, "cache"))
+	if err := os.WriteFile(filepath.Join(root, "event-spec.yaml"), []byte(content), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	withWorkDir(t, root)
+
+	var out bytes.Buffer
+	cmd := newPullCmd()
+	cmd.SetOut(&out)
+	cmd.SetErr(&out)
+	err := cmd.Execute()
+	if err == nil {
+		t.Fatal("the pull worked")
+	}
+	if text := out.String() + err.Error(); strings.Contains(text, "SENTINEL") || !strings.Contains(text, "Pulling file://***@localhost/nowhere.git@main") {
+		t.Errorf("want the address without its credentials:\n%s", text)
+	}
 }
