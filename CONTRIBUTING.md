@@ -32,13 +32,14 @@ make hooks   # install pre-commit and pre-push hooks
 | `make test` | Run Go, Kotlin, Swift and Python tests |
 | `make test-kotlin` / `make test-swift` / `make test-python` | Run one SDK's tests (Swift is skipped without a Swift toolchain, Python without uv) |
 | `make test-cover` | Run Go tests and open HTML coverage report |
-| `make lint` | Run golangci-lint plus the Kotlin and Swift format checks and the Python format, lint and type checks |
+| `make lint` | Run golangci-lint plus the Kotlin and Swift format checks and the Python format, lint and type checks, and the check of the GitHub workflows |
+| `make lint-workflows` | Check the GitHub workflows with [actionlint](https://github.com/rhysd/actionlint) (skipped without it), and their scripts and the repository's with [shellcheck](https://www.shellcheck.net), which you install yourself |
 | `make lint-kotlin` / `make lint-swift` / `make lint-python` | Check one SDK (Swift is skipped without `swift-format`, Python without uv) |
 | `make fmt` | Format all Go source files |
 | `make fmt-kotlin` / `make fmt-swift` / `make fmt-python` | Format one SDK's sources |
 | `make vet` | Run go vet |
 | `make tidy` | Tidy and verify go modules |
-| `make install-tools` | Install golangci-lint, lefthook, pnpm + TypeScript dependencies, swift-format (macOS with Homebrew), uv (Homebrew, winget or pipx) and the Python SDK's dependencies |
+| `make install-tools` | Install golangci-lint, lefthook, actionlint, pnpm + TypeScript dependencies, swift-format (macOS with Homebrew), uv (Homebrew, winget or pipx) and the Python SDK's dependencies |
 | `make hooks` | Install the git hooks with lefthook |
 
 The race detector is not part of `make test`; run `go test -race ./...` for it.

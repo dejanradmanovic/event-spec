@@ -65,7 +65,10 @@ jobs:
           emacs -Q --batch --eval '(setq byte-compile-error-on-warn t)' -f batch-byte-compile event-spec.el
           rm -f event-spec.elc
           emacs -Q --batch --eval '(checkdoc-file "event-spec.el")' 2>&1 | tee checkdoc.log
-          ! grep -q . checkdoc.log
+          if grep -q . checkdoc.log; then
+            echo "::error::checkdoc has warnings"
+            exit 1
+          fi
           emacs -Q --batch -l "$RUNNER_TEMP/packages.el" --eval "(require 'package-lint)" \
             -f package-lint-batch-and-exit event-spec.el
 
