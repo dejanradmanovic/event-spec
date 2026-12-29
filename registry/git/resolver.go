@@ -41,6 +41,9 @@ type Config struct {
 	// makes the first clone a full one, since a shallow clone holds neither an
 	// older commit nor any tag.
 	Ref string
+	// PullRef is checked out by a pull in place of Ref, to look at another version. The cache
+	// still counts as the one for Ref or Branch.
+	PullRef string
 	// CacheDir is the local directory where the repo is cloned.
 	// Defaults to ~/.event-spec/cache/<sha12-of-Remote>.
 	CacheDir string
@@ -60,6 +63,14 @@ func (c Config) branch() string {
 		return c.Branch
 	}
 	return "main"
+}
+
+// checkoutRef is the ref a pull checks out, empty to follow the branch.
+func (c Config) checkoutRef() string {
+	if c.PullRef != "" {
+		return c.PullRef
+	}
+	return c.Ref
 }
 
 func (c Config) specsDir() string {
@@ -89,8 +100,12 @@ type Resolver struct {
 }
 
 // New creates a Resolver and loads the index from the local cache.
-// Returns an error if the cache does not exist — run event-spec pull first.
+// Returns an error if the cache does not exist, or is for another ref or branch
+// than cfg has — run event-spec pull first.
 func New(cfg Config) (*Resolver, error) {
+	if err := CheckCache(cfg); err != nil {
+		return nil, err
+	}
 	r := &Resolver{cfg: cfg}
 	if err := r.loadFromCache(); err != nil {
 		return nil, err
@@ -138,6 +153,11 @@ func (r *Resolver) Pull(ctx context.Context) error {
 		if err := r.runGit(ctx, r.cloneArgs(cacheDir)...); err != nil {
 			return fmt.Errorf("git clone: %w", err)
 		}
+		// The clone is at the branch until the checkout below, which a ref that can't be
+		// resolved never gets to.
+		if err := notePin(cacheDir, ""); err != nil {
+			return err
+		}
 	} else {
 		if err := r.runGit(ctx, append([]string{"-C", cacheDir, "fetch", "origin"}, progressArgs()...)...); err != nil {
 			return fmt.Errorf("git fetch: %w", err)
@@ -154,11 +174,17 @@ func (r *Resolver) Pull(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	if err := notePin(cacheDir, ""); err != nil {
+		return err
+	}
 	// --detach is also what keeps git's detached-HEAD advice off the user's
 	// terminal: git prints that paragraph when a plain checkout of a commit
 	// leaves a branch behind, never when the detaching was asked for.
 	if err := r.runGit(ctx, "-C", cacheDir, "checkout", "--detach", sha); err != nil {
 		return fmt.Errorf("git checkout %s: %w", sha, err)
+	}
+	if err := notePin(cacheDir, r.cfg.pin()); err != nil {
+		return err
 	}
 
 	return r.loadFromCache()
@@ -171,7 +197,7 @@ func (r *Resolver) Pull(ctx context.Context) error {
 // failing to resolve its own pin on a fresh cache.
 func (r *Resolver) cloneArgs(cacheDir string) []string {
 	args := append([]string{"clone"}, progressArgs()...)
-	if r.cfg.Ref == "" {
+	if r.cfg.checkoutRef() == "" {
 		args = append(args, "--depth", "1")
 	}
 	// checkConfig has refused values git could read as options; "--" makes sure.
@@ -224,10 +250,10 @@ func progressArgs() []string {
 // invocation in this package the environment is gitEnv(), so the #184 scrub
 // applies here too.
 func (r *Resolver) fetchPinnedTag(ctx context.Context, cacheDir string) {
-	if r.cfg.Ref == "" {
+	if r.cfg.checkoutRef() == "" {
 		return
 	}
-	tag := "refs/tags/" + r.cfg.Ref
+	tag := "refs/tags/" + r.cfg.checkoutRef()
 	cmd := exec.CommandContext(ctx, "git", "-C", cacheDir, "fetch", "origin", tag+":"+tag)
 	cmd.Env = gitEnv()
 	_ = cmd.Run()
@@ -272,7 +298,7 @@ func (c Config) checkConfig() error {
 		check      func(string) []string
 	}{
 		{"registry.remote", c.Remote, gitref.CheckRemote},
-		{"registry.ref", c.Ref, gitref.CheckRef},
+		{"registry.ref", c.checkoutRef(), gitref.CheckRef},
 		{"registry.branch", c.Branch, gitref.CheckBranch},
 	} {
 		if why := v.check(v.value); why != nil {
@@ -303,7 +329,7 @@ func (c Config) checkConfig() error {
 // shadowing the one spelling the ambiguity error recommends. Comparing all of
 // them refuses that exactly as it refuses a tag/branch disagreement.
 func (r *Resolver) resolveCheckoutRef(ctx context.Context, cacheDir string) (string, error) {
-	if r.cfg.Ref == "" {
+	if r.cfg.checkoutRef() == "" {
 		branch := refCandidate{kind: "branch", rev: "refs/remotes/origin/" + r.cfg.branch()}
 		sha, err := gitResolveCommit(ctx, cacheDir, branch.rev)
 		if err != nil {
@@ -318,9 +344,9 @@ func (r *Resolver) resolveCheckoutRef(ctx context.Context, cacheDir string) (str
 	}
 
 	candidates := []refCandidate{
-		{kind: "tag", rev: "refs/tags/" + r.cfg.Ref},
-		{kind: "branch", rev: "refs/remotes/origin/" + r.cfg.Ref},
-		{kind: "commit", rev: r.cfg.Ref},
+		{kind: "tag", rev: "refs/tags/" + r.cfg.checkoutRef()},
+		{kind: "branch", rev: "refs/remotes/origin/" + r.cfg.checkoutRef()},
+		{kind: "commit", rev: r.cfg.checkoutRef()},
 	}
 	var resolved []refCandidate
 	for i := range candidates {
@@ -340,11 +366,11 @@ func (r *Resolver) resolveCheckoutRef(ctx context.Context, cacheDir string) (str
 	}
 
 	if len(resolved) == 0 {
-		return "", r.unresolvedRef(ctx, cacheDir, "registry.ref", r.cfg.Ref, candidates)
+		return "", r.unresolvedRef(ctx, cacheDir, "registry.ref", r.cfg.checkoutRef(), candidates)
 	}
 	for _, c := range resolved[1:] {
 		if c.sha != resolved[0].sha {
-			return "", ambiguousRefError{ref: r.cfg.Ref, remote: gitref.Redact(r.cfg.Remote), resolved: resolved}
+			return "", ambiguousRefError{ref: r.cfg.checkoutRef(), remote: gitref.Redact(r.cfg.Remote), resolved: resolved}
 		}
 	}
 	// Every candidate that resolved named the same commit, so the order only
