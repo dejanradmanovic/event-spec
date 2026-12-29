@@ -7,7 +7,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -98,37 +97,24 @@ func TestGitEnv_DropsInheritedGitVariables(t *testing.T) {
 	}
 }
 
-// TestGitEnv_ConfigDirIsPrivate guards the fix for the planted-config attack:
-// the files GIT_CONFIG_GLOBAL/GIT_CONFIG_SYSTEM name must sit in a directory
-// no other local user can pre-create, not at a fixed path under os.TempDir().
-func TestGitEnv_ConfigDirIsPrivate(t *testing.T) {
+// TestGitEnv_ConfigDirIsNotCreated guards the fix for the planted-config attack:
+// the files GIT_CONFIG_GLOBAL/GIT_CONFIG_SYSTEM name must be at a path no other
+// local user can guess. It also has to stay missing, or every test process would
+// leave it behind.
+func TestGitEnv_ConfigDirIsNotCreated(t *testing.T) {
 	dir := testutil.GitConfigDir()
 
-	if dir == os.TempDir() || filepath.Dir(dir) != filepath.Clean(os.TempDir()) {
-		t.Errorf("config dir %s is not a private child of %s", dir, os.TempDir())
-	}
-	for _, stale := range []string{
-		filepath.Join(os.TempDir(), "event-spec-test-gitconfig-global"),
-		filepath.Join(os.TempDir(), "event-spec-test-gitconfig-system"),
-	} {
-		if strings.HasPrefix(gitEnvValue(t, "GIT_CONFIG_GLOBAL"), stale) {
-			t.Errorf("GIT_CONFIG_GLOBAL still uses the predictable path %s", stale)
-		}
+	random, ok := strings.CutPrefix(dir, filepath.Join(os.TempDir(), "event-spec-gitenv-"))
+	if !ok || len(random) < 26 { // 26 characters of base32 are 130 bits.
+		t.Errorf("config dir %s has no long random name in %s", dir, os.TempDir())
 	}
 
-	info, err := os.Stat(dir)
-	if err != nil {
-		t.Fatalf("config dir not created: %v", err)
+	testutil.RunGit(t, t.TempDir(), "init")
+	if err := testutil.GitCommand(t.Context(), t.TempDir(), "config", "--global", "a.b", "c").Run(); err == nil {
+		t.Error("git config --global wrote somewhere, want it to fail")
 	}
-	if !info.IsDir() {
-		t.Fatalf("%s is not a directory", dir)
-	}
-	// os.MkdirTemp creates 0700. Windows does not model POSIX bits, so the
-	// assertion only runs where the mode is meaningful.
-	if runtime.GOOS != "windows" {
-		if perm := info.Mode().Perm(); perm != 0o700 {
-			t.Errorf("config dir mode = %#o, want 0700", perm)
-		}
+	if _, err := os.Lstat(dir); !os.IsNotExist(err) {
+		t.Errorf("%s exists (%v), want nothing created", dir, err)
 	}
 }
 

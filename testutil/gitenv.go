@@ -2,6 +2,7 @@ package testutil
 
 import (
 	"context"
+	"crypto/rand"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -14,19 +15,18 @@ import (
 // for its own configuration, including the ones it exports into hooks.
 const gitEnvPrefix = "GIT_"
 
-// gitConfigDir is a private, process-scoped directory holding the config files
-// GIT_CONFIG_GLOBAL and GIT_CONFIG_SYSTEM point at. Git reads those files, so
-// the path must not be guessable: a fixed name under os.TempDir() can be
-// pre-created by any other local user on a shared host or self-hosted runner,
-// and a planted "[core] hooksPath" would then execute their code during
-// "git commit". os.MkdirTemp picks a random name and creates the directory
-// 0700, which cannot be pre-created or symlinked into.
+// gitConfigDir is a directory that doesn't exist, and the config files
+// GIT_CONFIG_GLOBAL and GIT_CONFIG_SYSTEM point at would be in it. Git takes
+// missing files as empty config, and can't write to them either. Nothing is
+// created, since nothing here could remove it when the test process ends.
+//
+// Git would read the files if they were there, so the path must not be
+// guessable: another local user on a shared host or self-hosted runner could
+// create a fixed one under os.TempDir(), and a planted "[core] hooksPath" would
+// then execute their code during "git commit". rand.Text comes from
+// crypto/rand and has at least 128 bits of it.
 var gitConfigDir = sync.OnceValue(func() string {
-	dir, err := os.MkdirTemp("", "event-spec-gitenv-")
-	if err != nil {
-		panic("testutil: create git config dir: " + err.Error())
-	}
-	return dir
+	return filepath.Join(os.TempDir(), "event-spec-gitenv-"+rand.Text())
 })
 
 // GitEnv returns a hermetic environment for exec'ing git: os.Environ() with
@@ -45,7 +45,7 @@ var gitConfigDir = sync.OnceValue(func() string {
 // so nothing here depends on them.
 //
 // GIT_CONFIG_GLOBAL keeps a "git config" that forgot --local from escaping
-// into the contributor's ~/.gitconfig; both config variables require
+// into the contributor's ~/.gitconfig, and makes it fail; both config variables require
 // git >= 2.32. GIT_PAGER and GIT_EDITOR close git's fallback to the
 // non-prefixed PAGER/EDITOR/VISUAL variables, which this filter cannot see.
 func GitEnv() []string {
@@ -73,9 +73,9 @@ func GitEnv() []string {
 	)
 }
 
-// GitConfigDir returns the private directory GitEnv points GIT_CONFIG_GLOBAL
-// and GIT_CONFIG_SYSTEM at. It is created on first use and is unique per
-// process; tests assert its shape rather than hardcoding a path.
+// GitConfigDir returns the directory GitEnv points GIT_CONFIG_GLOBAL and
+// GIT_CONFIG_SYSTEM into. It doesn't exist, and its name is unique per process;
+// tests assert its shape rather than hardcoding a path.
 func GitConfigDir() string { return gitConfigDir() }
 
 // isGitEnvKey reports whether key names a git environment variable. Windows
