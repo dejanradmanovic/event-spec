@@ -821,6 +821,8 @@ func execVarFixNames() []string {
 // conservative GIT_ALLOW_PROTOCOL, which keeps a hardened caller's protocol
 // restriction from being lost with the rest of the environment and blocks the
 // code-executing ext:: transport for a Remote taken from event-spec.yaml.
+//
+// Other production code that execs git should do the same; tests use testutil.GitCommand.
 func gitEnv() []string {
 	base := os.Environ()
 	env := make([]string, 0, len(base)+2)

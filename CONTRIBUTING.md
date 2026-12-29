@@ -46,9 +46,10 @@ The race detector is not part of `make test`; run `go test -race ./...` for it.
 
 The Swift SDK is built and tested from the repository root (`swift build`, `swift test`), where `Package.swift` lives. It builds on macOS and on Linux with a Swift 6 toolchain; on Windows, use WSL.
 
-- Never exec `git` directly — use `testutil.GitCommand` / `testutil.RunGit`
-- Why: git exports `GIT_DIR` into hook environments, and it overrides `cmd.Dir` and `-C`, so an unguarded fixture operates on your own checkout under `pre-push`
-- `TestNoUnguardedGitExec` fails the build when a new direct call site appears
+- Never exec `git` with the environment as it is. Git exports `GIT_DIR` into hook environments, and it overrides `cmd.Dir` and `-C`, so an unguarded test operates on your own checkout under `pre-push`
+  - In tests, use `testutil.GitCommand` / `testutil.RunGit`
+  - In production code, don't import `testutil`: its git commits as a test user and ignores the user's git config. Give the package its own `gitEnv()`, as in `registry/git/resolver.go`, and add the file to `guardAllowedFiles` in `testutil/gitexec_guard_test.go`
+  - `TestNoUnguardedGitExec` fails when a new direct call site appears, and the linter refuses `testutil` outside tests
 - Running the Go tests needs git >= 2.32 (`GIT_CONFIG_GLOBAL`)
 
 ## Pre-commit hooks

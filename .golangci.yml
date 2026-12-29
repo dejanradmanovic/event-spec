@@ -15,8 +15,18 @@ linters:
     - noctx
     - exhaustive
     - nilerr
+    - depguard
 
   settings:
+    depguard:
+      rules:
+        production:
+          files:
+            - $all
+            - "!$test"
+          deny:
+            - pkg: github.com/dejanradmanovic/event-spec/testutil
+              desc: it is for tests only; for git, see CONTRIBUTING.md
     revive:
       rules:
         - name: exported
