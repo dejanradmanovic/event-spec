@@ -538,3 +538,19 @@ func TestValidateSourceDef_auditBlock(t *testing.T) {
 		t.Error("want errors for audit.coverage_min and audit.report")
 	}
 }
+
+func TestValidateWorkspaceConfig_headAdvice(t *testing.T) {
+	for field, tt := range map[string]struct {
+		registry RegistryConfig
+		want     string
+	}{
+		"registry.branch": {RegistryConfig{Branch: "HEAD"}, "give the name of the branch to follow"},
+		"registry.ref":    {RegistryConfig{Ref: "HEAD"}, "use registry.branch"},
+	} {
+		tt.registry.Mode, tt.registry.Remote = RegistryModeGit, "../specs"
+		errs := ValidateWorkspaceConfig(&WorkspaceConfig{Version: 1, Workspace: "w", Registry: tt.registry}, "f")
+		if len(errs) != 1 || errs[0].Field != field || !strings.Contains(errs[0].Message, tt.want) {
+			t.Errorf("%s: HEAD gives %v, want one error with %q", field, errs, tt.want)
+		}
+	}
+}

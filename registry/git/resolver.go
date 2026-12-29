@@ -272,8 +272,8 @@ func (c Config) checkConfig() error {
 		check      func(string) []string
 	}{
 		{"registry.remote", c.Remote, gitref.CheckRemote},
-		{"registry.ref", c.Ref, gitref.CheckName},
-		{"registry.branch", c.Branch, gitref.CheckName},
+		{"registry.ref", c.Ref, gitref.CheckRef},
+		{"registry.branch", c.Branch, gitref.CheckBranch},
 	} {
 		if why := v.check(v.value); why != nil {
 			return invalidRefError{key: v.key, value: gitref.Redact(v.value), why: why}
