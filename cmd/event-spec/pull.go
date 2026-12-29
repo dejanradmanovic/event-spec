@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"crypto/sha256"
 	"fmt"
@@ -36,19 +37,9 @@ func newPullCmd() *cobra.Command {
 				return fmt.Errorf("source name %q does not match workspace %q", args[0], cfg.Workspace)
 			}
 
-			gitCfg := gitregistry.Config{
-				Remote:          cfg.Registry.Remote,
-				Branch:          cfg.Registry.Branch,
-				Ref:             cfg.Registry.Ref,
-				CacheDir:        cfg.Registry.CacheDir,
-				SpecsDir:        cfg.Registry.SpecsDir,
-				SourcesDir:      cfg.SourcesDir,
-				DestinationsDir: cfg.DestinationsDir,
-				Force:           force,
-			}
-			if ref != "" {
-				gitCfg.Ref = ref
-			}
+			gitCfg := gitConfig(cfg)
+			gitCfg.Force = force
+			gitCfg.PullRef = ref
 
 			cacheDir := gitCfg.CacheDir
 			if cacheDir == "" {
@@ -59,13 +50,7 @@ func newPullCmd() *cobra.Command {
 			// Name what the pull will actually check out: registry.ref wins
 			// over registry.branch, so printing the branch under a pin would
 			// name a ref the cache never lands on.
-			effectiveRef := gitCfg.Ref
-			if effectiveRef == "" {
-				effectiveRef = gitCfg.Branch
-			}
-			if effectiveRef == "" {
-				effectiveRef = "main"
-			}
+			effectiveRef := cmp.Or(gitCfg.PullRef, gitCfg.Ref, gitCfg.Branch, "main")
 
 			_, _ = fmt.Fprintf(cmd.OutOrStdout(), "Pulling %s@%s into %s…\n", gitref.Redact(gitCfg.Remote), effectiveRef, cacheDir)
 

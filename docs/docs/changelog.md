@@ -32,6 +32,7 @@ version heading in a separate pull request just before the release is dispatched
 
 ### Fixed
 
+- **A git cache at another version than `event-spec.yaml` has is refused.** After a failed `event-spec pull`, or a change of `registry.ref` or `registry.branch` without a pull, commands such as `validate` and `generate` used what was in the cache and said nothing. They now ask you to run `event-spec pull`. A CI job that goes on after a failed pull can stop here. Projects that pin different versions of one repository on the same computer need a `registry.cache_dir` each.
 - **A source's event pattern can have a glob before `/**`.** `**/**` and `*/**` now match every event, and `shop*/**` every event in the namespaces that start with `shop`. They matched nothing, so `generate`, `audit` and the registry server left those events out.
 - **An event's form no longer ends with a field named "X order"**, which isn't a setting, in VS Code and JetBrains IDEs.
 - **A form edit that adds a list item past the end of a list that isn't there yet is refused.** It wrote the list as `null`.
