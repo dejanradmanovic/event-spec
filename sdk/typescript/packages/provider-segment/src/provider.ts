@@ -1,4 +1,4 @@
-import { EventQueue } from '@dejanradmanovic/event-spec-api';
+import { EventQueue } from '@event-spec/api';
 import type {
   AliasMessage,
   GroupMessage,
@@ -8,7 +8,7 @@ import type {
   Provider,
   ProviderMetadata,
   TrackMessage,
-} from '@dejanradmanovic/event-spec-api';
+} from '@event-spec/api';
 import { MAX_MESSAGE_BYTES, MAX_REQUEST_BYTES, US_HOST } from './config';
 import type { SegmentConfig } from './config';
 import { HttpError, isRedirect, RateLimiter, Transport } from './http';

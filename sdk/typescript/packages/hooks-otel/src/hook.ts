@@ -14,10 +14,10 @@ import {
   type DispatchResult,
   type HookContext,
   type ProviderResult,
-} from '@dejanradmanovic/event-spec-api';
+} from '@event-spec/api';
 
 /** Instrumentation scope of the hook's tracer. */
-export const SCOPE_NAME = '@dejanradmanovic/event-spec-hooks-otel';
+export const SCOPE_NAME = '@event-spec/hooks-otel';
 
 /** Span attribute keys. They are the same in every event-spec SDK. */
 export const Attributes = {

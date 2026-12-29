@@ -77,7 +77,7 @@ That's it. Swap `amplitude.New(...)` for `posthog.New(...)` and nothing else cha
 |---|---|
 | YAML spec loader, JSON Schema validation, diff | ✅ |
 | Go runtime — `github.com/dejanradmanovic/event-spec/analytics` | ✅ |
-| TypeScript runtime — `@dejanradmanovic/event-spec-api` | ✅ |
+| TypeScript runtime — `@event-spec/api` | ✅ |
 | Kotlin runtime — `io.event-spec:kotlin-api` | ✅ |
 | Swift runtime — Swift package `EventSpecAnalytics` | ✅ |
 | Python runtime — `event-spec` | ✅ |

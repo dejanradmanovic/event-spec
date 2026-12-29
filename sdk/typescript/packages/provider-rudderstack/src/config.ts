@@ -1,4 +1,4 @@
-import type { ProviderConfig } from '@dejanradmanovic/event-spec-api';
+import type { ProviderConfig } from '@event-spec/api';
 
 // The channel every message carries unless channel is set: the value RudderStack's own
 // server SDKs send.

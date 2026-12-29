@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { inspect } from 'node:util';
-import type { TrackMessage } from '@dejanradmanovic/event-spec-api';
+import type { TrackMessage } from '@event-spec/api';
 import { PostHogProvider } from './provider';
 import type { PostHogConfig } from './config';
 import { startServer } from './testing/servers';

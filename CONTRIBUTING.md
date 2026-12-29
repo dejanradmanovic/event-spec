@@ -163,6 +163,14 @@ is no token secret. Each distribution needs a publisher on pypi.org naming this 
 the `release.yml` workflow and the `pypi` environment. A new distribution needs one added (as
 a pending publisher, before its first release) or its upload fails.
 
+The npm packages use [Trusted Publishing](https://docs.npmjs.com/trusted-publishers/) too, which
+adds provenance by itself. npm only lets a workflow publish a package that exists, so each new
+package under `sdk/typescript/packages` has to be registered before its first release. An owner
+of the `event-spec` organization on npmjs runs `npm login` and then, in `sdk/typescript`,
+`node scripts/register-packages.mjs`. It publishes an empty 0.0.0 and trusts the `release.yml`
+workflow, and the release has to follow within 2 days. If publishing fails halfway, rerun the
+failed job: it skips the versions that npmjs already has.
+
 The VS Code extension is attached to the GitHub release, and the same file is then published
 to the Visual Studio Marketplace, with
 [Trusted Publishing](https://code.visualstudio.com/api/working-with-extensions/publishing-extension)

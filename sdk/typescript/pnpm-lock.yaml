@@ -119,7 +119,7 @@ importers:
       '@arethetypeswrong/cli':
         specifier: 'catalog:'
         version: 0.18.6
-      '@dejanradmanovic/event-spec-api':
+      '@event-spec/api':
         specifier: workspace:*
         version: link:../api
       '@microsoft/api-extractor':
@@ -161,10 +161,10 @@ importers:
       '@arethetypeswrong/cli':
         specifier: 'catalog:'
         version: 0.18.6
-      '@dejanradmanovic/event-spec-api':
+      '@event-spec/api':
         specifier: workspace:*
         version: link:../api
-      '@dejanradmanovic/event-spec-provider':
+      '@event-spec/provider-event-spec':
         specifier: workspace:*
         version: link:../provider-event-spec
       '@microsoft/api-extractor':
@@ -218,7 +218,7 @@ importers:
       '@arethetypeswrong/cli':
         specifier: 'catalog:'
         version: 0.18.6
-      '@dejanradmanovic/event-spec-api':
+      '@event-spec/api':
         specifier: workspace:*
         version: link:../api
       '@microsoft/api-extractor':
@@ -260,7 +260,7 @@ importers:
       '@arethetypeswrong/cli':
         specifier: 'catalog:'
         version: 0.18.6
-      '@dejanradmanovic/event-spec-api':
+      '@event-spec/api':
         specifier: workspace:*
         version: link:../api
       '@microsoft/api-extractor':
@@ -305,7 +305,7 @@ importers:
       '@arethetypeswrong/cli':
         specifier: 'catalog:'
         version: 0.18.6
-      '@dejanradmanovic/event-spec-api':
+      '@event-spec/api':
         specifier: workspace:*
         version: link:../api
       '@microsoft/api-extractor':
@@ -350,7 +350,7 @@ importers:
       '@arethetypeswrong/cli':
         specifier: 'catalog:'
         version: 0.18.6
-      '@dejanradmanovic/event-spec-api':
+      '@event-spec/api':
         specifier: workspace:*
         version: link:../api
       '@microsoft/api-extractor':
@@ -395,7 +395,7 @@ importers:
       '@arethetypeswrong/cli':
         specifier: 'catalog:'
         version: 0.18.6
-      '@dejanradmanovic/event-spec-api':
+      '@event-spec/api':
         specifier: workspace:*
         version: link:../api
       '@microsoft/api-extractor':
@@ -440,7 +440,7 @@ importers:
       '@arethetypeswrong/cli':
         specifier: 'catalog:'
         version: 0.18.6
-      '@dejanradmanovic/event-spec-api':
+      '@event-spec/api':
         specifier: workspace:*
         version: link:../api
       '@microsoft/api-extractor':
@@ -485,7 +485,7 @@ importers:
       '@arethetypeswrong/cli':
         specifier: 'catalog:'
         version: 0.18.6
-      '@dejanradmanovic/event-spec-api':
+      '@event-spec/api':
         specifier: workspace:*
         version: link:../api
       '@microsoft/api-extractor':
@@ -530,7 +530,7 @@ importers:
       '@arethetypeswrong/cli':
         specifier: 'catalog:'
         version: 0.18.6
-      '@dejanradmanovic/event-spec-api':
+      '@event-spec/api':
         specifier: workspace:*
         version: link:../api
       '@microsoft/api-extractor':

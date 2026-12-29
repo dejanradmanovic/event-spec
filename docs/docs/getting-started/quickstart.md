@@ -209,8 +209,8 @@ func main() {
 <TabItem value="typescript" label="TypeScript">
 
 ```typescript title="index.ts"
-import { Client } from '@dejanradmanovic/event-spec-api';
-import { AmplitudeProvider } from '@dejanradmanovic/event-spec-provider-amplitude';
+import { Client } from '@event-spec/api';
+import { AmplitudeProvider } from '@event-spec/provider-amplitude';
 import { productViewed, ProductViewedCategory } from './analytics/generated';
 
 const amp = new AmplitudeProvider({ apiKey: process.env.AMPLITUDE_API_KEY! });

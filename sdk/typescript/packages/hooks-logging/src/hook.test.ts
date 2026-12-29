@@ -5,13 +5,8 @@ import {
   NoopProvider,
   SamplingHook,
   UnimplementedHook,
-} from '@dejanradmanovic/event-spec-api';
-import type {
-  EventEnvelope,
-  HookContext,
-  ProviderMetadata,
-  TrackMessage,
-} from '@dejanradmanovic/event-spec-api';
+} from '@event-spec/api';
+import type { EventEnvelope, HookContext, ProviderMetadata, TrackMessage } from '@event-spec/api';
 import { LoggingHook } from './index';
 import type { StructuredLogger } from './index';
 

@@ -5,7 +5,7 @@ import type {
     SamplingLookup,
     SamplingPolicy,
     SchemaLookup,
-} from '@dejanradmanovic/event-spec-api';
+} from '@event-spec/api';
 
 /**
  * Each track event's schema, keyed by event name, from its spec: properties, status and

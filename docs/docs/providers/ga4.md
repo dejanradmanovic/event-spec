@@ -26,10 +26,10 @@ The GA4 provider is included in the module at `provider/ga4`. It uses only the s
 <TabItem value="ts" label="TypeScript">
 
 ```bash
-npm install @dejanradmanovic/event-spec-provider-ga4
+npm install @event-spec/provider-ga4
 ```
 
-It needs `@dejanradmanovic/event-spec-api` and sends with `fetch`.
+It needs `@event-spec/api` and sends with `fetch`.
 
 </TabItem>
 <TabItem value="kotlin" label="Kotlin">
@@ -112,7 +112,7 @@ analytics, err := ga4.New(ga4.Config{
 <TabItem value="ts" label="TypeScript">
 
 ```typescript
-import { GA4Provider } from '@dejanradmanovic/event-spec-provider-ga4';
+import { GA4Provider } from '@event-spec/provider-ga4';
 
 const ga4 = new GA4Provider({
   apiKey: process.env.GA4_API_SECRET!,
@@ -235,7 +235,7 @@ analytics, err := ga4.New(ga4.Config{
 <TabItem value="ts" label="TypeScript">
 
 ```typescript
-import { GA4Provider } from '@dejanradmanovic/event-spec-provider-ga4';
+import { GA4Provider } from '@event-spec/provider-ga4';
 
 const ga4 = new GA4Provider({
   apiKey: process.env.GA4_API_SECRET!,

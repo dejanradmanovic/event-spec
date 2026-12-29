@@ -1,4 +1,4 @@
-import type { ProviderConfig } from '@dejanradmanovic/event-spec-api';
+import type { ProviderConfig } from '@event-spec/api';
 
 // Measurement Protocol limits. A call that breaks one fails when it is made, since GA4
 // accepts such a request and drops the data without saying so.

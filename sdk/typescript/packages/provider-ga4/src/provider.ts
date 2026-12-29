@@ -1,4 +1,4 @@
-import { ErrUnsupportedOperation, EventQueue } from '@dejanradmanovic/event-spec-api';
+import { ErrUnsupportedOperation, EventQueue } from '@event-spec/api';
 import type {
   AliasMessage,
   GroupMessage,
@@ -8,7 +8,7 @@ import type {
   Provider,
   ProviderMetadata,
   TrackMessage,
-} from '@dejanradmanovic/event-spec-api';
+} from '@event-spec/api';
 import {
   MAX_EVENTS_PER_REQUEST,
   MAX_REMEMBERED_USERS,

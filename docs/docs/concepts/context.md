@@ -57,7 +57,7 @@ analytics.SetGlobalContext(analytics.AnalyticsContext{
 <TabItem value="ts" label="TypeScript">
 
 ```typescript
-import { setGlobalContext } from '@dejanradmanovic/event-spec-api';
+import { setGlobalContext } from '@event-spec/api';
 
 setGlobalContext({
     attributes: {

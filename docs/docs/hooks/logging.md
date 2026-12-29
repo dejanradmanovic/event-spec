@@ -39,12 +39,12 @@ client := analytics.NewClient(
 <TabItem value="ts" label="TypeScript">
 
 ```bash
-npm install @dejanradmanovic/event-spec-hooks-logging
+npm install @event-spec/hooks-logging
 ```
 
 ```typescript
-import { Client } from '@dejanradmanovic/event-spec-api';
-import { LoggingHook } from '@dejanradmanovic/event-spec-hooks-logging';
+import { Client } from '@event-spec/api';
+import { LoggingHook } from '@event-spec/hooks-logging';
 
 const client = new Client({
     providers: [amplitudeProvider],

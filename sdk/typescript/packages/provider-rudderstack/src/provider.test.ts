@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { inspect } from 'node:util';
-import type { TrackMessage } from '@dejanradmanovic/event-spec-api';
+import type { TrackMessage } from '@event-spec/api';
 import { RudderStackProvider } from './provider';
 import type { RudderStackConfig } from './config';
 import { MAX_MESSAGE_BYTES, MAX_REQUEST_BYTES } from './config';

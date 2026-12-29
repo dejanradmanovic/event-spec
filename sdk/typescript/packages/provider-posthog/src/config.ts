@@ -1,4 +1,4 @@
-import type { ProviderConfig } from '@dejanradmanovic/event-spec-api';
+import type { ProviderConfig } from '@event-spec/api';
 
 // PostHog Cloud's ingestion hosts. A self-hosted PostHog is reached at its own host.
 export const US_HOST = 'https://us.i.posthog.com';

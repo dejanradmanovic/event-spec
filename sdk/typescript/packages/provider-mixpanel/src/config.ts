@@ -1,4 +1,4 @@
-import type { ProviderConfig } from '@dejanradmanovic/event-spec-api';
+import type { ProviderConfig } from '@event-spec/api';
 
 // Mixpanel's API hosts, one per data residency region. A project is served only by its
 // region's host.

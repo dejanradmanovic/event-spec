@@ -1,4 +1,4 @@
-import { ErrUnsupportedOperation } from '@dejanradmanovic/event-spec-api';
+import { ErrUnsupportedOperation } from '@event-spec/api';
 import type {
   Provider,
   ProviderMetadata,
@@ -8,7 +8,7 @@ import type {
   GroupMessage,
   PageMessage,
   AliasMessage,
-} from '@dejanradmanovic/event-spec-api';
+} from '@event-spec/api';
 import type { EventSpecConfig } from './config';
 
 export type { EventSpecConfig } from './config';

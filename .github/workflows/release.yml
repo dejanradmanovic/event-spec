@@ -939,13 +939,15 @@ jobs:
           fi
 
   # ── TypeScript: all packages ─────────────────────────────────────────────
+  # Publishes to npmjs with Trusted Publishing (OIDC), so there is no token secret, and npm adds
+  # provenance by itself.
   release-ts:
     name: TypeScript — build, publish all packages
     needs: [gate, tag]
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      packages: write # publishes to GitHub Packages
+      id-token: write
 
     steps:
       - uses: actions/checkout@v7
@@ -959,9 +961,7 @@ jobs:
 
       - uses: actions/setup-node@v7
         with:
-          node-version: '22'
-          registry-url: 'https://npm.pkg.github.com'
-          scope: '@dejanradmanovic'
+          node-version: '24' # its npm has Trusted Publishing
           cache: 'pnpm'
           cache-dependency-path: sdk/typescript/pnpm-lock.yaml
 
@@ -981,9 +981,7 @@ jobs:
 
       - name: Publish all packages
         working-directory: sdk/typescript
-        run: pnpm -r publish --no-git-checks
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/publish.mjs
 
   # ── Kotlin: api + provider-amplitude ─────────────────────────────────────
   release-kotlin:

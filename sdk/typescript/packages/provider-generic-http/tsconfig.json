@@ -5,7 +5,7 @@
     "rootDir": "..",
     "types": ["node"],
     "paths": {
-      "@dejanradmanovic/event-spec-api": ["../api/src/index.ts"]
+      "@event-spec/api": ["../api/src/index.ts"]
     }
   },
   "include": ["src/**/*.ts"]

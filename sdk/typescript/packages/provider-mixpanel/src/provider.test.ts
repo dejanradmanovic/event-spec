@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { inspect } from 'node:util';
-import { ErrUnsupportedOperation } from '@dejanradmanovic/event-spec-api';
-import type { TrackMessage } from '@dejanradmanovic/event-spec-api';
+import { ErrUnsupportedOperation } from '@event-spec/api';
+import type { TrackMessage } from '@event-spec/api';
 import { MixpanelProvider } from './provider';
 import type { MixpanelConfig } from './config';
 import { EU_HOST, US_HOST } from './config';

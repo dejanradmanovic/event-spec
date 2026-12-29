@@ -1,10 +1,5 @@
-import { EventDroppedError, UnimplementedHook } from '@dejanradmanovic/event-spec-api';
-import type {
-  EventEnvelope,
-  HookContext,
-  HookHints,
-  HookResult,
-} from '@dejanradmanovic/event-spec-api';
+import { EventDroppedError, UnimplementedHook } from '@event-spec/api';
+import type { EventEnvelope, HookContext, HookHints, HookResult } from '@event-spec/api';
 
 /**
  * Where the hook writes. `console` and winston loggers fit as they are; for pino, whose

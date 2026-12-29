@@ -24,10 +24,10 @@ The PostHog provider is included in the module at `provider/posthog`. It uses on
 <TabItem value="ts" label="TypeScript">
 
 ```bash
-npm install @dejanradmanovic/event-spec-provider-posthog
+npm install @event-spec/provider-posthog
 ```
 
-It needs `@dejanradmanovic/event-spec-api` and sends with `fetch`, in Node and in browsers.
+It needs `@event-spec/api` and sends with `fetch`, in Node and in browsers.
 
 </TabItem>
 <TabItem value="kotlin" label="Kotlin">
@@ -112,7 +112,7 @@ ph, err := posthog.New(posthog.Config{
 <TabItem value="ts" label="TypeScript">
 
 ```typescript
-import { EU_HOST, PostHogProvider } from '@dejanradmanovic/event-spec-provider-posthog';
+import { EU_HOST, PostHogProvider } from '@event-spec/provider-posthog';
 
 const posthog = new PostHogProvider({
   apiKey: 'phc_YOUR_PROJECT_API_KEY',
@@ -236,7 +236,7 @@ ph, err := posthog.New(posthog.Config{
 <TabItem value="ts" label="TypeScript">
 
 ```typescript
-import { PostHogProvider, US_HOST } from '@dejanradmanovic/event-spec-provider-posthog';
+import { PostHogProvider, US_HOST } from '@event-spec/provider-posthog';
 
 const posthog = new PostHogProvider({
   apiKey: 'phc_YOUR_PROJECT_API_KEY',

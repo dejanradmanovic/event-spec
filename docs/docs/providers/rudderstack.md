@@ -24,10 +24,10 @@ The RudderStack provider is included in the module at `provider/rudderstack`. It
 <TabItem value="ts" label="TypeScript">
 
 ```bash
-npm install @dejanradmanovic/event-spec-provider-rudderstack
+npm install @event-spec/provider-rudderstack
 ```
 
-It needs `@dejanradmanovic/event-spec-api` and sends with `fetch`.
+It needs `@event-spec/api` and sends with `fetch`.
 
 </TabItem>
 <TabItem value="kotlin" label="Kotlin">
@@ -110,7 +110,7 @@ rs, err := rudderstack.New(rudderstack.Config{
 <TabItem value="ts" label="TypeScript">
 
 ```typescript
-import { RudderStackProvider } from '@dejanradmanovic/event-spec-provider-rudderstack';
+import { RudderStackProvider } from '@event-spec/provider-rudderstack';
 
 const rudderstack = new RudderStackProvider({
   apiKey: 'YOUR_WRITE_KEY',
@@ -225,7 +225,7 @@ rs, err := rudderstack.New(rudderstack.Config{
 <TabItem value="ts" label="TypeScript">
 
 ```typescript
-import { RudderStackProvider } from '@dejanradmanovic/event-spec-provider-rudderstack';
+import { RudderStackProvider } from '@event-spec/provider-rudderstack';
 
 const rudderstack = new RudderStackProvider({
   apiKey: process.env.RUDDERSTACK_WRITE_KEY!,

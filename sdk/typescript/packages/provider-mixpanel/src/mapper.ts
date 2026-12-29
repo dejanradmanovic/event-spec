@@ -1,9 +1,4 @@
-import type {
-  GroupMessage,
-  IdentifyMessage,
-  MessageContext,
-  TrackMessage,
-} from '@dejanradmanovic/event-spec-api';
+import type { GroupMessage, IdentifyMessage, MessageContext, TrackMessage } from '@event-spec/api';
 import type { MixpanelApi } from './config';
 import { insertId } from './uuid';
 

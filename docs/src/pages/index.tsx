@@ -52,8 +52,8 @@ es.ProductViewed(ctx, generated.ProductViewedProperties{
     ProductId: "SKU-123",
 })`;
 
-const TS_USAGE = `import { Client } from '@dejanradmanovic/event-spec-api';
-import { AmplitudeProvider } from '@dejanradmanovic/event-spec-provider-amplitude';
+const TS_USAGE = `import { Client } from '@event-spec/api';
+import { AmplitudeProvider } from '@event-spec/provider-amplitude';
 import { productViewed, ProductViewedCategory } from './generated/product_viewed';
 
 const amp = new AmplitudeProvider({ apiKey: process.env.AMPLITUDE_API_KEY! });
