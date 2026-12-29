@@ -64,6 +64,11 @@ func newValidateCmd() *cobra.Command {
 					opts.SpecsDir, err = resolveSpecsPath(cfg)
 				}
 				if err != nil {
+					// A mistake in the config can be the reason, such as a remote that pull refuses.
+					config := spec.ValidateWorkspace(spec.WorkspaceOptions{Config: cfg, ConfigPath: "event-spec.yaml"})
+					if config.Count(spec.SeverityError) > 0 {
+						return renderValidation(cmd, config, format, strict, true)
+					}
 					return err
 				}
 				if cfg.SourcesDir != "" {

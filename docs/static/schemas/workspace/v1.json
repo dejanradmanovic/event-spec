@@ -41,15 +41,18 @@
         },
         "remote": {
           "type": "string",
-          "description": "The git clone URL of the shared tracking-plan repo. Required in git mode."
+          "description": "The git clone URL of the shared tracking-plan repo. Required in git mode.",
+          "pattern": "^([^-]|$)"
         },
         "branch": {
           "type": "string",
-          "description": "The branch to follow, in git mode. Default: main."
+          "description": "The branch to follow, in git mode. Default: main.",
+          "pattern": "^([^-]|$)"
         },
         "ref": {
           "type": "string",
-          "description": "An exact commit SHA or tag to pin the cache to, in git mode. Overrides branch."
+          "description": "An exact commit SHA or tag to pin the cache to, in git mode. Overrides branch.",
+          "pattern": "^([^-]|$)"
         },
         "cache_dir": {
           "type": "string",

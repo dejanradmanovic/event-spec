@@ -37,6 +37,7 @@ version heading in a separate pull request just before the release is dispatched
 
 ### Security
 
+- **`event-spec pull` no longer runs a command from `event-spec.yaml`.** A `registry.remote` that begins with `-`, such as `--upload-pack=<command>`, was given to git as an option, so anyone who could change that file could run commands on the computer of whoever pulled. `pull` now refuses it before it runs git, as it does for `branch` and `ref`, and `validate` reports all three. Update before you pull in a repository you don't trust.
 - **The `generate` action no longer runs what a branch's name says.** With `commit` and `open-pr` it put the name into its script as it was, and Git allows a name such as `x$(command)`, so somebody who could only push a branch could run commands with the workflow's token.
 - **Text in an event spec can no longer become code in what `generate` writes.** Enum values, property names, `event_name` and descriptions were copied into the source as they were, so somebody who could change a spec in a shared registry could run code in the apps generated from it. They are now escaped for each language, and `generate` checks names itself, whether or not the specs were validated.
 - **An event's name can no longer make `generate` write outside `--out`.** A name such as `../../x` did.

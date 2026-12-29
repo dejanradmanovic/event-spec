@@ -8,6 +8,8 @@ import (
 	"strings"
 
 	"github.com/santhosh-tekuri/jsonschema/v5"
+
+	"github.com/dejanradmanovic/event-spec/internal/gitref"
 )
 
 // ValidationError represents a single validation problem in a spec or event payload.
@@ -324,6 +326,18 @@ func ValidateWorkspaceConfig(cfg *WorkspaceConfig, path string) []ValidationErro
 	}
 	if cfg.Registry.Mode == RegistryModeGit && cfg.Registry.Remote == "" {
 		add("registry.remote", `required when registry.mode is "git"`)
+	}
+	for _, v := range []struct {
+		field, value string
+		check        func(string) []string
+	}{
+		{"registry.remote", cfg.Registry.Remote, gitref.CheckRemote},
+		{"registry.branch", cfg.Registry.Branch, gitref.CheckName},
+		{"registry.ref", cfg.Registry.Ref, gitref.CheckName},
+	} {
+		if why := v.check(v.value); why != nil {
+			add(v.field, fmt.Sprintf("invalid value %q; %s", v.value, strings.Join(why, " ")))
+		}
 	}
 	if cfg.Registry.Mode == RegistryModeServer && cfg.Registry.URL == "" {
 		add("registry.url", `required when registry.mode is "server"`)
