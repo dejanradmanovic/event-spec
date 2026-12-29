@@ -18,7 +18,7 @@ import (
 // TestLSPCatalogServerSources: with a server registry, the catalog lists the server's sources
 // and destinations, as its read-only copies.
 func TestLSPCatalogServerSources(t *testing.T) {
-	db, err := sql.Open("sqlite", filepath.Join(t.TempDir(), "r.db"))
+	db, err := sql.Open("sqlite", filepath.Join(t.TempDir(), "r.db?_pragma=busy_timeout(5000)"))
 	if err != nil {
 		t.Fatal(err)
 	}
