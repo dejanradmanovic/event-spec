@@ -90,3 +90,25 @@ jobs:
           version: latest
           working-directory: hooks/otel
           args: --timeout=5m
+
+  # Without shellcheck, actionlint leaves out the scripts and says nothing, so the job asks
+  # for it. It is on GitHub's Ubuntu runners.
+  workflows:
+    name: Workflows and scripts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Tools
+        run: |
+          shellcheck --version
+          go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
+          actionlint -version
+
+      - name: Lint
+        run: make lint-workflows

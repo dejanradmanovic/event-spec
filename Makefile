@@ -1,4 +1,4 @@
-.PHONY: build run test lint fmt vet tidy install-tools hooks help factory test-kotlin lint-kotlin fmt-kotlin test-swift lint-swift fmt-swift test-python lint-python fmt-python
+.PHONY: build run test lint fmt vet tidy install-tools hooks help factory test-kotlin lint-kotlin fmt-kotlin test-swift lint-swift fmt-swift test-python lint-python fmt-python lint-workflows
 
 BIN := event-spec
 PORT ?= 8080
@@ -67,13 +67,14 @@ test-python:
 		uv run --directory sdk/python --locked pytest; \
 	fi
 
-## lint: run all linters (Go + Kotlin + Swift + Python)
+## lint: run all linters (Go + Kotlin + Swift + Python + workflows)
 lint:
 	golangci-lint run --timeout=5m
 	cd hooks/otel && golangci-lint run --timeout=5m
 	$(MAKE) lint-kotlin
 	$(MAKE) lint-swift
 	$(MAKE) lint-python
+	$(MAKE) lint-workflows
 
 ## lint-kotlin: check Kotlin source formatting
 lint-kotlin:
@@ -87,6 +88,17 @@ lint-swift:
 		echo "Package.swift not found - skipping Swift lint"; \
 	else \
 		swift-format lint --recursive --strict sdk/swift Package.swift; \
+	fi
+
+## lint-workflows: check the GitHub workflows and shell scripts (skipped without actionlint; needs shellcheck for the scripts)
+lint-workflows:
+	@if ! command -v actionlint >/dev/null 2>&1; then \
+		echo "actionlint not found - skipping workflow lint"; \
+	elif ! command -v shellcheck >/dev/null 2>&1; then \
+		echo "shellcheck not found - checking the workflows without their scripts"; \
+		actionlint; \
+	else \
+		actionlint && git ls-files -z '*.sh' | xargs -0 shellcheck; \
 	fi
 
 ## lint-python: check Python SDK formatting, lint and types, as CI does (skipped when uv or the Python SDK is not present)
@@ -147,10 +159,11 @@ tidy:
 	go mod verify
 	cd hooks/otel && go mod tidy && go mod verify
 
-## install-tools: install dev tools (golangci-lint, lefthook, swift-format, uv) and the TypeScript and Python SDK dependencies
+## install-tools: install dev tools (golangci-lint, lefthook, actionlint, swift-format, uv) and the TypeScript and Python SDK dependencies
 install-tools:
 	go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@latest
 	go install github.com/evilmartians/lefthook@latest
+	go install github.com/rhysd/actionlint/cmd/actionlint@latest
 	@command -v pnpm >/dev/null 2>&1 || npm install -g pnpm
 	cd sdk/typescript && pnpm install
 	@if command -v swift-format >/dev/null 2>&1; then \

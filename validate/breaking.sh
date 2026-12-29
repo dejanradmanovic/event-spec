@@ -58,6 +58,7 @@ if ! command -v jq > /dev/null; then
 fi
 
 section() { # title, text
+  # shellcheck disable=SC2016 # The backticks are Markdown.
   printf '### %s\n\n```\n%s\n```\n\n' "$1" "$2" >> "$report"
 }
 
