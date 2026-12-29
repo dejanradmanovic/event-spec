@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/dejanradmanovic/event-spec/internal/gitref"
 	serverclient "github.com/dejanradmanovic/event-spec/registry/server/client"
 	"github.com/dejanradmanovic/event-spec/spec"
 	"github.com/spf13/cobra"
@@ -115,7 +116,7 @@ current directory, or can be specified explicitly with --workspace.`,
 			if cfg != nil && cfg.Registry.Mode == spec.RegistryModeGit {
 				_, _ = fmt.Fprintf(cmd.OutOrStdout(),
 					"Note: git mode — commit the new file and push to %s to publish.\n",
-					cfg.Registry.Remote)
+					gitref.Redact(cfg.Registry.Remote))
 			}
 			return nil
 		},
