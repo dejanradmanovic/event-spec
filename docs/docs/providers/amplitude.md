@@ -24,7 +24,7 @@ The Amplitude provider is included in the module at `provider/amplitude`.
 <TabItem value="ts" label="TypeScript">
 
 ```bash
-npm install @dejanradmanovic/event-spec-provider-amplitude
+npm install @event-spec/provider-amplitude
 ```
 
 </TabItem>
@@ -101,7 +101,7 @@ amp, err := amplitude.New(amplitude.Config{
 <TabItem value="ts" label="TypeScript">
 
 ```typescript
-import { AmplitudeProvider } from '@dejanradmanovic/event-spec-provider-amplitude';
+import { AmplitudeProvider } from '@event-spec/provider-amplitude';
 
 const amp = new AmplitudeProvider({
     apiKey: process.env.AMPLITUDE_API_KEY!,
@@ -208,7 +208,7 @@ amp, err := amplitude.New(amplitude.Config{
 <TabItem value="ts" label="TypeScript">
 
 ```typescript
-import { AmplitudeProvider } from '@dejanradmanovic/event-spec-provider-amplitude';
+import { AmplitudeProvider } from '@event-spec/provider-amplitude';
 
 const amp = new AmplitudeProvider({
     apiKey: process.env.AMPLITUDE_API_KEY!,

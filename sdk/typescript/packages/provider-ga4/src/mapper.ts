@@ -1,9 +1,4 @@
-import type {
-  IdentifyMessage,
-  MessageContext,
-  PageMessage,
-  TrackMessage,
-} from '@dejanradmanovic/event-spec-api';
+import type { IdentifyMessage, MessageContext, PageMessage, TrackMessage } from '@event-spec/api';
 import { MAX_PARAMS } from './config';
 
 const MAX_NAME_LENGTH = 40;

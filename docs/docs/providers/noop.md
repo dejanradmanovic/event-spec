@@ -33,7 +33,7 @@ client := analytics.NewClient(
 <TabItem value="typescript" label="TypeScript">
 
 ```typescript
-import { Client, NoopProvider } from '@dejanradmanovic/event-spec-api';
+import { Client, NoopProvider } from '@event-spec/api';
 
 const client = new Client({ providers: [new NoopProvider()] });
 ```

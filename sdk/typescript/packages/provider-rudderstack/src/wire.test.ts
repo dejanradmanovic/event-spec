@@ -10,7 +10,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import type { MessageContext } from '@dejanradmanovic/event-spec-api';
+import type { MessageContext } from '@event-spec/api';
 import { RudderStackProvider } from './provider';
 import type { RudderStackConfig } from './config';
 import { startServer } from './testing/servers';

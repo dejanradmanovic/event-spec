@@ -1,4 +1,4 @@
-import { EventQueue } from '@dejanradmanovic/event-spec-api';
+import { EventQueue } from '@event-spec/api';
 import type {
   AliasMessage,
   GroupMessage,
@@ -8,7 +8,7 @@ import type {
   Provider,
   ProviderMetadata,
   TrackMessage,
-} from '@dejanradmanovic/event-spec-api';
+} from '@event-spec/api';
 import { DEFAULT_GROUP_TYPE, US_HOST } from './config';
 import type { PostHogApi, PostHogConfig } from './config';
 import { HttpError, isRedirect, RateLimiter, sleep, Transport } from './http';

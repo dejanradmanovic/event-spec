@@ -80,7 +80,7 @@ import {
     type HookHints,
     type HookResult,
     type EventEnvelope,
-} from '@dejanradmanovic/event-spec-api';
+} from '@event-spec/api';
 
 class ConsentHook extends UnimplementedHook {
     constructor(private consentStore: ConsentStore) {
@@ -358,7 +358,7 @@ Three optional methods of `Hook`:
 
 ```typescript
 import { context, trace } from '@opentelemetry/api';
-import { UnimplementedHook, type HookContext } from '@dejanradmanovic/event-spec-api';
+import { UnimplementedHook, type HookContext } from '@event-spec/api';
 
 class SpanHook extends UnimplementedHook {
     withCall<T>(hc: HookContext, run: () => Promise<T>): Promise<T> {

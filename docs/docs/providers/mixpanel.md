@@ -24,10 +24,10 @@ The Mixpanel provider is included in the module at `provider/mixpanel`. It uses 
 <TabItem value="ts" label="TypeScript">
 
 ```bash
-npm install @dejanradmanovic/event-spec-provider-mixpanel
+npm install @event-spec/provider-mixpanel
 ```
 
-It needs `@dejanradmanovic/event-spec-api` and sends with `fetch`, in browsers and in Node.
+It needs `@event-spec/api` and sends with `fetch`, in browsers and in Node.
 
 </TabItem>
 <TabItem value="kotlin" label="Kotlin">
@@ -112,7 +112,7 @@ mp, err := mixpanel.New(mixpanel.Config{
 <TabItem value="ts" label="TypeScript">
 
 ```typescript
-import { EU_HOST, MixpanelProvider } from '@dejanradmanovic/event-spec-provider-mixpanel';
+import { EU_HOST, MixpanelProvider } from '@event-spec/provider-mixpanel';
 
 const mixpanel = new MixpanelProvider({
   apiKey: 'YOUR_PROJECT_TOKEN',
@@ -242,7 +242,7 @@ mp, err := mixpanel.New(mixpanel.Config{
 <TabItem value="ts" label="TypeScript">
 
 ```typescript
-import { MixpanelProvider, US_HOST } from '@dejanradmanovic/event-spec-provider-mixpanel';
+import { MixpanelProvider, US_HOST } from '@event-spec/provider-mixpanel';
 
 const mixpanel = new MixpanelProvider({
   apiKey: process.env.MIXPANEL_TOKEN!,

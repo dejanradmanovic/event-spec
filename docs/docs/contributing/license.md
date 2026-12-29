@@ -37,7 +37,7 @@ That goal is real, but it applies to two very different scenarios:
 **Scenario A — someone forks the registry server** and sells it as a closed-source hosted service
 without sharing their modifications. This is the threat the license is designed to block.
 
-**Scenario B — a company imports `@event-spec/analytics`** into their proprietary web app to track
+**Scenario B — a company imports `@event-spec/api`** into their proprietary web app to track
 events. This is the *intended use case*, not a threat.
 
 GPL-3.0 blocked both. The split model blocks only Scenario A:

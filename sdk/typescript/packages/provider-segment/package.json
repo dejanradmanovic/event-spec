@@ -1,8 +1,14 @@
 {
-  "name": "@dejanradmanovic/event-spec-provider-segment",
+  "name": "@event-spec/provider-segment",
   "version": "0.1.0",
   "description": "Segment provider for event-spec — sends analytics calls to Segment's HTTP Tracking API, with batching and retries",
   "license": "Apache-2.0",
+  "homepage": "https://event-spec.io",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/dejanradmanovic/event-spec.git",
+    "directory": "sdk/typescript/packages/provider-segment"
+  },
   "type": "module",
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
@@ -23,7 +29,6 @@
     "dist"
   ],
   "publishConfig": {
-    "registry": "https://npm.pkg.github.com",
     "access": "public"
   },
   "scripts": {
@@ -38,11 +43,11 @@
     "test:coverage": "vitest run --coverage"
   },
   "peerDependencies": {
-    "@dejanradmanovic/event-spec-api": "workspace:*"
+    "@event-spec/api": "workspace:*"
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "catalog:",
-    "@dejanradmanovic/event-spec-api": "workspace:*",
+    "@event-spec/api": "workspace:*",
     "@microsoft/api-extractor": "catalog:",
     "@types/node": "catalog:",
     "@vitest/coverage-v8": "catalog:",

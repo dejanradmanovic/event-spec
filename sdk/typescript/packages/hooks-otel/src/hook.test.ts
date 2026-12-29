@@ -20,8 +20,8 @@ import {
   type TrackMessage,
   type IdentifyMessage,
   type Hook,
-} from '@dejanradmanovic/event-spec-api';
-import { EventSpecProvider } from '@dejanradmanovic/event-spec-provider';
+} from '@event-spec/api';
+import { EventSpecProvider } from '@event-spec/provider-event-spec';
 import { OtelHook, traceContextFetch, Attributes } from './index';
 
 const exporter = new InMemorySpanExporter();

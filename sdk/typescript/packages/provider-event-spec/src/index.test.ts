@@ -6,7 +6,7 @@ import type {
   GroupMessage,
   PageMessage,
   AliasMessage,
-} from '@dejanradmanovic/event-spec-api';
+} from '@event-spec/api';
 
 const BASE_URL = 'https://events.example.com';
 const API_KEY = 'test-key';

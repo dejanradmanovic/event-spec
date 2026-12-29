@@ -43,7 +43,7 @@ client := analytics.NewClient(
 `event-spec generate` writes each event's schema to `catalog.ts`, exported from the generated package, with a `schemaLookup` for the hook:
 
 ```typescript
-import { Client, ValidationHook } from '@dejanradmanovic/event-spec-api';
+import { Client, ValidationHook } from '@event-spec/api';
 import { schemaLookup } from './analytics'; // the generated code
 
 const client = new Client({

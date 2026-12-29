@@ -18,6 +18,10 @@ version heading in a separate pull request just before the release is dispatched
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking: the TypeScript packages are on npmjs, as `@event-spec/…`.** `npm install @event-spec/api` works without an `.npmrc` or a token. `@dejanradmanovic/event-spec-api` is now `@event-spec/api`, and the hooks and providers follow the same pattern, such as `@event-spec/provider-amplitude`. `@dejanradmanovic/event-spec-provider` is now `@event-spec/provider-event-spec`. To update, install the new packages, change your imports and run `event-spec generate`, since generated code imports the new name. Versions up to 0.21.1 stay on GitHub Packages under the old names, and new versions are only on npmjs.
+
 ## [0.21.1] - 2026-12-29
 
 Puts the VS Code extension on the Visual Studio Marketplace. Nothing else changed since 0.21.0.

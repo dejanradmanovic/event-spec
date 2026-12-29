@@ -9,7 +9,7 @@ export default defineConfig({
       fileName: (format) => `index.${format === 'es' ? 'js' : 'cjs'}`,
     },
     rollupOptions: {
-      external: ['@dejanradmanovic/event-spec-api'],
+      external: ['@event-spec/api'],
     },
     sourcemap: true,
     minify: false,

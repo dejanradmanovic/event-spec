@@ -26,10 +26,10 @@ The provider is in the module at `provider/generic-http` (package `generichttp`)
 <TabItem value="ts" label="TypeScript">
 
 ```bash
-npm install @dejanradmanovic/event-spec-api @dejanradmanovic/event-spec-provider-generic-http
+npm install @event-spec/api @event-spec/provider-generic-http
 ```
 
-It sends with `fetch`, and has no dependency besides `@dejanradmanovic/event-spec-api`. It works in Node 18 and later, and in browsers: see [In a browser](#in-a-browser).
+It sends with `fetch`, and has no dependency besides `@event-spec/api`. It works in Node 18 and later, and in browsers: see [In a browser](#in-a-browser).
 
 </TabItem>
 <TabItem value="kotlin" label="Kotlin">
@@ -110,8 +110,8 @@ defer client.Shutdown(ctx)
 <TabItem value="ts" label="TypeScript">
 
 ```typescript
-import { Client } from '@dejanradmanovic/event-spec-api';
-import { GenericHttpProvider } from '@dejanradmanovic/event-spec-provider-generic-http';
+import { Client } from '@event-spec/api';
+import { GenericHttpProvider } from '@event-spec/provider-generic-http';
 
 const collector = new GenericHttpProvider({ baseUrl: 'https://collector.internal/api' });
 
@@ -233,7 +233,7 @@ collector, err := generichttp.New(generichttp.Config{
 <TabItem value="ts" label="TypeScript">
 
 ```typescript
-import { GenericHttpProvider } from '@dejanradmanovic/event-spec-provider-generic-http';
+import { GenericHttpProvider } from '@event-spec/provider-generic-http';
 
 const collector = new GenericHttpProvider({
   baseUrl: 'https://collector.internal/api',

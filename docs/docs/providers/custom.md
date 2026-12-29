@@ -110,7 +110,7 @@ import type {
     GroupMessage,
     PageMessage,
     AliasMessage,
-} from '@dejanradmanovic/event-spec-api';
+} from '@event-spec/api';
 
 export class MyProvider implements Provider {
     readonly metadata: ProviderMetadata = {

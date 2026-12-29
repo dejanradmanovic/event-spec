@@ -1,4 +1,4 @@
-import type { ProviderConfig } from '@dejanradmanovic/event-spec-api';
+import type { ProviderConfig } from '@event-spec/api';
 
 // Default endpoint paths, joined to baseUrl when an operation's endpoint isn't set.
 export const DEFAULT_ENDPOINTS = {

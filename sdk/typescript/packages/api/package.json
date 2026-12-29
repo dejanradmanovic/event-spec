@@ -1,8 +1,14 @@
 {
-  "name": "@dejanradmanovic/event-spec-api",
+  "name": "@event-spec/api",
   "version": "0.1.0",
   "description": "TypeScript core runtime for event-spec analytics — Provider interface, Hook chain, Client dispatch, validation and sampling hooks",
   "license": "Apache-2.0",
+  "homepage": "https://event-spec.io",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/dejanradmanovic/event-spec.git",
+    "directory": "sdk/typescript/packages/api"
+  },
   "type": "module",
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
@@ -23,7 +29,6 @@
     "dist"
   ],
   "publishConfig": {
-    "registry": "https://npm.pkg.github.com",
     "access": "public"
   },
   "scripts": {

@@ -34,7 +34,7 @@ The event-spec server provider is included in the module at `provider/event-spec
 <TabItem value="ts" label="TypeScript">
 
 ```bash
-npm install @dejanradmanovic/event-spec-provider
+npm install @event-spec/provider-event-spec
 ```
 
 </TabItem>
@@ -110,7 +110,7 @@ p, err := eventspec.New(eventspec.Config{
 <TabItem value="ts" label="TypeScript">
 
 ```typescript
-import { EventSpecProvider } from '@dejanradmanovic/event-spec-provider';
+import { EventSpecProvider } from '@event-spec/provider-event-spec';
 
 const p = new EventSpecProvider({
     baseURL: 'https://events.internal',
@@ -215,7 +215,7 @@ p, err := eventspec.New(eventspec.Config{
 <TabItem value="ts" label="TypeScript">
 
 ```typescript
-import { EventSpecProvider } from '@dejanradmanovic/event-spec-provider';
+import { EventSpecProvider } from '@event-spec/provider-event-spec';
 
 const p = new EventSpecProvider({
     baseURL: 'https://events.internal',

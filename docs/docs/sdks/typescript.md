@@ -10,36 +10,28 @@ The TypeScript SDK provides the analytics runtime for web, Node.js, and React Na
 
 | Package | npm scope | Purpose |
 |---------|-----------|---------|
-| `@dejanradmanovic/event-spec-api` | Core runtime | Client, Provider interface, Hook system, context, [`NoopProvider`](../providers/noop.md) |
-| `@dejanradmanovic/event-spec-provider-amplitude` | Amplitude provider | Amplitude HTTP API adapter |
-| `@dejanradmanovic/event-spec-provider-generic-http` | Generic HTTP provider | JSON to endpoints you configure, with OAuth 2.0 tokens |
-| `@dejanradmanovic/event-spec-provider-posthog` | PostHog provider | PostHog's capture API, on PostHog Cloud or self-hosted |
-| `@dejanradmanovic/event-spec-provider-mixpanel` | [Mixpanel provider](../providers/mixpanel.md) | Mixpanel's track, import and profile APIs, in browsers and Node |
-| `@dejanradmanovic/event-spec-provider-segment` | [Segment provider](../providers/segment.md) | Segment's HTTP Tracking API, in browsers and Node |
-| `@dejanradmanovic/event-spec-provider-rudderstack` | [RudderStack provider](../providers/rudderstack.md) | A RudderStack data plane's HTTP API, Cloud or self-hosted |
-| `@dejanradmanovic/event-spec-provider-ga4` | [Google Analytics 4 provider](../providers/ga4.md) | GA4's Measurement Protocol, for web and app data streams |
-| `@dejanradmanovic/event-spec-hooks-logging` | [Logging hook](../hooks/logging.md) | Structured log lines for every call and provider outcome |
-| `@dejanradmanovic/event-spec-hooks-otel` | [OpenTelemetry hook](../hooks/otel.md) | Spans for every call and provider, and trace context on provider requests |
+| `@event-spec/api` | Core runtime | Client, Provider interface, Hook system, context, [`NoopProvider`](../providers/noop.md) |
+| `@event-spec/provider-amplitude` | Amplitude provider | Amplitude HTTP API adapter |
+| `@event-spec/provider-generic-http` | Generic HTTP provider | JSON to endpoints you configure, with OAuth 2.0 tokens |
+| `@event-spec/provider-posthog` | PostHog provider | PostHog's capture API, on PostHog Cloud or self-hosted |
+| `@event-spec/provider-mixpanel` | [Mixpanel provider](../providers/mixpanel.md) | Mixpanel's track, import and profile APIs, in browsers and Node |
+| `@event-spec/provider-segment` | [Segment provider](../providers/segment.md) | Segment's HTTP Tracking API, in browsers and Node |
+| `@event-spec/provider-rudderstack` | [RudderStack provider](../providers/rudderstack.md) | A RudderStack data plane's HTTP API, Cloud or self-hosted |
+| `@event-spec/provider-ga4` | [Google Analytics 4 provider](../providers/ga4.md) | GA4's Measurement Protocol, for web and app data streams |
+| `@event-spec/hooks-logging` | [Logging hook](../hooks/logging.md) | Structured log lines for every call and provider outcome |
+| `@event-spec/hooks-otel` | [OpenTelemetry hook](../hooks/otel.md) | Spans for every call and provider, and trace context on provider requests |
 
 ## Installation
 
-Add a `.npmrc` pointing the `@dejanradmanovic` scope to GitHub Packages:
-
-```ini title=".npmrc"
-@dejanradmanovic:registry=https://npm.pkg.github.com
-```
-
-Then install:
-
 ```bash
-npm install @dejanradmanovic/event-spec-api @dejanradmanovic/event-spec-provider-amplitude
+npm install @event-spec/api @event-spec/provider-amplitude
 ```
 
 ## Setup
 
 ```typescript
-import { Client } from '@dejanradmanovic/event-spec-api';
-import { AmplitudeProvider } from '@dejanradmanovic/event-spec-provider-amplitude';
+import { Client } from '@event-spec/api';
+import { AmplitudeProvider } from '@event-spec/provider-amplitude';
 
 const amp = new AmplitudeProvider({
     apiKey: process.env.AMPLITUDE_API_KEY!,
@@ -92,7 +84,7 @@ await productViewed(client, {
 ## Context propagation
 
 ```typescript
-import { setGlobalContext } from '@dejanradmanovic/event-spec-api';
+import { setGlobalContext } from '@event-spec/api';
 
 // Set at startup
 setGlobalContext({
@@ -121,7 +113,7 @@ const client = new Client({
 ## Hooks
 
 ```typescript
-import { Client, SamplingHook, ValidationHook } from '@dejanradmanovic/event-spec-api';
+import { Client, SamplingHook, ValidationHook } from '@event-spec/api';
 import { samplingLookup, schemaLookup } from './analytics/generated';
 
 const client = new Client({
@@ -164,5 +156,5 @@ import type {
     TrackMessage,
     IdentifyMessage,
     AnalyticsContext,
-} from '@dejanradmanovic/event-spec-api';
+} from '@event-spec/api';
 ```

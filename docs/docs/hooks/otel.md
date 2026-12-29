@@ -42,12 +42,12 @@ Use the same version for the hook module and `github.com/dejanradmanovic/event-s
 <TabItem value="ts" label="TypeScript">
 
 ```bash
-npm install @dejanradmanovic/event-spec-hooks-otel @opentelemetry/api
+npm install @event-spec/hooks-otel @opentelemetry/api
 ```
 
 ```typescript
-import { Client } from '@dejanradmanovic/event-spec-api';
-import { OtelHook } from '@dejanradmanovic/event-spec-hooks-otel';
+import { Client } from '@event-spec/api';
+import { OtelHook } from '@event-spec/hooks-otel';
 
 const client = new Client({
     providers: [amplitudeProvider],
@@ -355,7 +355,7 @@ Providers make their requests with `fetch` inside their provider span, so if you
 Without that instrumentation, give each provider `traceContextFetch()`, which adds the headers using the global propagator:
 
 ```typescript
-import { traceContextFetch } from '@dejanradmanovic/event-spec-hooks-otel';
+import { traceContextFetch } from '@event-spec/hooks-otel';
 
 const serverProvider = new EventSpecProvider({
     baseURL: 'https://events.internal',

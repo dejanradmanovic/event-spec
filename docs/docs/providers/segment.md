@@ -24,10 +24,10 @@ The Segment provider is included in the module at `provider/segment`. It uses on
 <TabItem value="ts" label="TypeScript">
 
 ```bash
-npm install @dejanradmanovic/event-spec-provider-segment
+npm install @event-spec/provider-segment
 ```
 
-It needs `@dejanradmanovic/event-spec-api` and sends with `fetch`, in browsers and in Node.
+It needs `@event-spec/api` and sends with `fetch`, in browsers and in Node.
 
 </TabItem>
 <TabItem value="kotlin" label="Kotlin">
@@ -112,7 +112,7 @@ sg, err := segment.New(segment.Config{
 <TabItem value="ts" label="TypeScript">
 
 ```typescript
-import { EU_HOST, SegmentProvider } from '@dejanradmanovic/event-spec-provider-segment';
+import { EU_HOST, SegmentProvider } from '@event-spec/provider-segment';
 
 const segment = new SegmentProvider({
   apiKey: 'YOUR_WRITE_KEY',
@@ -224,7 +224,7 @@ sg, err := segment.New(segment.Config{
 <TabItem value="ts" label="TypeScript">
 
 ```typescript
-import { SegmentProvider, US_HOST } from '@dejanradmanovic/event-spec-provider-segment';
+import { SegmentProvider, US_HOST } from '@event-spec/provider-segment';
 
 const segment = new SegmentProvider({
   apiKey: process.env.SEGMENT_WRITE_KEY!,

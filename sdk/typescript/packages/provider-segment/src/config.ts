@@ -1,4 +1,4 @@
-import type { ProviderConfig } from '@dejanradmanovic/event-spec-api';
+import type { ProviderConfig } from '@event-spec/api';
 
 // Segment's API hosts, one per region. A workspace is served only by its region's host.
 export const US_HOST = 'https://api.segment.io';

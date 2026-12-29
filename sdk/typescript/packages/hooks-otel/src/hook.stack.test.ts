@@ -17,7 +17,7 @@ import {
   type Hook,
   type Provider,
   type ProviderMetadata,
-} from '@dejanradmanovic/event-spec-api';
+} from '@event-spec/api';
 import { OtelHook, Attributes } from './index';
 
 const exporter = new InMemorySpanExporter();

@@ -4,7 +4,7 @@ import { resolve } from 'path';
 export default defineConfig({
   resolve: {
     alias: {
-      '@dejanradmanovic/event-spec-api': resolve(__dirname, '../api/src/index.ts'),
+      '@event-spec/api': resolve(__dirname, '../api/src/index.ts'),
     },
   },
   test: {

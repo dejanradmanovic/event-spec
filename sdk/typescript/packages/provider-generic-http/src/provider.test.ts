@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { inspect } from 'node:util';
-import type { TrackMessage } from '@dejanradmanovic/event-spec-api';
+import type { TrackMessage } from '@event-spec/api';
 import { GenericHttpProvider } from './provider';
 import type { GenericHttpConfig } from './config';
 import { refreshTime, TokenCache } from './tokens';

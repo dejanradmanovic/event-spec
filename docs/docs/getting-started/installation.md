@@ -58,29 +58,23 @@ go get github.com/dejanradmanovic/event-spec/provider/amplitude@latest
 
 ## TypeScript SDK
 
-Install from GitHub Packages. Add a `.npmrc` (or `.yarnrc.yml` / `.pnpmrc`) pointing the `@dejanradmanovic` scope to GitHub Packages:
-
-```ini title=".npmrc"
-@dejanradmanovic:registry=https://npm.pkg.github.com
-```
-
-Then install:
+Install from [npmjs](https://www.npmjs.com/org/event-spec):
 
 ```bash
 # npm
-npm install @dejanradmanovic/event-spec-api
+npm install @event-spec/api
 
 # pnpm
-pnpm add @dejanradmanovic/event-spec-api
+pnpm add @event-spec/api
 
 # yarn
-yarn add @dejanradmanovic/event-spec-api
+yarn add @event-spec/api
 ```
 
 For the Amplitude provider:
 
 ```bash
-npm install @dejanradmanovic/event-spec-provider-amplitude
+npm install @event-spec/provider-amplitude
 ```
 
 ## Kotlin SDK

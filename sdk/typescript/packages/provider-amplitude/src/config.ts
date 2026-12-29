@@ -1,4 +1,4 @@
-import type { ProviderConfig } from '@dejanradmanovic/event-spec-api';
+import type { ProviderConfig } from '@event-spec/api';
 
 export const DEFAULT_ENDPOINT = 'https://api2.amplitude.com/batch';
 

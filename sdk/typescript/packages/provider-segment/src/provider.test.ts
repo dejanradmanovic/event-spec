@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { inspect } from 'node:util';
-import type { TrackMessage } from '@dejanradmanovic/event-spec-api';
+import type { TrackMessage } from '@event-spec/api';
 import { SegmentProvider } from './provider';
 import type { SegmentConfig } from './config';
 import { EU_HOST, MAX_MESSAGE_BYTES, MAX_REQUEST_BYTES, US_HOST } from './config';

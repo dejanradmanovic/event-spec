@@ -5,7 +5,7 @@ import type {
   MessageContext,
   PageMessage,
   TrackMessage,
-} from '@dejanradmanovic/event-spec-api';
+} from '@event-spec/api';
 import { eventUuid } from './uuid';
 
 // QueuedMessage is one call waiting in the queue.

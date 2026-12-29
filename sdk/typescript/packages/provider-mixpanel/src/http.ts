@@ -1,4 +1,4 @@
-import type { ProviderConfig } from '@dejanradmanovic/event-spec-api';
+import type { ProviderConfig } from '@event-spec/api';
 
 // HttpError is a response with a status the provider doesn't treat as success.
 export class HttpError extends Error {

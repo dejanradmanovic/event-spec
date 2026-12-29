@@ -31,7 +31,7 @@ hook := sampling.New(sampling.Config{
 <TabItem value="ts" label="TypeScript">
 
 ```typescript
-import { SamplingHook, SamplingStrategy } from '@dejanradmanovic/event-spec-api';
+import { SamplingHook, SamplingStrategy } from '@event-spec/api';
 
 const hook = new SamplingHook({
     strategy: SamplingStrategy.UserIdHash,

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { inspect } from 'node:util';
-import { ErrUnsupportedOperation } from '@dejanradmanovic/event-spec-api';
-import type { TrackMessage } from '@dejanradmanovic/event-spec-api';
+import { ErrUnsupportedOperation } from '@event-spec/api';
+import type { TrackMessage } from '@event-spec/api';
 import { GA4Provider } from './provider';
 import type { GA4Config } from './config';
 import { MAX_REMEMBERED_USERS, MAX_REQUEST_BYTES } from './config';

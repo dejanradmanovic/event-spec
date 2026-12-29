@@ -1,4 +1,4 @@
-import { EventQueue, ErrUnsupportedOperation } from '@dejanradmanovic/event-spec-api';
+import { EventQueue, ErrUnsupportedOperation } from '@event-spec/api';
 import type {
   AliasMessage,
   GroupMessage,
@@ -8,7 +8,7 @@ import type {
   Provider,
   ProviderMetadata,
   TrackMessage,
-} from '@dejanradmanovic/event-spec-api';
+} from '@event-spec/api';
 import { DEFAULT_GROUP_KEY, US_HOST } from './config';
 import type { MixpanelApi, MixpanelConfig } from './config';
 import { HttpError, isRedirect, RateLimiter, Transport } from './http';

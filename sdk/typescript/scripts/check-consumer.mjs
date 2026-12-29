@@ -30,16 +30,16 @@ try {
   );
   run('npm', ['install', '--no-audit', '--no-fund', '--loglevel=error'], dir);
 
-  const source = `import { Client } from '@dejanradmanovic/event-spec-api';
-import type { Hook, Provider } from '@dejanradmanovic/event-spec-api';
-import { LoggingHook } from '@dejanradmanovic/event-spec-hooks-logging';
-import { OtelHook } from '@dejanradmanovic/event-spec-hooks-otel';
-import { EventSpecProvider } from '@dejanradmanovic/event-spec-provider';
-import { AmplitudeProvider } from '@dejanradmanovic/event-spec-provider-amplitude';
-import { EU_HOST, PostHogProvider } from '@dejanradmanovic/event-spec-provider-posthog';
-import { MixpanelProvider } from '@dejanradmanovic/event-spec-provider-mixpanel';
-import { SegmentProvider } from '@dejanradmanovic/event-spec-provider-segment';
-import { RudderStackProvider } from '@dejanradmanovic/event-spec-provider-rudderstack';
+  const source = `import { Client } from '@event-spec/api';
+import type { Hook, Provider } from '@event-spec/api';
+import { LoggingHook } from '@event-spec/hooks-logging';
+import { OtelHook } from '@event-spec/hooks-otel';
+import { EventSpecProvider } from '@event-spec/provider-event-spec';
+import { AmplitudeProvider } from '@event-spec/provider-amplitude';
+import { EU_HOST, PostHogProvider } from '@event-spec/provider-posthog';
+import { MixpanelProvider } from '@event-spec/provider-mixpanel';
+import { SegmentProvider } from '@event-spec/provider-segment';
+import { RudderStackProvider } from '@event-spec/provider-rudderstack';
 
 const providers: Provider[] = [
   new AmplitudeProvider({ apiKey: 'key' }),
