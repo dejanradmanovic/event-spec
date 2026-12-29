@@ -106,9 +106,16 @@ For private repositories, configure git credentials using standard git mechanism
 # SSH (recommended)
 git config --global url."git@github.com:".insteadOf "https://github.com/"
 
-# HTTPS token
-git config --global url."https://<token>@github.com/".insteadOf "https://github.com/"
+# HTTPS, with the token kept by a credential helper: here the GitHub CLI's, which in CI takes
+# it from GH_TOKEN
+gh auth setup-git
 ```
+
+Use [another helper](https://git-scm.com/docs/gitcredentials) for other hosts, such as your system's keychain.
+
+:::warning Keep tokens out of addresses
+As a last resort, git also takes a token in the address, as in `https://<token>@github.com/`, in `remote` or in `url.*.insteadOf`. It is then in cleartext in `event-spec.yaml` or in your git config and in the cache's, and git can print it when a pull fails. `event-spec pull` hides the user and the password of every address it prints, git's messages included, but other tools don't.
+:::
 
 The CLI reads your git **config** — `url.*.insteadOf`, `core.sshCommand`, `credential.helper` in `~/.gitconfig` or the repo's `.git/config` all apply as usual.
 

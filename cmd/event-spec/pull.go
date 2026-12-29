@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/dejanradmanovic/event-spec/internal/gitref"
 	"github.com/dejanradmanovic/event-spec/registry"
 	gitregistry "github.com/dejanradmanovic/event-spec/registry/git"
 	"github.com/dejanradmanovic/event-spec/spec"
@@ -66,7 +67,7 @@ func newPullCmd() *cobra.Command {
 				effectiveRef = "main"
 			}
 
-			_, _ = fmt.Fprintf(cmd.OutOrStdout(), "Pulling %s@%s into %s…\n", gitCfg.Remote, effectiveRef, cacheDir)
+			_, _ = fmt.Fprintf(cmd.OutOrStdout(), "Pulling %s@%s into %s…\n", gitref.Redact(gitCfg.Remote), effectiveRef, cacheDir)
 
 			r, err := gitregistry.NewWithPull(context.Background(), gitCfg)
 			if err != nil {
