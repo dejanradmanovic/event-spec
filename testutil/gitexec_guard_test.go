@@ -40,7 +40,7 @@ type gitExecCall struct {
 func (c gitExecCall) String() string { return c.File + ":" + strconv.Itoa(c.Line) }
 
 // TestNoUnguardedGitExec fails if any Go file in the module execs git without
-// going through testutil.GitCommand. It scans production code as well as
+// going through testutil.GitCommand, or being in guardAllowedFiles. It scans production code as well as
 // tests: the bug in #184 shipped in registry/git/resolver.go, not in a test.
 func TestNoUnguardedGitExec(t *testing.T) {
 	root := moduleRoot(t)
@@ -82,10 +82,46 @@ func TestNoUnguardedGitExec(t *testing.T) {
 		t.Fatalf("walk module: %v", err)
 	}
 
+	if len(offenders) > 0 {
+		t.Error(guardReport(offenders))
+	}
+}
+
+// guardReport says what is wrong with offenders and how to fix each. Production code must not
+// use testutil, whose git commits as a test user and ignores the user's git config.
+func guardReport(offenders []gitExecCall) string {
+	var b strings.Builder
+	b.WriteString("git exec'd directly inherits GIT_DIR from any ancestor git hook and can " +
+		"retarget the contributor's real repository (issue #184):")
 	for _, call := range offenders {
-		t.Errorf("%s: execs git directly, so it inherits GIT_DIR from any ancestor "+
-			"git hook and can retarget the contributor's real repository (issue #184); "+
-			"use testutil.GitCommand or testutil.RunGit", call)
+		fix := "production code: don't import testutil; give the package its own gitEnv(), as in " +
+			"registry/git/resolver.go, and add the file to guardAllowedFiles"
+		if strings.HasSuffix(call.File, "_test.go") {
+			fix = "use testutil.GitCommand or testutil.RunGit"
+		}
+		b.WriteString("\n" + call.String() + ": " + fix)
+	}
+	return b.String()
+}
+
+func TestGuardReport(t *testing.T) {
+	report := guardReport([]gitExecCall{{"a/a.go", 1}, {"a/a_test.go", 2}, {"b/b.go", 3}, {"b/b_test.go", 4}})
+	lines := strings.Split(report, "\n")
+	if len(lines) != 5 || strings.Count(report, "GIT_DIR") != 1 {
+		t.Fatalf("want the hazard once, then a line per call:\n%s", report)
+	}
+	for i, prefix := range []string{"a/a.go:1: ", "a/a_test.go:2: ", "b/b.go:3: ", "b/b_test.go:4: "} {
+		line := lines[i+1]
+		if !strings.HasPrefix(line, prefix) {
+			t.Errorf("line %q doesn't start with %q", line, prefix)
+		}
+		test := strings.Contains(prefix, "_test.go")
+		if strings.Contains(line, "testutil.GitCommand") != test {
+			t.Errorf("wrong advice about testutil.GitCommand: %s", line)
+		}
+		if (strings.Contains(line, "gitEnv()") && strings.Contains(line, "guardAllowedFiles")) == test {
+			t.Errorf("wrong advice about gitEnv(): %s", line)
+		}
 	}
 }
 
