@@ -19,6 +19,9 @@ func TestRedact(t *testing.T) {
 
 		"https://example.com/a.git":        "https://example.com/a.git",
 		"ssh://git@example.com:22/a.git":   "ssh://git@example.com:22/a.git",
+		"file:///tmp/remote":               "file:///tmp/remote",
+		"C:/Users/x/remote":                "C:/Users/x/remote",
+		"../remote":                        "../remote",
 		"git@example.com:org/a.git":        "git@example.com:org/a.git",
 		`C:\specs\a.git and /srv/me@home/`: `C:\specs\a.git and /srv/me@home/`,
 	} {

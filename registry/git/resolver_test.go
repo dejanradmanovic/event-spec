@@ -1233,3 +1233,54 @@ func TestPull_listsTheWorkspacesSourcesAndDestinations(t *testing.T) {
 		t.Errorf("Destinations = %+v, %v", dests, err)
 	}
 }
+
+// A remote with credentials is shown without them, so the command that lists what the remote
+// has can't use it, and still has to work.
+func TestPull_refErrorsWithCredentials(t *testing.T) {
+	bare := newBareRepo(t, map[string]string{"shop/item_viewed/1-0-0.yaml": eventYAML("shop", "item_viewed", "1-0-0", "active")})
+	testutil.RunGit(t, bare, "branch", "both")
+	tree := testutil.GitCommand(t.Context(), bare, "commit-tree", "main^{tree}", "-m", "other")
+	other, err := tree.Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	testutil.RunGit(t, bare, "tag", "both", strings.TrimSpace(string(other)))
+
+	// Git goes to the repository above instead of the address.
+	const remote = "https://user:SENTINEL@example.invalid/specs.git"
+	instead := "url." + filepath.ToSlash(bare) + ".insteadOf"
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	testutil.RunGit(t, home, "config", "--file", filepath.Join(home, ".gitconfig"), instead, remote)
+
+	pull := func(ref string) string {
+		_, err := git.NewWithPull(t.Context(), git.Config{
+			Remote: remote, Ref: ref, CacheDir: filepath.Join(home, "the cache"),
+		})
+		if err == nil {
+			t.Fatalf("the pull of %s worked", ref)
+		}
+		if text := err.Error(); strings.Contains(text, "SENTINEL") || !strings.Contains(text, "remote: https://***@example.invalid/specs.git") {
+			t.Errorf("want the address without its credentials:\n%s", text)
+		}
+		return err.Error()
+	}
+
+	if text := pull("both"); !strings.Contains(text, "ambiguous") {
+		t.Errorf("want an ambiguous ref:\n%s", text)
+	}
+
+	text := pull("no-such-thing")
+	_, command, _ := strings.Cut(text, "list what it does have with\n  git ")
+	parts := strings.Split(command, `"`)
+	if len(parts) != 3 {
+		t.Fatalf("want a command with one quoted path:\n%s", text)
+	}
+	args := append([]string{"-c", instead + "=" + remote}, strings.Fields(parts[0])...)
+	args = append(append(args, parts[1]), strings.Fields(parts[2])...)
+	out, err := testutil.GitCommand(t.Context(), t.TempDir(), args...).CombinedOutput()
+	if err != nil || !strings.Contains(string(out), "refs/heads/main") {
+		t.Errorf("git %s: %v\n%s", command, err, out)
+	}
+}
