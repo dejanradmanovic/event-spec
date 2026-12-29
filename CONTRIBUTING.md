@@ -166,7 +166,7 @@ a pending publisher, before its first release) or its upload fails.
 The VS Code extension is attached to the GitHub release, and the same file is then published
 to the Visual Studio Marketplace, with
 [Trusted Publishing](https://code.visualstudio.com/api/working-with-extensions/publishing-extension)
-too. The policy, on the `dejanradmanovic` publisher's Trusted Publishing page, names this
+too. The policy, on the `event-spec` publisher's Trusted Publishing page, names this
 repository and the `release.yml` workflow, and no environment. If publishing fails, rerun the
 failed job: it skips a version that the Marketplace already has.
 

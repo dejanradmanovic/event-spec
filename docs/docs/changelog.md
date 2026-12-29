@@ -18,13 +18,17 @@ version heading in a separate pull request just before the release is dispatched
 
 ## [Unreleased]
 
+### Fixed
+
+- **The VS Code extension can be installed from the Visual Studio Marketplace.** Publishing 0.21.0 there failed, since the extension named a publisher that doesn't exist. Its ID is now `event-spec.event-spec`. VS Code sees that as another extension, so if you installed a `.vsix` of 0.21.0 or earlier, uninstall that one first: `code --uninstall-extension dejanradmanovic.event-spec`.
+
 ## [0.21.0] - 2026-12-29
 
 A security release: update before you pull or generate from a registry that other people can change. The VS Code extension and the JetBrains plugin are now on their marketplaces. Names in event specs have allowed characters, which can refuse a spec that was accepted before: run `event-spec validate` after updating.
 
 ### Added
 
-- **The VS Code extension is on the Visual Studio Marketplace.** Search for [Event Spec](https://marketplace.visualstudio.com/items?itemName=dejanradmanovic.event-spec) in the Extensions view, and VS Code keeps it up to date. Each release still has the `.vsix`, to install by hand.
+- **The VS Code extension is on the Visual Studio Marketplace.** Search for [Event Spec](https://marketplace.visualstudio.com/items?itemName=event-spec.event-spec) in the Extensions view, and VS Code keeps it up to date. Each release still has the `.vsix`, to install by hand.
 - **The JetBrains plugin is on the JetBrains Marketplace.** Search for Event Spec in **Settings ▸ Plugins ▸ Marketplace**, and the IDE offers its updates. JetBrains reviews each version before it's listed, which can take a few days. Each release still has the zip, to install by hand, and it's now signed.
 - **The `form` package** describes an event spec, source, destination or `event-spec.yaml` as a form, and makes a form's changes to its text while keeping the rest, comments included. The language server's forms are built on it, and Go programs can now use it too.
 - **`analytics.WithTimestamp`** sets when an event happened, for a program that sends it later, **`Client.Shutdown`** sends what a client's providers hold and stops them, and **`Server.Shutdown`** does the same for a registry server embedded in a Go program.
