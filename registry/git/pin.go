@@ -38,7 +38,7 @@ func CheckCache(cfg Config) error {
 	case cfg.pin():
 		return nil
 	case "":
-		return fmt.Errorf("the git cache isn't at %s, because the last pull failed: run 'event-spec pull'", cfg.pin())
+		return fmt.Errorf("the git cache isn't at %s, because the last pull failed or is still running: run 'event-spec pull'", cfg.pin())
 	default:
 		return fmt.Errorf("the git cache is for %s, but the config has %s: run 'event-spec pull'", pin, cfg.pin())
 	}
