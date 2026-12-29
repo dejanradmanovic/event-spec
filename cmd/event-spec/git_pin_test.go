@@ -84,7 +84,7 @@ func TestGitCache_MustBeForThePin(t *testing.T) {
 		_, config, pull := setup(t)
 		config("typo")
 		pull(false)
-		refused(t, "isn't at registry.ref typo")
+		refused(t, "isn't at registry.ref typo, because the last pull failed or is still running")
 		config(pullTestTag)
 		refused(t, "isn't at registry.ref "+pullTestTag)
 		pull(true)
