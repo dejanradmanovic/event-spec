@@ -8,9 +8,11 @@ The Event Spec plugin runs the event-spec [language server](../cli/lsp.md) in In
 
 ## Install
 
-Each event-spec release on [GitHub](https://github.com/dejanradmanovic/event-spec/releases) has the plugin, `event-spec-jetbrains-<version>.zip`. Download it, then in **Settings ▸ Plugins**, click the gear, choose **Install Plugin from Disk…** and pick the file.
+In **Settings ▸ Plugins ▸ Marketplace**, search for **Event Spec** and install it. JetBrains reviews each version before it's there, so a new one can take a few days.
 
-The plugin runs the language server through [LSP4IJ](https://plugins.jetbrains.com/plugin/23257-lsp4ij). If LSP4IJ isn't installed, the IDE offers to install it from the Marketplace along with the plugin.
+To install a version by hand, for example offline, download `event-spec-jetbrains-@@VERSION@@.zip` from the [GitHub release](https://github.com/dejanradmanovic/event-spec/releases). Then in **Settings ▸ Plugins**, click the gear, choose **Install Plugin from Disk…** and pick the file.
+
+The plugin runs the language server through [LSP4IJ](https://plugins.jetbrains.com/plugin/23257-lsp4ij). If LSP4IJ isn't installed, the IDE installs it from the Marketplace along with the plugin.
 
 The plugin runs `event-spec lsp`, so [install the CLI](../getting-started/installation.md) too, the same version or later: it must be on your `PATH`, or set its path in **Settings ▸ Tools ▸ Event Spec**.
 

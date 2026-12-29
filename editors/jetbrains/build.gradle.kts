@@ -40,6 +40,14 @@ dependencies {
 intellijPlatform {
   pluginConfiguration {
     ideaVersion { sinceBuild = "253" }
+    changeNotes =
+        "<p>The plugin is released with event-spec and has its version. What changed in each release is in the " +
+            "<a href=\"https://event-spec.io/docs/changelog\">event-spec changelog</a>.</p>"
+  }
+  // Only a release has these: signPlugin does nothing without them.
+  signing {
+    certificateChain = providers.environmentVariable("JETBRAINS_CERTIFICATE_CHAIN")
+    privateKey = providers.environmentVariable("JETBRAINS_PRIVATE_KEY")
   }
   // The oldest IDE the plugin supports, and the latest.
   pluginVerification {
@@ -49,3 +57,6 @@ intellijPlatform {
     }
   }
 }
+
+// The check looks for the signed zip, and passes when there is none.
+tasks.verifyPluginSignature { dependsOn(tasks.signPlugin) }

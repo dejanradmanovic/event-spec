@@ -731,10 +731,10 @@ jobs:
           VERSION: ${{ inputs.version }}
         run: pnpm exec vsce publish --oidc --skip-duplicate --packagePath "event-spec-vscode-$VERSION.vsix"
 
-  # ── JetBrains plugin: attached to the GitHub release ─────────────────────
+  # ── JetBrains plugin: signed, attached to the GitHub release ─────────────
   # Like the VS Code extension, the plugin has the CLI's version.
   release-jetbrains:
-    name: JetBrains plugin — build, attach to the release
+    name: JetBrains plugin — build, sign, attach to the release
     needs: [gate, release-go]
     runs-on: ubuntu-latest
     permissions:
@@ -759,11 +759,74 @@ jobs:
           VERSION: ${{ inputs.version }}
         run: ./gradlew buildPlugin -Pversion="$VERSION"
 
+      # signPlugin skips itself without a key, so check that there is one. The signed zip gets
+      # the name of the unsigned one, which people download.
+      - name: Sign
+        env:
+          JETBRAINS_CERTIFICATE_CHAIN: ${{ secrets.JETBRAINS_CERTIFICATE_CHAIN }}
+          JETBRAINS_PRIVATE_KEY: ${{ secrets.JETBRAINS_PRIVATE_KEY }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          if [ -z "$JETBRAINS_CERTIFICATE_CHAIN" ] || [ -z "$JETBRAINS_PRIVATE_KEY" ]; then
+            echo "::error::set the secrets JETBRAINS_CERTIFICATE_CHAIN and JETBRAINS_PRIVATE_KEY (see CONTRIBUTING.md), then rerun this job"
+            exit 1
+          fi
+          ./gradlew signPlugin verifyPluginSignature -Pversion="$VERSION"
+          cd build/distributions
+          mv "event-spec-jetbrains-$VERSION-signed.zip" "event-spec-jetbrains-$VERSION.zip"
+
       - name: Attach to the release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VERSION: ${{ inputs.version }}
         run: gh release upload "v$VERSION" "build/distributions/event-spec-jetbrains-$VERSION.zip"
+
+  # The zip that release-jetbrains attached, on the JetBrains Marketplace, where JetBrains
+  # reviews each version before it's listed. The job with the token runs none of the build.
+  publish-jetbrains:
+    name: JetBrains plugin — publish to the Marketplace
+    needs: release-jetbrains
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Download the plugin from the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ inputs.version }}
+        run: gh release download "v$VERSION" --pattern "event-spec-jetbrains-$VERSION.zip"
+
+      # The Marketplace refuses a version it has, which is fine in a re-run.
+      - name: Publish
+        env:
+          TOKEN: ${{ secrets.JETBRAINS_MARKETPLACE_TOKEN }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          if [ -z "$TOKEN" ]; then
+            echo "::error::set the secret JETBRAINS_MARKETPLACE_TOKEN (see CONTRIBUTING.md), then rerun this job"
+            exit 1
+          fi
+          status=$(curl --silent --show-error --max-time 300 --output response.txt --write-out '%{http_code}' \
+            --header "Authorization: Bearer $TOKEN" \
+            --form xmlId=io.event-spec.jetbrains \
+            --form "file=@event-spec-jetbrains-$VERSION.zip" \
+            https://plugins.jetbrains.com/api/updates/upload)
+          cat response.txt
+          echo
+          case "$status" in
+            2??) echo "uploaded $VERSION" ;;
+            4??)
+              if grep -qi 'already' response.txt && grep -qF "$VERSION" response.txt; then
+                echo "the Marketplace already has $VERSION"
+              else
+                echo "::error::the Marketplace refused the upload (HTTP $status)"
+                exit 1
+              fi
+              ;;
+            *) echo "::error::the upload failed (HTTP $status)"; exit 1 ;;
+          esac
 
   # ── Eclipse plugin: its update site, attached to the GitHub release ──────
   # Like the other editor plugins, it has the CLI's version.
