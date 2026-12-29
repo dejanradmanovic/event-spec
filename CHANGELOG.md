@@ -13,6 +13,7 @@ version heading in a separate pull request just before the release is dispatched
 
 ### Added
 
+- **The VS Code extension is on the Visual Studio Marketplace.** Search for [Event Spec](https://marketplace.visualstudio.com/items?itemName=dejanradmanovic.event-spec) in the Extensions view, and VS Code keeps it up to date. Each release still has the `.vsix`, to install by hand.
 - **The `form` package** describes an event spec, source, destination or `event-spec.yaml` as a form, and makes a form's changes to its text while keeping the rest, comments included. The language server's forms are built on it, and Go programs can now use it too.
 - **`analytics.WithTimestamp`** sets when an event happened, for a program that sends it later, **`Client.Shutdown`** sends what a client's providers hold and stops them, and **`Server.Shutdown`** does the same for a registry server embedded in a Go program.
 - **`spec.CheckEventDef`** checks the text of one event spec that isn't in a workspace, and says which line each problem is on.

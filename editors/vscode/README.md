@@ -9,6 +9,10 @@
 - **New, from the explorer.** Right-click in the explorer, or use the command palette, to make a workspace, an event, a source, a destination with its provider's keys, or the next version of an event.
 - **A form editor.** Open any workspace file with **Open with Event Spec Editor** to edit it in a form, laid out like VS Code's settings. A destination's settings follow its provider. Edits keep the file's comments and formatting, and undo works as it does in the text editor. Secrets stay `${VAR}` references. A published version is read-only, and the form offers its next version instead.
 
+## Install
+
+Install **Event Spec** from the [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=dejanradmanovic.event-spec). To install it by hand, for example offline or in VSCodium or Cursor, download the `.vsix` from a [GitHub release](https://github.com/dejanradmanovic/event-spec/releases) and run **Extensions: Install from VSIX…**.
+
 ## Requirements
 
 The extension runs `event-spec lsp`, the language server in the `event-spec` CLI. [Install event-spec](https://event-spec.io/docs/getting-started/installation), the same version as the extension or later, and make sure it's on your `PATH`, or set **Event Spec: Server Path**.
