@@ -10,6 +10,10 @@
 - **A form editor.** Each workspace file has a **Form** tab beside its **Text** tab. A destination's settings follow its provider. Edits keep the file's comments and formatting, and undo works as it does in the text editor. Secrets stay `${VAR}` references. A published version is read-only, and the form offers its next version instead.
 - **Tools ▸ Event Spec**, and Search Everywhere, validate the workspace, generate code, pull and publish.
 
+## Install
+
+In **Settings ▸ Plugins ▸ Marketplace**, search for **Event Spec** and install it. To install it by hand, for example offline, download the zip from a [GitHub release](https://github.com/dejanradmanovic/event-spec/releases), click the gear in **Settings ▸ Plugins** and choose **Install Plugin from Disk…**.
+
 ## Requirements
 
 - [LSP4IJ](https://plugins.jetbrains.com/plugin/23257-lsp4ij), which runs the language server. The IDE installs it with the plugin when it isn't installed yet.

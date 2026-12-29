@@ -144,7 +144,7 @@ Dispatch **Release** (`release.yml`) from `main` with the version **without** a 
 Then the `tag` job pushes `v{version}`, which releases the Go module and the Swift package.
 After that, the GitHub Release with binaries and Docker images, the npm packages, the
 Maven artifacts and the PyPI packages are published in parallel, and the VS Code extension
-once the GitHub Release is there. A failure anywhere in the gate leaves nothing
+and the JetBrains plugin once the GitHub Release is there. A failure anywhere in the gate leaves nothing
 published. A failure after it, in one publish job, doesn't undo the others.
 
 The Kotlin job publishes to GitHub Packages first and Maven Central second. A GitHub
@@ -169,6 +169,16 @@ to the Visual Studio Marketplace, with
 too. The policy, on the `dejanradmanovic` publisher's Trusted Publishing page, names this
 repository and the `release.yml` workflow, and no environment. If publishing fails, rerun the
 failed job: it skips a version that the Marketplace already has.
+
+The JetBrains plugin is signed and attached to the GitHub release, and the same file is then
+uploaded to the JetBrains Marketplace, where JetBrains reviews each version before it's listed.
+This takes three repository secrets:
+
+- `JETBRAINS_MARKETPLACE_TOKEN` — a token from **My Tokens** in the Marketplace profile that
+  owns the plugin
+- `JETBRAINS_PRIVATE_KEY` and `JETBRAINS_CERTIFICATE_CHAIN` — the key that signs the plugin, in
+  PEM form without a password, and its self-signed certificate. To make them:
+  `openssl req -x509 -newkey rsa:4096 -nodes -days 3650 -subj "/CN=event-spec" -keyout key.pem -out chain.crt`
 
 The release body comes from the version's `CHANGELOG.md` section, so a release needs a
 promoted section. The promotion is an ordinary PR, merged before the release workflow is

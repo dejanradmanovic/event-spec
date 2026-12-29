@@ -64,3 +64,14 @@ jobs:
         with:
           name: event-spec-jetbrains
           path: editors/jetbrains/build/distributions/*.zip
+
+      # As a release does, with a key made for this run.
+      - name: Sign
+        run: |
+          openssl req -x509 -newkey rsa:4096 -nodes -days 1 -subj "/CN=event-spec CI" \
+            -keyout "$RUNNER_TEMP/key.pem" -out "$RUNNER_TEMP/chain.crt"
+          JETBRAINS_PRIVATE_KEY=$(cat "$RUNNER_TEMP/key.pem")
+          JETBRAINS_CERTIFICATE_CHAIN=$(cat "$RUNNER_TEMP/chain.crt")
+          export JETBRAINS_PRIVATE_KEY JETBRAINS_CERTIFICATE_CHAIN
+          ./gradlew signPlugin verifyPluginSignature
+          test -f build/distributions/event-spec-jetbrains-0.0.0-signed.zip
