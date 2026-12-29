@@ -883,6 +883,8 @@ func TestPull_rejectsRefsThatCannotName(t *testing.T) {
 		{key: "registry.ref", value: "--upload-pack=calc", want: "cannot begin with \"-\""},
 		{key: "registry.ref", value: "-rf", want: "cannot begin with \"-\""},
 		{key: "registry.branch", value: "--upload-pack=calc", want: "cannot begin with \"-\""},
+		{key: "registry.remote", value: "--upload-pack=calc", want: "cannot begin with \"-\""},
+		{key: "registry.remote", value: "-ccore.sshCommand=calc", want: "cannot begin with \"-\""},
 		{key: "registry.branch", value: "main~1", want: "revision-expression syntax"},
 		{key: "registry.branch", value: "refs/heads/main", want: "without the refs/ prefix"},
 	}
@@ -895,9 +897,12 @@ func TestPull_rejectsRefsThatCannotName(t *testing.T) {
 				Branch:   "main",
 				CacheDir: cacheDir,
 			}
-			if tt.key == "registry.branch" {
+			switch tt.key {
+			case "registry.remote":
+				cfg.Remote = tt.value
+			case "registry.branch":
 				cfg.Branch = tt.value
-			} else {
+			default:
 				cfg.Ref = tt.value
 			}
 			_, err := git.NewWithPull(context.Background(), cfg)
@@ -1099,15 +1104,44 @@ func TestPull_FailureNamesStrippedExecVars(t *testing.T) {
 	}
 }
 
+// TestPull_RemoteOptionRunsNothing gives a remote that git would read as an
+// option with a command to run. The sentinel proves nothing was executed.
+func TestPull_RemoteOptionRunsNothing(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git not available")
+	}
+
+	dir := t.TempDir()
+	sentinel := filepath.ToSlash(filepath.Join(dir, "executed"))
+	_, err := git.NewWithPull(context.Background(), git.Config{
+		Remote:   "--upload-pack=touch '" + sentinel + "'",
+		Branch:   "main",
+		CacheDir: filepath.Join(dir, "cache"),
+	})
+	if err == nil || !strings.Contains(err.Error(), "registry.remote") {
+		t.Errorf("want an error about registry.remote, got %v", err)
+	}
+	if _, err := os.Stat(sentinel); err == nil {
+		t.Fatal("the command in the remote was executed")
+	}
+}
+
 // TestPull_RejectsExtTransport checks the GIT_ALLOW_PROTOCOL default: Remote
-// comes from event-spec.yaml and is not validated, and an "ext::" remote makes
-// git run an arbitrary command. The sentinel proves nothing was executed.
+// comes from event-spec.yaml, and an "ext::" remote makes git run an arbitrary
+// command. Git refuses that transport by default, so the test's git config
+// allows it, which GIT_ALLOW_PROTOCOL has to overrule. The sentinel proves
+// nothing was executed.
 func TestPull_RejectsExtTransport(t *testing.T) {
 	if _, err := exec.LookPath("git"); err != nil {
 		t.Skip("git not available")
 	}
 
 	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, ".gitconfig"), []byte("[protocol \"ext\"]\n\tallow = always\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("HOME", dir)
+	t.Setenv("USERPROFILE", dir)
 	sentinel := filepath.ToSlash(filepath.Join(dir, "executed"))
 	script := filepath.Join(dir, "payload.sh")
 	if err := os.WriteFile(script, []byte("#!/bin/sh\ntouch \""+sentinel+"\"\nexit 1\n"), 0o700); err != nil {

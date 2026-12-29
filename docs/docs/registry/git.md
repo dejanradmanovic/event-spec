@@ -53,6 +53,8 @@ The tag comes first, which is git's own precedence for a bare name. A `ref` that
 
 Anything that is none of the three is rejected before anything is cloned, including `HEAD`, revision expressions such as `main~2` or `v1.4.0^{}`, and fully qualified spellings such as `refs/heads/main`. A pin has to name something the remote has.
 
+`remote` takes any address `git clone` does. One that begins with `-` is refused, since git would read it as an option. `event-spec validate` reports all of these too.
+
 The cache is always left on a detached HEAD, never on a local branch, so nothing a pull checks out can go stale.
 
 :::warning Two things of the same name

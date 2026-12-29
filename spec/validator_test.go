@@ -324,6 +324,37 @@ func TestValidateWorkspaceConfig_gitModeRequiresRemote(t *testing.T) {
 	}
 }
 
+func TestValidateWorkspaceConfig_gitValues(t *testing.T) {
+	const option = "--upload-pack=touch /tmp/pwned"
+	for _, tt := range []struct {
+		field string // empty when it is fine
+		reg   RegistryConfig
+	}{
+		{"registry.remote", RegistryConfig{Remote: option}},
+		{"registry.branch", RegistryConfig{Remote: "../specs", Branch: option}},
+		{"registry.ref", RegistryConfig{Remote: "../specs", Ref: option}},
+		{"registry.ref", RegistryConfig{Remote: "../specs", Ref: "main~1"}},
+		{"", RegistryConfig{Remote: "https://example.com/org/specs.git", Branch: "main", Ref: "v1.4.0"}},
+		{"", RegistryConfig{Remote: "ssh://git@example.com:2222/org/specs.git", Branch: "feature/a-b"}},
+		{"", RegistryConfig{Remote: "git@example.com:org/specs.git", Ref: "8c00715"}},
+		{"", RegistryConfig{Remote: "work-alias:specs"}},
+		{"", RegistryConfig{Remote: `C:\specs\repo.git`}},
+		{"", RegistryConfig{Remote: "/srv/git/specs.git"}},
+	} {
+		tt.reg.Mode = RegistryModeGit
+		errs := ValidateWorkspaceConfig(&WorkspaceConfig{Version: 1, Workspace: "w", Registry: tt.reg}, "f")
+		if tt.field == "" {
+			if len(errs) > 0 {
+				t.Errorf("%+v: %v", tt.reg, errs)
+			}
+			continue
+		}
+		if len(errs) != 1 || errs[0].Field != tt.field {
+			t.Errorf("%+v: got %v, want one error about %s", tt.reg, errs, tt.field)
+		}
+	}
+}
+
 func TestValidateWorkspaceConfig_serverModeRequiresURL(t *testing.T) {
 	cfg := &WorkspaceConfig{Version: 1, Workspace: "w", Registry: RegistryConfig{Mode: RegistryModeServer}}
 	if !containsField(ValidateWorkspaceConfig(cfg, "f"), "registry.url") {

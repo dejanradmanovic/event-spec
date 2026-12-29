@@ -224,6 +224,36 @@ destinations_dir: destinations
 	}
 }
 
+// A remote that pull refuses is reported before the missing cache, which would send the user
+// to pull.
+func TestValidateCmd_GitMode_BadRemoteBeforeCache(t *testing.T) {
+	root := t.TempDir()
+	content := fmt.Sprintf(`version: 1
+workspace: test-workspace
+registry:
+  mode: git
+  remote: "--upload-pack=touch pwned"
+  cache_dir: %s
+`, filepath.Join(root, "nonexistent-cache"))
+	if err := os.WriteFile(filepath.Join(root, "event-spec.yaml"), []byte(content), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	withWorkDir(t, root)
+
+	var out bytes.Buffer
+	cmd := newValidateCmd()
+	cmd.SetOut(&out)
+	cmd.SetErr(&out)
+	cmd.SetArgs([]string{})
+	err := cmd.Execute()
+	if err == nil {
+		t.Fatal("expected an error")
+	}
+	if text := out.String() + err.Error(); !strings.Contains(text, "registry.remote") || strings.Contains(text, "cache not found") {
+		t.Errorf("want the error about registry.remote only, got:\n%s", text)
+	}
+}
+
 // --- Workspace-mode validation (sources, destinations, workspace config) ---
 
 // TestValidateCmd_WorkspaceMode_ValidatesAll — workspace with specs, sources, and

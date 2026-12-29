@@ -341,7 +341,7 @@ func TestRefErrorsFitEightyColumns(t *testing.T) {
 		},
 	}
 
-	// Every invalidRefError checkRefs can produce, for both keys, so no
+	// Every invalidRefError checkConfig can produce for a ref or a branch, so no
 	// rejection shape can grow a line nobody measured.
 	for _, value := range []string{"main~1", "HEAD", "refs/heads/main", "-rf", strings.Repeat("x~", 60)} {
 		for _, key := range []string{"registry.ref", "registry.branch"} {
@@ -349,9 +349,9 @@ func TestRefErrorsFitEightyColumns(t *testing.T) {
 			if key == "registry.branch" {
 				cfg = Config{Branch: value}
 			}
-			err := cfg.checkRefs()
+			err := cfg.checkConfig()
 			if err == nil {
-				t.Fatalf("checkRefs(%s=%q) = nil, want an invalidRefError to measure", key, value)
+				t.Fatalf("checkConfig(%s=%q) = nil, want an invalidRefError to measure", key, value)
 			}
 			tests = append(tests, struct {
 				name string
@@ -364,6 +364,13 @@ func TestRefErrorsFitEightyColumns(t *testing.T) {
 			})
 		}
 	}
+
+	option := "--upload-pack=" + strings.Repeat("x", 100)
+	tests = append(tests, struct {
+		name string
+		err  error
+		data []string
+	}{name: "invalid registry.remote", err: Config{Remote: option}.checkConfig(), data: []string{option}})
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

@@ -15,6 +15,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/dejanradmanovic/event-spec/internal/gitref"
 	"github.com/dejanradmanovic/event-spec/registry"
 	"github.com/dejanradmanovic/event-spec/registry/local"
 	"github.com/dejanradmanovic/event-spec/spec"
@@ -114,7 +115,7 @@ func (r *Resolver) Pull(ctx context.Context) error {
 	// commit is a config mistake, and a pinned config clones the whole
 	// history, so finding out after the clone would be an expensive way to
 	// learn it.
-	if err := r.cfg.checkRefs(); err != nil {
+	if err := r.cfg.checkConfig(); err != nil {
 		return err
 	}
 
@@ -170,7 +171,8 @@ func (r *Resolver) cloneArgs(cacheDir string) []string {
 	if r.cfg.Ref == "" {
 		args = append(args, "--depth", "1")
 	}
-	return append(args, "--branch", r.cfg.branch(), r.cfg.Remote, cacheDir)
+	// checkConfig has refused values git could read as options; "--" makes sure.
+	return append(args, "--branch", r.cfg.branch(), "--", r.cfg.Remote, cacheDir)
 }
 
 // fetchPinnedTag fetches the one tag a configured Ref could name, so that the
@@ -240,14 +242,8 @@ type refCandidate struct {
 // about — through a spelling that never came from the remote.
 var shaRe = regexp.MustCompile(`^[0-9a-fA-F]{7,40}$`)
 
-// revExprRe matches the syntax git forbids in a ref name and reads as a
-// revision expression instead: the characters git-check-ref-format(1) rules
-// out, plus "..", "@{" and a leading "-". None of them can appear in a tag
-// name, a branch name or a SHA, so a Ref containing one cannot name anything
-// the remote has.
-var revExprRe = regexp.MustCompile(`[\s~^:?*\[\\]|\.\.|@\{|^-`)
-
-// checkRefs rejects a Ref or a Branch that cannot name a ref or a commit,
+// checkConfig rejects a Remote that git would read as an option, which could
+// run a command, and a Ref or a Branch that cannot name a ref or a commit,
 // before Pull touches the network. Candidates 1 and 2 concatenate Ref into a
 // revision *expression* handed to rev-parse, so without this "main~1" and
 // friends resolved and quietly followed a moving branch, while
@@ -257,45 +253,19 @@ var revExprRe = regexp.MustCompile(`[\s~^:?*\[\\]|\.\.|@\{|^-`)
 // tag or branch of that name", which describes a value that is merely absent
 // rather than one that could never exist.
 //
-// It is also defence in depth for the argument-injection surface: nothing
-// reaching a probe or a clone can begin with "-".
-func (c Config) checkRefs() error {
-	if err := checkRefName("registry.ref", c.Ref); err != nil {
-		return err
-	}
-	return checkRefName("registry.branch", c.Branch)
-}
-
-// checkRefName applies git's own refname rules to one configured value. The
-// leading dash is reported separately from the rest: it is an
-// argument-injection guard rather than revision syntax, and a reader told to
-// look for "~ ^ : ? * [" would not find the dash among them. revExprRe
-// matches it too, so the value stays rejected even if these cases are ever
-// reordered.
-func checkRefName(key, value string) error {
-	switch {
-	case value == "":
-		return nil
-	case strings.HasPrefix(value, "-"):
-		return invalidRefError{key: key, value: value, why: []string{
-			"a ref name cannot begin with \"-\", which a command line would",
-			"read as an option rather than a name",
-		}}
-	case revExprRe.MatchString(value):
-		return invalidRefError{key: key, value: value, why: []string{
-			"it contains revision-expression syntax — a space, ~ ^ : ? * [ \\,",
-			"\"..\" or \"@{\" — which git does not allow in a ref name",
-		}}
-	case value == "HEAD":
-		return invalidRefError{key: key, value: value, why: []string{
-			"HEAD is whichever commit the cache is already on, not a ref the",
-			"remote has: to follow the default branch, use registry.branch",
-		}}
-	case strings.HasPrefix(value, "refs/"):
-		return invalidRefError{key: key, value: value, why: []string{
-			"name it the way the remote names it, without the refs/ prefix:",
-			"main, not refs/heads/main",
-		}}
+// So nothing reaching a probe or a clone can begin with "-".
+func (c Config) checkConfig() error {
+	for _, v := range []struct {
+		key, value string
+		check      func(string) []string
+	}{
+		{"registry.remote", c.Remote, gitref.CheckRemote},
+		{"registry.ref", c.Ref, gitref.CheckName},
+		{"registry.branch", c.Branch, gitref.CheckName},
+	} {
+		if why := v.check(v.value); why != nil {
+			return invalidRefError{key: v.key, value: v.value, why: why}
+		}
 	}
 	return nil
 }
@@ -574,7 +544,8 @@ func (e ambiguousRefError) namesCommit() bool {
 // invalidRefError is returned for a configured value that cannot name
 // anything on the remote, before any clone or fetch is attempted.
 type invalidRefError struct {
-	// key is the config key at fault, registry.ref or registry.branch.
+	// key is the config key at fault, registry.remote, registry.ref or
+	// registry.branch.
 	key string
 	// value is the key's configured value.
 	value string
@@ -591,9 +562,13 @@ func (e invalidRefError) Error() string {
 		"name a tag or branch the way the remote names it, or give a commit",
 		"SHA of 7 to 40 hex digits",
 	}
-	if e.key == "registry.branch" {
+	switch e.key {
+	case "registry.branch":
 		what = "a branch name"
 		rule = []string{"name the branch the way the remote names it"}
+	case "registry.remote":
+		what = "the address of a git repository"
+		rule = []string{"give the address git clone takes"}
 	}
 	lines := []string{
 		e.key + " is not " + what,
@@ -654,7 +629,7 @@ func gitResolveCommit(ctx context.Context, cacheDir, rev string) (string, error)
 func gitRemoteRefs(ctx context.Context, cacheDir, remote, name string) ([]string, error) {
 	// The "--" is belt and braces: git 2.41 stops parsing options after the
 	// repository argument, so a pattern cannot be re-read as one, but that is
-	// an argv ordering rather than a guarantee, and checkRefName is the other
+	// an argv ordering rather than a guarantee, and checkConfig is the other
 	// half of it.
 	out, err := gitProbe(ctx, cacheDir, "ls-remote", "--heads", "--tags", remote, "--", name)
 	if err != nil {
@@ -834,6 +809,10 @@ func gitEnv() []string {
 	}
 	return append(env,
 		"GIT_TERMINAL_PROMPT=0",
+		// "file" is here for remotes that are local paths. It also lifts git's own limit on
+		// that transport (protocol.file.allow=user, for CVE-2022-39253), so a clone with
+		// submodules, which there is none of, would need "-c protocol.file.allow=user" and
+		// a list without "file".
 		"GIT_ALLOW_PROTOCOL=file:git:http:https:ssh",
 	)
 }
