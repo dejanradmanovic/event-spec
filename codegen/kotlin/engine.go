@@ -31,7 +31,13 @@ func toUpperSnake(s string) string {
 	return codegen.NotStartingWithDigit(strings.Join(upper, "_"))
 }
 
+//go:embed templates/call.kt.tmpl
+var callTmpl string
+
+var samples = codegen.SampleLiterals{String: codegen.KotlinString, True: "true", Object: "emptyMap()", Array: "emptyList()"}
+
 var funcMap = template.FuncMap{
+	"sample":           samples.SampleLiteral,
 	"kotlinStringList": codegen.KotlinStringList,
 	"toUpperSnake":     toUpperSnake,
 	"ktStr":            codegen.KotlinString,
@@ -54,6 +60,11 @@ func init() {
 
 // Engine generates Kotlin source files from TemplateData.
 type Engine struct{}
+
+// ExampleCall implements [codegen.Caller].
+func (e *Engine) ExampleCall(ev codegen.EventTemplateData) (string, error) {
+	return codegen.RenderCall(callTmpl, funcMap, ev)
+}
 
 // Generate writes one .kt file per event plus EventSpec.kt into outDir.
 func (e *Engine) Generate(td codegen.TemplateData, outDir string) error {

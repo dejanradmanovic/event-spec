@@ -26,7 +26,13 @@ func swiftCase(s string) string {
 	return escapeKeyword(codegen.NotStartingWithDigit(codegen.ToCamelCase(codegen.ValueName(s))))
 }
 
+//go:embed templates/call.swift.tmpl
+var callTmpl string
+
+var samples = codegen.SampleLiterals{String: codegen.SwiftString, True: "true", Object: "[:]", Array: "[]"}
+
 var funcMap = template.FuncMap{
+	"sample":      samples.SampleLiteral,
 	"swiftCase":   swiftCase,
 	"swiftStr":    codegen.SwiftString,
 	"stringList":  codegen.SwiftStringList,
@@ -49,6 +55,11 @@ func init() {
 
 // Engine generates Swift source files from TemplateData.
 type Engine struct{}
+
+// ExampleCall implements [codegen.Caller].
+func (e *Engine) ExampleCall(ev codegen.EventTemplateData) (string, error) {
+	return codegen.RenderCall(callTmpl, funcMap, ev)
+}
 
 // Generate writes one .swift file per event plus EventSpec.swift into outDir.
 func (e *Engine) Generate(td codegen.TemplateData, outDir string) error {

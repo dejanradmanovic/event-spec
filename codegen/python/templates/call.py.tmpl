@@ -1,0 +1,24 @@
+# events is EventSpec(client), of the generated package.
+events.{{.MethodName}}(
+{{- if or .HasProps (ne .Type "track")}}
+{{- if eq .Type "identify"}}
+    user_id,
+{{- else if eq .Type "group"}}
+    group_id,
+{{- else if eq .Type "page"}}
+    page_name,
+{{- else if eq .Type "alias"}}
+    user_id,
+    previous_id,
+{{- end}}
+{{- if .HasProps}}
+    {
+{{- range .RequiredProps}}
+        {{pyStr .NameField}}: {{if .IsEnum}}{{pyStr (index .Enum 0)}}{{else}}{{sample .}}{{end}},
+{{- end}}
+{{- range .OptionalProps}}
+        # Optional: {{pyStr .NameField}}: {{.TypeNative}}
+{{- end}}
+    },
+{{- end}}
+{{end}})

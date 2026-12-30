@@ -23,7 +23,13 @@ var eventSpecTmpl string
 //go:embed templates/catalog.py.tmpl
 var catalogTmpl string
 
+//go:embed templates/call.py.tmpl
+var callTmpl string
+
+var samples = codegen.SampleLiterals{String: pyStr, True: "True", Object: "{}", Array: "[]"}
+
 var funcMap = template.FuncMap{
+	"sample":         samples.SampleLiteral,
 	"pyStr":          pyStr,
 	"literal":        literal,
 	"eventImports":   eventImports,
@@ -55,6 +61,11 @@ func init() {
 // Engine generates a Python package from TemplateData: one module per event, named after
 // the event in snake_case, and an __init__.py with the EventSpec class.
 type Engine struct{}
+
+// ExampleCall implements [codegen.Caller].
+func (e *Engine) ExampleCall(ev codegen.EventTemplateData) (string, error) {
+	return codegen.RenderCall(callTmpl, funcMap, ev)
+}
 
 // Generate writes one .py module per event plus __init__.py into outDir.
 func (e *Engine) Generate(td codegen.TemplateData, outDir string) error {

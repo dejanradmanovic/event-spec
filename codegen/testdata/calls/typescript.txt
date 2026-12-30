@@ -1,0 +1,53 @@
+// events is new EventSpec(client), of the generated code.
+await events.productViewed({
+    category: "clothing",
+    productId: "text",
+    // Optional: currency: string
+});
+
+// events is new EventSpec(client), of the generated code.
+await events.sessionStarted();
+
+// events is new EventSpec(client), of the generated code.
+await events.searchUsed({
+    // Optional: query: string
+});
+
+// events is new EventSpec(client), of the generated code.
+await events.everythingSent({
+    aArray: [],
+    aBoolean: true,
+    aInteger: 1,
+    aNumber: 1.0,
+    aObject: {},
+    aString: "text",
+    default: "in",
+    discount: -3.0,
+    quantity: 10,
+    rating: 2.5,
+    // Optional: bArray: unknown[]
+    // Optional: bBoolean: boolean
+    // Optional: bInteger: number
+    // Optional: bNumber: number
+    // Optional: bObject: Record<string, unknown>
+    // Optional: bString: string
+});
+
+// events is new EventSpec(client), of the generated code.
+await events.userIdentified(userId, {
+    plan: "free",
+    // Optional: email: string
+});
+
+// events is new EventSpec(client), of the generated code.
+await events.accountGrouped(groupId, {
+    seats: 1,
+});
+
+// events is new EventSpec(client), of the generated code.
+await events.pageViewed(pageName, {
+    path: "text",
+});
+
+// events is new EventSpec(client), of the generated code.
+await events.userAliased(userId, previousId);

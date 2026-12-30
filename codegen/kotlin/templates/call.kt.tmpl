@@ -1,0 +1,11 @@
+// eventSpec is EventSpec(client), of the generated package.
+eventSpec.{{.MethodName}}(
+{{- if eq .Type "identify"}}userId{{if .HasProps}}, {{end}}{{else if eq .Type "group"}}groupId{{if .HasProps}}, {{end}}{{else if eq .Type "page"}}pageName{{if .HasProps}}, {{end}}{{else if eq .Type "alias"}}userId, previousId{{end}}
+{{- if .HasProps}}{{.ParamsTypeName}}(
+{{- range .RequiredProps}}
+    {{.NameField}} = {{if .IsEnum}}{{.EnumTypeName}}.{{toUpperSnake (index .Enum 0)}}{{else}}{{sample .}}{{end}},
+{{- end}}
+{{- range .OptionalProps}}
+    // Optional: {{.NameField}}: {{.TypeOptional}}
+{{- end}}
+){{end}})

@@ -1,0 +1,11 @@
+// eventSpec is EventSpec(client: client), of the generated code.
+try await eventSpec.{{.MethodName}}(
+{{- if eq .Type "identify"}}userId: userId{{if .HasProps}}, {{end}}{{else if eq .Type "group"}}groupId: groupId{{if .HasProps}}, {{end}}{{else if eq .Type "page"}}name: pageName{{if .HasProps}}, {{end}}{{else if eq .Type "alias"}}userId: userId, previousId: previousId{{end}}
+{{- if .HasProps}}{{.ParamsTypeName}}(
+{{- range $i, $p := .RequiredProps}}{{if $i}},{{end}}
+    {{$p.NameField}}: {{if $p.IsEnum}}.{{swiftCase (index $p.Enum 0)}}{{else}}{{sample $p}}{{end}}
+{{- end}}
+{{- range .OptionalProps}}
+    // Optional: {{.NameField}}: {{.TypeOptional}}
+{{- end}}
+){{end}})

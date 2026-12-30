@@ -1,0 +1,11 @@
+// es is analytics.New(client), of the generated package.
+err := es.{{.MethodName}}(ctx
+{{- if eq .Type "identify"}}, userID{{else if eq .Type "group"}}, groupID{{else if eq .Type "page"}}, pageName{{else if eq .Type "alias"}}, userID, previousID{{end}}
+{{- if .HasProps}}, analytics.{{.ParamsTypeName}}{
+{{- range .RequiredProps}}
+	{{.NameField}}: {{if .IsEnum}}analytics.{{.EnumTypeName}}{{valueName (index .Enum 0)}}{{else}}{{sample .}}{{end}},
+{{- end}}
+{{- range .OptionalProps}}
+	// Optional: {{.NameField}} {{if .IsEnum}}*analytics.{{.TypeNative}}{{else}}{{.TypeOptional}}{{end}}
+{{- end}}
+}{{end}})

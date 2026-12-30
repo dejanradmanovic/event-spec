@@ -1,0 +1,53 @@
+// eventSpec is EventSpec(client), of the generated package.
+eventSpec.productViewed(ProductViewedProperties(
+    category = ProductViewedCategory.CLOTHING,
+    productId = "text",
+    // Optional: currency: String?
+))
+
+// eventSpec is EventSpec(client), of the generated package.
+eventSpec.sessionStarted()
+
+// eventSpec is EventSpec(client), of the generated package.
+eventSpec.searchUsed(SearchUsedProperties(
+    // Optional: query: String?
+))
+
+// eventSpec is EventSpec(client), of the generated package.
+eventSpec.everythingSent(EverythingSentProperties(
+    aArray = emptyList(),
+    aBoolean = true,
+    aInteger = 1,
+    aNumber = 1.0,
+    aObject = emptyMap(),
+    aString = "text",
+    default = EverythingSentDefault.IN,
+    discount = -3.0,
+    quantity = 10,
+    rating = 2.5,
+    // Optional: bArray: List<Any?>?
+    // Optional: bBoolean: Boolean?
+    // Optional: bInteger: Long?
+    // Optional: bNumber: Double?
+    // Optional: bObject: Map<String, Any?>?
+    // Optional: bString: String?
+))
+
+// eventSpec is EventSpec(client), of the generated package.
+eventSpec.userIdentified(userId, UserIdentifiedProperties(
+    plan = UserIdentifiedPlan.FREE,
+    // Optional: email: String?
+))
+
+// eventSpec is EventSpec(client), of the generated package.
+eventSpec.accountGrouped(groupId, AccountGroupedProperties(
+    seats = 1,
+))
+
+// eventSpec is EventSpec(client), of the generated package.
+eventSpec.pageViewed(pageName, PageViewedProperties(
+    path = "text",
+))
+
+// eventSpec is EventSpec(client), of the generated package.
+eventSpec.userAliased(userId, previousId)

@@ -38,6 +38,6 @@ func newRootCmd() *cobra.Command {
 	root.AddCommand(newDocsCmd())
 	root.AddCommand(newPublishCmd())
 	root.AddCommand(newAdminCmd())
-	root.AddCommand(newLSPCmd())
+	root.AddCommand(newLSPCmd(), newMCPCmd())
 	return root
 }

@@ -1,0 +1,11 @@
+// events is new EventSpec(client), of the generated code.
+await events.{{.MethodName}}(
+{{- if eq .Type "identify"}}userId{{if .HasProps}}, {{end}}{{else if eq .Type "group"}}groupId{{if .HasProps}}, {{end}}{{else if eq .Type "page"}}pageName{{if .HasProps}}, {{end}}{{else if eq .Type "alias"}}userId, previousId{{end}}
+{{- if .HasProps}}{
+{{- range .RequiredProps}}
+    {{.NameField}}: {{if .IsEnum}}{{js (index .Enum 0)}}{{else}}{{sample .}}{{end}},
+{{- end}}
+{{- range .OptionalProps}}
+    // Optional: {{.NameField}}: {{.TypeNative}}
+{{- end}}
+}{{end}});

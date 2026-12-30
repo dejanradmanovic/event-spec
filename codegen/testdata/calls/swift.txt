@@ -1,0 +1,53 @@
+// eventSpec is EventSpec(client: client), of the generated code.
+try await eventSpec.productViewed(ProductViewedProperties(
+    category: .clothing,
+    productId: "text"
+    // Optional: currency: String?
+))
+
+// eventSpec is EventSpec(client: client), of the generated code.
+try await eventSpec.sessionStarted()
+
+// eventSpec is EventSpec(client: client), of the generated code.
+try await eventSpec.searchUsed(SearchUsedProperties(
+    // Optional: query: String?
+))
+
+// eventSpec is EventSpec(client: client), of the generated code.
+try await eventSpec.everythingSent(EverythingSentProperties(
+    aArray: [],
+    aBoolean: true,
+    aInteger: 1,
+    aNumber: 1.0,
+    aObject: [:],
+    aString: "text",
+    `default`: .`in`,
+    discount: -3.0,
+    quantity: 10,
+    rating: 2.5
+    // Optional: bArray: [Any?]?
+    // Optional: bBoolean: Bool?
+    // Optional: bInteger: Int?
+    // Optional: bNumber: Double?
+    // Optional: bObject: [String: Any?]?
+    // Optional: bString: String?
+))
+
+// eventSpec is EventSpec(client: client), of the generated code.
+try await eventSpec.userIdentified(userId: userId, UserIdentifiedProperties(
+    plan: .free
+    // Optional: email: String?
+))
+
+// eventSpec is EventSpec(client: client), of the generated code.
+try await eventSpec.accountGrouped(groupId: groupId, AccountGroupedProperties(
+    seats: 1
+))
+
+// eventSpec is EventSpec(client: client), of the generated code.
+try await eventSpec.pageViewed(name: pageName, PageViewedProperties(
+    path: "text"
+))
+
+// eventSpec is EventSpec(client: client), of the generated code.
+try await eventSpec.userAliased(userId: userId, previousId: previousId)

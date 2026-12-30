@@ -30,6 +30,7 @@ The CLI looks for `event-spec.yaml` in the current directory and walks up to the
 | [`publish`](./publish.md) | Publish an event spec to the registry server |
 | [`admin`](./admin.md) | Manage a running registry server (keys, apps, destinations, webhooks, config) |
 | [`lsp`](./lsp.md) | Run the language server, for editors |
+| [`mcp`](./mcp.md) | Run the MCP server, for coding agents |
 
 ## Exit codes
 
