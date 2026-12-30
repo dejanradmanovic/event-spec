@@ -11,6 +11,10 @@ version heading in a separate pull request just before the release is dispatched
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-30
+
+The first stable release. From here on, a breaking change comes only with a new major version. New are packages for browsers and mobile apps, an MCP server for coding agents, and audit reports on the server. If you update from 0.22 and use the event-spec server provider, read the breaking change below, and update your server before the SDKs.
+
 ### Added
 
 - **An event that's sent again can be told from a new one.** The event-spec server provider of every SDK now sends each call's message ID, as `message_id`, which stays the same when a request is retried. The server passes it on, so destinations that know message IDs, such as Amplitude, Mixpanel, PostHog and Segment, count an event once if its first request arrived but the answer got lost. Before, each try got a new ID. Update the server and the SDKs, in any order: `message_id` is optional, and a server that doesn't know it ignores it.
