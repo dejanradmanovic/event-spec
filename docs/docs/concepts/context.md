@@ -236,7 +236,7 @@ context_properties:
 
 A listed property does two things:
 
-- **Only listed attributes are attached.** The event's generated call drops every other attribute from the merged context before hooks and providers see it. The user and anonymous IDs are always kept, listed or not.
+- **Only listed attributes are attached.** The event's generated call drops every other attribute from the merged context before hooks and providers see it. The user and anonymous IDs are always kept, listed or not. So is the `session_id` that the packages for [browsers and mobile apps](../sdks/devices.md) add.
 - **Listed properties are required.** The [validation hook](../hooks/validation.md) reports each one the context doesn't carry. Like any other violation, this follows the event's `hooks.validation.mode`: in `strict` the call fails and the event isn't sent, and in `warn` the event is sent and the violation is reported.
 
 With no `context_properties`, every attribute is attached and none is required.

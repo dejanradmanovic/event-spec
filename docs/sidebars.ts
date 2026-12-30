@@ -135,6 +135,7 @@ const sidebars: SidebarsConfig = {
         'sdks/kotlin',
         'sdks/swift',
         'sdks/python',
+        'sdks/devices',
       ],
     },
   ],

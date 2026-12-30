@@ -21,6 +21,7 @@ The package `event-spec` provides these libraries:
 | `EventSpecSegment` | [Segment provider](../providers/segment.md): Segment's HTTP Tracking API, in the US or EU region |
 | `EventSpecRudderStack` | [RudderStack provider](../providers/rudderstack.md): a RudderStack data plane's HTTP API, Cloud or self-hosted |
 | `EventSpecGA4` | [Google Analytics 4 provider](../providers/ga4.md): GA4's Measurement Protocol, for web and app data streams |
+| `EventSpecApple` | [For apps on Apple platforms](./devices.md): anonymous ID, sessions, and a queue for events that can't be sent. Not for servers |
 | `EventSpecLogging` | [Logging hook](../hooks/logging.md) through swift-log; needs the `SwiftLog` package trait |
 | `EventSpecTracing` | [OpenTelemetry hook](../hooks/otel.md) through swift-distributed-tracing; needs the `DistributedTracing` package trait |
 
@@ -226,7 +227,7 @@ Providers batch events in memory. Send what is queued before your app is suspend
 try await client.flush()
 ```
 
-On iOS, call it when the app moves to the background (for example from `sceneDidEnterBackground(_:)`, or when SwiftUI's `scenePhase` becomes `.background`).
+On iOS, call it when the app moves to the background (for example from `sceneDidEnterBackground(_:)`, or when SwiftUI's `scenePhase` becomes `.background`). With `AppleDevice` from [`EventSpecApple`](./devices.md), that happens by itself.
 
 When you are done with a client:
 

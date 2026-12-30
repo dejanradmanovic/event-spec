@@ -85,6 +85,12 @@ public actor EventQueue<Element: Sendable> {
     await waitUntilIdle()
   }
 
+  /// Takes every buffered item out of the queue without delivering it.
+  public func drain() -> [Element] {
+    defer { items = [] }
+    return items
+  }
+
   /// Stops the timer, rejects further items, and flushes what remains. A delivery already in
   /// progress is allowed to finish, and `shutdown` returns only after it has.
   public func shutdown() async throws {

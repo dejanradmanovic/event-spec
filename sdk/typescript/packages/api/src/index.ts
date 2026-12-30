@@ -18,6 +18,8 @@ export type {
 export { ErrUnsupportedOperation } from './provider';
 export { NoopProvider } from './noop';
 
+export type { StoredEvent, EventStore, StoredEventSender } from './event-store';
+
 export type { OverflowPolicy, QueueOptions, FlushCallback } from './queue';
 export { EventQueue } from './queue';
 

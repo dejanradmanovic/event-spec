@@ -18,6 +18,7 @@ The TypeScript SDK provides the analytics runtime for web, Node.js, and React Na
 | `@event-spec/provider-segment` | [Segment provider](../providers/segment.md) | Segment's HTTP Tracking API, in browsers and Node |
 | `@event-spec/provider-rudderstack` | [RudderStack provider](../providers/rudderstack.md) | A RudderStack data plane's HTTP API, Cloud or self-hosted |
 | `@event-spec/provider-ga4` | [Google Analytics 4 provider](../providers/ga4.md) | GA4's Measurement Protocol, for web and app data streams |
+| `@event-spec/browser` | [For browsers](./devices.md) | Anonymous ID, sessions, and a queue for events that can't be sent |
 | `@event-spec/hooks-logging` | [Logging hook](../hooks/logging.md) | Structured log lines for every call and provider outcome |
 | `@event-spec/hooks-otel` | [OpenTelemetry hook](../hooks/otel.md) | Spans for every call and provider, and trace context on provider requests |
 

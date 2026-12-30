@@ -83,6 +83,9 @@ class EventQueue<T>(
     mutex.withLock { sending.toList() }.awaitAll()
   }
 
+  // drain takes everything buffered out of the queue without sending it.
+  suspend fun drain(): List<T> = mutex.withLock { items.toList().also { items.clear() } }
+
   suspend fun shutdown() {
     timer?.cancel()
     flushAll()

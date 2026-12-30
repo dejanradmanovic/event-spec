@@ -52,6 +52,8 @@ func translatingErrors<T>(_ body: () throws -> T) throws -> T {
 /// JSON cannot represent is still reported on the call. Any 2xx status counts as delivered.
 /// Call `shutdown()` before the program ends, or the events still in the queue are lost. After
 /// it, every call throws `EventSpecError.shutdown`.
+///
+/// With an `eventStore`, events that can't be sent go there and are sent later.
 public final class EventSpecProvider: Provider {
   public let metadata = ProviderMetadata(
     name: "event-spec",
@@ -63,8 +65,11 @@ public final class EventSpecProvider: Provider {
   private let source: String
   private let flushURL: URL
   private let http: HTTPSender
-  private let queue: EventQueue<Data>
+  private let queue: EventQueue<QueuedEvent>
+  /// `nil` without a store, as on a server.
+  private let unsent: UnsentEvents?
   private let state = ShutdownFlag()
+  private let clock = QueueClock()
 
   /// Throws `EventSpecError.invalidURL` when the base URL or proxy URL is malformed.
   public init(config: EventSpecConfig, transport: (any HTTPTransport)? = nil) throws {
@@ -86,30 +91,50 @@ public final class EventSpecProvider: Provider {
       isSuccess: { (200..<300).contains($0) }
     )
     self.http = http
-    let sender = BatchSender(source: config.source, url: batchURL, http: http)
+    let sender = BatchSender(
+      source: config.source, url: batchURL, http: http,
+      retryable: pc.retry.retryableStatusCodes)
     var options = pc.queueOptions
     options.batchSize = min(options.batchSize, BatchSender.maxEvents)
-    self.queue = EventQueue(options: options) { try await sender.send($0) }
+    guard let store = config.eventStore else {
+      self.unsent = nil
+      self.queue = EventQueue(options: options) { try await sender.send($0, nil) }
+      return
+    }
+    // The queue and the store need each other.
+    let link = Link()
+    let queue = EventQueue<QueuedEvent>(options: options) {
+      try await sender.send($0, link.unsent)
+    }
+    let interval = options.flushInterval
+    let unsent = UnsentEvents(
+      store: store, retryInterval: interval > 0 && interval.isFinite ? min(interval, 300) : 10,
+      drain: { await queue.drain().map(\.stored) },
+      send: { try await sender.send($1.map(QueuedEvent.init), $0) })
+    link.unsent = unsent
+    self.queue = queue
+    self.unsent = unsent
+    store.connect(unsent)
   }
 
   public func track(_ message: TrackMessage) async throws {
-    try await enqueue { try Requests.track(message) }
+    try await enqueue(message.messageId) { try Requests.track(message) }
   }
 
   public func identify(_ message: IdentifyMessage) async throws {
-    try await enqueue { try Requests.identify(message) }
+    try await enqueue(message.messageId) { try Requests.identify(message) }
   }
 
   public func group(_ message: GroupMessage) async throws {
-    try await enqueue { try Requests.group(message) }
+    try await enqueue(message.messageId) { try Requests.group(message) }
   }
 
   public func page(_ message: PageMessage) async throws {
-    try await enqueue { try Requests.page(message) }
+    try await enqueue(message.messageId) { try Requests.page(message) }
   }
 
   public func alias(_ message: AliasMessage) async throws {
-    try await enqueue { try Requests.alias(message) }
+    try await enqueue(message.messageId) { try Requests.alias(message) }
   }
 
   /// Sends every queued call, then asks the server to send on what it holds itself
@@ -117,6 +142,7 @@ public final class EventSpecProvider: Provider {
   public func flush() async throws {
     try state.checkOpen()
     try await queue.flush()
+    if let error = await unsent?.sendStored(waiting: true) { throw error }
     try await http.deliver(Requests.flush(source: source), to: flushURL)
   }
 
@@ -124,15 +150,19 @@ public final class EventSpecProvider: Provider {
   /// a second `shutdown()` included.
   public func shutdown() async throws {
     try state.close()
+    await unsent?.close()
     try await queue.shutdown()
+    if let error = await unsent?.sendStored(waiting: true) { throw error }
     try await http.deliver(Requests.flush(source: source), to: flushURL)
   }
 
-  private func enqueue(_ event: () throws -> [String: Any]) async throws {
+  private func enqueue(_ messageId: String, _ event: () throws -> [String: Any]) async throws {
     try state.checkOpen()
     let data = try translatingErrors { try Requests.encode(event()) }
     do {
-      try await queue.enqueue(data)
+      try await queue.enqueue(
+        QueuedEvent(
+          id: messageId.isEmpty ? UUID().uuidString : messageId, time: clock.next(), data: data))
     } catch QueueError.closed {
       throw EventSpecError.shutdown
     }
@@ -150,8 +180,30 @@ extension HTTPSender {
   }
 }
 
+/// A call as it goes into a batch.
+struct QueuedEvent: Sendable {
+  var id: String
+  var time: Double
+  var data: Data
+
+  var stored: StoredEvent {
+    StoredEvent(id: id, time: time, json: String(decoding: data, as: UTF8.self))
+  }
+}
+
+extension QueuedEvent {
+  init(_ event: StoredEvent) {
+    self.init(id: event.id, time: event.time, data: Data(event.json.utf8))
+  }
+}
+
+/// Set once, before the queue is used.
+private final class Link: @unchecked Sendable {
+  var unsent: UnsentEvents?
+}
+
 /// Sends encoded events to `/v1/batch`.
-private struct BatchSender: Sendable {
+struct BatchSender: Sendable {
   /// These keep a request below what servers accept: event-spec Cloud takes 500 events and 1 MiB.
   static let maxEvents = 500
   static let maxBytes = 900_000
@@ -159,28 +211,35 @@ private struct BatchSender: Sendable {
   let source: String
   let url: URL
   let http: HTTPSender
+  let retryable: Set<Int>
 
   /// Sends queued calls in as many requests as their size needs.
-  func send(_ events: [Data]) async throws {
-    var requests: [[Data]] = []
+  func send(_ events: [QueuedEvent], _ unsent: UnsentEvents?) async throws {
+    if let unsent { await unsent.starts(events.map(\.stored)) }
+    var requests: [[QueuedEvent]] = []
     var size = Self.maxBytes
     for event in events {
-      if size + event.count > Self.maxBytes {
+      if size + event.data.count > Self.maxBytes {
         requests.append([])
         size = 0
       }
       requests[requests.count - 1].append(event)
-      size += event.count + 1  // the comma
+      size += event.data.count + 1  // the comma
     }
-    try await sendEach(requests)
+    do {
+      try await sendEach(requests, unsent)
+    } catch let error as CancellationError {
+      if let unsent { await unsent.unsent(events.map(\.stored), noNetwork: false) }
+      throw error
+    }
   }
 
   /// Sends every request, also after one that fails; the first error is thrown at the end.
-  private func sendEach(_ requests: [[Data]]) async throws {
+  private func sendEach(_ requests: [[QueuedEvent]], _ unsent: UnsentEvents?) async throws {
     var firstError: (any Error)?
     for events in requests {
       do {
-        try await sendRequest(events)
+        try await sendRequest(events, unsent)
       } catch let error as CancellationError {
         throw error
       } catch {
@@ -193,15 +252,48 @@ private struct BatchSender: Sendable {
   /// A server can refuse a whole request because of one event in it, so a refused request is
   /// sent again as two halves, down to the event at fault. The events keep their message IDs,
   /// so one that did arrive the first time isn't counted twice.
-  private func sendRequest(_ events: [Data]) async throws {
+  private func sendRequest(_ events: [QueuedEvent], _ unsent: UnsentEvents?) async throws {
     do {
-      try await http.deliver(Requests.batch(source: source, events: events), to: url)
+      try await http.deliver(
+        Requests.batch(source: source, events: events.map(\.data)), to: url)
+      if let unsent { await unsent.settled(events.map(\.stored)) }
     } catch let error as EventSpecError {
       guard error == .unexpectedStatus(400) || error == .unexpectedStatus(413), events.count > 1
-      else { throw error }
+      else {
+        if let unsent {
+          if canSucceedLater(error) {
+            await unsent.unsent(events.map(\.stored))
+          } else {
+            await unsent.settled(events.map(\.stored))
+          }
+        }
+        throw error
+      }
       let half = events.count / 2
-      try await sendEach([Array(events[..<half]), Array(events[half...])])
+      try await sendEach([Array(events[..<half]), Array(events[half...])], unsent)
     }
+  }
+
+  private func canSucceedLater(_ error: EventSpecError) -> Bool {
+    switch error {
+    case .requestFailed: return true
+    case .unexpectedStatus(let status): return retryable.contains(status)
+    default: return false
+    }
+  }
+}
+
+/// The time an event is queued: later than the one before it, as stored events are sent in this
+/// order.
+private final class QueueClock: @unchecked Sendable {
+  private let lock = NSLock()
+  private var last: Double = 0
+
+  func next() -> Double {
+    lock.lock()
+    defer { lock.unlock() }
+    last = max(Date().timeIntervalSince1970, last + 0.000_01)
+    return last
   }
 }
 

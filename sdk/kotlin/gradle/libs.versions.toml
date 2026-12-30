@@ -7,6 +7,9 @@ ktfmt = "0.29.0"
 serialization = "1.13.0"
 vanniktech-publish = "0.37.0"
 opentelemetry = "1.69.1"
+android-all = "8.0.0_r4-robolectric-r1"
+android-all-latest = "15-robolectric-14663667-2"
+robolectric = "4.18.1"
 
 [libraries]
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
@@ -17,6 +20,9 @@ slf4j-api = { module = "org.slf4j:slf4j-api", version.ref = "slf4j" }
 opentelemetry-api = { module = "io.opentelemetry:opentelemetry-api", version.ref = "opentelemetry" }
 opentelemetry-extension-kotlin = { module = "io.opentelemetry:opentelemetry-extension-kotlin", version.ref = "opentelemetry" }
 opentelemetry-sdk-testing = { module = "io.opentelemetry:opentelemetry-sdk-testing", version.ref = "opentelemetry" }
+android-all = { module = "org.robolectric:android-all", version.ref = "android-all" }
+android-all-latest = { module = "org.robolectric:android-all", version.ref = "android-all-latest" }
+robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
 
 [plugins]
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }

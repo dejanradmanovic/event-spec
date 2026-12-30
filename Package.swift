@@ -17,6 +17,8 @@ let package = Package(
     .library(name: "EventSpecAnalytics", targets: ["EventSpecAnalytics"]),
     .library(name: "EventSpecAmplitude", targets: ["EventSpecAmplitude"]),
     .library(name: "EventSpecServerProvider", targets: ["EventSpecServerProvider"]),
+    // For apps on Apple platforms only. It has nothing in it on Linux.
+    .library(name: "EventSpecApple", targets: ["EventSpecApple"]),
     .library(name: "EventSpecGenericHTTP", targets: ["EventSpecGenericHTTP"]),
     .library(name: "EventSpecPostHog", targets: ["EventSpecPostHog"]),
     .library(name: "EventSpecMixpanel", targets: ["EventSpecMixpanel"]),
@@ -66,6 +68,12 @@ let package = Package(
       name: "EventSpecServerProvider",
       dependencies: ["EventSpecAnalytics", "EventSpecHTTP"],
       path: "sdk/swift/Sources/EventSpecServerProvider"
+    ),
+    .target(
+      name: "EventSpecApple",
+      dependencies: ["EventSpecAnalytics"],
+      path: "sdk/swift/Sources/EventSpecApple",
+      resources: [.copy("PrivacyInfo.xcprivacy")]
     ),
     .target(
       name: "EventSpecGenericHTTP",
@@ -134,6 +142,11 @@ let package = Package(
       name: "EventSpecServerProviderTests",
       dependencies: ["EventSpecServerProvider", "EventSpecAnalytics"],
       path: "sdk/swift/Tests/EventSpecServerProviderTests"
+    ),
+    .testTarget(
+      name: "EventSpecAppleTests",
+      dependencies: ["EventSpecApple", "EventSpecServerProvider", "EventSpecAnalytics"],
+      path: "sdk/swift/Tests/EventSpecAppleTests"
     ),
     .testTarget(
       name: "EventSpecGenericHTTPTests",

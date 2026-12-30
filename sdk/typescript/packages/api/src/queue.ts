@@ -76,6 +76,11 @@ export class EventQueue<T> {
     await Promise.allSettled(this.sending);
   }
 
+  // drain takes everything buffered out of the queue without sending it.
+  drain(): T[] {
+    return this.items.splice(0);
+  }
+
   async shutdown(): Promise<void> {
     if (this.timer !== undefined) {
       clearInterval(this.timer);

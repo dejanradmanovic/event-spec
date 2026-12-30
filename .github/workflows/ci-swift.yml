@@ -56,3 +56,26 @@ jobs:
 
       - name: Test
         run: swift test --enable-all-traits
+
+  # EventSpecApple is for apps on Apple platforms and has nothing in it on Linux, so nothing above
+  # compiles it. It's a job of its own, as it can wait for a macOS runner.
+  apple:
+    name: Swift SDK on Apple platforms
+    runs-on: macos-latest
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Toolchain version
+        run: swift --version
+
+      - name: Test on macOS
+        run: swift test --enable-all-traits --filter 'EventSpecAppleTests|EventSpecServerProviderTests'
+
+      - name: Build for iOS, tvOS and watchOS
+        run: |
+          for platform in iOS tvOS watchOS; do
+            xcodebuild build -quiet -scheme EventSpecApple \
+              -destination "generic/platform=$platform Simulator" -derivedDataPath .build/xcode
+          done
