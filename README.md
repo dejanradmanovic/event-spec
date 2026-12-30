@@ -82,12 +82,11 @@ That's it. Swap `amplitude.New(...)` for `posthog.New(...)` and nothing else cha
 | Swift runtime — Swift package `EventSpecAnalytics` | ✅ |
 | Python runtime — `event-spec` | ✅ |
 | Codegen, for every SDK above | ✅ |
-| Amplitude, PostHog, Mixpanel, generic HTTP and event-spec server providers, in every SDK above | ✅ |
+| Amplitude, PostHog, Mixpanel, Segment, RudderStack, GA4, generic HTTP and event-spec server providers, in every SDK above | ✅ |
 | Logging and OpenTelemetry hooks, in every SDK above | ✅ |
 | Registry server — REST API, SQLite/Postgres, RBAC, relay | ✅ |
 | Audit — AST-based event coverage scanning | ✅ |
 | CI/CD — composite GitHub Actions + Docker images | ✅ |
-| Segment, GA4, RudderStack providers | 🔜 |
 | Java, Rust, Dart, .NET SDKs | 🔜 |
 
 ---
