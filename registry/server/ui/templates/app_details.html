@@ -103,6 +103,45 @@
 </div>
 {{end}}
 
+{{with .Report}}
+<div class="es-card" style="margin-top:1rem">
+  <div class="es-card-header"><h3 class="es-card-title">Audit Report</h3></div>
+  <div class="es-event-meta-grid">
+    <div class="es-event-meta-item">
+      <span class="es-event-meta-label">Events in the code</span>
+      <span class="es-text-sm">{{.Coverage.UsedEvents}} of {{.Coverage.TotalEvents}} ({{printf "%.1f" .Coverage.CoveragePct}}%)</span>
+    </div>
+    <div class="es-event-meta-item">
+      <span class="es-event-meta-label">Commit</span>
+      <span class="es-text-sm"><code class="es-code">{{printf "%.7s" .Commit}}</code> on {{.Branch}}</span>
+    </div>
+    <div class="es-event-meta-item">
+      <span class="es-event-meta-label">Uploaded</span>
+      <span class="es-text-sm">{{.UploadedAt.Format "2006-01-02 15:04"}} UTC</span>
+    </div>
+    <div class="es-event-meta-item">
+      <span class="es-event-meta-label">CLI Version</span>
+      <span class="es-text-sm">{{.CLIVersion}}</span>
+    </div>
+  </div>
+  {{if .Rogue}}
+  <div class="es-card-body es-p0">
+    <table class="es-table">
+      <thead><tr><th>Sent with a raw track call</th><th>Where</th></tr></thead>
+      <tbody>
+        {{range .Rogue}}
+        <tr>
+          <td>{{.EventName}}</td>
+          <td>{{range .Locations}}<div><code class="es-code es-code-sm">{{.File}}:{{.Line}}</code></div>{{end}}</td>
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+  </div>
+  {{end}}
+</div>
+{{end}}
+
 <div style="margin-top:1rem">
   <a href="/ui/settings/apps" class="es-btn es-btn-ghost">← Back to Apps</a>
 </div>

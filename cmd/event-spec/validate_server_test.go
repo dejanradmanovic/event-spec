@@ -15,6 +15,9 @@ import (
 	"github.com/dejanradmanovic/event-spec/spec"
 )
 
+// workspaceAdminKey is the admin key of the last serverWorkspace.
+var workspaceAdminKey string
+
 // serverWorkspace makes a workspace with files, whose registry is a server that holds
 // shop/item_viewed 1-0-0 and the deleted 0-9-0, a source web, and a destination prod. The
 // workspace's key can only read.
@@ -36,6 +39,7 @@ func serverWorkspace(t *testing.T, files map[string]string) *httptest.Server {
 	if err != nil {
 		t.Fatal(err)
 	}
+	workspaceAdminKey = admin.Key
 	c := serverclient.New(serverclient.Config{BaseURL: ts.URL, APIKey: admin.Key})
 	if _, err := c.CreateDestination(ctx, spec.DestinationDef{Name: "prod", Provider: "posthog", Config: map[string]any{"api_key": "x"}}); err != nil {
 		t.Fatal(err)

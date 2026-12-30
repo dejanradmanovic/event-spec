@@ -128,6 +128,52 @@
   </div>
 </div>
 
+{{/* ── Where the code uses it, from the audit reports ───────────────────── */}}
+{{if .HasReports}}
+<div class="es-card" style="margin-top:1.5rem">
+  <div class="es-card-header"><h3 class="es-card-title">Where It Is Used</h3></div>
+  <div class="es-card-body es-p0">
+    {{if or .Usage.Used .Usage.Unused}}
+    <table class="es-table">
+      <thead>
+        <tr><th>App</th><th>Where</th><th>Commit</th><th>Uploaded</th></tr>
+      </thead>
+      <tbody>
+        {{range .Usage.Used}}
+        <tr>
+          <td><span class="es-tag">{{.Source}}</span></td>
+          <td>
+            {{template "locations" .Calls}}
+            {{if .RawCalls}}
+            <div class="es-text-muted es-text-sm">Sent with a raw track call, without the generated code:</div>
+            {{template "locations" .RawCalls}}
+            {{end}}
+          </td>
+          <td class="es-text-sm"><code class="es-code es-code-sm">{{printf "%.7s" .Commit}}</code> on {{.Branch}}</td>
+          <td class="es-text-muted es-text-sm">{{.UploadedAt.Format "2006-01-02 15:04"}} UTC</td>
+        </tr>
+        {{end}}
+        {{range .Usage.Unused}}
+        <tr>
+          <td><span class="es-tag">{{.Source}}</span></td>
+          <td class="es-text-muted">Not found</td>
+          <td class="es-text-sm"><code class="es-code es-code-sm">{{printf "%.7s" .Commit}}</code> on {{.Branch}}</td>
+          <td class="es-text-muted es-text-sm">{{.UploadedAt.Format "2006-01-02 15:04"}} UTC</td>
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+    {{else}}
+    <div class="es-empty"><p>In no audit report. No app that uploads one has this event, or it was published after they did.</p></div>
+    {{end}}
+  </div>
+  <div class="es-card-body es-text-muted es-text-sm">
+    The audit finds calls by their name, so it can miss one that is made indirectly. An older version of an app can still send an event that is no longer in its code.
+    {{if .NoReport}}No report yet from: {{range $i, $s := .NoReport}}{{if $i}}, {{end}}{{$s}}{{end}}.{{end}}
+  </div>
+</div>
+{{end}}
+
 {{/* ── Advanced section — only rendered when at least one field is set ───── */}}
 {{if or .Event.Destinations .Event.ContextProperties .Event.Hooks .Event.PropertyPriority .Event.ProviderOverrides}}
 <div style="margin-top:1.5rem">
@@ -221,4 +267,9 @@
 
 </div>
 {{end}}
+{{end}}
+
+{{define "locations"}}
+{{range $i, $l := .}}{{if lt $i 10}}<div><code class="es-code es-code-sm">{{$l.File}}:{{$l.Line}}</code></div>{{end}}{{end}}
+{{if gt (len .) 10}}<div class="es-text-muted es-text-sm">{{len .}} calls, the first 10 shown</div>{{end}}
 {{end}}

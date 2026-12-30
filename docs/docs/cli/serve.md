@@ -61,6 +61,8 @@ DB_DSN=file:./registry.db event-spec serve
 | `POST` | `/v1/admin/keys` | — | Create an API key |
 | `DELETE` | `/v1/admin/keys/{id}` | admin | Revoke an API key |
 | `GET` | `/v1/sources` | viewer | List sources |
+| `GET` | `/v1/sources/{name}/audit` | viewer | Get a source's last audit report |
+| `POST` | `/v1/sources/{name}/audit` | publisher | Upload an audit report |
 | `GET` | `/v1/destinations` | viewer | List destinations |
 | `GET` | `/v1/admin/sources` | admin | List sources |
 | `POST` | `/v1/admin/sources` | admin | Create a source |

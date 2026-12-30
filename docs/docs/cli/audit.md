@@ -20,6 +20,8 @@ event-spec audit [source] [flags]
 | `--strict` | `false` | Exit 1 if any required events are unused |
 | `--coverage-min` | `0` | Minimum coverage percentage required (0 = disabled) |
 | `--report` | `text` | Output format: `text` \| `json` \| `html` |
+| `--upload` | `false` | Send the report to the server (see [Upload the report](#upload-the-report)). Needs a source |
+| `--branch` | the current one | With `--upload`, the branch of the code |
 
 `--path`, `--coverage-min` and `--report` fall back to the source's `audit` settings, then to the workspace file's (see [Audit settings](#audit-settings)), and only then to the defaults above.
 
@@ -163,9 +165,40 @@ With a [server registry](../registry/server.md), `audit` reads the event specs f
 
 An unused event is listed with its version, since its spec isn't a file here. In the JSON report, its `spec_file` is empty.
 
+## Upload the report
+
+A server knows the events, but not the code. With `--upload`, `audit` sends its report to the [server registry](../registry/server.md) of `event-spec.yaml`, whose [admin UI](../server/admin-ui.md#where-events-are-used) then shows for each event which apps use it and where, and which events no app uses:
+
+```bash
+event-spec audit web-app --upload
+```
+
+It needs a source that is [on the server](../cli/admin.md), a `publisher` key in `registry.api_key`, and code that is in a git repository.
+
+- **What is sent:** the [JSON report](#output-json), with the file paths and line numbers of the calls, the commit, its time, the branch, and the version of the CLI. Paths are relative to the root of the repository. The code itself isn't sent.
+- **What is kept:** the last report of each source. The same report of the same commit changes nothing. On the same branch, an older commit doesn't replace a newer one, so running an old CI job again does no harm.
+- **Which branch:** the server takes the report of any branch, and the last one counts. So upload from one branch only, the one you release from. The [GitHub Action](../ci-integrations/github-actions.md#audit-inputs) does that by itself. In other CI systems, set it in the job's conditions.
+
+The branch is the one that is checked out. If only a commit is, as in many CI jobs, it's taken from GitHub Actions or GitLab CI, and elsewhere you name it with `--branch`.
+
+What the scanner [can't see](#supported-languages), the server doesn't know either: "not found in the code" is a hint, not proof. Older versions of an app can also still send an event that is no longer in its code, so look at what arrives before you delete one.
+
+## Exit codes
+
+| Code | Meaning |
+|------|---------|
+| `0` | The audit passed, and the report is on the server if you asked for that |
+| `1` | The audit failed: `--strict` or `--coverage-min` wasn't met, or it couldn't run |
+| `2` | The audit passed, but `--upload` failed. The message says why |
+
+`--upload` doesn't change when `--strict` and `--coverage-min` fail. A report that fails them is uploaded too.
+
 ## CI usage
 
 ```bash
 # Fail if coverage drops below 80% or required events are unused
 event-spec audit web-app --coverage-min 80 --strict
+
+# The same, on the branch you release from
+event-spec audit web-app --coverage-min 80 --strict --upload
 ```

@@ -442,6 +442,40 @@ List all registered sources, sorted by name. Any key can call it.
 
 ---
 
+### POST /v1/sources/\{name\}/audit
+
+Keep the audit report of a source's code. [`event-spec audit --upload`](../cli/audit.md#upload-the-report) sends it. Requires `publisher`.
+
+**Request body** — the [JSON report](../cli/audit.md#output-json), and with it:
+
+| Field | Required | Description |
+|-------|----------|-------------|
+| `commit` | yes | The commit of the code |
+| `commit_time` | yes | When it was committed, in RFC 3339 |
+| `branch` | yes | The branch |
+| `cli_version` | no | The version of the CLI |
+
+**Response `200`** — which report the server has now:
+
+```json
+{
+  "stored": true,
+  "commit": "3f2a9c1e5b7d4f60812a9b3c4d5e6f7081920a1b",
+  "branch": "main",
+  "uploaded_at": "2026-05-01T12:03:10Z"
+}
+```
+
+`stored` is `false` if the server had this report already, or has one of a newer commit of the same branch. A source that isn't on the server gets a `404`, and a report over 10 MB a `413`.
+
+---
+
+### GET /v1/sources/\{name\}/audit
+
+The last audit report of a source, with the fields above and `uploaded_at`. `404` if there is none. Requires `viewer`.
+
+---
+
 ### GET /v1/admin/sources
 
 List all registered sources. Requires `admin`.

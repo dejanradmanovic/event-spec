@@ -52,6 +52,9 @@ type eventsData struct {
 	NSFilter   string
 	StatFilter string
 	Search     string
+	Unused     bool // only events that no report found in the code
+	HasReports bool
+	Usage      map[string]eventUsage // by namespace/name
 }
 
 func (h *Handler) handleEventList(w http.ResponseWriter, r *http.Request) {
@@ -80,6 +83,24 @@ func (h *Handler) handleEventList(w http.ResponseWriter, r *http.Request) {
 		events = filtered
 	}
 
+	reports, err := h.st.ListAuditReports(r.Context())
+	if err != nil {
+		h.renderErrorPage(w, r, http.StatusInternalServerError, "Events", err.Error())
+		return
+	}
+	unused := q.Get("code") == "unused" && len(reports) > 0
+	usage := make(map[string]eventUsage, len(events))
+	kept := events[:0]
+	for _, e := range events {
+		one := usageOf(e, reports)
+		if unused && len(one.Used) > 0 {
+			continue
+		}
+		usage[e.Namespace+"/"+e.Name] = one
+		kept = append(kept, e)
+	}
+	events = kept
+
 	sort.Slice(events, func(i, j int) bool {
 		if events[i].Namespace != events[j].Namespace {
 			return events[i].Namespace < events[j].Namespace
@@ -100,7 +121,10 @@ func (h *Handler) handleEventList(w http.ResponseWriter, r *http.Request) {
 	sort.Strings(namespaces)
 
 	b := newBase(r, "Event Catalog")
-	h.render(w, "events", eventsData{b, events, namespaces, ns, status, search})
+	h.render(w, "events", eventsData{
+		baseData: b, Events: events, Namespaces: namespaces, NSFilter: ns, StatFilter: status, Search: search,
+		Unused: unused, HasReports: len(reports) > 0, Usage: usage,
+	})
 }
 
 // getEventLatest returns the highest-versioned event for ns/name regardless of status.
@@ -125,6 +149,10 @@ type eventDetailData struct {
 	Event    *spec.EventDef
 	Versions []spec.EventDef
 	Props    []propRow
+
+	HasReports bool
+	Usage      eventUsage
+	NoReport   []string // the sources without a report
 }
 
 type propRow struct {
@@ -169,7 +197,27 @@ func (h *Handler) handleEventDetail(w http.ResponseWriter, r *http.Request) {
 	if b.Title == "" {
 		b.Title = ev.Name
 	}
-	h.render(w, "event_detail", eventDetailData{b, ev, versions, props})
+	data := eventDetailData{baseData: b, Event: ev, Versions: versions, Props: props}
+	reports, err := h.st.ListAuditReports(r.Context())
+	if err != nil {
+		h.renderErrorPage(w, r, http.StatusInternalServerError, "Event Detail", err.Error())
+		return
+	}
+	if len(reports) > 0 {
+		data.HasReports = true
+		data.Usage = usageOf(*ev, reports)
+		reported := make(map[string]bool, len(reports))
+		for _, report := range reports {
+			reported[report.Source] = true
+		}
+		sources, _ := h.st.ListSources(r.Context())
+		for _, src := range sources {
+			if !reported[src.Name] {
+				data.NoReport = append(data.NoReport, src.Name)
+			}
+		}
+	}
+	h.render(w, "event_detail", data)
 }
 
 // --- diff view ---

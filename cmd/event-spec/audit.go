@@ -18,6 +18,8 @@ func newAuditCmd() *cobra.Command {
 		strict      bool
 		coverageMin float64
 		reportFmt   string
+		upload      bool
+		branch      string
 		// sentinels to detect whether a flag was explicitly set on the CLI
 		pathSet        bool
 		coverageMinSet bool
@@ -29,6 +31,13 @@ func newAuditCmd() *cobra.Command {
 		Short: "Scan a codebase and report event usage against the spec registry",
 		Args:  cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
+			if upload && len(args) == 0 {
+				return errors.New("--upload needs a source: event-spec audit <source> --upload")
+			}
+			if branch != "" && !upload {
+				return errors.New("--branch goes with --upload")
+			}
+
 			// Load workspace config (optional).
 			cfg, cfgErr := spec.LoadWorkspaceConfig("event-spec.yaml")
 
@@ -41,6 +50,9 @@ func newAuditCmd() *cobra.Command {
 			case len(args) > 0:
 				if cfgErr != nil {
 					return fmt.Errorf("read event-spec.yaml: %w", cfgErr)
+				}
+				if upload && cfg.Registry.Mode != spec.RegistryModeServer {
+					return errors.New("--upload requires registry.mode: server in event-spec.yaml")
 				}
 				sourceName = args[0]
 				var err error
@@ -186,6 +198,15 @@ func newAuditCmd() *cobra.Command {
 				report.WriteText(out)
 			}
 
+			// Before the checks, so that a report that fails them is on the server as well.
+			var uploadErr error
+			if upload {
+				var done string
+				if done, uploadErr = uploadAudit(context.Background(), cfg, report, scanPath, branch); uploadErr == nil {
+					_, _ = fmt.Fprintln(cmd.ErrOrStderr(), done)
+				}
+			}
+
 			// Enforcement checks.
 			var violations []string
 
@@ -214,7 +235,13 @@ func newAuditCmd() *cobra.Command {
 				for _, v := range violations {
 					_, _ = fmt.Fprintf(cmd.ErrOrStderr(), "error: %s\n", v)
 				}
+				if uploadErr != nil {
+					_, _ = fmt.Fprintf(cmd.ErrOrStderr(), "error: the report was not uploaded: %v\n", uploadErr)
+				}
 				return &exitCodeError{code: 1, err: fmt.Errorf("%d audit violation(s)", len(violations))}
+			}
+			if uploadErr != nil {
+				return &exitCodeError{code: 2, err: fmt.Errorf("the audit passed, but its report was not uploaded: %w", uploadErr)}
 			}
 
 			return nil
@@ -225,6 +252,9 @@ func newAuditCmd() *cobra.Command {
 	cmd.Flags().BoolVar(&strict, "strict", false, "fail if any required events are unused")
 	cmd.Flags().Float64Var(&coverageMin, "coverage-min", 0, "minimum coverage % required (default: the source's audit.coverage_min, then event-spec.yaml's, or 0)")
 	cmd.Flags().StringVar(&reportFmt, "report", "", "output format: json | text | html (default: the source's audit.report, then event-spec.yaml's, or text)")
+
+	cmd.Flags().BoolVar(&upload, "upload", false, "send the report to the server in event-spec.yaml, which keeps the latest one of each source (needs a source and a publisher key)")
+	cmd.Flags().StringVar(&branch, "branch", "", "with --upload, the branch of the code (default: the one checked out, or the CI job's)")
 
 	// Track which flags were explicitly provided on the command line.
 	cmd.PreRun = func(cmd *cobra.Command, args []string) {

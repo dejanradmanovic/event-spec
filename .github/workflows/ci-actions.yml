@@ -169,3 +169,24 @@ jobs:
           [ "$CHANGED" = true ]
           [ "$(git rev-parse HEAD)" = "$GITHUB_SHA" ]
           ls .github/testdata/actions/generated
+
+  audit:
+    name: audit action
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # As in the generate job, the action runs the CLI of this checkout.
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Build the CLI into the tool cache
+        run: go build -o "$RUNNER_TOOL_CACHE/event-spec/0.0.0-dev/amd64/event-spec" ./cmd/event-spec
+
+      # The registry isn't a server, so an upload would fail. A pull request's run doesn't try.
+      - uses: ./audit
+        with:
+          version: 0.0.0-dev
+          event-spec-yaml: .github/testdata/actions/event-spec.yaml
+          upload: ${{ github.event_name == 'pull_request' }}

@@ -127,6 +127,19 @@ By default `generate` only generates: the step fails when a source doesn't gener
 | `sources` | _(all sources)_ | Comma-separated source names to audit |
 | `coverage-min` | _(from each source)_ | Minimum coverage percentage for every source audited. Empty uses each source's `audit.coverage_min`, then the workspace file's, or no minimum |
 | `strict` | `false` | Fail on any unused required event |
+| `upload` | `false` | [Send the reports to the server registry](../cli/audit.md#upload-the-report), for runs on `upload-branch` only. Needs a `publisher` key |
+| `upload-branch` | _(the default branch)_ | The branch whose reports are uploaded |
+
+With `upload: true`, the same workflow can run for pull requests: those are audited, and not uploaded. If the audit passes and only the upload fails, the step fails with its own error.
+
+```yaml
+      - uses: dejanradmanovic/event-spec/audit@main
+        env:
+          REGISTRY_API_KEY: ${{ secrets.REGISTRY_API_KEY }}   # as in event-spec.yaml
+        with:
+          sources: web-app   # needed if the sources are only on the server
+          upload: true
+```
 
 The audit action emits GitHub Actions annotations for uncovered events directly in the pull request diff.
 

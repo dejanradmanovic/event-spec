@@ -124,6 +124,18 @@ func (m *mockStore) DeleteSource(_ context.Context, name, _ string) error {
 	return nil
 }
 
+func (m *mockStore) GetAuditReport(_ context.Context, source string) (*registry.AuditReport, error) {
+	return nil, fmt.Errorf("audit report of source %q: %w", source, registry.ErrNotFound)
+}
+
+func (m *mockStore) SaveAuditReport(context.Context, registry.AuditReport) (bool, error) {
+	return false, errors.New("the mock store keeps no audit reports")
+}
+
+func (m *mockStore) ListAuditReports(context.Context) ([]registry.AuditReport, error) {
+	return nil, nil
+}
+
 func (m *mockStore) GetDestination(_ context.Context, name string) (*spec.DestinationDef, error) {
 	if d, ok := m.dests[name]; ok {
 		return d, nil

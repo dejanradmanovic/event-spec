@@ -17,7 +17,7 @@ Every API key carries one of three roles. Role access is hierarchical — a high
 | Role | Level | Can do |
 |------|-------|--------|
 | `viewer` | 1 | Read events, sources, destinations. Send relay events. |
-| `publisher` | 2 | Everything `viewer` can do, plus publish event specs. |
+| `publisher` | 2 | Everything `viewer` can do, plus publish event specs and upload audit reports. |
 | `admin` | 3 | Everything `publisher` can do, plus manage keys, apps, destinations, webhooks, config, and audit log. |
 
 ## Creating keys

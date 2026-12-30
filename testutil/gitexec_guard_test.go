@@ -23,12 +23,13 @@ var guardSkipDirs = map[string]bool{
 }
 
 // guardAllowedFiles are the module-relative files permitted to exec git
-// directly: the helper itself, its test, and the registry resolver, which is
-// production code and applies its own equivalent scrub in gitEnv().
+// directly: the helper itself, its test, and production code that applies its own
+// equivalent scrub.
 var guardAllowedFiles = map[string]bool{
-	"testutil/gitenv.go":       true,
-	"testutil/gitenv_test.go":  true,
-	"registry/git/resolver.go": true,
+	"testutil/gitenv.go":             true,
+	"testutil/gitenv_test.go":        true,
+	"registry/git/resolver.go":       true,
+	"cmd/event-spec/audit_upload.go": true,
 }
 
 // gitExecCall is one `exec.Command("git", …)` call site found by the guard.
