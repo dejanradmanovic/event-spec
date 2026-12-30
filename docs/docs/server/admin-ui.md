@@ -44,6 +44,14 @@ Click **Diff** next to any version in the version history to compare it against 
 
 ![Event diff](/img/ui/event-diff.png)
 
+### Where events are used
+
+When your apps [upload their audit reports](../cli/audit.md#upload-the-report), the catalog has a **Used in** column with the apps whose code has the event, and a filter for events that are **not found in the code**: the ones you may be able to deprecate. An event that no report checked is listed there too, as **In no report**.
+
+An event's page shows each app with the files and lines of the calls, and the commit they are from. It also shows calls that send the event without the generated code, and names the apps that haven't uploaded a report. An app's page sums up its last report.
+
+The server doesn't count the events it relays, so it can't say whether one still arrives.
+
 ## Audit log
 
 A chronological log of every mutating operation — event publishes, key creations, source and destination changes. Filterable by time range, entity type, and user.

@@ -34,7 +34,16 @@ type Store interface {
 	ListSources(ctx context.Context) ([]spec.SourceDef, error)
 	CreateSource(ctx context.Context, src spec.SourceDef, userID string) error
 	UpdateSource(ctx context.Context, src spec.SourceDef, userID string) error
+	// DeleteSource also deletes the source's audit report.
 	DeleteSource(ctx context.Context, name string, userID string) error
+
+	// GetAuditReport returns the audit report kept of a source, or registry.ErrNotFound.
+	GetAuditReport(ctx context.Context, source string) (*registry.AuditReport, error)
+	// SaveAuditReport replaces the source's report, and reports whether it did: not when the
+	// one it has is of the same branch and a newer commit.
+	SaveAuditReport(ctx context.Context, report registry.AuditReport) (bool, error)
+	// ListAuditReports returns the reports of all sources, sorted by source.
+	ListAuditReports(ctx context.Context) ([]registry.AuditReport, error)
 
 	// Admin: destination management.
 	ListDestinationsFull(ctx context.Context) ([]spec.DestinationDef, error)

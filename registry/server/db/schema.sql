@@ -55,3 +55,11 @@ CREATE TABLE IF NOT EXISTS webhooks (
     created_by TEXT        NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- audit_reports keeps the latest `event-spec audit --upload` report of each source.
+CREATE TABLE IF NOT EXISTS audit_reports (
+    source      TEXT   PRIMARY KEY,
+    branch      TEXT   NOT NULL,
+    commit_time BIGINT NOT NULL,  -- Unix time: an older commit doesn't replace a newer one
+    report      TEXT   NOT NULL   -- JSON, see registry.AuditReport
+);

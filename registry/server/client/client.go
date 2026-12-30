@@ -179,6 +179,31 @@ func (c *Client) Destinations(ctx context.Context) ([]spec.DestinationDef, error
 	return dests, nil
 }
 
+// UploadAuditReport calls POST /v1/sources/{name}/audit (publisher role). It returns
+// registry.ErrNotFound for a source that isn't on the server, and for a server that is too old
+// to take reports.
+func (c *Client) UploadAuditReport(ctx context.Context, report registry.AuditReport) (*registry.AuditUpload, error) {
+	var result registry.AuditUpload
+	if err := c.post(ctx, c.auditReportURL(report.Source), report, &result); err != nil {
+		return nil, err
+	}
+	return &result, nil
+}
+
+// AuditReport calls GET /v1/sources/{name}/audit, the latest audit report uploaded of a
+// source (viewer role).
+func (c *Client) AuditReport(ctx context.Context, source string) (*registry.AuditReport, error) {
+	var report registry.AuditReport
+	if err := c.get(ctx, c.auditReportURL(source), &report); err != nil {
+		return nil, err
+	}
+	return &report, nil
+}
+
+func (c *Client) auditReportURL(source string) string {
+	return c.cfg.BaseURL + "/v1/sources/" + url.PathEscape(source) + "/audit"
+}
+
 // PublishEvent publishes a new event version to the server.
 func (c *Client) PublishEvent(ctx context.Context, event spec.EventDef) error {
 	return c.post(ctx, c.cfg.BaseURL+"/v1/events", event, nil)

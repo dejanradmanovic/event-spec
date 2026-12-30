@@ -16,6 +16,8 @@ version heading in a separate pull request just before the release is dispatched
 - **An event that's sent again can be told from a new one.** The event-spec server provider of every SDK now sends each call's message ID, as `message_id`, which stays the same when a request is retried. The server passes it on, so destinations that know message IDs, such as Amplitude, Mixpanel, PostHog and Segment, count an event once if its first request arrived but the answer got lost. Before, each try got a new ID. Update the server and the SDKs, in any order: `message_id` is optional, and a server that doesn't know it ignores it.
 - **Browsers and mobile apps get an anonymous ID, sessions, and a queue for events that can't be sent**, with a package of its own for each: `@event-spec/browser`, `io.event-spec:kotlin-android`, and `EventSpecApple` in the Swift package. The anonymous ID stays the same until `reset()`, `session_id` changes after 30 minutes without an event, and events that find no network are sent when it's back, also after a restart, with the time when they happened. What still waits is sent when a page closes or an app goes to the background. Nothing is stored until your app calls `enable()`, and `disable()` deletes everything. See [Browsers and mobile apps](https://event-spec.io/docs/sdks/devices). Nothing changes on servers, Kotlin and Swift ones included: they don't need these packages.
 - **The event-spec server provider takes an `eventStore`** in TypeScript, Kotlin and Swift, which gets the events that it can't send. The packages above have one.
+- **`event-spec audit <source> --upload`** sends the audit report to your server, which keeps the last one of each source. The admin UI then shows which apps use an event and where, and which events were not found in any code. The `audit` GitHub Action has the inputs `upload` and `upload-branch` for it, and uploads only from one branch, the default one unless you say otherwise. It sends file paths and line numbers, not code. A failed upload exits with 2, so that you can tell it from a failed audit. See [Upload the report](https://event-spec.io/docs/cli/audit#upload-the-report). Update the server first.
+- **`GET` and `POST /v1/sources/{name}/audit`** read and upload these reports. If you embed the server with a `Store` of your own, it needs three new methods: `GetAuditReport`, `SaveAuditReport` and `ListAuditReports`.
 - **`analytics.WithMessageID`** sets the message ID of a call in the Go SDK, for a program that relays events.
 - **The answer to `POST /v1/batch` names the events that were rejected**, by their place in the batch and with the reason, and the server logs a warning.
 
@@ -29,6 +31,8 @@ version heading in a separate pull request just before the release is dispatched
 
 ### Fixed
 
+- **The `audit` GitHub Action marks raw `track` calls in the code even when every event is used**, and also when the CLI prints a warning. In both cases it left the annotations out.
+- **`event-spec audit --report json` writes `[]` instead of `null`** when no event is used, unused or rogue.
 - **In TypeScript and Kotlin, `flush` and `shutdown` wait for a batch that is already being sent.** They returned before it arrived, and in Kotlin a shutdown could cut it off. This is for every provider with a queue.
 
 ## [0.22.0] - 2026-12-29

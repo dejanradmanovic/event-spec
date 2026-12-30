@@ -43,6 +43,18 @@ inputs:
     description: Fail if any required event is unused.
     required: false
     default: 'false'
+  upload:
+    description: >
+      Send each source's report to the server registry, which keeps the latest one of each
+      source. Needs registry.mode: server and a publisher key. Only runs for a push to
+      upload-branch do it, or scheduled and manual runs on it, never one for a pull request.
+    required: false
+    default: 'false'
+  upload-branch:
+    description: >
+      The branch whose reports are uploaded. Defaults to the repository's default branch.
+    required: false
+    default: ''
 
 runs:
   using: composite
@@ -63,6 +75,8 @@ runs:
         INPUT_EVENT_SPEC_YAML: ${{ inputs.event-spec-yaml }}
         INPUT_COVERAGE_MIN: ${{ inputs.coverage-min }}
         INPUT_STRICT: ${{ inputs.strict }}
+        INPUT_UPLOAD: ${{ inputs.upload }}
+        INPUT_UPLOAD_BRANCH: ${{ inputs.upload-branch || github.event.repository.default_branch }}
       run: |
         set -euo pipefail
 
@@ -105,6 +119,20 @@ runs:
 
         cd "$WORKDIR"
 
+        UPLOAD=false
+        if [ "$INPUT_UPLOAD" = "true" ]; then
+          # A scheduled run is always on the default branch, and may not say which that is.
+          if [ -z "$INPUT_UPLOAD_BRANCH" ] && [ "$GITHUB_EVENT_NAME" = "schedule" ]; then
+            INPUT_UPLOAD_BRANCH="$GITHUB_REF_NAME"
+          fi
+          # A pull_request_target run has the ref of the branch, but can have the pull request's code.
+          if [ "$GITHUB_REF" = "refs/heads/$INPUT_UPLOAD_BRANCH" ] && [[ "$GITHUB_EVENT_NAME" != pull_request* ]]; then
+            UPLOAD=true
+          else
+            echo "The reports aren't uploaded: only runs on the branch ${INPUT_UPLOAD_BRANCH:-(unknown, set upload-branch)} that aren't for a pull request do that."
+          fi
+        fi
+
         AUDIT_EXIT=0
         for src in "${SOURCE_NAMES[@]}"; do
           src="${src//[[:space:]]/}"
@@ -115,8 +143,18 @@ runs:
           AUDIT_ARGS=("$src" --report json)
           [ -n "$INPUT_COVERAGE_MIN" ] && AUDIT_ARGS+=(--coverage-min "$INPUT_COVERAGE_MIN")
           [ "$INPUT_STRICT" = "true" ] && AUDIT_ARGS+=(--strict)
+          [ "$UPLOAD" = "true" ] && AUDIT_ARGS+=(--upload --branch "$INPUT_UPLOAD_BRANCH")
 
-          REPORT=$(event-spec audit "${AUDIT_ARGS[@]}" 2>&1) || AUDIT_EXIT=$?
+          # Warnings and errors go to the log by themselves: they aren't part of the JSON.
+          SOURCE_EXIT=0
+          REPORT=$(event-spec audit "${AUDIT_ARGS[@]}") || SOURCE_EXIT=$?
+          if [ "$SOURCE_EXIT" -eq 2 ]; then
+            echo "::error title=Audit report not uploaded::The audit of $src passed, but its report was not uploaded. The log says why."
+          fi
+          # A failed audit counts more than a failed upload.
+          if [ "$SOURCE_EXIT" -ne 0 ] && [ "$AUDIT_EXIT" -ne 1 ]; then
+            AUDIT_EXIT=$SOURCE_EXIT
+          fi
 
           # Emit GitHub Actions annotations for unused events.
           echo "$REPORT" | python3 -c "

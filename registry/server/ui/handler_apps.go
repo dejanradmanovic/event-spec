@@ -30,7 +30,8 @@ type appFormData struct {
 
 type appDetailData struct {
 	baseData
-	App *spec.SourceDef
+	App    *spec.SourceDef
+	Report *registry.AuditReport // nil if none was uploaded
 }
 
 // buildEventVersionsJSON returns a JSON object mapping "namespace/name" → [version, ...]
@@ -96,8 +97,13 @@ func (h *Handler) handleAppDetail(w http.ResponseWriter, r *http.Request) {
 		h.renderErrorPage(w, r, http.StatusInternalServerError, "App", err.Error())
 		return
 	}
+	report, err := h.st.GetAuditReport(r.Context(), name)
+	if err != nil && !errors.Is(err, registry.ErrNotFound) {
+		h.renderErrorPage(w, r, http.StatusInternalServerError, "App", err.Error())
+		return
+	}
 	b := newBase(r, app.Name)
-	h.render(w, "app_details", appDetailData{b, app})
+	h.render(w, "app_details", appDetailData{b, app, report})
 }
 
 func (h *Handler) handleEditAppForm(w http.ResponseWriter, r *http.Request) {

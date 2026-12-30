@@ -45,6 +45,8 @@ func (s *Server) routes() {
 	s.mux.HandleFunc("GET /v1/sources", s.withAuth(RoleViewer, s.handleListSources))
 	s.mux.HandleFunc("GET /v1/destinations", s.withAuth(RoleViewer, s.handleListDestinations))
 	s.mux.HandleFunc("GET /v1/sources/{name}/pull", s.withAuth(RoleViewer, s.handleSourcePull))
+	s.mux.HandleFunc("GET /v1/sources/{name}/audit", s.withAuth(RoleViewer, s.handleGetAuditReport))
+	s.mux.HandleFunc("POST /v1/sources/{name}/audit", s.withAuth(RolePublisher, s.handleUploadAuditReport))
 	s.mux.HandleFunc("GET /v1/audit", s.withAuth(RoleAdmin, s.handleAuditLog))
 	s.mux.HandleFunc("POST /v1/webhooks", s.withAuth(RoleAdmin, s.handleRegisterWebhook))
 	s.mux.HandleFunc("GET /v1/webhooks", s.withAuth(RoleAdmin, s.handleListWebhooksAdmin))

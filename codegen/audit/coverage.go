@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/dejanradmanovic/event-spec/codegen"
+	"github.com/dejanradmanovic/event-spec/registry"
 	"github.com/dejanradmanovic/event-spec/spec"
 )
 
@@ -186,82 +187,48 @@ func (r *Report) WriteText(w io.Writer) {
 	}
 }
 
-// jsonReport mirrors the JSON output shape described in ARCHITECTURE.md.
-type jsonReport struct {
-	Source       string       `json:"source"`
-	Language     string       `json:"language"`
-	ScannedFiles int          `json:"scanned_files"`
-	Coverage     jsonCoverage `json:"coverage"`
-	Used         []jsonUsed   `json:"used"`
-	Unused       []jsonUnused `json:"unused"`
-	Rogue        []jsonRogue  `json:"rogue"`
-}
-
-type jsonCoverage struct {
-	TotalEvents  int     `json:"total_events"`
-	UsedEvents   int     `json:"used_events"`
-	UnusedEvents int     `json:"unused_events"`
-	RogueEvents  int     `json:"rogue_events"`
-	CoveragePct  float64 `json:"coverage_pct"`
-}
-
-type jsonUsed struct {
-	Event     string         `json:"event"`
-	Version   string         `json:"version"`
-	Locations []jsonLocation `json:"locations"`
-}
-
-type jsonUnused struct {
-	Event    string `json:"event"`
-	Version  string `json:"version"`
-	SpecFile string `json:"spec_file"`
-	Required bool   `json:"required,omitempty"`
-}
-
-type jsonRogue struct {
-	EventName string         `json:"event_name"`
-	Locations []jsonLocation `json:"locations"`
-}
-
-type jsonLocation struct {
-	File string `json:"file"`
-	Line int    `json:"line"`
-}
-
-// WriteJSON writes a machine-readable JSON report to w.
-func (r *Report) WriteJSON(w io.Writer) error {
-	jr := jsonReport{
+// JSON returns the report as WriteJSON writes it.
+func (r *Report) JSON() registry.AuditReport {
+	jr := registry.AuditReport{
 		Source:       r.Source,
 		Language:     r.Language,
 		ScannedFiles: r.ScannedFiles,
-		Coverage: jsonCoverage{
+		Coverage: registry.AuditCoverage{
 			TotalEvents:  r.TotalDefined,
 			UsedEvents:   len(r.Used),
 			UnusedEvents: len(r.Unused),
 			RogueEvents:  len(r.Rogue),
 			CoveragePct:  r.CoveragePct,
 		},
+		Used:   make([]registry.AuditUsed, len(r.Used)),
+		Unused: make([]registry.AuditUnused, len(r.Unused)),
+		Rogue:  make([]registry.AuditRogue, len(r.Rogue)),
 	}
-	for _, e := range r.Used {
-		jlocs := make([]jsonLocation, len(e.Locations))
-		for i, l := range e.Locations {
-			jlocs[i] = jsonLocation(l)
-		}
-		jr.Used = append(jr.Used, jsonUsed{Event: e.EventKey, Version: e.Version, Locations: jlocs})
+	for i, e := range r.Used {
+		jr.Used[i] = registry.AuditUsed{Event: e.EventKey, Version: e.Version, Locations: jsonLocations(e.Locations)}
 	}
-	for _, e := range r.Unused {
-		jr.Unused = append(jr.Unused, jsonUnused{Event: e.EventKey, Version: e.Version, SpecFile: e.SpecFile, Required: e.Required})
+	for i, e := range r.Unused {
+		jr.Unused[i] = registry.AuditUnused{Event: e.EventKey, Version: e.Version, SpecFile: e.SpecFile, Required: e.Required}
 	}
-	for _, e := range r.Rogue {
-		jlocs := make([]jsonLocation, len(e.Locations))
-		for i, l := range e.Locations {
-			jlocs[i] = jsonLocation(l)
-		}
-		jr.Rogue = append(jr.Rogue, jsonRogue{EventName: e.EventName, Locations: jlocs})
+	for i, e := range r.Rogue {
+		jr.Rogue[i] = registry.AuditRogue{EventName: e.EventName, Locations: jsonLocations(e.Locations)}
 	}
+	return jr
+}
+
+func jsonLocations(locations []Location) []registry.AuditLocation {
+	out := make([]registry.AuditLocation, len(locations))
+	for i, l := range locations {
+		out[i] = registry.AuditLocation(l)
+	}
+	return out
+}
+
+// WriteJSON writes a machine-readable JSON report to w.
+func (r *Report) WriteJSON(w io.Writer) error {
 	enc := json.NewEncoder(w)
 	enc.SetIndent("", "  ")
-	return enc.Encode(jr)
+	return enc.Encode(r.JSON())
 }
 
 // WriteHTML writes an HTML report to w.

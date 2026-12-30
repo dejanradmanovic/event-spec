@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
@@ -88,6 +89,12 @@ CREATE TABLE IF NOT EXISTS webhooks (
 CREATE TABLE IF NOT EXISTS server_settings (
     key   TEXT PRIMARY KEY,
     value TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS audit_reports (
+    source      TEXT PRIMARY KEY,
+    branch      TEXT NOT NULL,
+    commit_time BIGINT NOT NULL,
+    report      TEXT NOT NULL
 )
 `
 
@@ -142,6 +149,12 @@ CREATE TABLE IF NOT EXISTS webhooks (
 CREATE TABLE IF NOT EXISTS server_settings (
     key   TEXT PRIMARY KEY,
     value TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS audit_reports (
+    source      TEXT PRIMARY KEY,
+    branch      TEXT NOT NULL,
+    commit_time INTEGER NOT NULL,
+    report      TEXT NOT NULL
 )
 `
 
@@ -421,10 +434,68 @@ func (st *sqlStore) DeleteSource(ctx context.Context, name, userID string) error
 	if n == 0 {
 		return fmt.Errorf("source %q: %w", name, registry.ErrNotFound)
 	}
+	if _, err := st.db.ExecContext(ctx, st.ph("DELETE FROM audit_reports WHERE source = ?"), name); err != nil {
+		return fmt.Errorf("delete audit report: %w", err)
+	}
 	details := fmt.Sprintf(`{"name":%q}`, name)
 	auditQ := st.ph("INSERT INTO audit_log (action, entity_type, entity_id, user_id, details) VALUES (?, 'source', ?, ?, ?)")
 	_, err = st.db.ExecContext(ctx, auditQ, "delete", srcID, userID, details)
 	return err
+}
+
+func (st *sqlStore) GetAuditReport(ctx context.Context, source string) (*registry.AuditReport, error) {
+	var data string
+	err := st.db.QueryRowContext(ctx, st.ph("SELECT report FROM audit_reports WHERE source = ?"), source).Scan(&data)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, fmt.Errorf("audit report of source %q: %w", source, registry.ErrNotFound)
+	}
+	if err != nil {
+		return nil, err
+	}
+	var report registry.AuditReport
+	if err := json.Unmarshal([]byte(data), &report); err != nil {
+		return nil, fmt.Errorf("parse audit report: %w", err)
+	}
+	return &report, nil
+}
+
+func (st *sqlStore) SaveAuditReport(ctx context.Context, report registry.AuditReport) (bool, error) {
+	data, err := json.Marshal(report)
+	if err != nil {
+		return false, fmt.Errorf("marshal audit report: %w", err)
+	}
+	// In one statement, as two CI jobs can upload at the same time.
+	q := st.ph(`INSERT INTO audit_reports (source, branch, commit_time, report) VALUES (?, ?, ?, ?)
+		ON CONFLICT (source) DO UPDATE
+		SET branch = excluded.branch, commit_time = excluded.commit_time, report = excluded.report
+		WHERE audit_reports.branch <> excluded.branch OR audit_reports.commit_time <= excluded.commit_time`)
+	res, err := st.db.ExecContext(ctx, q, report.Source, report.Branch, report.CommitTime.Unix(), string(data))
+	if err != nil {
+		return false, fmt.Errorf("save audit report: %w", err)
+	}
+	n, err := res.RowsAffected()
+	return n > 0, err
+}
+
+func (st *sqlStore) ListAuditReports(ctx context.Context) ([]registry.AuditReport, error) {
+	rows, err := st.db.QueryContext(ctx, "SELECT report FROM audit_reports ORDER BY source")
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+	var reports []registry.AuditReport
+	for rows.Next() {
+		var data string
+		if err := rows.Scan(&data); err != nil {
+			return nil, err
+		}
+		var report registry.AuditReport
+		if err := json.Unmarshal([]byte(data), &report); err != nil {
+			continue // skip corrupted rows
+		}
+		reports = append(reports, report)
+	}
+	return reports, rows.Err()
 }
 
 func (st *sqlStore) ListDestinationsFull(ctx context.Context) ([]spec.DestinationDef, error) {

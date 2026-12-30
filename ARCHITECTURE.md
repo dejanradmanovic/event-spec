@@ -1154,6 +1154,8 @@ GET  /v1/events/{namespace}/{name}           get latest active
 GET  /v1/events/{namespace}/{name}/{version} get specific version
 GET  /v1/diff/{namespace}/{name}/{from}/{to} diff two versions
 GET  /v1/sources/{name}/pull                 download generated SDK (zip)
+POST /v1/sources/{name}/audit                upload the audit report of a source's code
+GET  /v1/sources/{name}/audit                the last one uploaded
 GET  /v1/audit                               audit log of spec changes
 POST /v1/webhooks                            register webhook for event publish notifications
 ```
@@ -1163,7 +1165,7 @@ POST /v1/webhooks                            register webhook for event publish 
 - API key auth via `Authorization: Bearer <token>` header
 - Role-based access control (RBAC):
   - `viewer`: read-only access to specs
-  - `publisher`: can publish new event versions (POST /v1/events)
+  - `publisher`: can publish new event versions (POST /v1/events) and upload audit reports
   - `admin`: full access including webhook management
 - Audit log tracks all spec changes with user attribution
 

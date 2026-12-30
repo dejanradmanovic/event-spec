@@ -14,9 +14,15 @@
       <option value="deprecated"{{if eq .StatFilter "deprecated"}} selected{{end}}>Deprecated</option>
       <option value="deleted"{{if eq .StatFilter "deleted"}} selected{{end}}>Deleted</option>
     </select>
+    {{if .HasReports}}
+    <select name="code" class="es-select" onchange="this.form.submit()" title="From the audit reports of the sources">
+      <option value="">Used or not</option>
+      <option value="unused"{{if .Unused}} selected{{end}}>Not found in the code</option>
+    </select>
+    {{end}}
     <input type="text" name="q" class="es-input" placeholder="Search events…" value="{{.Search}}">
     <button type="submit" class="es-btn es-btn-primary">Filter</button>
-    {{if or .NSFilter .StatFilter .Search}}
+    {{if or .NSFilter .StatFilter .Search .Unused}}
     <a href="/ui/events" class="es-btn es-btn-ghost">Clear</a>
     {{end}}
   </form>
@@ -38,6 +44,7 @@
           <th>Owner</th>
           <th>Tags</th>
           <th>Required</th>
+          {{if .HasReports}}<th>Used in</th>{{end}}
           <th></th>
         </tr>
       </thead>
@@ -60,6 +67,15 @@
           <td>
             {{if .Required}}<span class="es-badge es-badge-required">required</span>{{else}}<span class="es-text-muted">—</span>{{end}}
           </td>
+          {{if $.HasReports}}
+          {{with index $.Usage (printf "%s/%s" .Namespace .Name)}}
+          <td class="es-text-sm">
+            {{if .Used}}{{range .Used}}<span class="es-tag">{{.Source}}</span> {{end}}
+            {{else if .Unused}}Not found in the code
+            {{else}}<span class="es-text-muted">In no report</span>{{end}}
+          </td>
+          {{end}}
+          {{end}}
           <td>
             <a href="/ui/events/{{.Namespace}}/{{.Name}}" class="es-btn es-btn-ghost es-btn-sm">View</a>
           </td>
@@ -69,7 +85,7 @@
     </table>
     {{else}}
     <div class="es-empty">
-      <p>No events found{{if or .NSFilter .StatFilter .Search}} matching your filters{{end}}.</p>
+      <p>No events found{{if or .NSFilter .StatFilter .Search .Unused}} matching your filters{{end}}.</p>
     </div>
     {{end}}
   </div>
