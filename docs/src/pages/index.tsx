@@ -54,13 +54,14 @@ es.ProductViewed(ctx, generated.ProductViewedProperties{
 
 const TS_USAGE = `import { Client } from '@event-spec/api';
 import { AmplitudeProvider } from '@event-spec/provider-amplitude';
-import { productViewed, ProductViewedCategory } from './generated/product_viewed';
+import { EventSpec } from './generated';
 
 const amp = new AmplitudeProvider({ apiKey: process.env.AMPLITUDE_API_KEY! });
 const client = new Client({ providers: [amp] });
+const es = new EventSpec(client);
 
-await client.productViewed({
-    category: ProductViewedCategory.Electronics,
+await es.productViewed({
+    category: 'electronics',
     productId: 'SKU-123',
 });`;
 

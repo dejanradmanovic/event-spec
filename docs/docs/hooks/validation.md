@@ -16,12 +16,17 @@ import TabItem from '@theme/TabItem';
 
 ```go
 import (
+    "log/slog"
+
     "github.com/dejanradmanovic/event-spec/hooks/validation"
     "github.com/dejanradmanovic/event-spec/registry/local"
     "github.com/dejanradmanovic/event-spec/spec"
 )
 
-reg, _ := local.New(local.Config{SpecsDir: "./specs"})
+reg, err := local.New(local.Config{SpecsDir: "./specs"})
+if err != nil {
+    panic(err)
+}
 
 lookup := func(name string) (*spec.EventDef, bool) {
     def, err := reg.GetEvent(ctx, namespace, name, "")
@@ -33,7 +38,8 @@ lookup := func(name string) (*spec.EventDef, bool) {
 
 client := analytics.NewClient(
     analytics.WithProviders(amp),
-    analytics.WithHooks(validation.New(lookup)),
+    // The logger receives deprecation warnings and, for warn-mode events, the violations.
+    analytics.WithHooks(validation.New(lookup, slog.Default())),
 )
 ```
 

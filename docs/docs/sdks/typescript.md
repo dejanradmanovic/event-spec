@@ -46,9 +46,12 @@ const client = new Client({
 ## Tracking events
 
 ```typescript
-await client.track('Product Viewed', {
-    product_id: 'SKU-123',
-    category: 'electronics',
+await client.track({
+    name: 'Product Viewed',
+    properties: {
+        product_id: 'SKU-123',
+        category: 'electronics',
+    },
 });
 ```
 
@@ -64,7 +67,7 @@ await client.identify('user-123', {
 ## Group
 
 ```typescript
-await client.group('user-123', 'org-456', {
+await client.group('org-456', {
     name: 'Acme Corp',
     plan: 'enterprise',
 });
@@ -73,11 +76,13 @@ await client.group('user-123', 'org-456', {
 ## Using generated wrappers
 
 ```typescript
-import { productViewed, ProductViewedCategory } from './analytics/generated';
+import { EventSpec } from './analytics/generated';
 import { client } from './analytics/client';
 
-await productViewed(client, {
-    category: ProductViewedCategory.Electronics,
+const es = new EventSpec(client);
+
+await es.productViewed({
+    category: 'electronics',
     productId: 'SKU-123',
 });
 ```

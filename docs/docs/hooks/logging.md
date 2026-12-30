@@ -371,7 +371,7 @@ Neither case logs a dropped event as a failure.
 
 ```go
 analytics.WithHooks(
-    validation.New(lookup),
+    validation.New(lookup, logger),
     sampling.New(lookup),
     logging.New(logger), // logs what passed validation and sampling
 )

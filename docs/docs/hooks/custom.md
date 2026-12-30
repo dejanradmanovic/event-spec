@@ -472,7 +472,7 @@ class SpanHook(BaseHook):
 
 | Scope | How | Runs for |
 |-------|-----|---------|
-| Global | `analytics.AddGlobalHook(h)` | All clients |
+| Global | `analytics.AddGlobalHooks(h)` | All clients |
 | Client | `analytics.WithHooks(h)` | This client only |
 | Provider | `Provider.Hooks()` return value | This provider's events only |
 

@@ -85,7 +85,7 @@ err := client.Identify(ctx, "user-123", map[string]any{
 ## Group
 
 ```go
-err := client.Group(ctx, "user-123", "org-456", map[string]any{
+err := client.Group(ctx, "org-456", map[string]any{
     "name":  "Acme Corp",
     "plan":  "enterprise",
 })
@@ -94,9 +94,8 @@ err := client.Group(ctx, "user-123", "org-456", map[string]any{
 ## Page
 
 ```go
-err := client.Page(ctx, core.PageEvent{
-    Name:       "Product Detail",
-    Properties: map[string]any{"url": "/products/sku-123"},
+err := client.Page(ctx, "Product Detail", map[string]any{
+    "url": "/products/sku-123",
 })
 ```
 
@@ -149,21 +148,22 @@ client := core.NewClient(
 
 ```go
 import (
-    "github.com/dejanradmanovic/event-spec/hooks/validation"
+    "log/slog"
+
     "github.com/dejanradmanovic/event-spec/hooks/sampling"
+    "github.com/dejanradmanovic/event-spec/hooks/validation"
 )
 
 client := core.NewClient(
     core.WithProviders(amp),
     core.WithHooks(
-        validation.New(lookup),
-        sampling.New(sampling.Config{
-            Strategy: sampling.UserIDHash,
-            Rate:     0.1,
-        }),
+        validation.New(lookup, slog.Default()),
+        sampling.New(lookup),
     ),
 )
 ```
+
+`lookup` finds an event's spec by its name: see [Validation](../hooks/validation.md). Each hook applies the spec's `hooks.validation` and `hooks.sampling` settings.
 
 ## Testing utilities
 
