@@ -8,9 +8,17 @@ The Event Spec plugin runs the event-spec [language server](../cli/lsp.md) in th
 
 ## Install
 
-Each event-spec release on [GitHub](https://github.com/dejanradmanovic/event-spec/releases) has the plugin's update site, `event-spec-eclipse-<version>.zip`. Download it, then choose **Help ▸ Install New Software…**, click **Add…**, then **Archive…**, and pick the file. Check **Event Spec**, click **Next** and follow the steps, then restart Eclipse.
+Choose **Help ▸ Install New Software…**, click **Add…** and enter the update site as the location:
 
-The plugin needs LSP4E, the TextMate grammars (TM4E) for YAML and the Generic Editor. Most Eclipse packages have them. If yours doesn't, Eclipse installs them from the Eclipse release's update site along with the plugin.
+```text
+https://event-spec.io/eclipse/
+```
+
+Check **Event Spec**, click **Next** and follow the steps, then restart Eclipse. The plugin is signed, and Eclipse may ask you to trust the key, `90F5 2345 F675 F51F C607 EE55 9055 D557 9C74 0B9C`. **Help ▸ Check for Updates** then finds new versions.
+
+The update site has the versions after 0.22.0. To install one by hand, for example offline, download `event-spec-eclipse-<version>.zip` from its [GitHub release](https://github.com/dejanradmanovic/event-spec/releases), and in **Add…** click **Archive…** and pick the file.
+
+The plugin needs LSP4E, the TextMate grammars (TM4E) for YAML and the Generic Editor. Most Eclipse packages have them. If yours doesn't, Eclipse installs them from its own update site along with the plugin.
 
 The plugin runs `event-spec lsp`, so [install the CLI](../getting-started/installation.md) too, the same version or later: it must be on your `PATH`, or set its path in the [preferences](#preferences).
 

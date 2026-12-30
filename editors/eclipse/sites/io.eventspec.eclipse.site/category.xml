@@ -4,6 +4,8 @@
     <category name="event-spec"/>
   </feature>
   <category-def name="event-spec" label="Event Spec"/>
-  <!-- Where the IDE finds LSP4E and TM4E when it doesn't have them. -->
-  <repository-reference location="https://download.eclipse.org/releases/latest" enabled="true"/>
+  <!-- Where the IDE finds LSP4E and TM4E when it doesn't have them: in the oldest release the
+       plugin supports, as in eclipse.release in the parent pom. Those of a later release can need
+       a later Java than the IDE runs on. A later IDE has its own release's site as well. -->
+  <repository-reference location="https://download.eclipse.org/releases/2026-03" enabled="true"/>
 </site>

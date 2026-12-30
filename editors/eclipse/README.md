@@ -10,6 +10,10 @@
 - **A form editor.** Workspace files open in the Event Spec editor, with a **Form** tab beside the **Source** tab. A destination's settings follow its provider. Edits keep the file's comments and formatting, and undo works as it does in the text editor. Secrets stay `${VAR}` references. A published version is read-only, and the form offers its next version instead.
 - **Project ▸ Event Spec**, and Quick Access, validate the workspace, generate code, pull and publish.
 
+## Install
+
+Choose **Help ▸ Install New Software… ▸ Add…**, enter `https://event-spec.io/eclipse/` as the location, and check **Event Spec**. To install it by hand, for example offline, download `event-spec-eclipse-<version>.zip` from a [GitHub release](https://github.com/dejanradmanovic/event-spec/releases) and pick it with **Add… ▸ Archive…**.
+
 ## Requirements
 
 - Eclipse 2026-03 or later, with LSP4E, the TextMate grammars (TM4E) and the Generic Editor. Eclipse installs them with the plugin when they're missing.

@@ -20,6 +20,7 @@ version heading in a separate pull request just before the release is dispatched
 - **`GET` and `POST /v1/sources/{name}/audit`** read and upload these reports. If you embed the server with a `Store` of your own, it needs three new methods: `GetAuditReport`, `SaveAuditReport` and `ListAuditReports`.
 - **`event-spec mcp`** is an MCP server for coding agents, such as Claude Code, Cursor and VS Code. The agent can find events, see how to call them, check a spec or an example event, see what a change breaks, audit a source, and write a new event version for you to review. It can't publish. It works with local, git and server registries, and never returns API keys. See [event-spec mcp](https://event-spec.io/docs/cli/mcp).
 - **The VS Code extension is on [Open VSX](https://open-vsx.org/extension/event-spec/event-spec)**, so VSCodium, Cursor and other editors that don't use the Visual Studio Marketplace can install it from their Extensions view and keep it up to date.
+- **The Eclipse plugin has an update site, `https://event-spec.io/eclipse/`.** Add it in **Help ▸ Install New Software…**, and **Help ▸ Check for Updates** finds new versions. The plugin is now signed. Each release still has the zip, to install by hand.
 - **`codegen.ExampleCall`** writes an example call of an event's generated wrapper, in every language that `generate` supports.
 - **`analytics.WithMessageID`** sets the message ID of a call in the Go SDK, for a program that relays events.
 - **The answer to `POST /v1/batch` names the events that were rejected**, by their place in the batch and with the reason, and the server logs a warning.
@@ -34,6 +35,7 @@ version heading in a separate pull request just before the release is dispatched
 
 ### Fixed
 
+- **The Eclipse plugin works in an Eclipse without LSP4E that runs on Java 21.** The LSP4E that was installed with it needed parts for Java 25, so the plugin didn't start.
 - **The `audit` GitHub Action marks raw `track` calls in the code even when every event is used**, and also when the CLI prints a warning. In both cases it left the annotations out.
 - **`event-spec audit --report json` writes `[]` instead of `null`** when no event is used, unused or rogue.
 - **In TypeScript and Kotlin, `flush` and `shutdown` wait for a batch that is already being sent.** They returned before it arrived, and in Kotlin a shutdown could cut it off. This is for every provider with a queue.
