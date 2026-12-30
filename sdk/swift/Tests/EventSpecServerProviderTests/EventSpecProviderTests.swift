@@ -101,7 +101,7 @@ struct EventSpecPayloadTests {
         userId: "user-42", anonymousId: "anon-99", context: fixtureContext))
 
     let expected = #"""
-      {"source":"ios-app","event_name":"Button Clicked","properties":{"button":"signup","count":3,"long":"\#(long)","nested":{"depth":{"x":1},"tags":["a",1,false]},"none":null,"ok":true,"price":9.5},"context":{"user_id":"user-42","anonymous_id":"anon-99","attributes":{"beta":true,"build":42,"ip_address":"1.2.3.4","locale":"en-US","os":{"name":"iOS"},"session_id":"sess-abc","user_agent":"UA/1.0"}},"timestamp":"2026-01-01T12:00:00.123Z"}
+      {"source":"ios-app","message_id":"msg-001","event_name":"Button Clicked","properties":{"button":"signup","count":3,"long":"\#(long)","nested":{"depth":{"x":1},"tags":["a",1,false]},"none":null,"ok":true,"price":9.5},"context":{"user_id":"user-42","anonymous_id":"anon-99","attributes":{"beta":true,"build":42,"ip_address":"1.2.3.4","locale":"en-US","os":{"name":"iOS"},"session_id":"sess-abc","user_agent":"UA/1.0"}},"timestamp":"2026-01-01T12:00:00.123Z"}
       """#
     #expect(transport.requests.first?.url.absoluteString == "https://events.test/v1/track")
     #expect(try canonical(transport.requests[0].body) == canonical(expected))
@@ -114,7 +114,7 @@ struct EventSpecPayloadTests {
         messageId: "msg-002", timestamp: fixtureTime.addingTimeInterval(1), eventName: "Bare"))
 
     let expected = #"""
-      {"source":"ios-app","event_name":"Bare","context":{},"timestamp":"2026-01-01T12:00:01.123Z"}
+      {"source":"ios-app","message_id":"msg-002","event_name":"Bare","context":{},"timestamp":"2026-01-01T12:00:01.123Z"}
       """#
     #expect(try canonical(transport.requests[0].body) == canonical(expected))
   }
@@ -127,7 +127,7 @@ struct EventSpecPayloadTests {
         traits: ["email": "user@example.com", "age": 30], context: fixtureContext))
 
     let expected = #"""
-      {"source":"ios-app","user_id":"user-1","traits":{"age":30,"email":"user@example.com"},"context":{"anonymous_id":"anon-1","attributes":{"beta":true,"build":42,"ip_address":"1.2.3.4","locale":"en-US","os":{"name":"iOS"},"session_id":"sess-abc","user_agent":"UA/1.0"}},"timestamp":"2026-01-01T12:00:00.123Z"}
+      {"source":"ios-app","message_id":"msg-010","user_id":"user-1","traits":{"age":30,"email":"user@example.com"},"context":{"anonymous_id":"anon-1","attributes":{"beta":true,"build":42,"ip_address":"1.2.3.4","locale":"en-US","os":{"name":"iOS"},"session_id":"sess-abc","user_agent":"UA/1.0"}},"timestamp":"2026-01-01T12:00:00.123Z"}
       """#
     #expect(transport.requests.first?.url.path == "/v1/identify")
     #expect(try canonical(transport.requests[0].body) == canonical(expected))
@@ -141,7 +141,7 @@ struct EventSpecPayloadTests {
         groupId: "acme-corp", traits: ["plan": "enterprise", "seats": 50]))
 
     let expected = #"""
-      {"source":"ios-app","group_id":"acme-corp","traits":{"plan":"enterprise","seats":50},"context":{"user_id":"user-1","anonymous_id":"anon-1"},"timestamp":"2026-01-01T12:00:00.123Z"}
+      {"source":"ios-app","message_id":"msg-020","group_id":"acme-corp","traits":{"plan":"enterprise","seats":50},"context":{"user_id":"user-1","anonymous_id":"anon-1"},"timestamp":"2026-01-01T12:00:00.123Z"}
       """#
     #expect(transport.requests.first?.url.path == "/v1/group")
     #expect(try canonical(transport.requests[0].body) == canonical(expected))
@@ -155,7 +155,7 @@ struct EventSpecPayloadTests {
         properties: ["path": "/"]))
 
     let expected = #"""
-      {"source":"ios-app","name":"Home","properties":{"path":"/"},"context":{"anonymous_id":"anon-1"},"timestamp":"2026-01-01T12:00:00.123Z"}
+      {"source":"ios-app","message_id":"msg-030","name":"Home","properties":{"path":"/"},"context":{"anonymous_id":"anon-1"},"timestamp":"2026-01-01T12:00:00.123Z"}
       """#
     #expect(transport.requests.first?.url.path == "/v1/page")
     #expect(try canonical(transport.requests[0].body) == canonical(expected))
@@ -169,7 +169,7 @@ struct EventSpecPayloadTests {
         context: fixtureContext))
 
     let expected = #"""
-      {"source":"ios-app","user_id":"user-new","previous_id":"anon-old","timestamp":"2026-01-01T12:00:00.123Z"}
+      {"source":"ios-app","message_id":"msg-040","user_id":"user-new","previous_id":"anon-old","timestamp":"2026-01-01T12:00:00.123Z"}
       """#
     #expect(transport.requests.first?.url.path == "/v1/alias")
     #expect(try canonical(transport.requests[0].body) == canonical(expected))
@@ -182,7 +182,7 @@ struct EventSpecPayloadTests {
         messageId: "msg-050", timestamp: Date(timeIntervalSince1970: 1_767_268_800), userId: "u"))
 
     let expected = #"""
-      {"source":"ios-app","user_id":"u","context":{},"timestamp":"2026-01-01T12:00:00Z"}
+      {"source":"ios-app","message_id":"msg-050","user_id":"u","context":{},"timestamp":"2026-01-01T12:00:00Z"}
       """#
     #expect(try canonical(transport.requests[0].body) == canonical(expected))
   }

@@ -36,8 +36,10 @@ type EventContext struct {
 }
 
 // TrackRequest is the body for POST /v1/track.
+// In every event, MessageID is the sender's ID of it, the same when it is sent again.
 type TrackRequest struct {
 	Source     string         `json:"source"`
+	MessageID  string         `json:"message_id,omitempty"`
 	EventName  string         `json:"event_name"`
 	Properties map[string]any `json:"properties,omitempty"`
 	Context    EventContext   `json:"context,omitempty"`
@@ -47,6 +49,7 @@ type TrackRequest struct {
 // IdentifyRequest is the body for POST /v1/identify.
 type IdentifyRequest struct {
 	Source    string         `json:"source"`
+	MessageID string         `json:"message_id,omitempty"`
 	UserID    string         `json:"user_id"`
 	Traits    map[string]any `json:"traits,omitempty"`
 	Context   EventContext   `json:"context,omitempty"`
@@ -56,6 +59,7 @@ type IdentifyRequest struct {
 // GroupRequest is the body for POST /v1/group.
 type GroupRequest struct {
 	Source    string         `json:"source"`
+	MessageID string         `json:"message_id,omitempty"`
 	GroupID   string         `json:"group_id"`
 	Traits    map[string]any `json:"traits,omitempty"`
 	Context   EventContext   `json:"context,omitempty"`
@@ -65,6 +69,7 @@ type GroupRequest struct {
 // PageRequest is the body for POST /v1/page.
 type PageRequest struct {
 	Source     string         `json:"source"`
+	MessageID  string         `json:"message_id,omitempty"`
 	Name       string         `json:"name"`
 	Properties map[string]any `json:"properties,omitempty"`
 	Context    EventContext   `json:"context,omitempty"`
@@ -74,6 +79,7 @@ type PageRequest struct {
 // AliasRequest is the body for POST /v1/alias.
 type AliasRequest struct {
 	Source     string       `json:"source"`
+	MessageID  string       `json:"message_id,omitempty"`
 	UserID     string       `json:"user_id"`
 	PreviousID string       `json:"previous_id"`
 	Context    EventContext `json:"context,omitempty"`
@@ -84,6 +90,7 @@ type AliasRequest struct {
 // The Type field selects the analytics method: "track" | "identify" | "group" | "page" | "alias".
 type BatchItem struct {
 	Type       string         `json:"type"`
+	MessageID  string         `json:"message_id,omitempty"`
 	EventName  string         `json:"event_name,omitempty"`
 	Properties map[string]any `json:"properties,omitempty"`
 	Traits     map[string]any `json:"traits,omitempty"`

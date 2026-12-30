@@ -368,11 +368,11 @@ Every request includes `Authorization: Bearer <api-key>` and `Content-Type: appl
 
 | Method | Endpoint | Key body fields |
 |--------|----------|-----------------|
-| `track` | `POST /v1/track` | `source`, `event_name`, `properties`, `context`, `timestamp` |
-| `identify` | `POST /v1/identify` | `source`, `user_id`, `traits`, `context`, `timestamp` |
-| `group` | `POST /v1/group` | `source`, `group_id`, `traits`, `context`, `timestamp` |
-| `page` | `POST /v1/page` | `source`, `name`, `properties`, `context`, `timestamp` |
-| `alias` | `POST /v1/alias` | `source`, `user_id`, `previous_id`, `timestamp` |
+| `track` | `POST /v1/track` | `source`, `message_id`, `event_name`, `properties`, `context`, `timestamp` |
+| `identify` | `POST /v1/identify` | `source`, `message_id`, `user_id`, `traits`, `context`, `timestamp` |
+| `group` | `POST /v1/group` | `source`, `message_id`, `group_id`, `traits`, `context`, `timestamp` |
+| `page` | `POST /v1/page` | `source`, `message_id`, `name`, `properties`, `context`, `timestamp` |
+| `alias` | `POST /v1/alias` | `source`, `message_id`, `user_id`, `previous_id`, `timestamp` |
 | `flush` | `POST /v1/flush` | `source` |
 
 **Example track request body:**
@@ -380,6 +380,7 @@ Every request includes `Authorization: Bearer <api-key>` and `Content-Type: appl
 ```json
 {
   "source": "web-app",
+  "message_id": "0b5e8f0e-3c1c-4d0c-9a53-6f1f2b7f8a11",
   "event_name": "Product Viewed",
   "properties": { "product_id": "SKU-123" },
   "context": {
@@ -405,6 +406,9 @@ attribute the call was made with, under its own name: the [well-known ones](../c
 providers the same context a provider in the app would get, so moving an app from a vendor's
 provider to the relay keeps its context. When `user_agent` or `ip_address` is left out, the
 server fills it in from the HTTP request.
+
+`message_id` is unique per call and stays the same when a request is retried, so that
+[an event sent again](../server/relay.md#sending-an-event-again) can be told from a new one.
 
 Property and trait values keep their JSON types — numbers stay numbers, nested maps stay objects —
 so the server can validate them against the event's schema.

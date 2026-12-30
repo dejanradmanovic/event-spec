@@ -27,12 +27,13 @@ def track_body(source: str, msg: TrackMessage) -> Payload:
     return _drop_empty(
         {
             "source": source,
+            "message_id": msg.message_id,
             "event_name": msg.event_name,
             "properties": msg.properties,
             "context": _context(msg.context, msg.user_id, msg.anonymous_id),
             "timestamp": format_timestamp(msg.timestamp),
         },
-        optional=("properties",),
+        optional=("message_id", "properties"),
     )
 
 
@@ -41,12 +42,13 @@ def identify_body(source: str, msg: IdentifyMessage) -> Payload:
     return _drop_empty(
         {
             "source": source,
+            "message_id": msg.message_id,
             "user_id": msg.user_id,
             "traits": msg.traits,
             "context": _context(msg.context, "", msg.anonymous_id),
             "timestamp": format_timestamp(msg.timestamp),
         },
-        optional=("user_id", "traits"),
+        optional=("message_id", "user_id", "traits"),
     )
 
 
@@ -54,12 +56,13 @@ def group_body(source: str, msg: GroupMessage) -> Payload:
     return _drop_empty(
         {
             "source": source,
+            "message_id": msg.message_id,
             "group_id": msg.group_id,
             "traits": msg.traits,
             "context": _context(msg.context, msg.user_id, msg.anonymous_id),
             "timestamp": format_timestamp(msg.timestamp),
         },
-        optional=("traits",),
+        optional=("message_id", "traits"),
     )
 
 
@@ -67,12 +70,13 @@ def page_body(source: str, msg: PageMessage) -> Payload:
     return _drop_empty(
         {
             "source": source,
+            "message_id": msg.message_id,
             "name": msg.name,
             "properties": msg.properties,
             "context": _context(msg.context, msg.user_id, msg.anonymous_id),
             "timestamp": format_timestamp(msg.timestamp),
         },
-        optional=("properties",),
+        optional=("message_id", "properties"),
     )
 
 
@@ -81,11 +85,12 @@ def alias_body(source: str, msg: AliasMessage) -> Payload:
     return _drop_empty(
         {
             "source": source,
+            "message_id": msg.message_id,
             "user_id": msg.user_id,
             "previous_id": msg.previous_id,
             "timestamp": format_timestamp(msg.timestamp),
         },
-        optional=("user_id", "previous_id"),
+        optional=("message_id", "user_id", "previous_id"),
     )
 
 

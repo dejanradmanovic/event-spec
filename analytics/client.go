@@ -416,7 +416,11 @@ func (c *Client) dispatchAll(ctx context.Context, operation, eventName, eventSta
 			}
 
 			start := time.Now()
-			callErr := fn(pctx, p, generateMessageID(), at, applyOverride(env, operation, to.overrides, dests[i], pName))
+			msgID := to.messageID
+			if msgID == "" {
+				msgID = generateMessageID()
+			}
+			callErr := fn(pctx, p, msgID, at, applyOverride(env, operation, to.overrides, dests[i], pName))
 			latency := time.Since(start)
 
 			state := StateDelivered

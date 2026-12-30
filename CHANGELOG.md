@@ -11,6 +11,11 @@ version heading in a separate pull request just before the release is dispatched
 
 ## [Unreleased]
 
+### Added
+
+- **An event that's sent again can be told from a new one.** The event-spec server provider of every SDK now sends each call's message ID, as `message_id`, which stays the same when a request is retried. The server passes it on, so destinations that know message IDs, such as Amplitude, Mixpanel, PostHog and Segment, count an event once if its first request arrived but the answer got lost. Before, each try got a new ID. Update the server and the SDKs, in any order: `message_id` is optional, and a server that doesn't know it ignores it.
+- **`analytics.WithMessageID`** sets the message ID of a call in the Go SDK, for a program that relays events.
+
 ## [0.22.0] - 2026-12-29
 
 The TypeScript packages are on npmjs, under new names. If you use the TypeScript SDK, change your imports and generate your code again when you update. Nothing changed for the other languages.

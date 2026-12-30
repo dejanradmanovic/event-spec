@@ -14,10 +14,11 @@ import Foundation
 ///   client sees the attributes the app set
 /// - values keep their JSON types and strings are never truncated; the server validates the
 ///   payload against the event's schema
-/// - `messageId` is not sent, as in Go
+/// - `message_id` stays the same when a request is retried, so the server can tell a repeat
 enum Requests {
   static func track(_ m: TrackMessage, source: String) throws -> [String: Any] {
     var body: [String: Any] = ["source": source, "event_name": m.eventName]
+    put(&body, "message_id", m.messageId)
     put(&body, "properties", try coerce(m.properties, path: "properties"))
     body["context"] = try context(userId: m.userId, anonymousId: m.anonymousId, m.context)
     body["timestamp"] = try timestamp(m.timestamp)
@@ -27,6 +28,7 @@ enum Requests {
   /// Identify carries `user_id` at the top level; its context holds only `anonymous_id`.
   static func identify(_ m: IdentifyMessage, source: String) throws -> [String: Any] {
     var body: [String: Any] = ["source": source]
+    put(&body, "message_id", m.messageId)
     put(&body, "user_id", m.userId)
     put(&body, "traits", try coerce(m.traits, path: "traits"))
     body["context"] = try context(userId: "", anonymousId: m.anonymousId, m.context)
@@ -36,6 +38,7 @@ enum Requests {
 
   static func group(_ m: GroupMessage, source: String) throws -> [String: Any] {
     var body: [String: Any] = ["source": source, "group_id": m.groupId]
+    put(&body, "message_id", m.messageId)
     put(&body, "traits", try coerce(m.traits, path: "traits"))
     body["context"] = try context(userId: m.userId, anonymousId: m.anonymousId, m.context)
     body["timestamp"] = try timestamp(m.timestamp)
@@ -44,6 +47,7 @@ enum Requests {
 
   static func page(_ m: PageMessage, source: String) throws -> [String: Any] {
     var body: [String: Any] = ["source": source, "name": m.name]
+    put(&body, "message_id", m.messageId)
     put(&body, "properties", try coerce(m.properties, path: "properties"))
     body["context"] = try context(userId: m.userId, anonymousId: m.anonymousId, m.context)
     body["timestamp"] = try timestamp(m.timestamp)
@@ -53,6 +57,7 @@ enum Requests {
   /// Alias sends no context, as in Go.
   static func alias(_ m: AliasMessage, source: String) throws -> [String: Any] {
     var body: [String: Any] = ["source": source]
+    put(&body, "message_id", m.messageId)
     put(&body, "user_id", m.userId)
     put(&body, "previous_id", m.previousId)
     body["timestamp"] = try timestamp(m.timestamp)
