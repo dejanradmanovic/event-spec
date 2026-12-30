@@ -14,7 +14,9 @@ In VS Code, search for **Event Spec** in the Extensions view and install it from
 code --install-extension event-spec.event-spec
 ```
 
-To install it by hand, for example offline or in an editor that doesn't use the Visual Studio Marketplace, such as VSCodium or Cursor, download `event-spec-vscode-@@VERSION@@.vsix` from the [GitHub release](https://github.com/dejanradmanovic/event-spec/releases). Then run **Extensions: Install from VSIX…** and pick the file, or run:
+VSCodium, Cursor and other editors that don't use the Visual Studio Marketplace get it from [Open VSX](https://open-vsx.org/extension/event-spec/event-spec): search for **Event Spec** in their Extensions view.
+
+To install it by hand, for example offline, download `event-spec-vscode-@@VERSION@@.vsix` from the [GitHub release](https://github.com/dejanradmanovic/event-spec/releases). Then run **Extensions: Install from VSIX…** and pick the file, or run:
 
 ```bash
 code --install-extension event-spec-vscode-@@VERSION@@.vsix

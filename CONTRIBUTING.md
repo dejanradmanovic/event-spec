@@ -178,6 +178,14 @@ too. The policy, on the `event-spec` publisher's Trusted Publishing page, names 
 repository and the `release.yml` workflow, and no environment. If publishing fails, rerun the
 failed job: it skips a version that the Marketplace already has.
 
+The same file goes to [Open VSX](https://open-vsx.org/extension/event-spec/event-spec), where
+VSCodium, Cursor and other editors built on VS Code look for extensions, also with
+[Trusted Publishing](https://github.com/eclipse-openvsx/openvsx/wiki/Trusted-Publishing). The
+trusted publisher, in the settings of an account that owns the `event-spec` namespace, names
+this repository and the `release.yml` workflow, and no environment. Open VSX only accepts one
+for an extension that exists, so the first version is published by hand with an access token. If
+publishing fails, rerun the failed job: it skips a version that Open VSX already has.
+
 The JetBrains plugin is signed and attached to the GitHub release, and the same file is then
 uploaded to the JetBrains Marketplace, where JetBrains reviews each version before it's listed.
 This takes three repository secrets:
