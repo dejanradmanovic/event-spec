@@ -75,7 +75,7 @@ def wire_context() -> MessageContext:
 def cases(p: EventSpecProvider) -> dict[str, tuple[str, Callable[[], None]]]:
     return {
         "track": (
-            "/v1/track",
+            "/v1/batch",
             lambda: p.track(
                 TrackMessage(
                     message_id="m1",
@@ -89,7 +89,7 @@ def cases(p: EventSpecProvider) -> dict[str, tuple[str, Callable[[], None]]]:
             ),
         ),
         "track_bare": (
-            "/v1/track",
+            "/v1/batch",
             lambda: p.track(
                 TrackMessage(
                     message_id="m2",
@@ -103,7 +103,7 @@ def cases(p: EventSpecProvider) -> dict[str, tuple[str, Callable[[], None]]]:
             ),
         ),
         "identify": (
-            "/v1/identify",
+            "/v1/batch",
             lambda: p.identify(
                 IdentifyMessage(
                     message_id="m3",
@@ -116,7 +116,7 @@ def cases(p: EventSpecProvider) -> dict[str, tuple[str, Callable[[], None]]]:
             ),
         ),
         "group": (
-            "/v1/group",
+            "/v1/batch",
             lambda: p.group(
                 GroupMessage(
                     message_id="m4",
@@ -130,7 +130,7 @@ def cases(p: EventSpecProvider) -> dict[str, tuple[str, Callable[[], None]]]:
             ),
         ),
         "page": (
-            "/v1/page",
+            "/v1/batch",
             lambda: p.page(
                 PageMessage(
                     message_id="m5",
@@ -144,7 +144,7 @@ def cases(p: EventSpecProvider) -> dict[str, tuple[str, Callable[[], None]]]:
             ),
         ),
         "alias": (
-            "/v1/alias",
+            "/v1/batch",
             lambda: p.alias(
                 AliasMessage(
                     message_id="m6",
@@ -197,8 +197,11 @@ def test_every_go_case_is_covered(server: Server, go_bodies: dict[str, object]) 
     "case", ["track", "track_bare", "identify", "group", "page", "alias", "flush"]
 )
 def test_body_matches_go(server: Server, go_bodies: dict[str, object], case: str) -> None:
-    path, send = cases(provider(server))[case]
+    p = provider(server)
+    path, send = cases(p)[case]
     send()
-    [request] = server.requests
+    if case != "flush":
+        p.flush()
+    request = server.requests[0]
     assert request.path == path
     assert_same_json(json.loads(request.body), go_bodies[case])

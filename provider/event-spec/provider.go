@@ -21,12 +21,17 @@ var ErrShutdown = errors.New("event-spec provider: already shut down")
 // to the event-spec runtime ingestion server. The server runs the full hook chain,
 // validation, sampling, and multi-provider dispatch; the client only needs the
 // server URL, an API key, and a source name.
+//
+// Calls are queued and sent in batches, so they return before their event is sent. Call
+// Shutdown before the program ends, or the events still in the queue are lost.
 type ServerProvider struct {
 	source      string
 	apiKey      string
 	baseURL     string
+	batchSize   int
 	transport   *provider.Transport
 	rateLimiter *provider.RateLimiter
+	queue       *provider.Queue
 	closed      atomic.Bool
 }
 
@@ -43,13 +48,16 @@ func New(cfg Config) (*ServerProvider, error) {
 		return nil, fmt.Errorf("event-spec provider: %w", err)
 	}
 
-	return &ServerProvider{
+	p := &ServerProvider{
 		source:      cfg.Source,
 		apiKey:      apiKey,
 		baseURL:     cfg.BaseURL,
+		batchSize:   requestSize(cfg.BatchSize),
 		transport:   transport,
 		rateLimiter: provider.NewRateLimiter(cfg.RateLimitConfig),
-	}, nil
+	}
+	p.queue = provider.NewQueue(cfg.ProviderConfig, p.sendBatch)
+	return p, nil
 }
 
 // Metadata returns the event-spec provider identity and full capability set.
@@ -70,108 +78,65 @@ func (p *ServerProvider) Metadata() provider.ProviderMetadata {
 // Hooks returns nil; validation and sampling run server-side.
 func (p *ServerProvider) Hooks() []hooks.Hook { return nil }
 
-// Track POSTs to /v1/track.
+// Track queues the call for the next batch.
 func (p *ServerProvider) Track(ctx context.Context, msg provider.TrackMessage) error {
-	if p.closed.Load() {
-		return ErrShutdown
-	}
-	return p.post(ctx, "/v1/track", trackPayload{
-		Source:     p.source,
-		MessageID:  msg.MessageID,
-		EventName:  msg.EventName,
-		Properties: msg.Properties,
-		Context: contextPayload{
-			UserID:      msg.UserID,
-			AnonymousID: msg.AnonymousID,
-			Attributes:  buildAttributes(msg.MessageContext),
-		},
-		Timestamp: msg.Timestamp,
-	})
+	return p.enqueue(ctx, provider.QueuedMessage{Op: "track", Track: &msg})
 }
 
-// Identify POSTs to /v1/identify.
+// Identify queues the call for the next batch.
 func (p *ServerProvider) Identify(ctx context.Context, msg provider.IdentifyMessage) error {
-	if p.closed.Load() {
-		return ErrShutdown
-	}
-	return p.post(ctx, "/v1/identify", identifyPayload{
-		Source:    p.source,
-		MessageID: msg.MessageID,
-		UserID:    msg.UserID,
-		Traits:    msg.Traits,
-		Context: contextPayload{
-			AnonymousID: msg.AnonymousID,
-			Attributes:  buildAttributes(msg.MessageContext),
-		},
-		Timestamp: msg.Timestamp,
-	})
+	return p.enqueue(ctx, provider.QueuedMessage{Op: "identify", Identify: &msg})
 }
 
-// Group POSTs to /v1/group.
+// Group queues the call for the next batch.
 func (p *ServerProvider) Group(ctx context.Context, msg provider.GroupMessage) error {
-	if p.closed.Load() {
-		return ErrShutdown
-	}
-	return p.post(ctx, "/v1/group", groupPayload{
-		Source:    p.source,
-		MessageID: msg.MessageID,
-		GroupID:   msg.GroupID,
-		Traits:    msg.Traits,
-		Context: contextPayload{
-			UserID:      msg.UserID,
-			AnonymousID: msg.AnonymousID,
-			Attributes:  buildAttributes(msg.MessageContext),
-		},
-		Timestamp: msg.Timestamp,
-	})
+	return p.enqueue(ctx, provider.QueuedMessage{Op: "group", Group: &msg})
 }
 
-// Page POSTs to /v1/page.
+// Page queues the call for the next batch.
 func (p *ServerProvider) Page(ctx context.Context, msg provider.PageMessage) error {
-	if p.closed.Load() {
-		return ErrShutdown
-	}
-	return p.post(ctx, "/v1/page", pagePayload{
-		Source:     p.source,
-		MessageID:  msg.MessageID,
-		Name:       msg.Name,
-		Properties: msg.Properties,
-		Context: contextPayload{
-			UserID:      msg.UserID,
-			AnonymousID: msg.AnonymousID,
-			Attributes:  buildAttributes(msg.MessageContext),
-		},
-		Timestamp: msg.Timestamp,
-	})
+	return p.enqueue(ctx, provider.QueuedMessage{Op: "page", Page: &msg})
 }
 
-// Alias POSTs to /v1/alias.
+// Alias queues the call for the next batch.
 func (p *ServerProvider) Alias(ctx context.Context, msg provider.AliasMessage) error {
+	return p.enqueue(ctx, provider.QueuedMessage{Op: "alias", Alias: &msg})
+}
+
+func (p *ServerProvider) enqueue(ctx context.Context, msg provider.QueuedMessage) error {
 	if p.closed.Load() {
 		return ErrShutdown
 	}
-	return p.post(ctx, "/v1/alias", aliasPayload{
-		Source:     p.source,
-		MessageID:  msg.MessageID,
-		UserID:     msg.UserID,
-		PreviousID: msg.PreviousID,
-		Timestamp:  msg.Timestamp,
-	})
+	err := p.queue.Enqueue(ctx, msg)
+	if errors.Is(err, provider.ErrQueueClosed) {
+		return ErrShutdown
+	}
+	return err
 }
 
-// Flush calls POST /v1/flush, signalling the server to drain its internal event queue.
+// Flush sends every queued call, then calls POST /v1/flush so the server sends on what it
+// holds itself. If the queued calls can't be sent, it returns that error without the second step.
 func (p *ServerProvider) Flush(ctx context.Context) error {
 	if p.closed.Load() {
 		return ErrShutdown
 	}
+	if err := p.queue.Flush(ctx); err != nil {
+		if errors.Is(err, provider.ErrQueueClosed) {
+			return ErrShutdown
+		}
+		return err
+	}
 	return p.post(ctx, "/v1/flush", flushPayload{Source: p.source})
 }
 
-// Shutdown flushes the server queue then closes the provider.
+// Shutdown does what Flush does, then closes the provider.
 // All subsequent calls to any method return ErrShutdown.
 func (p *ServerProvider) Shutdown(ctx context.Context) error {
 	if !p.closed.CompareAndSwap(false, true) {
 		return ErrShutdown
+	}
+	if err := p.queue.Shutdown(ctx); err != nil {
+		return err
 	}
 	return p.post(ctx, "/v1/flush", flushPayload{Source: p.source})
 }
@@ -208,7 +173,7 @@ func (p *ServerProvider) post(ctx context.Context, path string, payload any) err
 	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return fmt.Errorf("event-spec provider: unexpected status %d from %s", resp.StatusCode, path)
+		return &statusError{status: resp.StatusCode, path: path}
 	}
 	return nil
 }
@@ -257,8 +222,10 @@ type contextPayload struct {
 	Attributes  map[string]any `json:"attributes,omitempty"`
 }
 
+// The payloads below are the items of a batch.
+
 type trackPayload struct {
-	Source     string         `json:"source"`
+	Type       string         `json:"type"`
 	MessageID  string         `json:"message_id,omitempty"`
 	EventName  string         `json:"event_name"`
 	Properties map[string]any `json:"properties,omitempty"`
@@ -267,38 +234,43 @@ type trackPayload struct {
 }
 
 type identifyPayload struct {
-	Source    string         `json:"source"`
+	Type      string         `json:"type"`
 	MessageID string         `json:"message_id,omitempty"`
 	UserID    string         `json:"user_id,omitempty"`
 	Traits    map[string]any `json:"traits,omitempty"`
-	Context   contextPayload `json:"context,omitempty"`
+	Context   contextPayload `json:"context"`
 	Timestamp time.Time      `json:"timestamp"`
 }
 
 type groupPayload struct {
-	Source    string         `json:"source"`
+	Type      string         `json:"type"`
 	MessageID string         `json:"message_id,omitempty"`
 	GroupID   string         `json:"group_id"`
 	Traits    map[string]any `json:"traits,omitempty"`
-	Context   contextPayload `json:"context,omitempty"`
+	Context   contextPayload `json:"context"`
 	Timestamp time.Time      `json:"timestamp"`
 }
 
 type pagePayload struct {
-	Source     string         `json:"source"`
+	Type       string         `json:"type"`
 	MessageID  string         `json:"message_id,omitempty"`
 	Name       string         `json:"name"`
 	Properties map[string]any `json:"properties,omitempty"`
-	Context    contextPayload `json:"context,omitempty"`
+	Context    contextPayload `json:"context"`
 	Timestamp  time.Time      `json:"timestamp"`
 }
 
 type aliasPayload struct {
-	Source     string    `json:"source"`
+	Type       string    `json:"type"`
 	MessageID  string    `json:"message_id,omitempty"`
 	UserID     string    `json:"user_id,omitempty"`
 	PreviousID string    `json:"previous_id,omitempty"`
 	Timestamp  time.Time `json:"timestamp"`
+}
+
+type batchPayload struct {
+	Source string            `json:"source"`
+	Events []json.RawMessage `json:"events"`
 }
 
 type flushPayload struct {

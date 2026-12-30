@@ -1,4 +1,4 @@
-"""Request bodies for the event-spec server's analytics endpoints.
+"""Request bodies for the event-spec server: a batch of events, and the flush.
 
 They match the Go provider's: the same fields, with empty optional ones left out, property
 values keeping their JSON types, and RFC 3339 timestamps in Go's format. Tests compare them
@@ -8,7 +8,7 @@ with the Go provider's recorded bodies.
 from __future__ import annotations
 
 import json
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
 
 from event_spec import (
@@ -23,10 +23,10 @@ from event_spec import (
 Payload = dict[str, object]
 
 
-def track_body(source: str, msg: TrackMessage) -> Payload:
+def track_event(msg: TrackMessage) -> Payload:
     return _drop_empty(
         {
-            "source": source,
+            "type": "track",
             "message_id": msg.message_id,
             "event_name": msg.event_name,
             "properties": msg.properties,
@@ -37,11 +37,11 @@ def track_body(source: str, msg: TrackMessage) -> Payload:
     )
 
 
-def identify_body(source: str, msg: IdentifyMessage) -> Payload:
+def identify_event(msg: IdentifyMessage) -> Payload:
     # The user id is a top-level field here, not part of the context.
     return _drop_empty(
         {
-            "source": source,
+            "type": "identify",
             "message_id": msg.message_id,
             "user_id": msg.user_id,
             "traits": msg.traits,
@@ -52,10 +52,10 @@ def identify_body(source: str, msg: IdentifyMessage) -> Payload:
     )
 
 
-def group_body(source: str, msg: GroupMessage) -> Payload:
+def group_event(msg: GroupMessage) -> Payload:
     return _drop_empty(
         {
-            "source": source,
+            "type": "group",
             "message_id": msg.message_id,
             "group_id": msg.group_id,
             "traits": msg.traits,
@@ -66,10 +66,10 @@ def group_body(source: str, msg: GroupMessage) -> Payload:
     )
 
 
-def page_body(source: str, msg: PageMessage) -> Payload:
+def page_event(msg: PageMessage) -> Payload:
     return _drop_empty(
         {
-            "source": source,
+            "type": "page",
             "message_id": msg.message_id,
             "name": msg.name,
             "properties": msg.properties,
@@ -80,11 +80,11 @@ def page_body(source: str, msg: PageMessage) -> Payload:
     )
 
 
-def alias_body(source: str, msg: AliasMessage) -> Payload:
+def alias_event(msg: AliasMessage) -> Payload:
     # An alias carries no context.
     return _drop_empty(
         {
-            "source": source,
+            "type": "alias",
             "message_id": msg.message_id,
             "user_id": msg.user_id,
             "previous_id": msg.previous_id,
@@ -94,17 +94,22 @@ def alias_body(source: str, msg: AliasMessage) -> Payload:
     )
 
 
-def flush_body(source: str) -> Payload:
-    return {"source": source}
+def flush_body(source: str) -> bytes:
+    return encode({"source": source})
 
 
-def encode(payload: Payload) -> bytes:
-    """The JSON request body.
+def batch_body(source: str, events: Sequence[bytes]) -> bytes:
+    """The body of a batch of encoded events."""
+    return b'{"source":' + encode(source) + b',"events":[' + b",".join(events) + b"]}"
+
+
+def encode(value: object) -> bytes:
+    """``value`` as JSON.
 
     Raises ``ValueError`` for a NaN or infinite number, which JSON can't represent, and
     ``TypeError`` for a value of a type it has no form for.
     """
-    return json.dumps(payload, allow_nan=False, ensure_ascii=False, separators=(",", ":")).encode()
+    return json.dumps(value, allow_nan=False, ensure_ascii=False, separators=(",", ":")).encode()
 
 
 def format_timestamp(ts: datetime) -> str:

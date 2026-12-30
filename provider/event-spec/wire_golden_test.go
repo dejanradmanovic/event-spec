@@ -24,7 +24,8 @@ var updateWire = flag.Bool("update", false, "rewrite testdata/wire_bodies.json")
 // wireBodiesPath holds the request bodies this provider sends for a fixed set of inputs. Other
 // SDKs' event-spec providers (sdk/kotlin/provider-event-spec, sdk/python/packages/
 // event-spec-provider) build the same inputs and compare their bodies against this file, so it
-// is the cross-SDK reference for the wire format.
+// is the cross-SDK reference for the wire format. Each case is one call, sent in a batch of its
+// own; "flush" is what a flush sends after the batch.
 const wireBodiesPath = "testdata/wire_bodies.json"
 
 // The inputs below are mirrored in sdk/kotlin/provider-event-spec/src/test/kotlin/.../
@@ -136,7 +137,12 @@ func TestWireBodiesGolden(t *testing.T) {
 		if err := c.send(); err != nil {
 			t.Fatalf("%s: %v", c.name, err)
 		}
-		got[c.name] = bodies[i]
+		if c.name != "flush" { // the queued call's batch, then the request of the flush case
+			if err := p.Flush(ctx); err != nil {
+				t.Fatalf("%s: %v", c.name, err)
+			}
+		}
+		got[c.name] = bodies[2*i]
 	}
 
 	// MarshalIndent sorts map keys, so the file is stable across runs.
@@ -161,7 +167,7 @@ func TestWireBodiesGolden(t *testing.T) {
 	}
 	if !bytes.Equal(bytes.ReplaceAll(want, []byte("\r\n"), []byte("\n")), out) {
 		t.Errorf("%s is out of date with the provider's request bodies; run "+
-			"`go test ./provider/event-spec -update` and update the Kotlin and Python parity tests if the "+
+			"`go test ./provider/event-spec -update` and update the other SDKs' parity tests if the "+
 			"wire format changed on purpose", wireBodiesPath)
 	}
 }

@@ -236,9 +236,10 @@ def test_changes_nothing_without_an_sdk(exporter: InMemorySpanExporter) -> None:
     assert not trace.get_current_span().get_span_context().is_valid
 
 
-def test_the_providers_requests_carry_the_provider_spans_trace_context(
+def test_the_providers_requests_carry_the_current_trace_context(
     exporter: InMemorySpanExporter, tracer_provider: TracerProvider, server: Server
 ) -> None:
+    """The provider sends calls in batches, so its requests carry the span around the flush."""
     server.default_status = 202
     provider = EventSpecProvider(
         EventSpecConfig(
@@ -253,9 +254,11 @@ def test_the_providers_requests_carry_the_provider_spans_trace_context(
     )
     client = Client(providers=[provider], hooks=[OtelHook(tracer_provider)])
     client.identify("user-1", {"plan": "pro"})
+    with tracer_provider.get_tracer("test").start_as_current_span("flush"):
+        client.flush()
 
-    span = named(exporter, f"analytics identify {provider.metadata().name}")
-    (request,) = server.requests
+    span = named(exporter, "flush")
+    request = server.requests[0]
     headers = {k.lower(): v for k, v in request.headers.items()}
     trace_id = format(span.context.trace_id, "032x")
     span_id = format(span.context.span_id, "016x")

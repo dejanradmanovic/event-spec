@@ -47,10 +47,11 @@ func translatingErrors<T>(_ body: () throws -> T) throws -> T {
 /// analytics relay, which runs validation, sampling and the fan-out to vendors. The app needs
 /// only the server URL, an API key and a source name.
 ///
-/// All five operations are supported and each is one `POST /v1/<operation>` with a bearer token;
-/// any 2xx status counts as delivered. There is no client-side queue, as in the Go provider:
-/// `flush()` asks the server to drain its own queue. After `shutdown()`, every call throws
-/// `EventSpecError.shutdown`.
+/// All five operations are supported. Calls are queued and sent in batches, as `POST /v1/batch`
+/// with a bearer token: when a batch is full, by the call that fills it, and on a timer. A value
+/// JSON cannot represent is still reported on the call. Any 2xx status counts as delivered.
+/// Call `shutdown()` before the program ends, or the events still in the queue are lost. After
+/// it, every call throws `EventSpecError.shutdown`.
 public final class EventSpecProvider: Provider {
   public let metadata = ProviderMetadata(
     name: "event-spec",
@@ -59,89 +60,147 @@ public final class EventSpecProvider: Provider {
       track: true, identify: true, group: true, page: true, alias: true)
   )
 
-  private enum Path: String, CaseIterable {
-    case track = "/v1/track"
-    case identify = "/v1/identify"
-    case group = "/v1/group"
-    case page = "/v1/page"
-    case alias = "/v1/alias"
-    case flush = "/v1/flush"
-  }
-
   private let source: String
-  private let urls: [Path: URL]
+  private let flushURL: URL
   private let http: HTTPSender
+  private let queue: EventQueue<Data>
   private let state = ShutdownFlag()
 
   /// Throws `EventSpecError.invalidURL` when the base URL or proxy URL is malformed.
   public init(config: EventSpecConfig, transport: (any HTTPTransport)? = nil) throws {
     let pc = config.providerConfig
-    // Trailing slashes are dropped so "https://host/" does not produce "https://host//v1/track".
+    // Trailing slashes are dropped so "https://host/" does not produce "https://host//v1/batch".
     var base = Substring(config.baseURL)
     while base.hasSuffix("/") { base = base.dropLast() }
-    var urls: [Path: URL] = [:]
-    for path in Path.allCases {
-      urls[path] = try translatingErrors {
-        try resolveURL(endpoint: base + path.rawValue, config: pc)
-      }
+    func url(_ path: String) throws -> URL {
+      try translatingErrors { try resolveURL(endpoint: base + path, config: pc) }
     }
+    let batchURL = try url("/v1/batch")
     self.source = config.source
-    self.urls = urls
-    self.http = HTTPSender(
+    self.flushURL = try url("/v1/flush")
+    let http = HTTPSender(
       headers: ["Authorization": "Bearer \(config.apiKey)"],
       transport: transport ?? URLSessionTransport(timeout: pc.timeout),
       retry: pc.retry,
       rateLimit: pc.rateLimit,
       isSuccess: { (200..<300).contains($0) }
     )
+    self.http = http
+    let sender = BatchSender(source: config.source, url: batchURL, http: http)
+    var options = pc.queueOptions
+    options.batchSize = min(options.batchSize, BatchSender.maxEvents)
+    self.queue = EventQueue(options: options) { try await sender.send($0) }
   }
 
   public func track(_ message: TrackMessage) async throws {
-    try state.checkOpen()
-    try await post(.track, Requests.track(message, source: source))
+    try await enqueue { try Requests.track(message) }
   }
 
   public func identify(_ message: IdentifyMessage) async throws {
-    try state.checkOpen()
-    try await post(.identify, Requests.identify(message, source: source))
+    try await enqueue { try Requests.identify(message) }
   }
 
   public func group(_ message: GroupMessage) async throws {
-    try state.checkOpen()
-    try await post(.group, Requests.group(message, source: source))
+    try await enqueue { try Requests.group(message) }
   }
 
   public func page(_ message: PageMessage) async throws {
-    try state.checkOpen()
-    try await post(.page, Requests.page(message, source: source))
+    try await enqueue { try Requests.page(message) }
   }
 
   public func alias(_ message: AliasMessage) async throws {
-    try state.checkOpen()
-    try await post(.alias, Requests.alias(message, source: source))
+    try await enqueue { try Requests.alias(message) }
   }
 
-  /// Asks the server to drain its queue (`POST /v1/flush`) and waits for its answer.
+  /// Sends every queued call, then asks the server to send on what it holds itself
+  /// (`POST /v1/flush`) and waits for its answer.
   public func flush() async throws {
     try state.checkOpen()
-    try await post(.flush, Requests.flush(source: source))
+    try await queue.flush()
+    try await http.deliver(Requests.flush(source: source), to: flushURL)
   }
 
-  /// Flushes the server queue once, then closes: this and every later call throws
-  /// `EventSpecError.shutdown`, a second `shutdown()` included.
+  /// Does what `flush()` does, then closes: every later call throws `EventSpecError.shutdown`,
+  /// a second `shutdown()` included.
   public func shutdown() async throws {
     try state.close()
-    try await post(.flush, Requests.flush(source: source))
+    try await queue.shutdown()
+    try await http.deliver(Requests.flush(source: source), to: flushURL)
   }
 
-  private func post(_ path: Path, _ body: [String: Any]) async throws {
-    let data = try translatingErrors { try Requests.encode(body) }
-    // `urls` holds every `Path`, filled in `init`.
-    guard let url = urls[path] else { preconditionFailure("no URL for \(path)") }
+  private func enqueue(_ event: () throws -> [String: Any]) async throws {
+    try state.checkOpen()
+    let data = try translatingErrors { try Requests.encode(event()) }
     do {
-      try await http.post(data, to: url)
+      try await queue.enqueue(data)
+    } catch QueueError.closed {
+      throw EventSpecError.shutdown
+    }
+  }
+}
+
+extension HTTPSender {
+  /// `post`, reporting its errors as `EventSpecError`.
+  fileprivate func deliver(_ body: Data, to url: URL) async throws {
+    do {
+      try await post(body, to: url)
     } catch let error as HTTPDeliveryError {
       throw EventSpecError(error)
+    }
+  }
+}
+
+/// Sends encoded events to `/v1/batch`.
+private struct BatchSender: Sendable {
+  /// These keep a request below what servers accept: event-spec Cloud takes 500 events and 1 MiB.
+  static let maxEvents = 500
+  static let maxBytes = 900_000
+
+  let source: String
+  let url: URL
+  let http: HTTPSender
+
+  /// Sends queued calls in as many requests as their size needs.
+  func send(_ events: [Data]) async throws {
+    var requests: [[Data]] = []
+    var size = Self.maxBytes
+    for event in events {
+      if size + event.count > Self.maxBytes {
+        requests.append([])
+        size = 0
+      }
+      requests[requests.count - 1].append(event)
+      size += event.count + 1  // the comma
+    }
+    try await sendEach(requests)
+  }
+
+  /// Sends every request, also after one that fails; the first error is thrown at the end.
+  private func sendEach(_ requests: [[Data]]) async throws {
+    var firstError: (any Error)?
+    for events in requests {
+      do {
+        try await sendRequest(events)
+      } catch let error as CancellationError {
+        throw error
+      } catch {
+        firstError = firstError ?? error
+      }
+    }
+    if let firstError { throw firstError }
+  }
+
+  /// A server can refuse a whole request because of one event in it, so a refused request is
+  /// sent again as two halves, down to the event at fault. The events keep their message IDs,
+  /// so one that did arrive the first time isn't counted twice.
+  private func sendRequest(_ events: [Data]) async throws {
+    do {
+      try await http.deliver(Requests.batch(source: source, events: events), to: url)
+    } catch let error as EventSpecError {
+      guard error == .unexpectedStatus(400) || error == .unexpectedStatus(413), events.count > 1
+      else { throw error }
+      let half = events.count / 2
+      try await sendEach([Array(events[..<half]), Array(events[half...])])
     }
   }
 }

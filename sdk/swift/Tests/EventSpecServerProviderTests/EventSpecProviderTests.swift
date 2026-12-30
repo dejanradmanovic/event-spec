@@ -78,6 +78,24 @@ func body(_ transport: FakeTransport, _ index: Int = 0) throws -> [String: Any] 
   return try #require(JSONSerialization.jsonObject(with: request.body) as? [String: Any])
 }
 
+/// The only event of the batch that request `index` is.
+func event(_ transport: FakeTransport, _ index: Int = 0) throws -> [String: Any] {
+  let events = try #require(try body(transport, index)["events"] as? [[String: Any]])
+  #expect(events.count == 1)
+  return try #require(events.first)
+}
+
+/// The message IDs of each batch.
+func batches(_ transport: FakeTransport) throws -> [[String]] {
+  try transport.requests.indices.filter { transport.requests[$0].url.path == "/v1/batch" }.map {
+    let events = try #require(try body(transport, $0)["events"] as? [[String: Any]])
+    return events.compactMap { $0["message_id"] as? String }
+  }
+}
+
+/// A batch of one, so a call sends its event itself.
+func direct(_ config: inout ProviderConfig) { config.batchSize = 1 }
+
 /// The `MessageContext` the Go fixtures used.
 let fixtureContext = MessageContext(
   ipAddress: "1.2.3.4", userAgent: "UA/1.0", locale: "en-US", os: ["name": "iOS"],
@@ -90,7 +108,7 @@ struct EventSpecPayloadTests {
   @Test func trackMatchesGo() async throws {
     let transport = FakeTransport()
     let long = String(repeating: "é", count: 1500)
-    try await makeProvider(transport).track(
+    try await makeProvider(transport, direct).track(
       TrackMessage(
         messageId: "msg-001", timestamp: fixtureTime, eventName: "Button Clicked",
         properties: [
@@ -101,88 +119,88 @@ struct EventSpecPayloadTests {
         userId: "user-42", anonymousId: "anon-99", context: fixtureContext))
 
     let expected = #"""
-      {"source":"ios-app","message_id":"msg-001","event_name":"Button Clicked","properties":{"button":"signup","count":3,"long":"\#(long)","nested":{"depth":{"x":1},"tags":["a",1,false]},"none":null,"ok":true,"price":9.5},"context":{"user_id":"user-42","anonymous_id":"anon-99","attributes":{"beta":true,"build":42,"ip_address":"1.2.3.4","locale":"en-US","os":{"name":"iOS"},"session_id":"sess-abc","user_agent":"UA/1.0"}},"timestamp":"2026-01-01T12:00:00.123Z"}
+      {"source":"ios-app","events":[{"type":"track","message_id":"msg-001","event_name":"Button Clicked","properties":{"button":"signup","count":3,"long":"\#(long)","nested":{"depth":{"x":1},"tags":["a",1,false]},"none":null,"ok":true,"price":9.5},"context":{"user_id":"user-42","anonymous_id":"anon-99","attributes":{"beta":true,"build":42,"ip_address":"1.2.3.4","locale":"en-US","os":{"name":"iOS"},"session_id":"sess-abc","user_agent":"UA/1.0"}},"timestamp":"2026-01-01T12:00:00.123Z"}]}
       """#
-    #expect(transport.requests.first?.url.absoluteString == "https://events.test/v1/track")
+    #expect(transport.requests.first?.url.absoluteString == "https://events.test/v1/batch")
     #expect(try canonical(transport.requests[0].body) == canonical(expected))
   }
 
   @Test func bareTrackMatchesGo() async throws {
     let transport = FakeTransport()
-    try await makeProvider(transport).track(
+    try await makeProvider(transport, direct).track(
       TrackMessage(
         messageId: "msg-002", timestamp: fixtureTime.addingTimeInterval(1), eventName: "Bare"))
 
     let expected = #"""
-      {"source":"ios-app","message_id":"msg-002","event_name":"Bare","context":{},"timestamp":"2026-01-01T12:00:01.123Z"}
+      {"source":"ios-app","events":[{"type":"track","message_id":"msg-002","event_name":"Bare","context":{},"timestamp":"2026-01-01T12:00:01.123Z"}]}
       """#
     #expect(try canonical(transport.requests[0].body) == canonical(expected))
   }
 
   @Test func identifyMatchesGo() async throws {
     let transport = FakeTransport()
-    try await makeProvider(transport).identify(
+    try await makeProvider(transport, direct).identify(
       IdentifyMessage(
         messageId: "msg-010", timestamp: fixtureTime, userId: "user-1", anonymousId: "anon-1",
         traits: ["email": "user@example.com", "age": 30], context: fixtureContext))
 
     let expected = #"""
-      {"source":"ios-app","message_id":"msg-010","user_id":"user-1","traits":{"age":30,"email":"user@example.com"},"context":{"anonymous_id":"anon-1","attributes":{"beta":true,"build":42,"ip_address":"1.2.3.4","locale":"en-US","os":{"name":"iOS"},"session_id":"sess-abc","user_agent":"UA/1.0"}},"timestamp":"2026-01-01T12:00:00.123Z"}
+      {"source":"ios-app","events":[{"type":"identify","message_id":"msg-010","user_id":"user-1","traits":{"age":30,"email":"user@example.com"},"context":{"anonymous_id":"anon-1","attributes":{"beta":true,"build":42,"ip_address":"1.2.3.4","locale":"en-US","os":{"name":"iOS"},"session_id":"sess-abc","user_agent":"UA/1.0"}},"timestamp":"2026-01-01T12:00:00.123Z"}]}
       """#
-    #expect(transport.requests.first?.url.path == "/v1/identify")
+    #expect(transport.requests.first?.url.path == "/v1/batch")
     #expect(try canonical(transport.requests[0].body) == canonical(expected))
   }
 
   @Test func groupMatchesGo() async throws {
     let transport = FakeTransport()
-    try await makeProvider(transport).group(
+    try await makeProvider(transport, direct).group(
       GroupMessage(
         messageId: "msg-020", timestamp: fixtureTime, userId: "user-1", anonymousId: "anon-1",
         groupId: "acme-corp", traits: ["plan": "enterprise", "seats": 50]))
 
     let expected = #"""
-      {"source":"ios-app","message_id":"msg-020","group_id":"acme-corp","traits":{"plan":"enterprise","seats":50},"context":{"user_id":"user-1","anonymous_id":"anon-1"},"timestamp":"2026-01-01T12:00:00.123Z"}
+      {"source":"ios-app","events":[{"type":"group","message_id":"msg-020","group_id":"acme-corp","traits":{"plan":"enterprise","seats":50},"context":{"user_id":"user-1","anonymous_id":"anon-1"},"timestamp":"2026-01-01T12:00:00.123Z"}]}
       """#
-    #expect(transport.requests.first?.url.path == "/v1/group")
+    #expect(transport.requests.first?.url.path == "/v1/batch")
     #expect(try canonical(transport.requests[0].body) == canonical(expected))
   }
 
   @Test func pageMatchesGo() async throws {
     let transport = FakeTransport()
-    try await makeProvider(transport).page(
+    try await makeProvider(transport, direct).page(
       PageMessage(
         messageId: "msg-030", timestamp: fixtureTime, anonymousId: "anon-1", name: "Home",
         properties: ["path": "/"]))
 
     let expected = #"""
-      {"source":"ios-app","message_id":"msg-030","name":"Home","properties":{"path":"/"},"context":{"anonymous_id":"anon-1"},"timestamp":"2026-01-01T12:00:00.123Z"}
+      {"source":"ios-app","events":[{"type":"page","message_id":"msg-030","name":"Home","properties":{"path":"/"},"context":{"anonymous_id":"anon-1"},"timestamp":"2026-01-01T12:00:00.123Z"}]}
       """#
-    #expect(transport.requests.first?.url.path == "/v1/page")
+    #expect(transport.requests.first?.url.path == "/v1/batch")
     #expect(try canonical(transport.requests[0].body) == canonical(expected))
   }
 
   @Test func aliasMatchesGo() async throws {
     let transport = FakeTransport()
-    try await makeProvider(transport).alias(
+    try await makeProvider(transport, direct).alias(
       AliasMessage(
         messageId: "msg-040", timestamp: fixtureTime, userId: "user-new", previousId: "anon-old",
         context: fixtureContext))
 
     let expected = #"""
-      {"source":"ios-app","message_id":"msg-040","user_id":"user-new","previous_id":"anon-old","timestamp":"2026-01-01T12:00:00.123Z"}
+      {"source":"ios-app","events":[{"type":"alias","message_id":"msg-040","user_id":"user-new","previous_id":"anon-old","timestamp":"2026-01-01T12:00:00.123Z"}]}
       """#
-    #expect(transport.requests.first?.url.path == "/v1/alias")
+    #expect(transport.requests.first?.url.path == "/v1/batch")
     #expect(try canonical(transport.requests[0].body) == canonical(expected))
   }
 
   @Test func wholeSecondTimestampMatchesGo() async throws {
     let transport = FakeTransport()
-    try await makeProvider(transport).identify(
+    try await makeProvider(transport, direct).identify(
       IdentifyMessage(
         messageId: "msg-050", timestamp: Date(timeIntervalSince1970: 1_767_268_800), userId: "u"))
 
     let expected = #"""
-      {"source":"ios-app","message_id":"msg-050","user_id":"u","context":{},"timestamp":"2026-01-01T12:00:00Z"}
+      {"source":"ios-app","events":[{"type":"identify","message_id":"msg-050","user_id":"u","context":{},"timestamp":"2026-01-01T12:00:00Z"}]}
       """#
     #expect(try canonical(transport.requests[0].body) == canonical(expected))
   }
@@ -208,7 +226,7 @@ struct EventSpecPayloadTests {
 
   @Test func valuesKeepTheirJSONTypes() async throws {
     let transport = FakeTransport()
-    try await makeProvider(transport).track(
+    try await makeProvider(transport, direct).track(
       TrackMessage(
         messageId: "m", timestamp: fixtureTime, eventName: "E",
         properties: [
@@ -218,7 +236,7 @@ struct EventSpecPayloadTests {
         ],
         context: MessageContext(extra: ["count": 7])))
 
-    let props = try #require(try body(transport)["properties"] as? [String: Any])
+    let props = try #require(try event(transport)["properties"] as? [String: Any])
     #expect(props["int"] as? Int == 3)
     #expect(props["double"] as? Double == 2.5)
     #expect(props["bool"] as? Bool == false)
@@ -250,7 +268,9 @@ struct EventSpecPayloadTests {
           messageId: "m", timestamp: fixtureTime, userId: "u",
           context: MessageContext(extra: ["o": Opaque()])))
     }
-    #expect(transport.requests.isEmpty)
+    // The flush has nothing to send but itself.
+    try await provider.flush()
+    #expect(transport.requests.map(\.url.path) == ["/v1/flush"])
   }
 }
 
@@ -352,6 +372,71 @@ struct EventSpecProviderTests {
     await #expect(throws: EventSpecError.shutdown) { try await provider.flush() }
   }
 
+  // MARK: - Batches
+
+  private func track(
+    _ provider: EventSpecProvider, _ ids: String..., properties: [String: Any?] = [:]
+  ) async throws {
+    for id in ids {
+      try await provider.track(
+        TrackMessage(
+          messageId: id, timestamp: fixtureTime, eventName: "E", properties: properties))
+    }
+  }
+
+  @Test func callsAreSentInOneBatchInOrder() async throws {
+    let transport = FakeTransport()
+    let provider = try makeProvider(transport)
+    try await track(provider, "1")
+    try await provider.identify(
+      IdentifyMessage(messageId: "2", timestamp: fixtureTime, userId: "u"))
+    try await provider.group(GroupMessage(messageId: "3", timestamp: fixtureTime, groupId: "g"))
+    try await provider.page(PageMessage(messageId: "4", timestamp: fixtureTime, name: "P"))
+    try await provider.alias(
+      AliasMessage(messageId: "5", timestamp: fixtureTime, userId: "u", previousId: "p"))
+    #expect(transport.requests.isEmpty)
+    try await provider.shutdown()
+    #expect(try batches(transport) == [["1", "2", "3", "4", "5"]])
+    #expect(transport.requests.map(\.url.path) == ["/v1/batch", "/v1/flush"])
+  }
+
+  @Test func aFullBatchIsSentWithoutAFlush() async throws {
+    let transport = FakeTransport()
+    let provider = try makeProvider(transport) { $0.batchSize = 2 }
+    try await track(provider, "1", "2", "3")
+    #expect(try batches(transport) == [["1", "2"]])
+  }
+
+  @Test func aBatchIsSplitByBytes() async throws {
+    let transport = FakeTransport()
+    let provider = try makeProvider(transport)
+    let text = String(repeating: "é", count: 200_000)  // two bytes each
+    try await track(provider, "1", "2", "3", properties: ["text": text])
+    try await provider.shutdown()
+    #expect(try batches(transport) == [["1", "2"], ["3"]])
+  }
+
+  @Test func aRefusedBatchIsSentAgainInHalves() async throws {
+    for code in [400, 413] {
+      let transport = FakeTransport([
+        .status(code), .status(202), .status(code), .status(code), .status(202),
+      ])
+      let provider = try makeProvider(transport)
+      try await track(provider, "1", "2", "3", "4")
+      await #expect(throws: EventSpecError.unexpectedStatus(code)) { try await provider.flush() }
+      #expect(
+        try batches(transport) == [["1", "2", "3", "4"], ["1", "2"], ["3", "4"], ["3"], ["4"]])
+    }
+  }
+
+  @Test func aBatchRefusedForAnotherReasonIsNotSplit() async throws {
+    let transport = FakeTransport([.status(401)])
+    let provider = try makeProvider(transport)
+    try await track(provider, "1", "2")
+    await #expect(throws: EventSpecError.unexpectedStatus(401)) { try await provider.shutdown() }
+    #expect(try batches(transport) == [["1", "2"]])
+  }
+
   // MARK: - Proxy and rate limiting
 
   @Test func reverseProxyRewritesEveryEndpoint() async throws {
@@ -365,12 +450,12 @@ struct EventSpecProviderTests {
 
     #expect(
       transport.requests.map(\.url.absoluteString) == [
-        "https://proxy.example.com/es/v1/page", "https://proxy.example.com/es/v1/flush",
+        "https://proxy.example.com/es/v1/batch", "https://proxy.example.com/es/v1/flush",
       ])
   }
 
   @Test func invalidURLsAreRejectedAtInit() {
-    #expect(throws: EventSpecError.invalidURL("not a url/v1/track")) {
+    #expect(throws: EventSpecError.invalidURL("not a url/v1/batch")) {
       _ = try makeProvider(FakeTransport(), baseURL: "not a url")
     }
     #expect(throws: EventSpecError.invalidURL("::bad")) {
@@ -429,12 +514,13 @@ struct EventSpecProviderTests {
     let pageResult = try await client.page(name: "Home")
     try await client.flush()
 
-    let track = try body(transport, 0)
+    let events = try #require(try body(transport)["events"] as? [[String: Any]])
+    let track = try #require(events.first)
     #expect(track["event_name"] as? String == "Product Viewed")
     #expect((track["context"] as? [String: Any])?["user_id"] as? String == "user-7")
     #expect((track["properties"] as? [String: Any])?["qty"] as? Int == 2)
     #expect(pageResult.failed.isEmpty)
     #expect(
-      transport.requests.map(\.url.path) == ["/v1/track", "/v1/page", "/v1/flush"])
+      transport.requests.map(\.url.path) == ["/v1/batch", "/v1/flush"])
   }
 }

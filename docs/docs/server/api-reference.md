@@ -330,6 +330,16 @@ Send a mix of event types in a single request. The top-level `context` provides 
 
 **Response `202 Accepted`**
 
+Every item that can be sent is sent. The response has no body when all of them were. Otherwise it names the ones that were rejected, for example because they don't match their spec, by their place in `events`:
+
+```json
+{ "rejected": [{ "index": 1, "error": "event_name is required" }] }
+```
+
+The server also logs a warning. Sending a rejected item again gives the same result.
+
+**Response `400 Bad Request`** — the body isn't valid JSON, `source` is missing or unknown, or an item has an unknown `type`. Nothing was sent.
+
 ---
 
 ### POST /v1/flush

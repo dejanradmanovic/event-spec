@@ -69,8 +69,36 @@ const baseAlias: AliasMessage = {
   context: {},
 };
 
+// The tests name the fields they look at; a missing one fails the comparison.
+interface SentEvent extends Record<string, unknown> {
+  message_id: string;
+  context: Record<string, unknown> & { attributes: Record<string, unknown> };
+}
+const bodyOf = (call: unknown[]) =>
+  JSON.parse((call as [string, RequestInit])[1].body as string) as {
+    source: string;
+    events: SentEvent[];
+  };
+
 describe('EventSpecProvider', () => {
   let mockFetch: ReturnType<typeof vi.fn>;
+
+  // sentEvent flushes p and returns the one event it sent, checking the request around it.
+  async function sentEvent(p: EventSpecProvider, type: string): Promise<SentEvent> {
+    expect(mockFetch).not.toHaveBeenCalled();
+    await p.flush();
+    expect(mockFetch.mock.calls.map((c) => c[0])).toEqual([
+      `${BASE_URL}/v1/batch`,
+      `${BASE_URL}/v1/flush`,
+    ]);
+    const body = bodyOf(mockFetch.mock.calls[0]!);
+    expect(body.source).toBe(SOURCE);
+    expect(body.events).toHaveLength(1);
+    const event = body.events[0]!;
+    expect(event.type).toBe(type);
+    expect(event).not.toHaveProperty('source');
+    return event;
+  }
 
   beforeEach(() => {
     mockFetch = vi.fn().mockResolvedValue({ ok: true, json: async () => ({}) } as Response);
@@ -103,19 +131,11 @@ describe('EventSpecProvider', () => {
 
   // ── track ─────────────────────────────────────────────────────────────────
 
-  it('track POSTs to /v1/track with auth header', async () => {
+  it('track sends an event with identity in context', async () => {
     const p = makeProvider();
     await p.track(baseTrack);
 
-    expect(mockFetch).toHaveBeenCalledWith(
-      `${BASE_URL}/v1/track`,
-      expect.objectContaining({
-        method: 'POST',
-        headers: expect.objectContaining({ Authorization: `Bearer ${API_KEY}` }),
-      }),
-    );
-    const body = JSON.parse((mockFetch.mock.calls[0] as [string, RequestInit])[1].body as string);
-    expect(body.source).toBe(SOURCE);
+    const body = await sentEvent(p, 'track');
     expect(body.event_name).toBe('Button Clicked');
     expect(body.context.user_id).toBe('u1');
     expect(body.context.anonymous_id).toBe('a1');
@@ -124,16 +144,11 @@ describe('EventSpecProvider', () => {
 
   // ── identify ──────────────────────────────────────────────────────────────
 
-  it('identify POSTs to /v1/identify with user_id top-level and anonymous_id in context', async () => {
+  it('identify sends an event with user_id top-level and anonymous_id in context', async () => {
     const p = makeProvider();
     await p.identify(baseIdentify);
 
-    expect(mockFetch).toHaveBeenCalledWith(
-      `${BASE_URL}/v1/identify`,
-      expect.objectContaining({ method: 'POST' }),
-    );
-    const body = JSON.parse((mockFetch.mock.calls[0] as [string, RequestInit])[1].body as string);
-    expect(body.source).toBe(SOURCE);
+    const body = await sentEvent(p, 'identify');
     expect(body.user_id).toBe('u1');
     expect(body.traits).toEqual({ email: 'a@b.com' });
     // anonymous_id must be in context, not at the top level.
@@ -143,15 +158,11 @@ describe('EventSpecProvider', () => {
 
   // ── group ─────────────────────────────────────────────────────────────────
 
-  it('group POSTs to /v1/group with group_id and identity in context', async () => {
+  it('group sends an event with group_id and identity in context', async () => {
     const p = makeProvider();
     await p.group(baseGroup);
 
-    expect(mockFetch).toHaveBeenCalledWith(
-      `${BASE_URL}/v1/group`,
-      expect.objectContaining({ method: 'POST' }),
-    );
-    const body = JSON.parse((mockFetch.mock.calls[0] as [string, RequestInit])[1].body as string);
+    const body = await sentEvent(p, 'group');
     expect(body.group_id).toBe('org-1');
     // user_id and anonymous_id must be in context, not at the top level.
     expect(body.user_id).toBeUndefined();
@@ -162,15 +173,11 @@ describe('EventSpecProvider', () => {
 
   // ── page ──────────────────────────────────────────────────────────────────
 
-  it('page POSTs to /v1/page with name and identity in context', async () => {
+  it('page sends an event with name and identity in context', async () => {
     const p = makeProvider();
     await p.page(basePage);
 
-    expect(mockFetch).toHaveBeenCalledWith(
-      `${BASE_URL}/v1/page`,
-      expect.objectContaining({ method: 'POST' }),
-    );
-    const body = JSON.parse((mockFetch.mock.calls[0] as [string, RequestInit])[1].body as string);
+    const body = await sentEvent(p, 'page');
     expect(body.name).toBe('/home');
     // user_id and anonymous_id must be in context, not at the top level.
     expect(body.user_id).toBeUndefined();
@@ -181,15 +188,11 @@ describe('EventSpecProvider', () => {
 
   // ── alias ─────────────────────────────────────────────────────────────────
 
-  it('alias POSTs to /v1/alias with previous_id', async () => {
+  it('alias sends an event with previous_id', async () => {
     const p = makeProvider();
     await p.alias(baseAlias);
 
-    expect(mockFetch).toHaveBeenCalledWith(
-      `${BASE_URL}/v1/alias`,
-      expect.objectContaining({ method: 'POST' }),
-    );
-    const body = JSON.parse((mockFetch.mock.calls[0] as [string, RequestInit])[1].body as string);
+    const body = await sentEvent(p, 'alias');
     expect(body.user_id).toBe('new-user');
     expect(body.previous_id).toBe('old-anon');
   });
@@ -251,7 +254,7 @@ describe('EventSpecProvider', () => {
       context: { userAgent: 'TestBot/1.0', ipAddress: '1.2.3.4', extra: { session_id: 'sess-1' } },
     });
 
-    const body = JSON.parse((mockFetch.mock.calls[0] as [string, RequestInit])[1].body as string);
+    const body = await sentEvent(p, 'track');
     expect(body.context.attributes.user_agent).toBe('TestBot/1.0');
     expect(body.context.attributes.ip_address).toBe('1.2.3.4');
     expect(body.context.attributes.session_id).toBe('sess-1');
@@ -266,10 +269,11 @@ describe('EventSpecProvider', () => {
       proxyMode: 'reverse_proxy',
     });
     await p.track(baseTrack);
+    await p.flush();
 
     const calledURL = (mockFetch.mock.calls[0] as [string])[0];
     expect(calledURL).toMatch(/^https:\/\/proxy\.internal/);
-    expect(calledURL).toContain('/v1/track');
+    expect(calledURL).toContain('/v1/batch');
   });
 
   // ── error propagation ─────────────────────────────────────────────────────
@@ -277,7 +281,9 @@ describe('EventSpecProvider', () => {
   it('propagates non-ok HTTP responses as errors', async () => {
     mockFetch.mockResolvedValue({ ok: false, status: 400 } as Response);
     const p = makeProvider();
-    await expect(p.track(baseTrack)).rejects.toThrow('400');
+    await p.track(baseTrack);
+    await expect(p.flush()).rejects.toThrow('400');
+    expect(mockFetch).toHaveBeenCalledTimes(1); // no /v1/flush after a failure
   });
 
   it('sends requests through config.fetch instead of the global fetch', async () => {
@@ -292,8 +298,109 @@ describe('EventSpecProvider', () => {
       fetch: custom,
     });
     await p.identify(baseIdentify);
-    expect(custom).toHaveBeenCalledTimes(1);
-    expect(custom.mock.calls[0][0]).toBe('https://events.example.com/v1/identify');
+    await p.flush();
+    expect(custom).toHaveBeenCalledTimes(2);
+    expect(custom.mock.calls[0][0]).toBe('https://events.example.com/v1/batch');
     expect(globalFetch).not.toHaveBeenCalled();
+  });
+
+  // ── batches ───────────────────────────────────────────────────────────────
+
+  // batches answers each batch with the status answer picks, and returns the message IDs of
+  // the batches sent.
+  function batches(answer: (ids: string[]) => number = () => 202): string[][] {
+    const sent: string[][] = [];
+    mockFetch.mockImplementation(async (url: string, init: RequestInit) => {
+      if (!url.endsWith('/v1/batch')) return new Response(null, { status: 202 });
+      const ids = bodyOf([url, init]).events.map((e) => e.message_id);
+      sent.push(ids);
+      return new Response(null, { status: answer(ids) });
+    });
+    return sent;
+  }
+  const track = (p: EventSpecProvider, messageId: string, properties = {}) =>
+    p.track({ ...baseTrack, messageId, properties });
+
+  it('keeps the order of different calls', async () => {
+    const sent = batches();
+    const p = makeProvider();
+    await track(p, '1');
+    await p.identify({ ...baseIdentify, messageId: '2' });
+    await p.group({ ...baseGroup, messageId: '3' });
+    await p.page({ ...basePage, messageId: '4' });
+    await p.alias({ ...baseAlias, messageId: '5' });
+    await p.shutdown();
+    expect(sent).toEqual([['1', '2', '3', '4', '5']]);
+  });
+
+  it('sends a full batch without a flush', async () => {
+    const sent = batches();
+    const p = makeProvider({ batchSize: 2 });
+    await track(p, '1');
+    expect(sent).toEqual([]);
+    await track(p, '2');
+    await vi.waitFor(() => expect(sent).toEqual([['1', '2']]));
+    await p.shutdown();
+  });
+
+  it('flush waits for a batch that is already on its way', async () => {
+    let finished = false;
+    mockFetch.mockImplementation(async (url: string) => {
+      if (url.endsWith('/v1/batch')) {
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        finished = true;
+      }
+      return new Response(null, { status: 202 });
+    });
+    const p = makeProvider({ batchSize: 1 });
+    await track(p, '1');
+    await p.flush();
+    expect(finished).toBe(true);
+    await p.shutdown();
+  });
+
+  it('splits a batch by bytes', async () => {
+    const sent = batches();
+    const p = makeProvider();
+    // é is one character and two bytes.
+    for (const id of ['1', '2', '3']) await track(p, id, { text: 'é'.repeat(200_000) });
+    await p.shutdown();
+    expect(sent).toEqual([['1', '2'], ['3']]);
+  });
+
+  it.each([400, 413])('sends a batch refused with %i again in halves', async (status) => {
+    const sent = batches((ids) => (ids.includes('3') ? status : 202));
+    const p = makeProvider({ retryConfig: { maxRetries: 2, initialBackoffMs: 1 } });
+    for (const id of ['1', '2', '3', '4']) await track(p, id);
+    await expect(p.flush()).rejects.toThrow(String(status));
+    expect(sent).toEqual([['1', '2', '3', '4'], ['1', '2'], ['3', '4'], ['3'], ['4']]);
+    await p.shutdown();
+  });
+
+  it('does not split or retry a batch refused for another reason', async () => {
+    const sent = batches(() => 401);
+    const p = makeProvider({ retryConfig: { maxRetries: 2, initialBackoffMs: 1 } });
+    await track(p, '1');
+    await track(p, '2');
+    await expect(p.shutdown()).rejects.toThrow('401');
+    expect(sent).toEqual([['1', '2']]);
+  });
+
+  it('retries a server error with the same events', async () => {
+    let calls = 0;
+    const sent = batches(() => (++calls === 1 ? 503 : 202));
+    const p = makeProvider({ retryConfig: { maxRetries: 2, initialBackoffMs: 1 } });
+    await track(p, '1');
+    await p.shutdown();
+    expect(sent).toEqual([['1'], ['1']]);
+  });
+
+  it('shutdown sends the batches after one that fails', async () => {
+    const sent = batches((ids) => (ids.includes('1') ? 401 : 202));
+    // Too few for a full batch, so all of them are left for the shutdown.
+    const p = makeProvider();
+    for (const id of ['1', '2', '3']) await track(p, id, { text: 'x'.repeat(500_000) });
+    await expect(p.shutdown()).rejects.toThrow('401');
+    expect(sent).toEqual([['1'], ['2'], ['3']]);
   });
 });

@@ -7,6 +7,7 @@ from collections.abc import Sequence
 
 from event_spec import (
     AliasMessage,
+    EventQueue,
     EventSpecError,
     GroupMessage,
     Hook,
@@ -14,6 +15,7 @@ from event_spec import (
     PageMessage,
     ProviderCapabilities,
     ProviderMetadata,
+    QueueClosedError,
     RateLimiter,
     TrackMessage,
     Transport,
@@ -23,17 +25,22 @@ from event_spec import (
 from .config import EventSpecConfig
 from .requests import (
     Payload,
-    alias_body,
+    alias_event,
+    batch_body,
     encode,
     flush_body,
-    group_body,
-    identify_body,
-    page_body,
-    track_body,
+    group_event,
+    identify_event,
+    page_event,
+    track_event,
 )
 
 NAME = "event-spec"
 VERSION = "1.0.0"
+
+# These keep a request below what servers accept: event-spec Cloud takes 500 events and 1 MiB.
+MAX_REQUEST_EVENTS = 500
+MAX_REQUEST_BYTES = 900_000
 
 _METADATA = ProviderMetadata(
     name=NAME,
@@ -63,10 +70,10 @@ class EventSpecProvider:
     """Forwards every call to an event-spec server, which runs validation, sampling and
     delivery to the configured analytics providers.
 
-    Each call is one request to the server's ``/v1/track``, ``/v1/identify``,
-    ``/v1/group``, ``/v1/page`` or ``/v1/alias`` endpoint and returns when the server has
-    accepted it, so a failure is reported on the call that caused it. ``flush`` asks the
-    server to send what it has queued.
+    Calls are queued and sent in batches from a background thread, so they return before
+    their event is sent. A value JSON can't represent is still reported on the call. A failed
+    background send is logged, and ``flush`` and ``shutdown`` raise the first failure of
+    what they send. What is queued when the interpreter exits normally is sent then.
     """
 
     def __init__(self, config: EventSpecConfig) -> None:
@@ -77,6 +84,14 @@ class EventSpecProvider:
         self._rate_limiter = RateLimiter(config.provider_config.rate_limit)
         self._closed = False
         self._lock = threading.Lock()
+        pc = config.provider_config
+        self._queue: EventQueue[bytes] = EventQueue(
+            self._send_batch,
+            batch_size=min(pc.batch_size, MAX_REQUEST_EVENTS),
+            flush_interval=pc.flush_interval,
+            max_size=pc.max_queue_size,
+            overflow=pc.overflow_policy,
+        )
 
     def __repr__(self) -> str:
         return f"EventSpecProvider(base_url={self._base_url!r}, source={self._source!r})"
@@ -89,41 +104,92 @@ class EventSpecProvider:
         return ()
 
     def track(self, msg: TrackMessage) -> None:
-        self._post("/v1/track", track_body(self._source, msg))
+        self._enqueue(track_event(msg))
 
     def identify(self, msg: IdentifyMessage) -> None:
-        self._post("/v1/identify", identify_body(self._source, msg))
+        self._enqueue(identify_event(msg))
 
     def group(self, msg: GroupMessage) -> None:
-        self._post("/v1/group", group_body(self._source, msg))
+        self._enqueue(group_event(msg))
 
     def page(self, msg: PageMessage) -> None:
-        self._post("/v1/page", page_body(self._source, msg))
+        self._enqueue(page_event(msg))
 
     def alias(self, msg: AliasMessage) -> None:
-        self._post("/v1/alias", alias_body(self._source, msg))
+        self._enqueue(alias_event(msg))
 
     def flush(self) -> None:
-        """Asks the server to send everything it has queued, and waits for its answer."""
+        """Sends every queued call, then asks the server to send on what it holds itself, and
+        waits for its answer."""
+        self._check_open()
+        try:
+            self._queue.flush()
+        except QueueClosedError:
+            raise ProviderShutdownError from None
         self._post("/v1/flush", flush_body(self._source))
 
     def shutdown(self) -> None:
-        """Flushes the server's queue, then closes the provider. Every later call raises
+        """Does what ``flush`` does, then closes the provider. Every later call raises
         :class:`ProviderShutdownError`."""
         with self._lock:
             if self._closed:
                 raise ProviderShutdownError
             self._closed = True
-        self._send("/v1/flush", flush_body(self._source))
+        self._queue.shutdown()
+        self._post("/v1/flush", flush_body(self._source))
 
-    def _post(self, path: str, payload: Payload) -> None:
+    def _check_open(self) -> None:
         with self._lock:
             if self._closed:
                 raise ProviderShutdownError
-        self._send(path, payload)
 
-    def _send(self, path: str, payload: Payload) -> None:
-        body = encode(payload)
+    def _enqueue(self, event: Payload) -> None:
+        self._check_open()
+        try:
+            self._queue.enqueue(encode(event))
+        except QueueClosedError:
+            raise ProviderShutdownError from None
+
+    def _send_batch(self, events: list[bytes]) -> None:
+        """Sends queued calls in as many requests as their size needs."""
+        requests: list[list[bytes]] = []
+        size = MAX_REQUEST_BYTES
+        for event in events:
+            if size + len(event) > MAX_REQUEST_BYTES:
+                requests.append([])
+                size = 0
+            requests[-1].append(event)
+            size += len(event) + 1  # the comma
+        self._send_each(requests)
+
+    def _send_each(self, requests: list[list[bytes]]) -> None:
+        """One request that fails doesn't stop the ones after it; the first error is raised
+        at the end."""
+        first_error: Exception | None = None
+        for events in requests:
+            try:
+                self._send_events(events)
+            except Exception as err:
+                first_error = first_error or err
+        if first_error is not None:
+            raise first_error
+
+    def _send_events(self, events: list[bytes]) -> None:
+        """Sends one request.
+
+        A server can refuse a whole request because of one event in it, so a refused request
+        is sent again as two halves, down to the event at fault. The events keep their message
+        IDs, so one that did arrive the first time isn't counted twice.
+        """
+        try:
+            self._post("/v1/batch", batch_body(self._source, events))
+        except EventSpecServerError as err:
+            if err.status not in (400, 413) or len(events) < 2:
+                raise
+            half = len(events) // 2
+            self._send_each([events[:half], events[half:]])
+
+    def _post(self, path: str, body: bytes) -> None:
         self._rate_limiter.wait()
         status = self._transport.request(
             "POST",

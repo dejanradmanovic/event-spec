@@ -2,10 +2,10 @@ import EventSpecAnalytics
 import EventSpecHTTP
 import Foundation
 
-/// Request bodies for the server's analytics relay (`docs/docs/server/api-reference.md`). They
+/// The events of a batch, and the request bodies, for the server's analytics relay (`docs/docs/server/api-reference.md`). They
 /// match the Go provider's payload types (`provider/event-spec/provider.go`) field for field:
 ///
-/// - `source` and `timestamp` are always present, and so is `context`, except on alias
+/// - `type` and `timestamp` are always present, and so is `context`, except on alias
 /// - empty strings and empty maps are omitted, as Go's `omitempty` does, except `event_name`,
 ///   `group_id` and `name`, which Go always sends
 /// - `context.attributes` holds every `MessageContext` field under the attribute name the client
@@ -16,8 +16,8 @@ import Foundation
 ///   payload against the event's schema
 /// - `message_id` stays the same when a request is retried, so the server can tell a repeat
 enum Requests {
-  static func track(_ m: TrackMessage, source: String) throws -> [String: Any] {
-    var body: [String: Any] = ["source": source, "event_name": m.eventName]
+  static func track(_ m: TrackMessage) throws -> [String: Any] {
+    var body: [String: Any] = ["type": "track", "event_name": m.eventName]
     put(&body, "message_id", m.messageId)
     put(&body, "properties", try coerce(m.properties, path: "properties"))
     body["context"] = try context(userId: m.userId, anonymousId: m.anonymousId, m.context)
@@ -26,8 +26,8 @@ enum Requests {
   }
 
   /// Identify carries `user_id` at the top level; its context holds only `anonymous_id`.
-  static func identify(_ m: IdentifyMessage, source: String) throws -> [String: Any] {
-    var body: [String: Any] = ["source": source]
+  static func identify(_ m: IdentifyMessage) throws -> [String: Any] {
+    var body: [String: Any] = ["type": "identify"]
     put(&body, "message_id", m.messageId)
     put(&body, "user_id", m.userId)
     put(&body, "traits", try coerce(m.traits, path: "traits"))
@@ -36,8 +36,8 @@ enum Requests {
     return body
   }
 
-  static func group(_ m: GroupMessage, source: String) throws -> [String: Any] {
-    var body: [String: Any] = ["source": source, "group_id": m.groupId]
+  static func group(_ m: GroupMessage) throws -> [String: Any] {
+    var body: [String: Any] = ["type": "group", "group_id": m.groupId]
     put(&body, "message_id", m.messageId)
     put(&body, "traits", try coerce(m.traits, path: "traits"))
     body["context"] = try context(userId: m.userId, anonymousId: m.anonymousId, m.context)
@@ -45,8 +45,8 @@ enum Requests {
     return body
   }
 
-  static func page(_ m: PageMessage, source: String) throws -> [String: Any] {
-    var body: [String: Any] = ["source": source, "name": m.name]
+  static func page(_ m: PageMessage) throws -> [String: Any] {
+    var body: [String: Any] = ["type": "page", "name": m.name]
     put(&body, "message_id", m.messageId)
     put(&body, "properties", try coerce(m.properties, path: "properties"))
     body["context"] = try context(userId: m.userId, anonymousId: m.anonymousId, m.context)
@@ -55,8 +55,8 @@ enum Requests {
   }
 
   /// Alias sends no context, as in Go.
-  static func alias(_ m: AliasMessage, source: String) throws -> [String: Any] {
-    var body: [String: Any] = ["source": source]
+  static func alias(_ m: AliasMessage) throws -> [String: Any] {
+    var body: [String: Any] = ["type": "alias"]
     put(&body, "message_id", m.messageId)
     put(&body, "user_id", m.userId)
     put(&body, "previous_id", m.previousId)
@@ -64,8 +64,17 @@ enum Requests {
     return body
   }
 
-  static func flush(source: String) -> [String: Any] {
-    ["source": source]
+  static func flush(source: String) throws -> Data {
+    try encode(["source": source])
+  }
+
+  /// The body of a batch of encoded events.
+  static func batch(source: String, events: [Data]) throws -> Data {
+    var body = try flush(source: source).dropLast()  // without its "}"
+    body.append(contentsOf: #","events":["#.utf8)
+    body.append(contentsOf: events.joined(separator: ",".utf8))
+    body.append(contentsOf: "]}".utf8)
+    return Data(body)
   }
 
   static func encode(_ body: [String: Any]) throws -> Data {

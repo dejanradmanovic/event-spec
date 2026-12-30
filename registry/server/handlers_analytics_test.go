@@ -619,3 +619,37 @@ func TestServer_Track_HooksDisabled_NoUnknownEventWarning(t *testing.T) {
 		t.Errorf("want no warning with hooks disabled:\n%s", logs.String())
 	}
 }
+
+// TestServer_Batch_RejectedItemsDontStopTheOthers verifies that an event that can't be sent is
+// named in the answer, and the ones after it are still sent.
+func TestServer_Batch_RejectedItemsDontStopTheOthers(t *testing.T) {
+	c, url := collect(t)
+	s := newRelayServer(t, url)
+	body := s.call("POST", "/v1/batch", `{"source": "app", "events": [
+		{"type": "track", "event_name": "first"},
+		{"type": "track"},
+		{"type": "page"},
+		{"type": "track", "event_name": "last"}]}`, http.StatusAccepted)
+	s.stop()
+	want(t, c, "first", "last")
+
+	var got server.BatchResponse
+	if err := json.Unmarshal(body, &got); err != nil {
+		t.Fatalf("%v: %s", err, body)
+	}
+	if len(got.Rejected) != 2 || got.Rejected[0].Index != 1 || got.Rejected[1].Index != 2 ||
+		got.Rejected[0].Error != "event_name is required" || got.Rejected[1].Error != "name is required" {
+		t.Errorf("rejected = %+v", got.Rejected)
+	}
+}
+
+// TestServer_Batch_UnknownTypeSendsNothing verifies that a batch is refused before any of it is
+// sent, so the sender can fix it and send all of it again.
+func TestServer_Batch_UnknownTypeSendsNothing(t *testing.T) {
+	c, url := collect(t)
+	s := newRelayServer(t, url)
+	s.call("POST", "/v1/batch", `{"source": "app", "events": [
+		{"type": "track", "event_name": "first"}, {"type": "screen"}]}`, http.StatusBadRequest)
+	s.stop()
+	want(t, c)
+}

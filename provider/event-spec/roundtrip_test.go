@@ -84,17 +84,21 @@ func TestContextAttributesReachTheRelay(t *testing.T) {
 	relay := analytics.NewClient(analytics.WithProviders(relayed))
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var req struct {
-			EventName string `json:"event_name"`
-			Context   struct {
-				Attributes map[string]any `json:"attributes"`
-			} `json:"context"`
+			Events []struct {
+				EventName string `json:"event_name"`
+				Context   struct {
+					Attributes map[string]any `json:"attributes"`
+				} `json:"context"`
+			} `json:"events"`
 		}
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 			t.Error(err)
 		}
-		if err := relay.Track(r.Context(), analytics.Event{Name: req.EventName},
-			analytics.WithContextOverride(analytics.AnalyticsContext{Attributes: req.Context.Attributes})); err != nil {
-			t.Error(err)
+		for _, e := range req.Events {
+			if err := relay.Track(r.Context(), analytics.Event{Name: e.EventName},
+				analytics.WithContextOverride(analytics.AnalyticsContext{Attributes: e.Context.Attributes})); err != nil {
+				t.Error(err)
+			}
 		}
 		w.WriteHeader(http.StatusAccepted)
 	}))
@@ -107,6 +111,10 @@ func TestContextAttributesReachTheRelay(t *testing.T) {
 	sender := analytics.NewClient(analytics.WithProviders(p))
 	if err := sender.Track(ctx, analytics.Event{Name: "Clicked"},
 		analytics.WithContextOverride(analytics.AnalyticsContext{Attributes: attrs})); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := sender.Flush(ctx); err != nil {
 		t.Fatal(err)
 	}
 

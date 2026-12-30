@@ -433,7 +433,7 @@ server_provider = EventSpecProvider(
 </TabItem>
 </Tabs>
 
-Requests made during a call carry that call's provider span. A provider that batches events sends them later, in a request of its own that is not part of any one call's trace. Amplitude batches `track` calls, while its `identify`, `group` and `alias` calls are sent straight away and carry the trace context.
+Requests made during a call carry that call's provider span. A provider that batches events sends them later, in a request of its own that is not part of any one call's trace; a request made by `flush()` carries the span around the flush. The event-spec server provider batches every call. Amplitude batches `track` calls, while its `identify`, `group` and `alias` calls are sent straight away and carry the trace context.
 
 ## Without an OpenTelemetry SDK
 

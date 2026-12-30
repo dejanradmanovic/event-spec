@@ -23,5 +23,5 @@ class EventSpecConfig:
     """The name of the calling application, such as ``web-app``, sent with every call."""
     secret_type: SecretType = SecretType.INLINE
     provider_config: ProviderConfig = field(default_factory=ProviderConfig)
-    """Retry, rate limit, proxy and timeout settings. The batching settings don't apply:
-    every call is sent as it is made."""
+    """Batching, queue, retry, rate limit, proxy and timeout settings. A request never holds
+    more than 500 events, whatever the batch size."""

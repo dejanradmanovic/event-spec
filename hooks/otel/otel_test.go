@@ -323,11 +323,12 @@ func BenchmarkTrackWithNoopTracer(b *testing.B) {
 	}
 }
 
-// TestProviderRequestsCarryTheProviderSpan sends calls through the real event-spec server
+// TestProviderRequestsCarryTheCurrentSpan sends a call through the real event-spec server
 // provider, whose transport is wrapped with otel.Transport, and checks each request's
-// traceparent names the provider span.
-func TestProviderRequestsCarryTheProviderSpan(t *testing.T) {
-	tp, rec := newTracing(t)
+// traceparent names the span it is sent under. The provider sends calls in batches, so that is
+// the span around the flush.
+func TestProviderRequestsCarryTheCurrentSpan(t *testing.T) {
+	tp, _ := newTracing(t)
 	prev := otel.GetTextMapPropagator()
 	otel.SetTextMapPropagator(propagation.TraceContext{})
 	t.Cleanup(func() { otel.SetTextMapPropagator(prev) })
@@ -357,16 +358,20 @@ func TestProviderRequestsCarryTheProviderSpan(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	provSpan := byName(rec.Ended())["analytics track "+p.Metadata().Name]
-	if provSpan == nil {
-		t.Fatalf("no provider span in %v", rec.Ended())
+	ctx, span := tp.Tracer("test").Start(context.Background(), "flush")
+	if err := client.Flush(ctx); err != nil {
+		t.Fatal(err)
 	}
-	if len(traceparents) != 1 {
+	span.End()
+
+	if len(traceparents) != 2 { // the batch, then the server's own flush
 		t.Fatalf("requests %d", len(traceparents))
 	}
-	want := "00-" + provSpan.SpanContext().TraceID().String() + "-" + provSpan.SpanContext().SpanID().String() + "-01"
-	if traceparents[0] != want {
-		t.Errorf("traceparent %q, want %q", traceparents[0], want)
+	want := "00-" + span.SpanContext().TraceID().String() + "-" + span.SpanContext().SpanID().String() + "-01"
+	for _, got := range traceparents {
+		if got != want {
+			t.Errorf("traceparent %q, want %q", got, want)
+		}
 	}
 }
 

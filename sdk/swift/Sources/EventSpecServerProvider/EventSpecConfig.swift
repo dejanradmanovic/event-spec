@@ -1,6 +1,6 @@
 import EventSpecAnalytics
 
-/// Settings for `EventSpecProvider`. Retry, proxy, rate limiting and the request timeout live in
+/// Settings for `EventSpecProvider`. Batching, retry, proxy, rate limiting and the request timeout live in
 /// the shared `providerConfig`; the server URL, API key and source name are the only fields of
 /// this provider's own.
 ///
@@ -8,13 +8,13 @@ import EventSpecAnalytics
 /// not leak it.
 public struct EventSpecConfig: Sendable, CustomStringConvertible, CustomDebugStringConvertible {
   /// The event-spec server root, such as `https://events.internal`. Requests go to
-  /// `baseURL + "/v1/track"` and so on.
+  /// `baseURL + "/v1/batch"`.
   public var baseURL: String
   /// Sent as `Authorization: Bearer <apiKey>`.
   public var apiKey: String
   /// Names the calling application (the server's "source"), such as `ios-app`.
   public var source: String
-  /// Batching settings are unused: like the Go provider, each call is one request.
+  /// A request never holds more than 500 events, whatever the batch size.
   public var providerConfig: ProviderConfig
 
   public init(

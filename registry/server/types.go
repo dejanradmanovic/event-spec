@@ -110,6 +110,18 @@ type BatchRequest struct {
 	Events  []BatchItem  `json:"events"`
 }
 
+// BatchResponse is the body of the 202 answer to POST /v1/batch when some of the events were
+// rejected. When none were, the answer has no body.
+type BatchResponse struct {
+	Rejected []BatchRejection `json:"rejected"`
+}
+
+// BatchRejection says why an event of a batch wasn't sent. Index is its place in events.
+type BatchRejection struct {
+	Index int    `json:"index"`
+	Error string `json:"error"`
+}
+
 // FlushRequest is the optional body for POST /v1/flush.
 // An empty Source flushes all cached per-source clients.
 type FlushRequest struct {

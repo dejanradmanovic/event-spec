@@ -6,6 +6,8 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.min
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
@@ -17,10 +19,33 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
+// These keep a request below what servers accept: event-spec Cloud takes 500 events and 1 MiB.
+private const val MAX_REQUEST_EVENTS = 500
+private const val MAX_REQUEST_BYTES = 900_000
+
+private val RETRYABLE_STATUSES = setOf(429, 500, 502, 503, 504)
+
+// StatusException is an answer other than 2xx.
+private class StatusException(val status: Int, url: String) :
+    Exception("event-spec provider: unexpected status $status from $url")
+
+// QueuedEvent is a call as it goes into a batch: its JSON, and how many bytes that is.
+private class QueuedEvent(val json: String) {
+  val bytes = json.encodeToByteArray().size
+}
+
 // EventSpecProvider is a thin-client Provider that forwards every analytics call
 // to an event-spec runtime ingestion server over HTTP.
+//
+// Calls are queued and sent in batches: when a batch is full, by the call that fills it, and
+// every flushIntervalMs, in scope. Call shutdown() before the program ends, or the events
+// still in the queue are lost.
+//
 // Capabilities: Track ✅, Identify ✅, Group ✅, Page ✅, Alias ✅.
-class EventSpecProvider(private val config: EventSpecConfig) : Provider {
+class EventSpecProvider(
+    private val config: EventSpecConfig,
+    scope: CoroutineScope = CoroutineScope(Dispatchers.Default),
+) : Provider {
 
   private val json = Json { encodeDefaults = false }
   private val pc = config.providerConfig
@@ -32,6 +57,18 @@ class EventSpecProvider(private val config: EventSpecConfig) : Provider {
   private val rateMutex = Mutex()
   private var nextSendTime = 0L
   private val closed = AtomicBoolean(false)
+  private val queue =
+      EventQueue<QueuedEvent>(
+          onFlush = ::sendBatch,
+          opts =
+              QueueOptions(
+                  maxSize = pc.maxQueueSize,
+                  batchSize = min(pc.batchSize, MAX_REQUEST_EVENTS),
+                  flushIntervalMs = pc.flushIntervalMs,
+                  overflowPolicy = pc.overflowPolicy,
+              ),
+          scope = scope,
+      )
 
   override fun metadata() =
       ProviderMetadata(
@@ -51,11 +88,10 @@ class EventSpecProvider(private val config: EventSpecConfig) : Provider {
 
   override suspend fun track(msg: TrackMessage) {
     checkOpen()
-    post(
-        "/v1/track",
+    enqueue(
         json.encodeToString(
-            TrackRequest(
-                source = config.source,
+            TrackItem(
+                type = "track",
                 messageId = msg.messageId.ifEmpty { null },
                 eventName = msg.eventName,
                 properties = toJson(msg.properties, "properties"),
@@ -73,11 +109,10 @@ class EventSpecProvider(private val config: EventSpecConfig) : Provider {
 
   override suspend fun identify(msg: IdentifyMessage) {
     checkOpen()
-    post(
-        "/v1/identify",
+    enqueue(
         json.encodeToString(
-            IdentifyRequest(
-                source = config.source,
+            IdentifyItem(
+                type = "identify",
                 messageId = msg.messageId.ifEmpty { null },
                 userId = msg.userId.ifEmpty { null },
                 traits = toJson(msg.traits, "traits"),
@@ -94,11 +129,10 @@ class EventSpecProvider(private val config: EventSpecConfig) : Provider {
 
   override suspend fun group(msg: GroupMessage) {
     checkOpen()
-    post(
-        "/v1/group",
+    enqueue(
         json.encodeToString(
-            GroupRequest(
-                source = config.source,
+            GroupItem(
+                type = "group",
                 messageId = msg.messageId.ifEmpty { null },
                 groupId = msg.groupId,
                 traits = toJson(msg.traits, "traits"),
@@ -116,11 +150,10 @@ class EventSpecProvider(private val config: EventSpecConfig) : Provider {
 
   override suspend fun page(msg: PageMessage) {
     checkOpen()
-    post(
-        "/v1/page",
+    enqueue(
         json.encodeToString(
-            PageRequest(
-                source = config.source,
+            PageItem(
+                type = "page",
                 messageId = msg.messageId.ifEmpty { null },
                 name = msg.name,
                 properties = toJson(msg.properties, "properties"),
@@ -138,11 +171,10 @@ class EventSpecProvider(private val config: EventSpecConfig) : Provider {
 
   override suspend fun alias(msg: AliasMessage) {
     checkOpen()
-    post(
-        "/v1/alias",
+    enqueue(
         json.encodeToString(
-            AliasRequest(
-                source = config.source,
+            AliasItem(
+                type = "alias",
                 messageId = msg.messageId.ifEmpty { null },
                 userId = msg.userId.ifEmpty { null },
                 previousId = msg.previousId.ifEmpty { null },
@@ -152,16 +184,70 @@ class EventSpecProvider(private val config: EventSpecConfig) : Provider {
     )
   }
 
+  // flush sends every queued call, then asks the server to send on what it holds itself.
   override suspend fun flush() {
     checkOpen()
+    queue.flushAll()
     post("/v1/flush", json.encodeToString(FlushRequest(source = config.source)))
   }
 
+  // shutdown does what flush does, then every later call throws.
   override suspend fun shutdown() {
     if (!closed.compareAndSet(false, true)) {
       throw IllegalStateException("event-spec provider: already shut down")
     }
+    queue.shutdown()
     post("/v1/flush", json.encodeToString(FlushRequest(source = config.source)))
+  }
+
+  private suspend fun enqueue(event: String) = queue.enqueue(QueuedEvent(event))
+
+  // sendBatch sends queued calls in as many requests as their size needs.
+  private suspend fun sendBatch(events: List<QueuedEvent>) {
+    val requests = mutableListOf<MutableList<QueuedEvent>>()
+    var size = MAX_REQUEST_BYTES
+    for (event in events) {
+      if (size + event.bytes > MAX_REQUEST_BYTES) {
+        requests += mutableListOf<QueuedEvent>()
+        size = 0
+      }
+      requests.last() += event
+      size += event.bytes + 1 // the comma
+    }
+    sendEach(requests)
+  }
+
+  // sendEach sends every request, also after one that fails; the first error is thrown at the
+  // end.
+  private suspend fun sendEach(requests: List<List<QueuedEvent>>) {
+    var firstError: Exception? = null
+    for (events in requests) {
+      try {
+        sendEvents(events)
+      } catch (e: CancellationException) {
+        throw e
+      } catch (e: Exception) {
+        firstError = firstError ?: e
+      }
+    }
+    firstError?.let { throw it }
+  }
+
+  // sendEvents sends one request. A server can refuse a whole request because of one event in
+  // it, so a refused request is sent again as two halves, down to the event at fault. The
+  // events keep their message IDs, so one that did arrive the first time isn't counted twice.
+  private suspend fun sendEvents(events: List<QueuedEvent>) {
+    val source = JsonPrimitive(config.source)
+    try {
+      post(
+          "/v1/batch",
+          events.joinToString(",", """{"source":$source,"events":[""", "]}") { it.json },
+      )
+    } catch (e: StatusException) {
+      if (e.status !in setOf(400, 413) || events.size < 2) throw e
+      val half = events.size / 2
+      sendEach(listOf(events.take(half), events.drop(half)))
+    }
   }
 
   private fun checkOpen() {
@@ -192,8 +278,11 @@ class EventSpecProvider(private val config: EventSpecConfig) : Provider {
       try {
         postJson(effectiveBaseUrl + path, body)
         return
+      } catch (e: CancellationException) {
+        throw e
       } catch (e: Exception) {
         lastError = e
+        if (e is StatusException && e.status !in RETRYABLE_STATUSES) break
       }
     }
     throw lastError ?: Exception("event-spec provider: request to $path failed")
@@ -216,7 +305,7 @@ class EventSpecProvider(private val config: EventSpecConfig) : Provider {
 
           val status = conn.responseCode
           if (status < 200 || status >= 300) {
-            throw Exception("event-spec provider: unexpected status $status from $url")
+            throw StatusException(status, url)
           }
         } finally {
           conn.disconnect()
