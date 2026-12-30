@@ -118,7 +118,7 @@ client.identify("user-123", mapOf(
 ## Group
 
 ```kotlin
-client.group("user-123", "org-456", mapOf(
+client.group("org-456", mapOf(
     "name" to "Acme Corp",
     "plan" to "enterprise",
 ))
@@ -127,7 +127,7 @@ client.group("user-123", "org-456", mapOf(
 ## Page
 
 ```kotlin
-client.page("user-123", "Checkout", mapOf("url" to "/checkout"))
+client.page("Checkout", mapOf("url" to "/checkout"))
 ```
 
 ## Alias

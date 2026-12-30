@@ -16,7 +16,7 @@ https://event-spec.io/eclipse/
 
 Check **Event Spec**, click **Next** and follow the steps, then restart Eclipse. The plugin is signed, and Eclipse may ask you to trust the key, `90F5 2345 F675 F51F C607 EE55 9055 D557 9C74 0B9C`. **Help ▸ Check for Updates** then finds new versions.
 
-The update site has the versions after 0.22.0. To install one by hand, for example offline, download `event-spec-eclipse-<version>.zip` from its [GitHub release](https://github.com/dejanradmanovic/event-spec/releases), and in **Add…** click **Archive…** and pick the file.
+The update site has versions 1.0.0 and later. To install one by hand, for example offline, download `event-spec-eclipse-<version>.zip` from its [GitHub release](https://github.com/dejanradmanovic/event-spec/releases), and in **Add…** click **Archive…** and pick the file.
 
 The plugin needs LSP4E, the TextMate grammars (TM4E) for YAML and the Generic Editor. Most Eclipse packages have them. If yours doesn't, Eclipse installs them from its own update site along with the plugin.
 

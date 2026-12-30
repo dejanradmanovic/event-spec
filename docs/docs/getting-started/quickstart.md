@@ -211,13 +211,14 @@ func main() {
 ```typescript title="index.ts"
 import { Client } from '@event-spec/api';
 import { AmplitudeProvider } from '@event-spec/provider-amplitude';
-import { productViewed, ProductViewedCategory } from './analytics/generated';
+import { EventSpec } from './analytics/generated';
 
 const amp = new AmplitudeProvider({ apiKey: process.env.AMPLITUDE_API_KEY! });
 const client = new Client({ providers: [amp] });
+const es = new EventSpec(client);
 
-await client.productViewed({
-    category: ProductViewedCategory.Electronics,
+await es.productViewed({
+    category: 'electronics',
     productId: 'SKU-123',
 });
 ```

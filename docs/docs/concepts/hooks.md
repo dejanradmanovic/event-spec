@@ -279,11 +279,11 @@ Hooks can be registered at three scopes:
 
 ```go
 // API-level (applies to all clients)
-analytics.AddGlobalHook(myHook)
+analytics.AddGlobalHooks(myHook)
 
 // Client-level
 client := analytics.NewClient(
-    analytics.WithHooks(validation.New(lookup), sampling.New(samplingHook)),
+    analytics.WithHooks(validation.New(lookup, logger), sampling.New(lookup)),
 )
 
 // Provider-level (from Provider.Hooks())

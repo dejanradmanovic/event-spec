@@ -43,7 +43,7 @@ body:
       placeholder: |
         OS: macOS 15.0
         Go: 1.26.0
-        event-spec: v0.1.0
+        event-spec: v1.0.0
     validations:
       required: true
 

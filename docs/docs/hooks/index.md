@@ -104,13 +104,13 @@ class MyHook(BaseHook):
 // Client-level hooks
 client := analytics.NewClient(
     analytics.WithHooks(
-        validation.New(lookup),
-        sampling.New(cfg),
+        validation.New(lookup, logger),
+        sampling.New(lookup),
     ),
 )
 
 // API-level (applies to all clients)
-analytics.AddGlobalHook(myCustomHook)
+analytics.AddGlobalHooks(myCustomHook)
 ```
 
 </TabItem>
@@ -119,7 +119,7 @@ analytics.AddGlobalHook(myCustomHook)
 ```typescript
 // Client-level hooks
 const client = new Client({
-  hooks: [new ValidationHook(lookup), new SamplingHook(cfg)],
+  hooks: [new ValidationHook(schemaLookup, console), new SamplingHook(samplingLookup)],
 });
 
 // API-level (applies to all clients)

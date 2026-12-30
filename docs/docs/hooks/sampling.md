@@ -19,11 +19,16 @@ import TabItem from '@theme/TabItem';
 <TabItem value="go" label="Go">
 
 ```go
-import "github.com/dejanradmanovic/event-spec/hooks/sampling"
+import (
+    "github.com/dejanradmanovic/event-spec/hooks/sampling"
+    "github.com/dejanradmanovic/event-spec/spec"
+)
 
-hook := sampling.New(sampling.Config{
-    Strategy: sampling.UserIDHash,
-    Rate:     0.1,  // 10% of users
+hook := sampling.New(func(eventName string) (*spec.EventDef, bool) {
+    return &spec.EventDef{Hooks: &spec.HookConfig{Sampling: &spec.SamplingConfig{
+        Strategy: spec.SamplingUserIDHash,
+        Rate:     0.1, // 10% of users
+    }}}, true
 })
 ```
 
@@ -31,12 +36,10 @@ hook := sampling.New(sampling.Config{
 <TabItem value="ts" label="TypeScript">
 
 ```typescript
-import { SamplingHook, SamplingStrategy } from '@event-spec/api';
+import { SamplingHook } from '@event-spec/api';
 
-const hook = new SamplingHook({
-    strategy: SamplingStrategy.UserIdHash,
-    rate: 0.1,  // 10% of users
-});
+// 10% of users
+const hook = new SamplingHook((eventName) => ({ strategy: 'user_id_hash', rate: 0.1 }));
 ```
 
 </TabItem>
@@ -85,9 +88,11 @@ Randomly samples each event independently. Good for high-cardinality events wher
 <TabItem value="go" label="Go">
 
 ```go
-hook := sampling.New(sampling.Config{
-    Strategy: sampling.Random,
-    Rate:     0.05,  // 5% of events
+hook := sampling.New(func(eventName string) (*spec.EventDef, bool) {
+    return &spec.EventDef{Hooks: &spec.HookConfig{Sampling: &spec.SamplingConfig{
+        Strategy: spec.SamplingRandom,
+        Rate:     0.05, // 5% of events
+    }}}, true
 })
 ```
 
@@ -95,10 +100,8 @@ hook := sampling.New(sampling.Config{
 <TabItem value="ts" label="TypeScript">
 
 ```typescript
-const hook = new SamplingHook({
-    strategy: SamplingStrategy.Random,
-    rate: 0.05,  // 5% of events
-});
+// 5% of events
+const hook = new SamplingHook((eventName) => ({ strategy: 'random', rate: 0.05 }));
 ```
 
 </TabItem>
@@ -140,7 +143,7 @@ hooks:
     rate: 0.5
 ```
 
-The hook reads this config from the event's spec and overrides the global default when present. The Go hook looks the spec up in the registry. In the other languages, `event-spec generate` writes each event's policy to the generated catalog, so the hook needs only its lookup:
+The Go hook takes a function that finds an event's spec, for example [in the registry](validation.md). In the other languages, `event-spec generate` writes each event's policy to the generated catalog, so the hook needs only its lookup:
 
 | Language | Hook |
 |----------|------|
