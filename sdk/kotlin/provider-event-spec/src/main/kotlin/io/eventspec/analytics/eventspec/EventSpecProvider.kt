@@ -56,6 +56,7 @@ class EventSpecProvider(private val config: EventSpecConfig) : Provider {
         json.encodeToString(
             TrackRequest(
                 source = config.source,
+                messageId = msg.messageId.ifEmpty { null },
                 eventName = msg.eventName,
                 properties = toJson(msg.properties, "properties"),
                 context =
@@ -77,6 +78,7 @@ class EventSpecProvider(private val config: EventSpecConfig) : Provider {
         json.encodeToString(
             IdentifyRequest(
                 source = config.source,
+                messageId = msg.messageId.ifEmpty { null },
                 userId = msg.userId.ifEmpty { null },
                 traits = toJson(msg.traits, "traits"),
                 context =
@@ -97,6 +99,7 @@ class EventSpecProvider(private val config: EventSpecConfig) : Provider {
         json.encodeToString(
             GroupRequest(
                 source = config.source,
+                messageId = msg.messageId.ifEmpty { null },
                 groupId = msg.groupId,
                 traits = toJson(msg.traits, "traits"),
                 context =
@@ -118,6 +121,7 @@ class EventSpecProvider(private val config: EventSpecConfig) : Provider {
         json.encodeToString(
             PageRequest(
                 source = config.source,
+                messageId = msg.messageId.ifEmpty { null },
                 name = msg.name,
                 properties = toJson(msg.properties, "properties"),
                 context =
@@ -139,6 +143,7 @@ class EventSpecProvider(private val config: EventSpecConfig) : Provider {
         json.encodeToString(
             AliasRequest(
                 source = config.source,
+                messageId = msg.messageId.ifEmpty { null },
                 userId = msg.userId.ifEmpty { null },
                 previousId = msg.previousId.ifEmpty { null },
                 timestamp = msg.timestamp.toString(),

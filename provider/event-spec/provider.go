@@ -77,6 +77,7 @@ func (p *ServerProvider) Track(ctx context.Context, msg provider.TrackMessage) e
 	}
 	return p.post(ctx, "/v1/track", trackPayload{
 		Source:     p.source,
+		MessageID:  msg.MessageID,
 		EventName:  msg.EventName,
 		Properties: msg.Properties,
 		Context: contextPayload{
@@ -94,9 +95,10 @@ func (p *ServerProvider) Identify(ctx context.Context, msg provider.IdentifyMess
 		return ErrShutdown
 	}
 	return p.post(ctx, "/v1/identify", identifyPayload{
-		Source: p.source,
-		UserID: msg.UserID,
-		Traits: msg.Traits,
+		Source:    p.source,
+		MessageID: msg.MessageID,
+		UserID:    msg.UserID,
+		Traits:    msg.Traits,
 		Context: contextPayload{
 			AnonymousID: msg.AnonymousID,
 			Attributes:  buildAttributes(msg.MessageContext),
@@ -111,9 +113,10 @@ func (p *ServerProvider) Group(ctx context.Context, msg provider.GroupMessage) e
 		return ErrShutdown
 	}
 	return p.post(ctx, "/v1/group", groupPayload{
-		Source:  p.source,
-		GroupID: msg.GroupID,
-		Traits:  msg.Traits,
+		Source:    p.source,
+		MessageID: msg.MessageID,
+		GroupID:   msg.GroupID,
+		Traits:    msg.Traits,
 		Context: contextPayload{
 			UserID:      msg.UserID,
 			AnonymousID: msg.AnonymousID,
@@ -130,6 +133,7 @@ func (p *ServerProvider) Page(ctx context.Context, msg provider.PageMessage) err
 	}
 	return p.post(ctx, "/v1/page", pagePayload{
 		Source:     p.source,
+		MessageID:  msg.MessageID,
 		Name:       msg.Name,
 		Properties: msg.Properties,
 		Context: contextPayload{
@@ -148,6 +152,7 @@ func (p *ServerProvider) Alias(ctx context.Context, msg provider.AliasMessage) e
 	}
 	return p.post(ctx, "/v1/alias", aliasPayload{
 		Source:     p.source,
+		MessageID:  msg.MessageID,
 		UserID:     msg.UserID,
 		PreviousID: msg.PreviousID,
 		Timestamp:  msg.Timestamp,
@@ -254,6 +259,7 @@ type contextPayload struct {
 
 type trackPayload struct {
 	Source     string         `json:"source"`
+	MessageID  string         `json:"message_id,omitempty"`
 	EventName  string         `json:"event_name"`
 	Properties map[string]any `json:"properties,omitempty"`
 	Context    contextPayload `json:"context"`
@@ -262,6 +268,7 @@ type trackPayload struct {
 
 type identifyPayload struct {
 	Source    string         `json:"source"`
+	MessageID string         `json:"message_id,omitempty"`
 	UserID    string         `json:"user_id,omitempty"`
 	Traits    map[string]any `json:"traits,omitempty"`
 	Context   contextPayload `json:"context,omitempty"`
@@ -270,6 +277,7 @@ type identifyPayload struct {
 
 type groupPayload struct {
 	Source    string         `json:"source"`
+	MessageID string         `json:"message_id,omitempty"`
 	GroupID   string         `json:"group_id"`
 	Traits    map[string]any `json:"traits,omitempty"`
 	Context   contextPayload `json:"context,omitempty"`
@@ -278,6 +286,7 @@ type groupPayload struct {
 
 type pagePayload struct {
 	Source     string         `json:"source"`
+	MessageID  string         `json:"message_id,omitempty"`
 	Name       string         `json:"name"`
 	Properties map[string]any `json:"properties,omitempty"`
 	Context    contextPayload `json:"context,omitempty"`
@@ -286,6 +295,7 @@ type pagePayload struct {
 
 type aliasPayload struct {
 	Source     string    `json:"source"`
+	MessageID  string    `json:"message_id,omitempty"`
 	UserID     string    `json:"user_id,omitempty"`
 	PreviousID string    `json:"previous_id,omitempty"`
 	Timestamp  time.Time `json:"timestamp"`

@@ -15,6 +15,7 @@ type trackOptions struct {
 	noop            bool
 	status          string
 	timestamp       time.Time       // zero: when the call is made
+	messageID       string          // "": a new one for each provider
 	destinations    map[string]bool // nil: every provider
 	contextProps    map[string]bool // nil: every context attribute
 	priority        string          // property_priority; "" means event_wins
@@ -96,6 +97,16 @@ func WithStatus(status string) TrackOption {
 func WithTimestamp(at time.Time) TrackOption {
 	return func(o *trackOptions) {
 		o.timestamp = at
+	}
+}
+
+// WithMessageID gives the call's message this ID, for a call that relays an event another
+// program sent. Every provider gets the same one, so a destination that knows message IDs can
+// count an event once that was sent twice. "" means a new ID for each provider, as without the
+// option.
+func WithMessageID(id string) TrackOption {
+	return func(o *trackOptions) {
+		o.messageID = id
 	}
 }
 

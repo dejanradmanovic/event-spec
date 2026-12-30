@@ -65,6 +65,7 @@ export class EventSpecProvider implements Provider {
   async track(msg: TrackMessage): Promise<void> {
     await this.post('/v1/track', {
       source: this.source,
+      message_id: msg.messageId || undefined,
       event_name: msg.eventName,
       properties: msg.properties,
       context: buildContext(msg),
@@ -75,6 +76,7 @@ export class EventSpecProvider implements Provider {
   async identify(msg: IdentifyMessage): Promise<void> {
     await this.post('/v1/identify', {
       source: this.source,
+      message_id: msg.messageId || undefined,
       user_id: msg.userId,
       traits: msg.traits,
       context: buildContext(msg),
@@ -85,6 +87,7 @@ export class EventSpecProvider implements Provider {
   async group(msg: GroupMessage): Promise<void> {
     await this.post('/v1/group', {
       source: this.source,
+      message_id: msg.messageId || undefined,
       group_id: msg.groupId,
       traits: msg.traits,
       context: buildContext(msg),
@@ -95,6 +98,7 @@ export class EventSpecProvider implements Provider {
   async page(msg: PageMessage): Promise<void> {
     await this.post('/v1/page', {
       source: this.source,
+      message_id: msg.messageId || undefined,
       name: msg.name,
       properties: msg.properties,
       context: buildContext(msg),
@@ -105,6 +109,7 @@ export class EventSpecProvider implements Provider {
   async alias(msg: AliasMessage): Promise<void> {
     await this.post('/v1/alias', {
       source: this.source,
+      message_id: msg.messageId || undefined,
       user_id: msg.userId,
       previous_id: msg.previousId,
       timestamp: msg.timestamp.toISOString(),

@@ -139,6 +139,12 @@ Changing or deleting a source or a destination takes effect on the next event: t
 
 A request's `timestamp` says when the event happened, and destinations get that time. Every SDK's event-spec server provider sends it, so an event that waited on a device keeps its own time. Without a `timestamp`, the event has the time the server received it.
 
+## Sending an event again
+
+When the answer to a request gets lost, an SDK sends the event again, though the server may have it already. Every SDK's event-spec server provider sends a `message_id` with each event, which stays the same on a retry. The server passes it on to every destination, and those that know message IDs, such as Amplitude, Mixpanel, PostHog and Segment, count the event once. The server itself doesn't compare IDs, so a destination that doesn't either gets the event twice. Without a `message_id`, the server makes up a new one for each request.
+
+If you call the API yourself, use a random UUID for each event.
+
 ## Restarting the server
 
 Destinations send events in batches, so the server holds accepted events in memory for a moment. On `SIGINT` and `SIGTERM` it stops taking requests and sends what it still holds, for up to 30 seconds in all. Events it holds when it is killed or crashes are lost.

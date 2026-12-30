@@ -94,6 +94,7 @@ Publish a new event spec version. Requires `publisher`.
   "status": "active",
   "type": "track",
   "event_name": "Product Viewed",
+  "message_id": "0b5e8f0e-3c1c-4d0c-9a53-6f1f2b7f8a11",
   "properties": {
     "product_id": { "type": "string", "required": true },
     "qty": { "type": "integer" }
@@ -170,6 +171,9 @@ Track a named event for a user or anonymous session.
 | `properties` | No | Event properties |
 | `context` | No | User identity and attributes |
 | `timestamp` | No | Event time (defaults to server receipt time) |
+| `message_id` | No | Your ID of this event, the same when you send it again. See [Sending an event again](./relay.md#sending-an-event-again) |
+
+`timestamp` and `message_id` work the same way on every endpoint below that takes an event.
 
 **Response `202 Accepted`**
 
@@ -322,6 +326,7 @@ Send a mix of event types in a single request. The top-level `context` provides 
 | `name` | Page name (page) |
 | `context` | Per-item identity override |
 | `timestamp` | Per-item event time |
+| `message_id` | Your ID of the item, the same when you send it again |
 
 **Response `202 Accepted`**
 

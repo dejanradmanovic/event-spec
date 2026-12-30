@@ -247,3 +247,52 @@ func TestRelay_KeepsWhenEventsHappened(t *testing.T) {
 		t.Errorf("without a time, it has %q", c.times["now"])
 	}
 }
+
+// TestMessageIDs checks that destinations get the ID an event was sent with, so that they can
+// tell an event that an app sends again from a new one.
+func TestMessageIDs(t *testing.T) {
+	var mu sync.Mutex
+	ids := map[string][]string{}
+	ts := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+		var body struct {
+			Batch []struct {
+				Type      string `json:"type"`
+				MessageID string `json:"message_id"`
+			} `json:"batch"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			t.Error(err)
+		}
+		mu.Lock()
+		defer mu.Unlock()
+		for _, e := range body.Batch {
+			ids[e.Type] = append(ids[e.Type], e.MessageID)
+		}
+	}))
+	t.Cleanup(ts.Close)
+
+	s := newRelayServer(t, ts.URL)
+	kinds := map[string]string{
+		"track":    `"event_name": "A"`,
+		"identify": `"user_id": "u"`,
+		"group":    `"group_id": "g"`,
+		"page":     `"name": "Home"`,
+		"alias":    `"user_id": "u", "previous_id": "a"`,
+	}
+	for kind, fields := range kinds {
+		fields += `, "context": {"user_id": "u"}`
+		s.call("POST", "/v1/"+kind, `{"source": "app", "message_id": "one", `+fields+`}`, http.StatusAccepted)
+		s.call("POST", "/v1/batch", `{"source": "app", "events": [{"type": "`+kind+`", "message_id": "two", `+fields+`}]}`, http.StatusAccepted)
+		s.call("POST", "/v1/"+kind, `{"source": "app", `+fields+`}`, http.StatusAccepted)
+	}
+	s.stop()
+
+	mu.Lock()
+	defer mu.Unlock()
+	for kind := range kinds {
+		got := ids[kind]
+		if len(got) != 3 || got[0] != "one" || got[1] != "two" || got[2] == "" || got[2] == "one" || got[2] == "two" {
+			t.Errorf("%s: %q", kind, got)
+		}
+	}
+}

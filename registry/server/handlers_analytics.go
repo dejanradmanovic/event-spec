@@ -640,7 +640,7 @@ func (s *Server) handleTrack(w http.ResponseWriter, r *http.Request) {
 	err = c.Track(r.Context(), analytics.Event{
 		Name:       req.EventName,
 		Properties: req.Properties,
-	}, append([]analytics.TrackOption{analytics.WithTimestamp(req.Timestamp), analytics.WithContextOverride(analytics.AnalyticsContext{
+	}, append([]analytics.TrackOption{analytics.WithMessageID(req.MessageID), analytics.WithTimestamp(req.Timestamp), analytics.WithContextOverride(analytics.AnalyticsContext{
 		UserID:      req.Context.UserID,
 		AnonymousID: req.Context.AnonymousID,
 		Attributes:  req.Context.Attributes,
@@ -673,6 +673,7 @@ func (s *Server) handleIdentify(w http.ResponseWriter, r *http.Request) {
 	defer done()
 
 	err = c.Identify(r.Context(), req.UserID, req.Traits,
+		analytics.WithMessageID(req.MessageID),
 		analytics.WithTimestamp(req.Timestamp),
 		analytics.WithContextOverride(analytics.AnalyticsContext{
 			UserID:      req.Context.UserID,
@@ -706,6 +707,7 @@ func (s *Server) handleGroup(w http.ResponseWriter, r *http.Request) {
 	defer done()
 
 	err = c.Group(r.Context(), req.GroupID, req.Traits,
+		analytics.WithMessageID(req.MessageID),
 		analytics.WithTimestamp(req.Timestamp),
 		analytics.WithContextOverride(analytics.AnalyticsContext{
 			UserID:      req.Context.UserID,
@@ -739,6 +741,7 @@ func (s *Server) handlePage(w http.ResponseWriter, r *http.Request) {
 	defer done()
 
 	err = c.Page(r.Context(), req.Name, req.Properties,
+		analytics.WithMessageID(req.MessageID),
 		analytics.WithTimestamp(req.Timestamp),
 		analytics.WithContextOverride(analytics.AnalyticsContext{
 			UserID:      req.Context.UserID,
@@ -772,6 +775,7 @@ func (s *Server) handleAlias(w http.ResponseWriter, r *http.Request) {
 	defer done()
 
 	err = c.Alias(r.Context(), req.UserID, req.PreviousID,
+		analytics.WithMessageID(req.MessageID),
 		analytics.WithTimestamp(req.Timestamp),
 		analytics.WithContextOverride(analytics.AnalyticsContext{
 			UserID:      req.Context.UserID,
@@ -812,21 +816,22 @@ func (s *Server) handleBatch(w http.ResponseWriter, r *http.Request) {
 			Attributes:  ec.Attributes,
 		})
 		at := analytics.WithTimestamp(item.Timestamp)
+		id := analytics.WithMessageID(item.MessageID)
 
 		var dispatchErr error
 		switch item.Type {
 		case "track":
 			dispatchErr = c.Track(r.Context(), analytics.Event{Name: item.EventName, Properties: item.Properties},
-				append([]analytics.TrackOption{ctxOpt, at}, s.specOptions(item.EventName)...)...)
+				append([]analytics.TrackOption{ctxOpt, at, id}, s.specOptions(item.EventName)...)...)
 			s.warnUnknownEvent(r.Context(), req.Source, item.EventName)
 		case "identify":
-			dispatchErr = c.Identify(r.Context(), item.UserID, item.Traits, ctxOpt, at)
+			dispatchErr = c.Identify(r.Context(), item.UserID, item.Traits, ctxOpt, at, id)
 		case "group":
-			dispatchErr = c.Group(r.Context(), item.GroupID, item.Traits, ctxOpt, at)
+			dispatchErr = c.Group(r.Context(), item.GroupID, item.Traits, ctxOpt, at, id)
 		case "page":
-			dispatchErr = c.Page(r.Context(), item.Name, item.Properties, ctxOpt, at)
+			dispatchErr = c.Page(r.Context(), item.Name, item.Properties, ctxOpt, at, id)
 		case "alias":
-			dispatchErr = c.Alias(r.Context(), item.UserID, item.PreviousID, ctxOpt, at)
+			dispatchErr = c.Alias(r.Context(), item.UserID, item.PreviousID, ctxOpt, at, id)
 		default:
 			jsonError(w, fmt.Sprintf("events[%d]: unknown type %q", i, item.Type), http.StatusBadRequest)
 			return

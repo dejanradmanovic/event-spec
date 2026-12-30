@@ -14,6 +14,7 @@ data class ContextPayload(
 @Serializable
 data class TrackRequest(
     @SerialName("source") val source: String,
+    @SerialName("message_id") val messageId: String? = null,
     @SerialName("event_name") val eventName: String,
     @SerialName("properties") val properties: JsonObject? = null,
     @SerialName("context") val context: ContextPayload,
@@ -23,6 +24,7 @@ data class TrackRequest(
 @Serializable
 data class IdentifyRequest(
     @SerialName("source") val source: String,
+    @SerialName("message_id") val messageId: String? = null,
     @SerialName("user_id") val userId: String? = null,
     @SerialName("traits") val traits: JsonObject? = null,
     @SerialName("context") val context: ContextPayload? = null,
@@ -32,6 +34,7 @@ data class IdentifyRequest(
 @Serializable
 data class GroupRequest(
     @SerialName("source") val source: String,
+    @SerialName("message_id") val messageId: String? = null,
     @SerialName("group_id") val groupId: String,
     @SerialName("traits") val traits: JsonObject? = null,
     @SerialName("context") val context: ContextPayload? = null,
@@ -41,6 +44,7 @@ data class GroupRequest(
 @Serializable
 data class PageRequest(
     @SerialName("source") val source: String,
+    @SerialName("message_id") val messageId: String? = null,
     @SerialName("name") val name: String,
     @SerialName("properties") val properties: JsonObject? = null,
     @SerialName("context") val context: ContextPayload? = null,
@@ -50,6 +54,7 @@ data class PageRequest(
 @Serializable
 data class AliasRequest(
     @SerialName("source") val source: String,
+    @SerialName("message_id") val messageId: String? = null,
     @SerialName("user_id") val userId: String? = null,
     @SerialName("previous_id") val previousId: String? = null,
     @SerialName("timestamp") val timestamp: String,
