@@ -4,7 +4,9 @@ import io.eventspec.analytics.*
 import java.io.OutputStreamWriter
 import java.net.HttpURLConnection
 import java.net.URL
+import java.util.UUID
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLong
 import kotlin.math.min
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -20,7 +22,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
 // These keep a request below what servers accept: event-spec Cloud takes 500 events and 1 MiB.
-private const val MAX_REQUEST_EVENTS = 500
+internal const val MAX_REQUEST_EVENTS = 500
 private const val MAX_REQUEST_BYTES = 900_000
 
 private val RETRYABLE_STATUSES = setOf(429, 500, 502, 503, 504)
@@ -29,8 +31,12 @@ private val RETRYABLE_STATUSES = setOf(429, 500, 502, 503, 504)
 private class StatusException(val status: Int, url: String) :
     Exception("event-spec provider: unexpected status $status from $url")
 
+// canSucceedLater is true for network errors and for answers that are worth another try.
+private fun canSucceedLater(e: Exception) = e !is StatusException || e.status in RETRYABLE_STATUSES
+
 // QueuedEvent is a call as it goes into a batch: its JSON, and how many bytes that is.
-private class QueuedEvent(val json: String) {
+private class QueuedEvent(val event: StoredEvent) {
+  val json = event.json
   val bytes = json.encodeToByteArray().size
 }
 
@@ -41,7 +47,9 @@ private class QueuedEvent(val json: String) {
 // every flushIntervalMs, in scope. Call shutdown() before the program ends, or the events
 // still in the queue are lost.
 //
-// Capabilities: Track ✅, Identify ✅, Group ✅, Page ✅, Alias ✅.
+// With an eventStore, events that can't be sent go there and are sent later.
+//
+// Capabilities: Track ?, Identify ?, Group ?, Page ?, Alias ?.
 class EventSpecProvider(
     private val config: EventSpecConfig,
     scope: CoroutineScope = CoroutineScope(Dispatchers.Default),
@@ -57,6 +65,7 @@ class EventSpecProvider(
   private val rateMutex = Mutex()
   private var nextSendTime = 0L
   private val closed = AtomicBoolean(false)
+  private val lastQueued = AtomicLong(0)
   private val queue =
       EventQueue<QueuedEvent>(
           onFlush = ::sendBatch,
@@ -69,6 +78,21 @@ class EventSpecProvider(
               ),
           scope = scope,
       )
+  // Null without a store, as on a server.
+  private val unsent: UnsentEvents? =
+      config.eventStore?.let { store ->
+        UnsentEvents(
+            store = store,
+            scope = scope,
+            retryMs = if (pc.flushIntervalMs > 0) pc.flushIntervalMs else 10_000,
+            drain = { queue.drain().map { it.event } },
+            send = { events -> sendBatch(events.map(::QueuedEvent)) },
+        )
+      }
+
+  init {
+    unsent?.let { config.eventStore?.connect(it) }
+  }
 
   override fun metadata() =
       ProviderMetadata(
@@ -89,6 +113,7 @@ class EventSpecProvider(
   override suspend fun track(msg: TrackMessage) {
     checkOpen()
     enqueue(
+        msg.messageId,
         json.encodeToString(
             TrackItem(
                 type = "track",
@@ -110,6 +135,7 @@ class EventSpecProvider(
   override suspend fun identify(msg: IdentifyMessage) {
     checkOpen()
     enqueue(
+        msg.messageId,
         json.encodeToString(
             IdentifyItem(
                 type = "identify",
@@ -130,6 +156,7 @@ class EventSpecProvider(
   override suspend fun group(msg: GroupMessage) {
     checkOpen()
     enqueue(
+        msg.messageId,
         json.encodeToString(
             GroupItem(
                 type = "group",
@@ -151,6 +178,7 @@ class EventSpecProvider(
   override suspend fun page(msg: PageMessage) {
     checkOpen()
     enqueue(
+        msg.messageId,
         json.encodeToString(
             PageItem(
                 type = "page",
@@ -172,6 +200,7 @@ class EventSpecProvider(
   override suspend fun alias(msg: AliasMessage) {
     checkOpen()
     enqueue(
+        msg.messageId,
         json.encodeToString(
             AliasItem(
                 type = "alias",
@@ -188,6 +217,7 @@ class EventSpecProvider(
   override suspend fun flush() {
     checkOpen()
     queue.flushAll()
+    unsent?.sendStored(wait = true)?.let { throw it }
     post("/v1/flush", json.encodeToString(FlushRequest(source = config.source)))
   }
 
@@ -196,14 +226,22 @@ class EventSpecProvider(
     if (!closed.compareAndSet(false, true)) {
       throw IllegalStateException("event-spec provider: already shut down")
     }
+    unsent?.close()
     queue.shutdown()
+    unsent?.sendStored(wait = true)?.let { throw it }
     post("/v1/flush", json.encodeToString(FlushRequest(source = config.source)))
   }
 
-  private suspend fun enqueue(event: String) = queue.enqueue(QueuedEvent(event))
+  private suspend fun enqueue(messageId: String, event: String) {
+    // Later than the one before it, as stored events are sent in this order.
+    val time = lastQueued.updateAndGet { maxOf(System.currentTimeMillis(), it + 1) }
+    val id = messageId.ifEmpty { UUID.randomUUID().toString() }
+    queue.enqueue(QueuedEvent(StoredEvent(id, time, event)))
+  }
 
   // sendBatch sends queued calls in as many requests as their size needs.
   private suspend fun sendBatch(events: List<QueuedEvent>) {
+    unsent?.starts(events.map { it.event })
     val requests = mutableListOf<MutableList<QueuedEvent>>()
     var size = MAX_REQUEST_BYTES
     for (event in events) {
@@ -214,7 +252,12 @@ class EventSpecProvider(
       requests.last() += event
       size += event.bytes + 1 // the comma
     }
-    sendEach(requests)
+    try {
+      sendEach(requests)
+    } catch (e: CancellationException) {
+      unsent?.unsent(events.map { it.event }, noNetwork = false)
+      throw e
+    }
   }
 
   // sendEach sends every request, also after one that fails; the first error is thrown at the
@@ -243,8 +286,16 @@ class EventSpecProvider(
           "/v1/batch",
           events.joinToString(",", """{"source":$source,"events":[""", "]}") { it.json },
       )
-    } catch (e: StatusException) {
-      if (e.status !in setOf(400, 413) || events.size < 2) throw e
+      unsent?.settled(events.map { it.event })
+    } catch (e: CancellationException) {
+      throw e
+    } catch (e: Exception) {
+      val refused = e is StatusException && e.status in setOf(400, 413)
+      if (!refused || events.size < 2) {
+        if (canSucceedLater(e)) unsent?.unsent(events.map { it.event })
+        else unsent?.settled(events.map { it.event })
+        throw e
+      }
       val half = events.size / 2
       sendEach(listOf(events.take(half), events.drop(half)))
     }
@@ -254,7 +305,7 @@ class EventSpecProvider(
     if (closed.get()) throw IllegalStateException("event-spec provider: already shut down")
   }
 
-  // post is the internal dispatch — does not check the closed state. Callers are responsible.
+  // post is the internal dispatch � does not check the closed state. Callers are responsible.
   private suspend fun post(path: String, body: String) {
     if (rateLimitIntervalMs > 0) {
       val waitUntil = rateMutex.withLock {
@@ -282,7 +333,7 @@ class EventSpecProvider(
         throw e
       } catch (e: Exception) {
         lastError = e
-        if (e is StatusException && e.status !in RETRYABLE_STATUSES) break
+        if (!canSucceedLater(e)) break
       }
     }
     throw lastError ?: Exception("event-spec provider: request to $path failed")

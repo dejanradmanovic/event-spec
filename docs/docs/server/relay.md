@@ -143,6 +143,8 @@ A request's `timestamp` says when the event happened, and destinations get that 
 
 When the answer to a request gets lost, an SDK sends the event again, though the server may have it already. Every SDK's event-spec server provider sends a `message_id` with each event, which stays the same on a retry. The server passes it on to every destination, and those that know message IDs, such as Amplitude, Mixpanel, PostHog and Segment, count the event once. The server itself doesn't compare IDs, so a destination that doesn't either gets the event twice. Without a `message_id`, the server makes up a new one for each request.
 
+Most repeats come within seconds. An app that [stores events while it's offline](../sdks/devices.md#events-that-cant-be-sent) can repeat one up to 7 days later, which not every destination still notices.
+
 If you call the API yourself, use a random UUID for each event.
 
 ## Restarting the server

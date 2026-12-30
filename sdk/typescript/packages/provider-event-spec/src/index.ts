@@ -8,6 +8,8 @@ import type {
   GroupMessage,
   PageMessage,
   AliasMessage,
+  EventStore,
+  StoredEvent,
 } from '@event-spec/api';
 import type { EventSpecConfig } from './config';
 
@@ -21,11 +23,18 @@ const MAX_REQUEST_BYTES = 900_000;
 
 const RETRYABLE_STATUSES = new Set([429, 500, 502, 503, 504]);
 
+// Browsers allow 64 KiB for all requests that outlive their page.
+const MAX_LEAVING_BYTES = 60_000;
+
+// How long stored events wait at most for the next try, if nothing says that the network is back.
+const MAX_WAIT_MS = 5 * 60_000;
+
 // QueuedEvent is a call as it goes into a batch: its JSON, and how many bytes that is.
-interface QueuedEvent {
-  json: string;
+interface QueuedEvent extends StoredEvent {
   bytes: number;
 }
+
+const bytesOf = (text: string): number => new TextEncoder().encode(text).length;
 
 // StatusError is an answer other than 2xx.
 class StatusError extends Error {
@@ -43,6 +52,8 @@ class StatusError extends Error {
 // Calls are queued and sent in batches, so they return before their event is sent. Call
 // shutdown() before the program ends, or flush() in a serverless function, or the events still
 // in the queue are lost.
+//
+// With an eventStore, events that can't be sent go there and are sent later.
 export class EventSpecProvider implements Provider {
   private readonly baseURL: string;
   private readonly fetchImpl: typeof fetch | undefined;
@@ -55,7 +66,19 @@ export class EventSpecProvider implements Provider {
   private readonly jitter: boolean;
   private readonly rateLimitIntervalMs: number;
   private readonly queue: EventQueue<QueuedEvent>;
+  private readonly store: EventStore | undefined;
+  // The rest is only used with a store.
+  // Events on their way, by their ID. One that is taken out of here isn't stored if it fails.
+  private readonly inFlight = new Map<string, QueuedEvent>();
+  // Events in a request that outlives the page.
+  private readonly leaving = new Set<QueuedEvent>();
+  private failing = false; // the last request found no network, or no working server
+  private sendingStored: Promise<Error | undefined> | undefined;
+  private readonly retryMs: number;
+  private waitMs: number;
+  private retryTimer: ReturnType<typeof setTimeout> | undefined;
   private nextSendTime = 0;
+  private lastQueued = 0;
   private closed = false;
 
   constructor(config: EventSpecConfig) {
@@ -80,6 +103,14 @@ export class EventSpecProvider implements Provider {
       flushIntervalMs: config.flushIntervalMs ?? 10_000,
       maxSize: config.maxQueueSize ?? 10_000,
       overflowPolicy: config.overflowPolicy ?? 'drop_oldest',
+    });
+    this.retryMs = config.flushIntervalMs || 10_000;
+    this.waitMs = this.retryMs;
+    this.store = config.eventStore;
+    this.store?.connect({
+      resume: () => this.resume(),
+      leave: (online) => this.leave(online),
+      discard: () => this.discard(),
     });
   }
 
@@ -153,6 +184,8 @@ export class EventSpecProvider implements Provider {
   async flush(): Promise<void> {
     this.checkOpen();
     await this.queue.flushAll();
+    const err = await this.sendStored();
+    if (err) throw err;
     await this.post('/v1/flush', JSON.stringify({ source: this.source }));
   }
 
@@ -160,7 +193,10 @@ export class EventSpecProvider implements Provider {
   async shutdown(): Promise<void> {
     this.checkOpen();
     this.closed = true;
+    clearTimeout(this.retryTimer);
     await this.queue.shutdown();
+    const err = await this.sendStored();
+    if (err) throw err;
     await this.post('/v1/flush', JSON.stringify({ source: this.source }));
   }
 
@@ -171,12 +207,16 @@ export class EventSpecProvider implements Provider {
   private enqueue(event: Record<string, unknown>): void {
     this.checkOpen();
     const json = JSON.stringify(event);
-    this.queue.enqueue({ json, bytes: new TextEncoder().encode(json).length });
+    // Later than the one before it, as stored events are sent in this order.
+    const time = (this.lastQueued = Math.max(Date.now(), this.lastQueued + 1));
+    const id = (event['message_id'] as string | undefined) ?? `${time}-${Math.random()}`;
+    this.queue.enqueue({ id, time, json, bytes: bytesOf(json) });
   }
 
   // sendBatch sends queued calls in as many requests as their size needs. One that fails
   // doesn't stop the ones after it; the first error is thrown at the end.
   private async sendBatch(events: QueuedEvent[]): Promise<void> {
+    if (this.store) for (const event of events) this.inFlight.set(event.id, event);
     const requests: QueuedEvent[][] = [];
     let size = Infinity;
     for (const event of events) {
@@ -202,15 +242,163 @@ export class EventSpecProvider implements Provider {
   // it, so a refused request is sent again as two halves, down to the event at fault. The
   // events keep their message IDs, so one that did arrive the first time isn't counted twice.
   private async sendEvents(events: QueuedEvent[]): Promise<void> {
-    const items = events.map((event) => event.json).join(',');
     try {
-      await this.post('/v1/batch', `{"source":${JSON.stringify(this.source)},"events":[${items}]}`);
+      await this.post('/v1/batch', this.batchBody(events));
+      this.settled(events);
     } catch (err) {
       const refused = err instanceof StatusError && (err.status === 400 || err.status === 413);
-      if (!refused || events.length < 2) throw err;
+      if (!refused || events.length < 2) {
+        if (canSucceedLater(err)) this.unsent(events);
+        else this.settled(events);
+        throw err;
+      }
       const half = Math.floor(events.length / 2);
       await this.each([events.slice(0, half), events.slice(half)]);
     }
+  }
+
+  private batchBody(events: QueuedEvent[]): string {
+    const items = events.map((event) => event.json).join(',');
+    return `{"source":${JSON.stringify(this.source)},"events":[${items}]}`;
+  }
+
+  // settled is called with events that arrived, or that the server doesn't want.
+  private settled(events: QueuedEvent[]): void {
+    if (!this.store) return;
+    for (const event of events) this.inFlight.delete(event.id);
+    this.failing = false;
+    this.waitMs = this.retryMs;
+    this.store.remove(events);
+    // The network works, so what is stored can go as well.
+    if (!this.closed && !this.sendingStored) void this.sendStored();
+  }
+
+  // unsent is called with events that can be sent later.
+  private unsent(events: QueuedEvent[]): void {
+    if (!this.store) return;
+    this.failing = true;
+    this.store.add(events.filter((event) => this.inFlight.delete(event.id)));
+    this.retryLater();
+  }
+
+  // sendStored sends the stored events, each at most once, until there is no network. It returns
+  // the first error instead of throwing it.
+  private sendStored(): Promise<Error | undefined> {
+    const store = this.store;
+    if (!store) return Promise.resolve(undefined);
+    this.sendingStored ??= (async () => {
+      let firstError: Error | undefined;
+      const tried = new Set<string>();
+      const send = async (): Promise<void> => {
+        for (;;) {
+          const batch: QueuedEvent[] = [];
+          let size = 0;
+          for (const event of store.list()) {
+            if (tried.has(event.id) || this.inFlight.has(event.id)) continue;
+            const bytes = bytesOf(event.json);
+            if (batch.length > 0 && size + bytes > MAX_REQUEST_BYTES) break;
+            batch.push({ ...event, bytes });
+            size += bytes + 1;
+            if (batch.length === MAX_REQUEST_EVENTS) break;
+          }
+          if (batch.length === 0) return;
+          for (const event of batch) {
+            tried.add(event.id);
+            this.inFlight.set(event.id, event);
+          }
+          try {
+            await this.sendEvents(batch);
+          } catch (err) {
+            firstError ??= err instanceof Error ? err : new Error(String(err));
+            if (this.failing) return;
+          }
+        }
+      };
+      try {
+        await store.exclusive(send);
+        if (store.list().length > 0) this.retryLater();
+      } catch (err) {
+        firstError ??= err instanceof Error ? err : new Error(String(err));
+      }
+      this.sendingStored = undefined;
+      return firstError;
+    })();
+    return this.sendingStored;
+  }
+
+  // retryLater sends the stored events after a while, which gets longer with each time.
+  private retryLater(): void {
+    if (this.closed || this.retryTimer !== undefined) return;
+    this.retryTimer = setTimeout(() => {
+      this.retryTimer = undefined;
+      void this.sendStored();
+    }, this.waitMs);
+    this.waitMs = Math.min(this.waitMs * 2, MAX_WAIT_MS);
+  }
+
+  private resume(): void {
+    if (this.closed) return;
+    clearTimeout(this.retryTimer);
+    this.retryTimer = undefined;
+    this.waitMs = this.retryMs;
+    void this.sendStored();
+  }
+
+  private leave(online: boolean): void {
+    const store = this.store;
+    if (!store || this.closed) return;
+    const now: QueuedEvent[] = [];
+    const rest: QueuedEvent[] = [];
+    let size = bytesOf(this.batchBody([]));
+    // Without a network it's better to store them all. If they can't be stored, trying is all
+    // there is.
+    const trySending = !store.lasting || (online && !this.failing);
+    for (const event of this.queue.drain()) {
+      if (trySending && now.length < MAX_REQUEST_EVENTS && size + event.bytes < MAX_LEAVING_BYTES) {
+        now.push(event);
+        size += event.bytes + 1;
+      } else {
+        rest.push(event);
+      }
+    }
+    // The browser can cut off a request that is on its way.
+    if (store.lasting) store.add([...this.inFlight.values()]);
+    if (rest.length > 0) {
+      store.add(rest);
+      this.retryLater();
+    }
+    // These aren't stored: nobody would be there to see that they arrived, and the next visit
+    // would send them all again.
+    if (now.length > 0) void this.sendLeaving(now);
+  }
+
+  // sendLeaving sends events in a request that the browser finishes when the page is gone. If the
+  // page is still there after all, a failure is handled as any other.
+  private async sendLeaving(events: QueuedEvent[]): Promise<void> {
+    for (const event of events) this.leaving.add(event);
+    let failure: unknown;
+    try {
+      await this.request('/v1/batch', this.batchBody(events), true);
+    } catch (err) {
+      failure = err;
+    }
+    // Without those that were discarded meanwhile.
+    const left = events.filter((event) => this.leaving.delete(event));
+    if (failure === undefined) {
+      this.settled(left);
+    } else if (left.length > 0) {
+      for (const event of left) this.inFlight.set(event.id, event);
+      if (canSucceedLater(failure)) this.unsent(left);
+      else await this.sendEvents(left).catch(() => {});
+    }
+  }
+
+  private discard(): void {
+    this.queue.drain();
+    this.inFlight.clear();
+    this.leaving.clear();
+    clearTimeout(this.retryTimer);
+    this.retryTimer = undefined;
   }
 
   private async post(path: string, body: string): Promise<void> {
@@ -234,27 +422,38 @@ export class EventSpecProvider implements Provider {
         backoff = Math.min(backoff * this.multiplier, this.maxBackoffMs);
       }
       try {
-        const resp = await (this.fetchImpl ?? fetch)(this.baseURL + path, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Accept: 'application/json',
-            Authorization: `Bearer ${this.apiKey}`,
-          },
-          body,
-        });
-        if (!resp.ok) {
-          throw new StatusError(resp.status, path);
-        }
+        await this.request(path, body);
         return;
       } catch (err) {
         lastError = err instanceof Error ? err : new Error(String(err));
-        if (err instanceof StatusError && !RETRYABLE_STATUSES.has(err.status)) break;
+        if (!canSucceedLater(err)) break;
         if (attempt === this.maxRetries) break;
       }
     }
     throw lastError ?? new Error(`event-spec provider: request to ${path} failed`);
   }
+
+  // request makes one request. With keepalive, the browser finishes it when the page is gone.
+  private async request(path: string, body: string, keepalive?: true): Promise<void> {
+    const resp = await (this.fetchImpl ?? fetch)(this.baseURL + path, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+        Authorization: `Bearer ${this.apiKey}`,
+      },
+      body,
+      ...(keepalive && { keepalive }),
+    });
+    if (!resp.ok) {
+      throw new StatusError(resp.status, path);
+    }
+  }
+}
+
+// canSucceedLater is true for network errors and for answers that are worth another try.
+function canSucceedLater(err: unknown): boolean {
+  return !(err instanceof StatusError) || RETRYABLE_STATUSES.has(err.status);
 }
 
 // resolveBaseURL applies proxy rewriting from config to the baseURL.

@@ -33,6 +33,7 @@ try {
   const source = `import { Client } from '@event-spec/api';
 import type { Hook, Provider } from '@event-spec/api';
 import { LoggingHook } from '@event-spec/hooks-logging';
+import { BrowserDevice } from '@event-spec/browser';
 import { OtelHook } from '@event-spec/hooks-otel';
 import { EventSpecProvider } from '@event-spec/provider-event-spec';
 import { AmplitudeProvider } from '@event-spec/provider-amplitude';
@@ -41,15 +42,16 @@ import { MixpanelProvider } from '@event-spec/provider-mixpanel';
 import { SegmentProvider } from '@event-spec/provider-segment';
 import { RudderStackProvider } from '@event-spec/provider-rudderstack';
 
+const device = new BrowserDevice({ maxStoredEvents: 100 });
 const providers: Provider[] = [
   new AmplitudeProvider({ apiKey: 'key' }),
   new PostHogProvider({ apiKey: 'phc_key', host: EU_HOST }),
   new MixpanelProvider({ apiKey: 'token' }),
   new SegmentProvider({ apiKey: 'write-key' }),
   new RudderStackProvider({ apiKey: 'write-key', dataPlaneUrl: 'https://example.dataplane.rudderstack.com' }),
-  new EventSpecProvider({ baseURL: 'https://events.example.com', apiKey: 'key', source: 'web' }),
+  new EventSpecProvider({ baseURL: 'https://events.example.com', apiKey: 'key', source: 'web', eventStore: device.eventStore() }),
 ];
-const hooks: Hook[] = [new LoggingHook({ level: 'info' }), new OtelHook({ userId: false })];
+const hooks: Hook[] = [device.hook, new LoggingHook({ level: 'info' }), new OtelHook({ userId: false })];
 export const client: Client = new Client({ providers, hooks });
 
 // The declarations are real types, not \`any\`: a missing required option is an error.

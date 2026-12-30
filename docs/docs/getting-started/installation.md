@@ -91,6 +91,10 @@ https://github.com/dejanradmanovic/event-spec
 
 Then add the `EventSpecAnalytics` library to your target, plus `EventSpecAmplitude` or `EventSpecServerProvider` for the provider you use. See [Swift SDK — Installation](../sdks/swift.md#installation) for the `Package.swift` form.
 
+## Browsers and mobile apps
+
+For an anonymous ID, sessions, and events that aren't lost without a network, there is a package more: `@event-spec/browser`, `io.event-spec:kotlin-android` or the Swift library `EventSpecApple`. See [Browsers and mobile apps](../sdks/devices.md).
+
 ## Python SDK
 
 Published to PyPI as `event-spec`, with providers as separate packages:

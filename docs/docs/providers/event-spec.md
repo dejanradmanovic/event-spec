@@ -17,7 +17,7 @@ import TabItem from '@theme/TabItem';
 | Centralised provider credentials | ✅ API keys live server-side only |
 | Dynamic provider routing without client updates | ✅ Change server config, not client code |
 | PII filtering or server-side governance hooks | ✅ Applied server-side before reaching any vendor |
-| Apps that must keep events while offline | ❌ Calls wait in memory for a moment, not on disk; a batch that still fails after its retries is lost |
+| Apps that must keep events while offline | ✅ In browsers, on Android and on Apple platforms, with a [store for events that can't be sent](../sdks/devices.md) |
 
 ## Installation
 
@@ -467,7 +467,8 @@ batch and returns the error from `Flush` or `Shutdown`, if they are what sends i
 ## When a request fails
 
 - **Network errors and 429, 500, 502, 503 and 504** are retried with the same events, up to the
-  maximum in the retry settings. After that the batch is dropped.
+  maximum in the retry settings. After that the batch is dropped. In a browser or a mobile app,
+  [an event store](../sdks/devices.md#events-that-cant-be-sent) keeps it and sends it later.
 - **400 and 413** can be the fault of one event, so the batch is sent again in halves, down to
   that event. Only it is lost.
 - **Any other status**, such as 401 for a wrong key, drops the batch.

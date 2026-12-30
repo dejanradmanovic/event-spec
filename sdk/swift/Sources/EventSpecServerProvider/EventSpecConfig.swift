@@ -16,17 +16,22 @@ public struct EventSpecConfig: Sendable, CustomStringConvertible, CustomDebugStr
   public var source: String
   /// A request never holds more than 500 events, whatever the batch size.
   public var providerConfig: ProviderConfig
+  /// Keeps the events that couldn't be sent, to send them later. Without one, which is right for a
+  /// server, they are lost. An app gets it from `AppleDevice` in the `EventSpecApple` library.
+  public var eventStore: (any EventStore)?
 
   public init(
     baseURL: String,
     apiKey: String,
     source: String,
-    providerConfig: ProviderConfig = ProviderConfig()
+    providerConfig: ProviderConfig = ProviderConfig(),
+    eventStore: (any EventStore)? = nil
   ) {
     self.baseURL = baseURL
     self.apiKey = apiKey
     self.source = source
     self.providerConfig = providerConfig
+    self.eventStore = eventStore
   }
 
   public var description: String {
