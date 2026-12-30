@@ -27,4 +27,33 @@
       </plugin>
     </plugins>
   </build>
+
+  <profiles>
+    <!-- For the release: signs the plugin and the feature, with the key in the file that
+         -Dtycho.pgp.signer.bc.secretKeys names and its passphrase in MAVEN_GPG_PASSPHRASE. The
+         signatures are in the repository's artifacts.xml, where p2 looks for them. -->
+    <profile>
+      <id>sign</id>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.eclipse.tycho</groupId>
+            <artifactId>tycho-gpg-plugin</artifactId>
+            <version>${tycho.version}</version>
+            <executions>
+              <execution>
+                <goals>
+                  <goal>sign-p2-artifacts</goal>
+                </goals>
+                <configuration>
+                  <signer>bc</signer>
+                  <useAgent>false</useAgent>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+  </profiles>
 </project>

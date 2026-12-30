@@ -196,6 +196,13 @@ This takes three repository secrets:
   PEM form without a password, and its self-signed certificate. To make them:
   `openssl req -x509 -newkey rsa:4096 -nodes -days 3650 -subj "/CN=event-spec" -keyout key.pem -out chain.crt`
 
+The Eclipse plugin's update site is signed with `GPG_PRIVATE_KEY` and `GPG_PASSPHRASE`, as the
+Kotlin packages are, and attached to the GitHub release as a zip. When the release is finished,
+`deploy-docs.yml` puts the zips of every release on <https://event-spec.io/eclipse/>, with
+`docs/scripts/eclipse-site.sh`. The site is made from the releases each time, so deleting a release
+takes its version off the site. If you change the key, change its fingerprint in
+`docs/docs/editors/eclipse.md` too.
+
 The release body comes from the version's `CHANGELOG.md` section, so a release needs a
 promoted section. The promotion is an ordinary PR, merged before the release workflow is
 dispatched:

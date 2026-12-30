@@ -870,10 +870,11 @@ jobs:
             *) echo "::error::the upload failed (HTTP $status)"; exit 1 ;;
           esac
 
-  # ── Eclipse plugin: its update site, attached to the GitHub release ──────
-  # Like the other editor plugins, it has the CLI's version.
+  # ── Eclipse plugin: its update site, signed, attached to the GitHub release ──
+  # Like the other editor plugins, it has the CLI's version. After the release, deploy-docs.yml
+  # puts it on https://event-spec.io/eclipse/, where Eclipse installs and updates it from.
   release-eclipse:
-    name: Eclipse plugin — build, attach to the release
+    name: Eclipse plugin — build, sign, attach to the release
     needs: [gate, release-go]
     runs-on: ubuntu-latest
     permissions:
@@ -899,14 +900,33 @@ jobs:
           VERSION: ${{ inputs.version }}
         run: ./mvnw -B org.eclipse.tycho:tycho-versions-plugin:set-version -DnewVersion="$VERSION"
 
-      - name: Build
-        run: ./mvnw -B package -DskipTests
+      # With the key that signs the Kotlin packages on Maven Central.
+      - name: Build and sign
+        env:
+          KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+          MAVEN_GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
+        run: |
+          if [ -z "$KEY" ]; then
+            echo "::error::set the secrets GPG_PRIVATE_KEY and GPG_PASSPHRASE, then rerun this job"
+            exit 1
+          fi
+          key=$(mktemp)
+          trap 'rm -f "$key"' EXIT
+          printf '%s\n' "$KEY" > "$key"
+          ./mvnw -B package -DskipTests -Psign -Dtycho.pgp.signer.bc.secretKeys="$key"
 
+      # A version that is there never changes, since Eclipse may have installed it.
       - name: Attach to the release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VERSION: ${{ inputs.version }}
-        run: gh release upload "v$VERSION" "sites/io.eventspec.eclipse.site/target/event-spec-eclipse-$VERSION.zip"
+        run: |
+          zip="event-spec-eclipse-$VERSION.zip"
+          if gh release view "v$VERSION" --json assets --jq '.assets[].name' | grep -qxF "$zip"; then
+            echo "the release already has $zip"
+          else
+            gh release upload "v$VERSION" "sites/io.eventspec.eclipse.site/target/$zip"
+          fi
 
   # ── Neovim plugin: its own repository, for plugin managers ───────────────
   # Plugin managers install a plugin from a repository's root, so each release pushes

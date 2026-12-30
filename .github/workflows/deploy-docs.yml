@@ -46,6 +46,13 @@ jobs:
           # Avoids the unauthenticated rate limit when looking up the latest release.
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+      # The deployment replaces the whole site, so it brings the plugin's versions along.
+      - name: Add the Eclipse plugin's update site
+        run: docs/scripts/eclipse-site.sh docs/build/eclipse
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+
       - name: Deploy to GitHub Pages
         uses: peaceiris/actions-gh-pages@v4
         with:
