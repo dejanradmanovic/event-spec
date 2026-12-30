@@ -74,6 +74,36 @@ func newProvider(t *testing.T, srv *httptest.Server) *eventspec.ServerProvider {
 	return p
 }
 
+// sentEvent flushes p and returns the one event it sent, checking the request around it.
+func sentEvent(t *testing.T, p *eventspec.ServerProvider, ts *testServer, kind string) map[string]any {
+	t.Helper()
+	if got := len(ts.captured()); got != 0 {
+		t.Fatalf("%d requests before the flush, want 0", got)
+	}
+	if err := p.Flush(context.Background()); err != nil {
+		t.Fatalf("Flush: %v", err)
+	}
+	reqs := ts.captured()
+	if len(reqs) != 2 || reqs[0].path != "/v1/batch" || reqs[1].path != "/v1/flush" {
+		t.Fatalf("requests = %v, want /v1/batch and /v1/flush", reqs)
+	}
+	if reqs[0].body["source"] != "test-source" {
+		t.Errorf("source = %v, want test-source", reqs[0].body["source"])
+	}
+	events, _ := reqs[0].body["events"].([]any)
+	if len(events) != 1 {
+		t.Fatalf("events = %v, want one", reqs[0].body["events"])
+	}
+	event, _ := events[0].(map[string]any)
+	if event["type"] != kind {
+		t.Errorf("type = %v, want %s", event["type"], kind)
+	}
+	if _, ok := event["source"]; ok {
+		t.Error("the event repeats the source")
+	}
+	return event
+}
+
 // TestMetadata verifies provider name, version, and capability declarations.
 func TestMetadata(t *testing.T) {
 	ts := newTestServer(t, http.StatusOK)
@@ -113,7 +143,7 @@ func TestHooks(t *testing.T) {
 	}
 }
 
-// TestTrack verifies the track endpoint, auth header, and JSON body.
+// TestTrack verifies the track event in a batch.
 func TestTrack(t *testing.T) {
 	ts := newTestServer(t, http.StatusAccepted)
 	p := newProvider(t, ts.srv)
@@ -131,27 +161,13 @@ func TestTrack(t *testing.T) {
 		t.Fatalf("Track: %v", err)
 	}
 
-	reqs := ts.captured()
-	if len(reqs) != 1 {
-		t.Fatalf("captured %d requests, want 1", len(reqs))
+	event := sentEvent(t, p, ts, "track")
+	if event["event_name"] != "Button Clicked" {
+		t.Errorf("event_name = %v, want Button Clicked", event["event_name"])
 	}
-	req := reqs[0]
-
-	if req.path != "/v1/track" {
-		t.Errorf("path = %q, want /v1/track", req.path)
-	}
-	if req.auth != "Bearer test-api-key" {
-		t.Errorf("Authorization = %q, want Bearer test-api-key", req.auth)
-	}
-	if req.body["source"] != "test-source" {
-		t.Errorf("source = %v, want test-source", req.body["source"])
-	}
-	if req.body["event_name"] != "Button Clicked" {
-		t.Errorf("event_name = %v, want Button Clicked", req.body["event_name"])
-	}
-	ctx, ok := req.body["context"].(map[string]any)
+	ctx, ok := event["context"].(map[string]any)
 	if !ok {
-		t.Fatalf("context missing or wrong type: %v", req.body["context"])
+		t.Fatalf("context missing or wrong type: %v", event["context"])
 	}
 	if ctx["user_id"] != "user-42" {
 		t.Errorf("context.user_id = %v, want user-42", ctx["user_id"])
@@ -159,16 +175,16 @@ func TestTrack(t *testing.T) {
 	if ctx["anonymous_id"] != "anon-99" {
 		t.Errorf("context.anonymous_id = %v, want anon-99", ctx["anonymous_id"])
 	}
-	props, ok := req.body["properties"].(map[string]any)
+	props, ok := event["properties"].(map[string]any)
 	if !ok {
-		t.Fatalf("properties missing or wrong type: %v", req.body["properties"])
+		t.Fatalf("properties missing or wrong type: %v", event["properties"])
 	}
 	if props["button"] != "signup" {
 		t.Errorf("properties.button = %v, want signup", props["button"])
 	}
 }
 
-// TestIdentify verifies the identify endpoint and body.
+// TestIdentify verifies the identify event in a batch.
 func TestIdentify(t *testing.T) {
 	ts := newTestServer(t, http.StatusOK)
 	p := newProvider(t, ts.srv)
@@ -184,38 +200,28 @@ func TestIdentify(t *testing.T) {
 		t.Fatalf("Identify: %v", err)
 	}
 
-	reqs := ts.captured()
-	if len(reqs) != 1 {
-		t.Fatalf("captured %d requests, want 1", len(reqs))
-	}
-	req := reqs[0]
-	if req.path != "/v1/identify" {
-		t.Errorf("path = %q, want /v1/identify", req.path)
-	}
-	if req.body["source"] != "test-source" {
-		t.Errorf("source = %v, want test-source", req.body["source"])
-	}
-	if req.body["user_id"] != "user-1" {
-		t.Errorf("user_id = %v, want user-1", req.body["user_id"])
+	event := sentEvent(t, p, ts, "identify")
+	if event["user_id"] != "user-1" {
+		t.Errorf("user_id = %v, want user-1", event["user_id"])
 	}
 	// anonymous_id must be inside context, not at the top level.
-	ctx, ok := req.body["context"].(map[string]any)
+	ctx, ok := event["context"].(map[string]any)
 	if !ok {
-		t.Fatalf("context missing or wrong type: %v", req.body["context"])
+		t.Fatalf("context missing or wrong type: %v", event["context"])
 	}
 	if ctx["anonymous_id"] != "anon-1" {
 		t.Errorf("context.anonymous_id = %v, want anon-1", ctx["anonymous_id"])
 	}
-	traits, ok := req.body["traits"].(map[string]any)
+	traits, ok := event["traits"].(map[string]any)
 	if !ok {
-		t.Fatalf("traits missing or wrong type: %v", req.body["traits"])
+		t.Fatalf("traits missing or wrong type: %v", event["traits"])
 	}
 	if traits["email"] != "user@example.com" {
 		t.Errorf("traits.email = %v, want user@example.com", traits["email"])
 	}
 }
 
-// TestGroup verifies the group endpoint and body.
+// TestGroup verifies the group event in a batch.
 func TestGroup(t *testing.T) {
 	ts := newTestServer(t, http.StatusOK)
 	p := newProvider(t, ts.srv)
@@ -232,18 +238,14 @@ func TestGroup(t *testing.T) {
 		t.Fatalf("Group: %v", err)
 	}
 
-	reqs := ts.captured()
-	req := reqs[0]
-	if req.path != "/v1/group" {
-		t.Errorf("path = %q, want /v1/group", req.path)
-	}
-	if req.body["group_id"] != "acme-corp" {
-		t.Errorf("group_id = %v, want acme-corp", req.body["group_id"])
+	event := sentEvent(t, p, ts, "group")
+	if event["group_id"] != "acme-corp" {
+		t.Errorf("group_id = %v, want acme-corp", event["group_id"])
 	}
 	// user_id and anonymous_id must be inside context, not at the top level.
-	ctx, ok := req.body["context"].(map[string]any)
+	ctx, ok := event["context"].(map[string]any)
 	if !ok {
-		t.Fatalf("context missing or wrong type: %v", req.body["context"])
+		t.Fatalf("context missing or wrong type: %v", event["context"])
 	}
 	if ctx["user_id"] != "user-1" {
 		t.Errorf("context.user_id = %v, want user-1", ctx["user_id"])
@@ -253,7 +255,7 @@ func TestGroup(t *testing.T) {
 	}
 }
 
-// TestPage verifies the page endpoint and body.
+// TestPage verifies the page event in a batch.
 func TestPage(t *testing.T) {
 	ts := newTestServer(t, http.StatusOK)
 	p := newProvider(t, ts.srv)
@@ -270,18 +272,14 @@ func TestPage(t *testing.T) {
 		t.Fatalf("Page: %v", err)
 	}
 
-	reqs := ts.captured()
-	req := reqs[0]
-	if req.path != "/v1/page" {
-		t.Errorf("path = %q, want /v1/page", req.path)
-	}
-	if req.body["name"] != "/home" {
-		t.Errorf("name = %v, want /home", req.body["name"])
+	event := sentEvent(t, p, ts, "page")
+	if event["name"] != "/home" {
+		t.Errorf("name = %v, want /home", event["name"])
 	}
 	// user_id and anonymous_id must be inside context, not at the top level.
-	ctx, ok := req.body["context"].(map[string]any)
+	ctx, ok := event["context"].(map[string]any)
 	if !ok {
-		t.Fatalf("context missing or wrong type: %v", req.body["context"])
+		t.Fatalf("context missing or wrong type: %v", event["context"])
 	}
 	if ctx["user_id"] != "user-1" {
 		t.Errorf("context.user_id = %v, want user-1", ctx["user_id"])
@@ -291,7 +289,7 @@ func TestPage(t *testing.T) {
 	}
 }
 
-// TestAlias verifies the alias endpoint and body.
+// TestAlias verifies the alias event in a batch.
 func TestAlias(t *testing.T) {
 	ts := newTestServer(t, http.StatusOK)
 	p := newProvider(t, ts.srv)
@@ -306,16 +304,12 @@ func TestAlias(t *testing.T) {
 		t.Fatalf("Alias: %v", err)
 	}
 
-	reqs := ts.captured()
-	req := reqs[0]
-	if req.path != "/v1/alias" {
-		t.Errorf("path = %q, want /v1/alias", req.path)
+	event := sentEvent(t, p, ts, "alias")
+	if event["user_id"] != "user-new" {
+		t.Errorf("user_id = %v, want user-new", event["user_id"])
 	}
-	if req.body["user_id"] != "user-new" {
-		t.Errorf("user_id = %v, want user-new", req.body["user_id"])
-	}
-	if req.body["previous_id"] != "anon-old" {
-		t.Errorf("previous_id = %v, want anon-old", req.body["previous_id"])
+	if event["previous_id"] != "anon-old" {
+		t.Errorf("previous_id = %v, want anon-old", event["previous_id"])
 	}
 }
 
@@ -381,6 +375,9 @@ func TestAuthHeader(t *testing.T) {
 	_ = p.Alias(context.Background(), provider.AliasMessage{})
 	_ = p.Flush(context.Background())
 
+	if got := len(ts.captured()); got != 2 {
+		t.Errorf("%d requests, want 2", got)
+	}
 	for _, req := range ts.captured() {
 		if req.auth != "Bearer test-api-key" {
 			t.Errorf("path %s: Authorization = %q, want Bearer test-api-key", req.path, req.auth)
@@ -406,10 +403,10 @@ func TestMessageContextAttributes(t *testing.T) {
 		t.Fatalf("Track: %v", err)
 	}
 
-	req := ts.captured()[0]
-	ctx, ok := req.body["context"].(map[string]any)
+	event := sentEvent(t, p, ts, "track")
+	ctx, ok := event["context"].(map[string]any)
 	if !ok {
-		t.Fatalf("context missing: %v", req.body["context"])
+		t.Fatalf("context missing: %v", event["context"])
 	}
 	attrs, ok := ctx["attributes"].(map[string]any)
 	if !ok {
@@ -463,14 +460,17 @@ func TestProxyRouting(t *testing.T) {
 	if err := p.Track(context.Background(), provider.TrackMessage{EventName: "test"}); err != nil {
 		t.Fatalf("Track: %v", err)
 	}
+	if err := p.Flush(context.Background()); err != nil {
+		t.Fatalf("Flush: %v", err)
+	}
 
 	mu.Lock()
 	defer mu.Unlock()
 	if len(paths) == 0 {
 		t.Fatal("no requests reached proxy")
 	}
-	if paths[0] != "/v1/track" {
-		t.Errorf("proxy path = %q, want /v1/track", paths[0])
+	if paths[0] != "/v1/batch" {
+		t.Errorf("proxy path = %q, want /v1/batch", paths[0])
 	}
 }
 
@@ -511,23 +511,31 @@ func TestRetryOnTransientError(t *testing.T) {
 	if err := p.Track(context.Background(), provider.TrackMessage{EventName: "retry_test"}); err != nil {
 		t.Fatalf("Track: %v", err)
 	}
+	if err := p.Flush(context.Background()); err != nil {
+		t.Fatalf("Flush: %v", err)
+	}
 
 	mu.Lock()
 	got := attempts
 	mu.Unlock()
-	if got != 2 {
-		t.Errorf("attempts = %d, want 2", got)
+	if got != 3 { // the batch twice, then the flush
+		t.Errorf("attempts = %d, want 3", got)
 	}
 }
 
-// TestErrorResponse verifies a non-2xx response is surfaced as an error.
+// TestErrorResponse verifies Flush returns a non-2xx response as an error.
 func TestErrorResponse(t *testing.T) {
 	ts := newTestServer(t, http.StatusBadRequest)
 	p := newProvider(t, ts.srv)
 
-	err := p.Track(context.Background(), provider.TrackMessage{EventName: "bad"})
-	if err == nil {
-		t.Fatal("Track() error = nil, want non-nil for 400 response")
+	if err := p.Track(context.Background(), provider.TrackMessage{EventName: "bad"}); err != nil {
+		t.Fatalf("Track: %v", err)
+	}
+	if err := p.Flush(context.Background()); err == nil {
+		t.Fatal("Flush() error = nil, want non-nil for 400 response")
+	}
+	if got := len(ts.captured()); got != 1 {
+		t.Errorf("%d requests, want 1: no retry, and no /v1/flush after a failure", got)
 	}
 }
 

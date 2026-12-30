@@ -11,9 +11,10 @@ data class ContextPayload(
     @SerialName("attributes") val attributes: JsonObject? = null,
 )
 
+// The *Item classes are the events of a batch.
 @Serializable
-data class TrackRequest(
-    @SerialName("source") val source: String,
+data class TrackItem(
+    @SerialName("type") val type: String,
     @SerialName("message_id") val messageId: String? = null,
     @SerialName("event_name") val eventName: String,
     @SerialName("properties") val properties: JsonObject? = null,
@@ -22,8 +23,8 @@ data class TrackRequest(
 )
 
 @Serializable
-data class IdentifyRequest(
-    @SerialName("source") val source: String,
+data class IdentifyItem(
+    @SerialName("type") val type: String,
     @SerialName("message_id") val messageId: String? = null,
     @SerialName("user_id") val userId: String? = null,
     @SerialName("traits") val traits: JsonObject? = null,
@@ -32,8 +33,8 @@ data class IdentifyRequest(
 )
 
 @Serializable
-data class GroupRequest(
-    @SerialName("source") val source: String,
+data class GroupItem(
+    @SerialName("type") val type: String,
     @SerialName("message_id") val messageId: String? = null,
     @SerialName("group_id") val groupId: String,
     @SerialName("traits") val traits: JsonObject? = null,
@@ -42,8 +43,8 @@ data class GroupRequest(
 )
 
 @Serializable
-data class PageRequest(
-    @SerialName("source") val source: String,
+data class PageItem(
+    @SerialName("type") val type: String,
     @SerialName("message_id") val messageId: String? = null,
     @SerialName("name") val name: String,
     @SerialName("properties") val properties: JsonObject? = null,
@@ -52,8 +53,8 @@ data class PageRequest(
 )
 
 @Serializable
-data class AliasRequest(
-    @SerialName("source") val source: String,
+data class AliasItem(
+    @SerialName("type") val type: String,
     @SerialName("message_id") val messageId: String? = null,
     @SerialName("user_id") val userId: String? = null,
     @SerialName("previous_id") val previousId: String? = null,

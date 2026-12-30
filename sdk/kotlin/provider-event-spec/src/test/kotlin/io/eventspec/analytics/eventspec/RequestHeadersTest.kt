@@ -39,6 +39,7 @@ class RequestHeadersTest {
     var calls = 0
     val pc =
         ProviderConfig(
+            batchSize = 1, // sent during the call
             retryConfig = RetryConfig(maxRetries = 1, initialBackoffMs = 1, jitter = false),
             requestHeaders = {
               calls++

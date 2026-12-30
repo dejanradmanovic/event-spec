@@ -16,7 +16,7 @@ const golden = JSON.parse(
     ),
     'utf8',
   ),
-) as Record<string, { context?: { attributes?: unknown } }>;
+) as Record<string, { events: { type: string; context: { attributes?: unknown } }[] }>;
 
 const wireTime = new Date('2026-01-01T12:00:00.123Z');
 
@@ -115,9 +115,13 @@ describe('wire parity with the Go provider', () => {
     it(`sends the same context attributes for ${name}`, async () => {
       const { provider, bodies } = capture();
       await send(provider);
-      expect(bodies).toHaveLength(1);
-      const context = bodies[0]!['context'] as { attributes?: unknown };
-      expect(context.attributes).toEqual(golden[name]!.context!.attributes);
+      await provider.shutdown();
+      expect(bodies).toHaveLength(2); // the batch, then the flush
+      const { events } = bodies[0] as (typeof golden)[string];
+      const want = golden[name]!.events[0]!;
+      expect(events).toHaveLength(1);
+      expect(events[0]!.type).toBe(want.type);
+      expect(events[0]!.context.attributes).toEqual(want.context.attributes);
     });
   }
 });

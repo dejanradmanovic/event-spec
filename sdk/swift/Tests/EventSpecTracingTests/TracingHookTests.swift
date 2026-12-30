@@ -215,6 +215,7 @@
     @Test func theProvidersRequestsCarryTheProviderSpansContext() async throws {
       let transport = CapturingTransport()
       var pc = ProviderConfig()
+      pc.batchSize = 1  // sent during the call, not in a later batch
       pc.retry = RetryConfig(maxRetries: 0)
       pc.rateLimit = RateLimitConfig(requestsPerSecond: 0)
       let provider = try EventSpecProvider(

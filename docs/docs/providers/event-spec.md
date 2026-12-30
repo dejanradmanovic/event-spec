@@ -17,7 +17,7 @@ import TabItem from '@theme/TabItem';
 | Centralised provider credentials | ✅ API keys live server-side only |
 | Dynamic provider routing without client updates | ✅ Change server config, not client code |
 | PII filtering or server-side governance hooks | ✅ Applied server-side before reaching any vendor |
-| Apps that must keep events while offline | ❌ Each call is sent right away and not stored; a request that still fails after its retries is reported as failed |
+| Apps that must keep events while offline | ❌ Calls wait in memory for a moment, not on disk; a batch that still fails after its retries is lost |
 
 ## Installation
 
@@ -159,14 +159,25 @@ p = EventSpecProvider(
 )
 ```
 
-Each call is one request and returns once the server has accepted it. In asyncio code, call the client through `asyncio.to_thread` so the request doesn't block the event loop.
+Calls are queued and sent from a background thread, so they return without waiting for the network. `flush()` and `shutdown()` do wait: in asyncio code, call them through `asyncio.to_thread`.
 
 </TabItem>
 </Tabs>
 
 ## Full configuration
 
-The base URL, API key and source are required; everything else is optional. Each call is sent as its own request, so the batching and queue settings (`batchSize`, flush interval, `maxQueueSize`, overflow policy) have no effect on this provider.
+The base URL, API key and source are required; everything else is optional.
+
+Calls are queued and sent in batches: when a batch is full, and on a timer. A request holds at most 500 events and about 900 KB, whatever the batch size.
+
+| Setting | Default |
+|---------|---------|
+| Batch size | 100 events |
+| Flush interval | 10 seconds |
+| Queue size | 10,000 events |
+| When the queue is full | The oldest event is dropped |
+
+To send each event during its own call, set the batch size to 1. That is one request per call, and in Go, TypeScript and Python the call still doesn't wait for it.
 
 <Tabs>
 <TabItem value="go" label="Go">
@@ -185,6 +196,12 @@ p, err := eventspec.New(eventspec.Config{
     Source:  "web-app",
 
     ProviderConfig: provider.ProviderConfig{
+        // Batching
+        BatchSize:      100,
+        FlushInterval:  10 * time.Second,
+        MaxQueueSize:   10_000,
+        OverflowPolicy: provider.OverflowDropOldest,
+
         // Proxy through your domain to route through a firewall or bypass ad-blockers
         ProxyURL:  "https://analytics.yourcompany.com",
         ProxyMode: provider.ProxyReverseProxy,
@@ -222,6 +239,12 @@ const p = new EventSpecProvider({
     apiKey: 'bearer-token',
     source: 'web-app',
 
+    // Batching
+    batchSize: 100,
+    flushIntervalMs: 10_000,
+    maxQueueSize: 10_000,
+    overflowPolicy: 'drop_oldest',
+
     // Proxy through your domain to route through a firewall or bypass ad-blockers
     proxyUrl: 'https://analytics.yourcompany.com',
     proxyMode: 'reverse_proxy',
@@ -246,6 +269,7 @@ const p = new EventSpecProvider({
 <TabItem value="kotlin" label="Kotlin">
 
 ```kotlin
+import io.eventspec.analytics.OverflowPolicy
 import io.eventspec.analytics.ProviderConfig
 import io.eventspec.analytics.ProxyMode
 import io.eventspec.analytics.RateLimitConfig
@@ -259,6 +283,12 @@ val p = EventSpecProvider(EventSpecConfig(
     source = "web-app",
 
     providerConfig = ProviderConfig(
+        // Batching
+        batchSize = 100,
+        flushIntervalMs = 10_000,
+        maxQueueSize = 10_000,
+        overflowPolicy = OverflowPolicy.DROP_OLDEST,
+
         // Proxy through your domain to route through a firewall or bypass ad-blockers
         proxyUrl = "https://analytics.yourcompany.com",
         proxyMode = ProxyMode.REVERSE_PROXY,
@@ -295,6 +325,12 @@ let p = try EventSpecProvider(config: EventSpecConfig(
         proxyURL: "https://analytics.yourcompany.com",
         proxyMode: .reverseProxy,
 
+        // Batching
+        batchSize: 100,
+        flushInterval: 10,
+        maxQueueSize: 10_000,
+        overflowPolicy: .dropOldest,
+
         // Retry on transient HTTP errors (429, 500, 502, 503, 504), in seconds
         retry: RetryConfig(
             maxRetries: 5,
@@ -313,13 +349,13 @@ let p = try EventSpecProvider(config: EventSpecConfig(
 ))
 ```
 
-Errors are reported as `EventSpecError`: `.unexpectedStatus(code)` for a non-2xx answer after retries (for example `400` when the server's schema validation rejects the event), `.requestFailed` when the server can't be reached, and `.shutdown` after `shutdown()`. None of them contains the API key.
+Errors are reported as `EventSpecError`: `.unexpectedStatus(code)` for a non-2xx answer after retries (for example `401` for a wrong key), `.requestFailed` when the server can't be reached, and `.shutdown` after `shutdown()`. The first two come from `flush()`, `shutdown()`, or the call that fills a batch and so sends it. None of them contains the API key.
 
 </TabItem>
 <TabItem value="python" label="Python">
 
 ```python
-from event_spec import ProviderConfig, ProxyMode, RateLimitConfig, RetryConfig
+from event_spec import OverflowPolicy, ProviderConfig, ProxyMode, RateLimitConfig, RetryConfig
 from event_spec_provider import EventSpecConfig, EventSpecProvider
 
 p = EventSpecProvider(
@@ -328,6 +364,11 @@ p = EventSpecProvider(
         api_key="bearer-token",
         source="api",
         provider_config=ProviderConfig(
+            # Batching
+            batch_size=100,
+            flush_interval=10,
+            max_queue_size=10_000,
+            overflow_policy=OverflowPolicy.DROP_OLDEST,
             # Proxy through your domain to route through a firewall or bypass ad-blockers
             proxy_url="https://analytics.yourcompany.com",
             proxy_mode=ProxyMode.REVERSE_PROXY,
@@ -348,9 +389,9 @@ p = EventSpecProvider(
 )
 ```
 
-The batching settings of `ProviderConfig` don't apply: there is no client-side queue. Failures raise from the call:
+`flush()` and `shutdown()` raise the first failure of what they send. A failure on the background thread is logged by the `event_spec.queue` logger.
 
-- `EventSpecServerError` for a non-2xx answer that isn't retried, with `status` and `path` (for example `400` when the server's schema validation rejects the event)
+- `EventSpecServerError` for a non-2xx answer that isn't retried, with `status` and `path` (for example `401` for a wrong key)
 - `TransportError` when retries run out: its `status` is the last HTTP status, or `None` when the server couldn't be reached
 - `ProviderShutdownError` for any call after `shutdown()`
 
@@ -363,38 +404,42 @@ Proxy modes, units and the rate-limit and timeout defaults are the same as for t
 
 ## Wire format
 
-All five analytics operations POST to the corresponding `/v1/*` endpoint on the ingestion server.
+Events of all five kinds share a queue and are sent to `POST /v1/batch` in the order the calls were made.
 Every request includes `Authorization: Bearer <api-key>` and `Content-Type: application/json`.
 
-| Method | Endpoint | Key body fields |
-|--------|----------|-----------------|
-| `track` | `POST /v1/track` | `source`, `message_id`, `event_name`, `properties`, `context`, `timestamp` |
-| `identify` | `POST /v1/identify` | `source`, `message_id`, `user_id`, `traits`, `context`, `timestamp` |
-| `group` | `POST /v1/group` | `source`, `message_id`, `group_id`, `traits`, `context`, `timestamp` |
-| `page` | `POST /v1/page` | `source`, `message_id`, `name`, `properties`, `context`, `timestamp` |
-| `alias` | `POST /v1/alias` | `source`, `message_id`, `user_id`, `previous_id`, `timestamp` |
-| `flush` | `POST /v1/flush` | `source` |
+| Method | `type` | Other fields of the event |
+|--------|--------|-----------------|
+| `track` | `track` | `message_id`, `event_name`, `properties`, `context`, `timestamp` |
+| `identify` | `identify` | `message_id`, `user_id`, `traits`, `context`, `timestamp` |
+| `group` | `group` | `message_id`, `group_id`, `traits`, `context`, `timestamp` |
+| `page` | `page` | `message_id`, `name`, `properties`, `context`, `timestamp` |
+| `alias` | `alias` | `message_id`, `user_id`, `previous_id`, `timestamp` |
 
-**Example track request body:**
+**Example request body:**
 
 ```json
 {
   "source": "web-app",
-  "message_id": "0b5e8f0e-3c1c-4d0c-9a53-6f1f2b7f8a11",
-  "event_name": "Product Viewed",
-  "properties": { "product_id": "SKU-123" },
-  "context": {
-    "user_id": "user-456",
-    "anonymous_id": "anon-789",
-    "attributes": {
-      "user_agent": "Mozilla/5.0 ...",
-      "ip_address": "1.2.3.4",
-      "locale": "en-US",
-      "app": { "name": "Shop", "version": "2.1.0" },
-      "session_id": "sess-abc"
+  "events": [
+    {
+      "type": "track",
+      "message_id": "0b5e8f0e-3c1c-4d0c-9a53-6f1f2b7f8a11",
+      "event_name": "Product Viewed",
+      "properties": { "product_id": "SKU-123" },
+      "context": {
+        "user_id": "user-456",
+        "anonymous_id": "anon-789",
+        "attributes": {
+          "user_agent": "Mozilla/5.0 ...",
+          "ip_address": "1.2.3.4",
+          "locale": "en-US",
+          "app": { "name": "Shop", "version": "2.1.0" },
+          "session_id": "sess-abc"
+        }
+      },
+      "timestamp": "2026-05-21T10:30:00Z"
     }
-  },
-  "timestamp": "2026-05-21T10:30:00Z"
+  ]
 }
 ```
 
@@ -413,16 +458,35 @@ server fills it in from the HTTP request.
 Property and trait values keep their JSON types — numbers stay numbers, nested maps stay objects —
 so the server can validate them against the event's schema.
 
-A number JSON cannot represent (`NaN` or infinity) fails the call before anything is sent: Go
-returns a `json: unsupported value` error, Kotlin throws `UnencodableValueException` and Swift
-throws `HTTPDeliveryError.unencodableValue`, the last two naming the offending key. Python raises
-`ValueError`. TypeScript sends it as `null`, as `JSON.stringify` does.
+A number JSON cannot represent (`NaN` or infinity) is never sent. Kotlin throws
+`UnencodableValueException` and Swift throws `EventSpecError.unencodableValue` from the call, both
+naming the offending key, and Python raises `ValueError` from it. Go leaves the event out of its
+batch and returns the error from `Flush` or `Shutdown`, if they are what sends it. TypeScript sends
+`null` in its place, as `JSON.stringify` does.
+
+## When a request fails
+
+- **Network errors and 429, 500, 502, 503 and 504** are retried with the same events, up to the
+  maximum in the retry settings. After that the batch is dropped.
+- **400 and 413** can be the fault of one event, so the batch is sent again in halves, down to
+  that event. Only it is lost.
+- **Any other status**, such as 401 for a wrong key, drops the batch.
+
+A failure in the background isn't reported to the call that queued the event. An event that the
+server took but [rejected](../server/api-reference.md#post-v1batch), for example because it doesn't
+match its spec, isn't a failure of the request: look for it in the server's log. To find such
+events while you develop, add the [validation hook](../hooks/validation.md) to the client.
 
 ## Flush and shutdown
 
-`Flush` sends `POST /v1/flush` to trigger a server-side drain of queued events and waits for the
-response. `Shutdown` calls `Flush` then closes the provider; all subsequent method calls return an
+`Flush` sends every queued event, then `POST /v1/flush`, which makes the server send on what it
+holds itself, and waits for the answer. If the events can't be sent, it returns that error and
+skips the second step. `Shutdown` does the same and closes the provider; all later calls return an
 error.
+
+**Call `Shutdown` before your program ends, or the events still in the queue are lost.** In a
+serverless function, call `Flush` before each invocation ends. In a Node.js program the queue's timer keeps the
+process running until `shutdown()`. Python sends what is queued when the interpreter exits normally.
 
 ## Supported operations
 

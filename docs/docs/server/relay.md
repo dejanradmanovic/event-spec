@@ -116,7 +116,7 @@ Client-supplied values always win over server-extracted values. Thin clients (br
 
 Two hooks run on every inbound event before it reaches providers:
 
-**Validation** — finds the spec whose `event_name` matches the request's, and checks the properties against it. Events with missing required fields, wrong types, or `status: deleted` are rejected with `400 Bad Request`.
+**Validation** — finds the spec whose `event_name` matches the request's, and checks the properties against it. Events with missing required fields, wrong types, or `status: deleted` are rejected with `400 Bad Request`. In a [batch](./api-reference.md#post-v1batch), which is how the SDKs send, only the event itself is rejected: the answer names it, and the server logs a warning.
 
 **Sampling** — applies the spec's `hooks.sampling` policy. Sampled-out events are [dropped](../hooks/custom.md#dropping-an-event): they return `202 Accepted` and are discarded without reaching providers.
 

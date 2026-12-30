@@ -1,4 +1,4 @@
-import { ErrUnsupportedOperation } from '@event-spec/api';
+import { ErrUnsupportedOperation, EventQueue } from '@event-spec/api';
 import type {
   Provider,
   ProviderMetadata,
@@ -15,8 +15,34 @@ export type { EventSpecConfig } from './config';
 
 const VERSION = '1.0.0';
 
+// These keep a request below what servers accept: event-spec Cloud takes 500 events and 1 MiB.
+const MAX_REQUEST_EVENTS = 500;
+const MAX_REQUEST_BYTES = 900_000;
+
+const RETRYABLE_STATUSES = new Set([429, 500, 502, 503, 504]);
+
+// QueuedEvent is a call as it goes into a batch: its JSON, and how many bytes that is.
+interface QueuedEvent {
+  json: string;
+  bytes: number;
+}
+
+// StatusError is an answer other than 2xx.
+class StatusError extends Error {
+  constructor(
+    readonly status: number,
+    path: string,
+  ) {
+    super(`event-spec provider: unexpected status ${status} from ${path}`);
+  }
+}
+
 // EventSpecProvider is a thin-client Provider that forwards every analytics call
 // to an event-spec runtime ingestion server over HTTP.
+//
+// Calls are queued and sent in batches, so they return before their event is sent. Call
+// shutdown() before the program ends, or flush() in a serverless function, or the events still
+// in the queue are lost.
 export class EventSpecProvider implements Provider {
   private readonly baseURL: string;
   private readonly fetchImpl: typeof fetch | undefined;
@@ -28,6 +54,7 @@ export class EventSpecProvider implements Provider {
   private readonly multiplier: number;
   private readonly jitter: boolean;
   private readonly rateLimitIntervalMs: number;
+  private readonly queue: EventQueue<QueuedEvent>;
   private nextSendTime = 0;
   private closed = false;
 
@@ -48,6 +75,12 @@ export class EventSpecProvider implements Provider {
       rateLimit.requestsPerSecond && rateLimit.requestsPerSecond > 0
         ? Math.ceil(1000 / rateLimit.requestsPerSecond)
         : 0;
+    this.queue = new EventQueue((events) => this.sendBatch(events), {
+      batchSize: Math.min(config.batchSize ?? 100, MAX_REQUEST_EVENTS),
+      flushIntervalMs: config.flushIntervalMs ?? 10_000,
+      maxSize: config.maxQueueSize ?? 10_000,
+      overflowPolicy: config.overflowPolicy ?? 'drop_oldest',
+    });
   }
 
   metadata(): ProviderMetadata {
@@ -63,8 +96,8 @@ export class EventSpecProvider implements Provider {
   }
 
   async track(msg: TrackMessage): Promise<void> {
-    await this.post('/v1/track', {
-      source: this.source,
+    this.enqueue({
+      type: 'track',
       message_id: msg.messageId || undefined,
       event_name: msg.eventName,
       properties: msg.properties,
@@ -74,8 +107,8 @@ export class EventSpecProvider implements Provider {
   }
 
   async identify(msg: IdentifyMessage): Promise<void> {
-    await this.post('/v1/identify', {
-      source: this.source,
+    this.enqueue({
+      type: 'identify',
       message_id: msg.messageId || undefined,
       user_id: msg.userId,
       traits: msg.traits,
@@ -85,8 +118,8 @@ export class EventSpecProvider implements Provider {
   }
 
   async group(msg: GroupMessage): Promise<void> {
-    await this.post('/v1/group', {
-      source: this.source,
+    this.enqueue({
+      type: 'group',
       message_id: msg.messageId || undefined,
       group_id: msg.groupId,
       traits: msg.traits,
@@ -96,8 +129,8 @@ export class EventSpecProvider implements Provider {
   }
 
   async page(msg: PageMessage): Promise<void> {
-    await this.post('/v1/page', {
-      source: this.source,
+    this.enqueue({
+      type: 'page',
       message_id: msg.messageId || undefined,
       name: msg.name,
       properties: msg.properties,
@@ -107,8 +140,8 @@ export class EventSpecProvider implements Provider {
   }
 
   async alias(msg: AliasMessage): Promise<void> {
-    await this.post('/v1/alias', {
-      source: this.source,
+    this.enqueue({
+      type: 'alias',
       message_id: msg.messageId || undefined,
       user_id: msg.userId,
       previous_id: msg.previousId,
@@ -116,20 +149,71 @@ export class EventSpecProvider implements Provider {
     });
   }
 
+  // flush sends every queued call, then asks the server to send on what it holds itself.
   async flush(): Promise<void> {
-    if (this.closed) throw new Error('event-spec provider: already shut down');
-    await this.post('/v1/flush', { source: this.source });
+    this.checkOpen();
+    await this.queue.flushAll();
+    await this.post('/v1/flush', JSON.stringify({ source: this.source }));
   }
 
+  // shutdown does what flush does, then every later call throws.
   async shutdown(): Promise<void> {
-    if (this.closed) throw new Error('event-spec provider: already shut down');
-    await this.post('/v1/flush', { source: this.source });
+    this.checkOpen();
     this.closed = true;
+    await this.queue.shutdown();
+    await this.post('/v1/flush', JSON.stringify({ source: this.source }));
   }
 
-  private async post(path: string, body: unknown): Promise<void> {
+  private checkOpen(): void {
     if (this.closed) throw new Error('event-spec provider: already shut down');
+  }
 
+  private enqueue(event: Record<string, unknown>): void {
+    this.checkOpen();
+    const json = JSON.stringify(event);
+    this.queue.enqueue({ json, bytes: new TextEncoder().encode(json).length });
+  }
+
+  // sendBatch sends queued calls in as many requests as their size needs. One that fails
+  // doesn't stop the ones after it; the first error is thrown at the end.
+  private async sendBatch(events: QueuedEvent[]): Promise<void> {
+    const requests: QueuedEvent[][] = [];
+    let size = Infinity;
+    for (const event of events) {
+      if (size + event.bytes > MAX_REQUEST_BYTES) {
+        requests.push([]);
+        size = 0;
+      }
+      requests[requests.length - 1]!.push(event);
+      size += event.bytes + 1; // the comma
+    }
+    await this.each(requests);
+  }
+
+  private async each(requests: QueuedEvent[][]): Promise<void> {
+    const errors: unknown[] = [];
+    for (const events of requests) {
+      await this.sendEvents(events).catch((err: unknown) => errors.push(err));
+    }
+    if (errors.length > 0) throw errors[0];
+  }
+
+  // sendEvents sends one request. A server can refuse a whole request because of one event in
+  // it, so a refused request is sent again as two halves, down to the event at fault. The
+  // events keep their message IDs, so one that did arrive the first time isn't counted twice.
+  private async sendEvents(events: QueuedEvent[]): Promise<void> {
+    const items = events.map((event) => event.json).join(',');
+    try {
+      await this.post('/v1/batch', `{"source":${JSON.stringify(this.source)},"events":[${items}]}`);
+    } catch (err) {
+      const refused = err instanceof StatusError && (err.status === 400 || err.status === 413);
+      if (!refused || events.length < 2) throw err;
+      const half = Math.floor(events.length / 2);
+      await this.each([events.slice(0, half), events.slice(half)]);
+    }
+  }
+
+  private async post(path: string, body: string): Promise<void> {
     // Rate limiting: reserve a send slot and delay until it opens.
     if (this.rateLimitIntervalMs > 0) {
       const now = Date.now();
@@ -140,7 +224,6 @@ export class EventSpecProvider implements Provider {
       }
     }
 
-    const serialized = JSON.stringify(body);
     let lastError: Error | undefined;
     let backoff = this.initialBackoffMs;
 
@@ -158,14 +241,15 @@ export class EventSpecProvider implements Provider {
             Accept: 'application/json',
             Authorization: `Bearer ${this.apiKey}`,
           },
-          body: serialized,
+          body,
         });
         if (!resp.ok) {
-          throw new Error(`event-spec provider: unexpected status ${resp.status} from ${path}`);
+          throw new StatusError(resp.status, path);
         }
         return;
       } catch (err) {
         lastError = err instanceof Error ? err : new Error(String(err));
+        if (err instanceof StatusError && !RETRYABLE_STATUSES.has(err.status)) break;
         if (attempt === this.maxRetries) break;
       }
     }

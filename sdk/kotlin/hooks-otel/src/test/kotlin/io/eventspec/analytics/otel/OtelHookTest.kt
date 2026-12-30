@@ -238,6 +238,7 @@ class OtelHookTest {
                 source = "test",
                 providerConfig =
                     ProviderConfig(
+                        batchSize = 1, // sent during the call, not in a later batch
                         retryConfig = RetryConfig(maxRetries = 0),
                         requestHeaders =
                             traceContextHeaders(W3CTraceContextPropagator.getInstance()),

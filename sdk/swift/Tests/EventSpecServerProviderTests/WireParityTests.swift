@@ -43,7 +43,7 @@ private func wireContext() -> MessageContext {
   )
 }
 
-/// The value at `case.context.attributes`, re-encoded with sorted keys so two can be compared.
+/// The value at `context.attributes`, re-encoded with sorted keys so two can be compared.
 private func attributes(_ body: [String: Any]) throws -> String {
   let context = body["context"] as? [String: Any] ?? [:]
   let attributes = context["attributes"] as? [String: Any] ?? [:]
@@ -60,32 +60,30 @@ private func attributes(_ body: [String: Any]) throws -> String {
       "track": try Requests.track(
         TrackMessage(
           messageId: "m1", timestamp: time, eventName: "Button Clicked", userId: "user-42",
-          anonymousId: "anon-99", context: wireContext()),
-        source: "android-app"),
+          anonymousId: "anon-99", context: wireContext())),
       "track_bare": try Requests.track(
-        TrackMessage(messageId: "m2", timestamp: time, eventName: "Bare"), source: "android-app"),
+        TrackMessage(messageId: "m2", timestamp: time, eventName: "Bare")),
       "identify": try Requests.identify(
         IdentifyMessage(
           messageId: "m3", timestamp: time, userId: "user-1", anonymousId: "anon-1",
-          context: wireContext()),
-        source: "android-app"),
+          context: wireContext())),
       "group": try Requests.group(
         GroupMessage(
           messageId: "m4", timestamp: time, userId: "user-1", anonymousId: "anon-1",
-          groupId: "acme-corp", context: wireContext()),
-        source: "android-app"),
+          groupId: "acme-corp", context: wireContext())),
       "page": try Requests.page(
         PageMessage(
           messageId: "m5", timestamp: time, anonymousId: "anon-1", name: "Home",
-          context: wireContext()),
-        source: "android-app"),
+          context: wireContext())),
     ]
   }
 
   @Test func contextAttributesMatchGo() throws {
     let recording = try golden()
     for (name, body) in try bodies() {
-      let want = try #require(recording[name] as? [String: Any], "\(name) in the recording")
+      let batch = try #require(recording[name] as? [String: Any], "\(name) in the recording")
+      let want = try #require((batch["events"] as? [[String: Any]])?.first)
+      #expect(body["type"] as? String == want["type"] as? String)
       #expect(try attributes(body) == attributes(want), "\(name)")
     }
   }

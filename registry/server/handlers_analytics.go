@@ -789,6 +789,9 @@ func (s *Server) handleAlias(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusAccepted)
 }
 
+// handleBatch relays every event it can. One bad event doesn't hold up the others: the answer
+// is 202 all the same, and names the events that were rejected. Only a batch that can't be
+// read, or that has an unknown type in it, is refused as a whole, before anything is sent.
 func (s *Server) handleBatch(w http.ResponseWriter, r *http.Request) {
 	var req BatchRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
@@ -800,6 +803,14 @@ func (s *Server) handleBatch(w http.ResponseWriter, r *http.Request) {
 		jsonError(w, "source is required", http.StatusBadRequest)
 		return
 	}
+	for i, item := range req.Events {
+		switch item.Type {
+		case "track", "identify", "group", "page", "alias":
+		default:
+			jsonError(w, fmt.Sprintf("events[%d]: unknown type %q", i, item.Type), http.StatusBadRequest)
+			return
+		}
+	}
 
 	c, done, err := s.clientForSource(r.Context(), req.Source)
 	if err != nil {
@@ -808,46 +819,58 @@ func (s *Server) handleBatch(w http.ResponseWriter, r *http.Request) {
 	}
 	defer done()
 
+	var rejected []BatchRejection
 	for i, item := range req.Events {
-		ec := mergeEventContext(req.Context, item.Context)
-		ctxOpt := analytics.WithContextOverride(analytics.AnalyticsContext{
-			UserID:      ec.UserID,
-			AnonymousID: ec.AnonymousID,
-			Attributes:  ec.Attributes,
-		})
-		at := analytics.WithTimestamp(item.Timestamp)
-		id := analytics.WithMessageID(item.MessageID)
-
-		var dispatchErr error
-		switch item.Type {
-		case "track":
-			dispatchErr = c.Track(r.Context(), analytics.Event{Name: item.EventName, Properties: item.Properties},
-				append([]analytics.TrackOption{ctxOpt, at, id}, s.specOptions(item.EventName)...)...)
-			s.warnUnknownEvent(r.Context(), req.Source, item.EventName)
-		case "identify":
-			dispatchErr = c.Identify(r.Context(), item.UserID, item.Traits, ctxOpt, at, id)
-		case "group":
-			dispatchErr = c.Group(r.Context(), item.GroupID, item.Traits, ctxOpt, at, id)
-		case "page":
-			dispatchErr = c.Page(r.Context(), item.Name, item.Properties, ctxOpt, at, id)
-		case "alias":
-			dispatchErr = c.Alias(r.Context(), item.UserID, item.PreviousID, ctxOpt, at, id)
-		default:
-			jsonError(w, fmt.Sprintf("events[%d]: unknown type %q", i, item.Type), http.StatusBadRequest)
-			return
+		err := s.relayBatchItem(r.Context(), c, &req, item)
+		if err == nil || errors.Is(err, hooks.ErrDropped) {
+			continue
 		}
-
-		if dispatchErr != nil {
-			// Dropped items are skipped; other errors abort the batch.
-			if errors.Is(dispatchErr, hooks.ErrDropped) {
-				continue
-			}
-			jsonError(w, fmt.Sprintf("events[%d]: %s", i, dispatchErr), http.StatusBadRequest)
-			return
-		}
+		rejected = append(rejected, BatchRejection{Index: i, Error: err.Error()})
 	}
-
+	if len(rejected) == 0 {
+		w.WriteHeader(http.StatusAccepted)
+		return
+	}
+	slog.WarnContext(r.Context(), "relay rejected events of a batch",
+		"source", req.Source, "rejected", len(rejected), "events", len(req.Events),
+		"first_error", rejected[0].Error)
+	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusAccepted)
+	json.NewEncoder(w).Encode(BatchResponse{Rejected: rejected}) //nolint:errcheck // response write errors are not actionable from a handler
+}
+
+// relayBatchItem sends one event of a batch, whose type is a known one.
+func (s *Server) relayBatchItem(ctx context.Context, c *analytics.Client, req *BatchRequest, item BatchItem) error {
+	ec := mergeEventContext(req.Context, item.Context)
+	ctxOpt := analytics.WithContextOverride(analytics.AnalyticsContext{
+		UserID:      ec.UserID,
+		AnonymousID: ec.AnonymousID,
+		Attributes:  ec.Attributes,
+	})
+	at := analytics.WithTimestamp(item.Timestamp)
+	id := analytics.WithMessageID(item.MessageID)
+
+	switch item.Type {
+	case "track":
+		if item.EventName == "" {
+			return errors.New("event_name is required")
+		}
+		err := c.Track(ctx, analytics.Event{Name: item.EventName, Properties: item.Properties},
+			append([]analytics.TrackOption{ctxOpt, at, id}, s.specOptions(item.EventName)...)...)
+		s.warnUnknownEvent(ctx, req.Source, item.EventName)
+		return err
+	case "identify":
+		return c.Identify(ctx, item.UserID, item.Traits, ctxOpt, at, id)
+	case "group":
+		return c.Group(ctx, item.GroupID, item.Traits, ctxOpt, at, id)
+	case "page":
+		if item.Name == "" {
+			return errors.New("name is required")
+		}
+		return c.Page(ctx, item.Name, item.Properties, ctxOpt, at, id)
+	default: // alias
+		return c.Alias(ctx, item.UserID, item.PreviousID, ctxOpt, at, id)
+	}
 }
 
 func (s *Server) handleFlush(w http.ResponseWriter, r *http.Request) {

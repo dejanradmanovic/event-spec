@@ -242,13 +242,13 @@ event_spec.shutdown()
 
 The API is synchronous, so it can be called from any framework without an event loop.
 
-- **Queued providers** return without waiting for the network. The Amplitude provider buffers events and sends them in batches from a background thread, in the order the calls were made. A call costs the hooks plus an enqueue.
-- **The event-spec server provider** sends each call as one request and returns once the server has accepted it. In asyncio code, run it off the event loop:
+- **Queued providers**, such as Amplitude and the event-spec server provider, return without waiting for the network. They buffer events and send them in batches from a background thread, in the order the calls were made. A call costs the hooks plus an enqueue.
+- **`flush` and `shutdown`** wait for the network. In asyncio code, run them off the event loop:
 
   ```python
   import asyncio
 
-  await asyncio.to_thread(client.track, Event("Checkout Started"))
+  await asyncio.to_thread(client.flush)
   ```
 
 ## Flush and shutdown

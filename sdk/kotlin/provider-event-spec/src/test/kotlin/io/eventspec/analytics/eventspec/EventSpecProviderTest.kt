@@ -62,17 +62,17 @@ class EventSpecProviderTest {
   // ── request payload shape ─────────────────────────────────────────────────
 
   @Test
-  fun `TrackRequest serializes all required fields`() {
+  fun `TrackItem serializes all required fields`() {
     val req =
-        TrackRequest(
-            source = "web",
+        TrackItem(
+            type = "track",
             eventName = "Product Viewed",
             properties = JsonObject(mapOf("sku" to JsonPrimitive("123"))),
             context = ContextPayload(userId = "u1", anonymousId = "a1"),
             timestamp = Instant.ofEpochMilli(1000).toString(),
         )
     // Verify fields are accessible (data class contract).
-    assertEquals("web", req.source)
+    assertEquals("track", req.type)
     assertEquals("Product Viewed", req.eventName)
     assertEquals("u1", req.context.userId)
     assertEquals("a1", req.context.anonymousId)
@@ -85,10 +85,10 @@ class EventSpecProviderTest {
   }
 
   @Test
-  fun `AliasRequest serializes previousId`() {
+  fun `AliasItem serializes previousId`() {
     val req =
-        AliasRequest(
-            source = "web",
+        AliasItem(
+            type = "alias",
             userId = "new",
             previousId = "old",
             timestamp = Instant.now().toString(),

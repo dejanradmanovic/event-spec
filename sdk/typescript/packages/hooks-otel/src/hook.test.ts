@@ -264,6 +264,7 @@ describe('OtelHook', () => {
       baseURL: 'https://events.example.com',
       apiKey: 'key',
       source: 'test',
+      batchSize: 1, // sent during the call, not in a later batch
       retryConfig: { maxRetries: 0 },
       fetch: traceContextFetch(globalFetch),
     });

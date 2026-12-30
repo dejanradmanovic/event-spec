@@ -15,6 +15,19 @@ version heading in a separate pull request just before the release is dispatched
 
 - **An event that's sent again can be told from a new one.** The event-spec server provider of every SDK now sends each call's message ID, as `message_id`, which stays the same when a request is retried. The server passes it on, so destinations that know message IDs, such as Amplitude, Mixpanel, PostHog and Segment, count an event once if its first request arrived but the answer got lost. Before, each try got a new ID. Update the server and the SDKs, in any order: `message_id` is optional, and a server that doesn't know it ignores it.
 - **`analytics.WithMessageID`** sets the message ID of a call in the Go SDK, for a program that relays events.
+- **The answer to `POST /v1/batch` names the events that were rejected**, by their place in the batch and with the reason, and the server logs a warning.
+
+### Changed
+
+- **Breaking: the event-spec server provider of every SDK sends events in batches.** It made one request per call, and now queues calls and sends up to 100 of them in one request, every 10 seconds or when a batch is full. The batching and queue settings, which it ignored before, now apply. Two things to check when you update:
+  - Call `shutdown` before your program ends, and `flush` before a serverless function returns, or the events still in the queue are lost.
+  - A call no longer reports that its event couldn't be delivered. `flush` and `shutdown` report failures of what they send. Kotlin and Swift report them from the call that fills a batch, too.
+- **One bad event in a `POST /v1/batch` no longer stops the ones after it.** The server sends every event it can and answers 202. A batch with an unknown event type is refused before any of it is sent. A `track` event without `event_name`, and a `page` event without `name`, are rejected, as they are outside a batch. Update the server before the SDKs: an older one stops at the first bad event, and the SDKs then send the batch again in halves.
+- **The TypeScript and Kotlin event-spec server providers retry only what can succeed later**: network errors and the statuses 429, 500, 502, 503 and 504, as the other SDKs do. They retried every error, such as a wrong key.
+
+### Fixed
+
+- **In TypeScript and Kotlin, `flush` and `shutdown` wait for a batch that is already being sent.** They returned before it arrived, and in Kotlin a shutdown could cut it off. This is for every provider with a queue.
 
 ## [0.22.0] - 2026-12-29
 

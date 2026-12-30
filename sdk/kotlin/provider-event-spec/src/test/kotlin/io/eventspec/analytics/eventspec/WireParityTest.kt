@@ -96,11 +96,17 @@ class WireParityTest {
                   as Map<String, Any>,
       )
 
-  private fun lastBody(): JsonObject = Json.parseToJsonElement(requests.last().body).jsonObject
+  // lastBody is the body of the last batch, after sending what is queued.
+  private suspend fun lastBody(): JsonObject {
+    provider.flush()
+    return Json.parseToJsonElement(requests.last { it.path == "/v1/batch" }.body).jsonObject
+  }
 
-  private fun assertMatchesGo(case: String) {
+  private suspend fun lastEvent(): JsonObject = lastBody()["events"]!!.jsonArray.single().jsonObject
+
+  private suspend fun assertMatchesGo(case: String) {
     val want = golden[case] ?: fail("no '$case' body in wire_bodies.json")
-    val got = lastBody()
+    val got = if (case == "flush") Json.parseToJsonElement(requests.last().body) else lastBody()
     assertEquals(normalize(want), normalize(got), "$case body differs from the Go provider's")
   }
 
@@ -111,7 +117,6 @@ class WireParityTest {
     provider.track(
         TrackMessage("m1", time, "Button Clicked", allTypes(), "user-42", "anon-99", context()),
     )
-    assertEquals("/v1/track", requests.last().path)
     assertMatchesGo("track")
   }
 
@@ -124,28 +129,24 @@ class WireParityTest {
   @Test
   fun `identify body matches Go`() = runTest {
     provider.identify(IdentifyMessage("m3", time, "user-1", "anon-1", allTypes(), context()))
-    assertEquals("/v1/identify", requests.last().path)
     assertMatchesGo("identify")
   }
 
   @Test
   fun `group body matches Go`() = runTest {
     provider.group(GroupMessage("m4", time, "user-1", "anon-1", "acme-corp", allTypes(), context()))
-    assertEquals("/v1/group", requests.last().path)
     assertMatchesGo("group")
   }
 
   @Test
   fun `page body matches Go`() = runTest {
     provider.page(PageMessage("m5", time, "", "anon-1", "Home", allTypes(), context()))
-    assertEquals("/v1/page", requests.last().path)
     assertMatchesGo("page")
   }
 
   @Test
   fun `alias body matches Go`() = runTest {
     provider.alias(AliasMessage("m6", time, "user-new", "anon-old", context()))
-    assertEquals("/v1/alias", requests.last().path)
     assertMatchesGo("alias")
   }
 
@@ -191,7 +192,7 @@ class WireParityTest {
   @Test
   fun `track keeps every property and attribute type`() = runTest {
     provider.track(TrackMessage("m1", time, "Typed", allTypes(), "u", "", context()))
-    val body = lastBody()
+    val body = lastEvent()
     assertTyped(body["properties"]!!.jsonObject)
     assertTypedAttributes(body)
   }
@@ -199,16 +200,16 @@ class WireParityTest {
   @Test
   fun `identify group and page keep every value type`() = runTest {
     provider.identify(IdentifyMessage("m3", time, "u", "", allTypes(), context()))
-    assertTyped(lastBody()["traits"]!!.jsonObject)
-    assertTypedAttributes(lastBody())
+    assertTyped(lastEvent()["traits"]!!.jsonObject)
+    assertTypedAttributes(lastEvent())
 
     provider.group(GroupMessage("m4", time, "u", "", "g", allTypes(), context()))
-    assertTyped(lastBody()["traits"]!!.jsonObject)
-    assertTypedAttributes(lastBody())
+    assertTyped(lastEvent()["traits"]!!.jsonObject)
+    assertTypedAttributes(lastEvent())
 
     provider.page(PageMessage("m5", time, "u", "", "Home", allTypes(), context()))
-    assertTyped(lastBody()["properties"]!!.jsonObject)
-    assertTypedAttributes(lastBody())
+    assertTyped(lastEvent()["properties"]!!.jsonObject)
+    assertTypedAttributes(lastEvent())
   }
 
   @Test
@@ -220,7 +221,7 @@ class WireParityTest {
             "ints" to intArrayOf(1, 2),
         )
     provider.track(TrackMessage("m7", time, "Collections", props, "u", ""))
-    val out = lastBody()["properties"]!!.jsonObject
+    val out = lastEvent()["properties"]!!.jsonObject
     assertEquals(JsonArray(listOf(JsonPrimitive("a"), JsonPrimitive("b"))), out["set"])
     assertEquals(JsonArray(listOf(JsonPrimitive(1), JsonPrimitive("two"))), out["array"])
     assertEquals(JsonArray(listOf(JsonPrimitive(1), JsonPrimitive(2))), out["ints"])

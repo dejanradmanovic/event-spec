@@ -19,6 +19,8 @@ export class EventQueue<T> {
   private readonly overflowPolicy: OverflowPolicy;
   private readonly onFlush: FlushCallback<T>;
   private timer: ReturnType<typeof setInterval> | undefined;
+  // Batches taken from items whose onFlush hasn't settled yet.
+  private readonly sending = new Set<Promise<void>>();
 
   constructor(onFlush: FlushCallback<T>, opts: QueueOptions = {}) {
     this.onFlush = onFlush;
@@ -56,14 +58,22 @@ export class EventQueue<T> {
 
   async flush(): Promise<void> {
     if (this.items.length === 0) return;
-    const batch = this.items.splice(0, this.batchSize);
-    await this.onFlush(batch);
+    const sent = this.onFlush(this.items.splice(0, this.batchSize));
+    this.sending.add(sent);
+    try {
+      await sent;
+    } finally {
+      this.sending.delete(sent);
+    }
   }
 
+  // flushAll sends everything buffered, and waits for batches already on their way as well,
+  // so a process can end after it. It throws only for the batches it sent itself.
   async flushAll(): Promise<void> {
     while (this.items.length > 0) {
       await this.flush();
     }
+    await Promise.allSettled(this.sending);
   }
 
   async shutdown(): Promise<void> {
