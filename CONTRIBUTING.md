@@ -169,7 +169,9 @@ package under `sdk/typescript/packages` has to be registered before its first re
 of the `event-spec` organization on npmjs runs `npm login` and then, in `sdk/typescript`,
 `node scripts/register-packages.mjs`. It publishes an empty 0.0.0 and trusts the `release.yml`
 workflow, and the release has to follow within 2 days. If publishing fails halfway, rerun the
-failed job: it skips the versions that npmjs already has.
+failed job: it skips the versions that npmjs already has. If the job itself needs a fix, a rerun
+wouldn't have it: merge the fix, and dispatch **Release** with the same version and `npm-only`.
+That publishes only the npm packages, from the tag that is there.
 
 The VS Code extension is attached to the GitHub release, and the same file is then published
 to the Visual Studio Marketplace, with

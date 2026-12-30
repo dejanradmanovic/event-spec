@@ -7,6 +7,10 @@ on:
         description: 'Version without leading v (e.g. 1.2.3)'
         required: true
         type: string
+      npm-only:
+        description: 'Only publish the npm packages of a version that is already released, after that job failed'
+        type: boolean
+        default: false
 
 # A job that tags, writes to the release or publishes a package asks for that itself. The
 # others run code from the repository and its dependencies with a token that only reads.
@@ -46,6 +50,7 @@ jobs:
           fi
 
       - name: Tag does not exist yet
+        if: ${{ !inputs.npm-only }}
         env:
           VERSION: ${{ inputs.version }}
         # --exit-code returns 2 when no ref matches; 0 means the tag exists, and anything
@@ -61,6 +66,13 @@ jobs:
               *) echo "::error::could not list tags on origin (git ls-remote exit $status)"; exit 1 ;;
             esac
           done
+
+      # A tag means that every check passed for that version. The packages are built from it.
+      - name: Tag exists, to publish its npm packages
+        if: ${{ inputs.npm-only }}
+        env:
+          VERSION: ${{ inputs.version }}
+        run: git ls-remote --exit-code --tags origin "refs/tags/v$VERSION"
 
       # GitHub rejects the tag push when the released commit's workflow files differ from
       # main's: the job's token has no `workflows` permission. Re-running an old run hits
@@ -476,6 +488,8 @@ jobs:
   tag:
     name: Tag — push v{version} (Go modules, Swift package)
     needs: gate
+    # Without it, every job that needs it is skipped too, except the one for npm.
+    if: ${{ !inputs.npm-only }}
     runs-on: ubuntu-latest
     permissions:
       contents: write # pushes the tags
@@ -676,7 +690,7 @@ jobs:
       - name: Set version
         env:
           VERSION: ${{ inputs.version }}
-        run: npm version "$VERSION" --no-git-tag-version
+        run: npm version "$VERSION" --no-git-tag-version --allow-same-version
 
       - name: Package
         env:
@@ -1006,6 +1020,7 @@ jobs:
   release-ts:
     name: TypeScript — build, publish all packages
     needs: [gate, tag]
+    if: ${{ !cancelled() && needs.gate.result == 'success' && (inputs.npm-only || needs.tag.result == 'success') }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -1014,6 +1029,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
+          ref: ${{ inputs.npm-only && format('refs/tags/v{0}', inputs.version) || github.sha }}
           persist-credentials: false
 
       - uses: pnpm/action-setup@v6.1.1
@@ -1039,7 +1055,7 @@ jobs:
         working-directory: sdk/typescript
         env:
           VERSION: ${{ inputs.version }}
-        run: pnpm -r exec npm version "$VERSION" --no-git-tag-version
+        run: pnpm -r exec npm version "$VERSION" --no-git-tag-version --allow-same-version
 
       - name: Publish all packages
         working-directory: sdk/typescript
