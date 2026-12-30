@@ -20,7 +20,13 @@ var indexTmpl string
 //go:embed templates/catalog.ts.tmpl
 var catalogTmpl string
 
+//go:embed templates/call.ts.tmpl
+var callTmpl string
+
+var samples = codegen.SampleLiterals{String: codegen.JSString, True: "true", Object: "{}", Array: "[]"}
+
 var funcMap = template.FuncMap{
+	"sample":     samples.SampleLiteral,
 	"joinQuoted": codegen.JoinQuoted,
 	"stringList": codegen.JSStringList,
 	"js":         codegen.JSString,
@@ -62,6 +68,11 @@ func init() {
 
 // Engine generates TypeScript source files from TemplateData.
 type Engine struct{}
+
+// ExampleCall implements [codegen.Caller].
+func (e *Engine) ExampleCall(ev codegen.EventTemplateData) (string, error) {
+	return codegen.RenderCall(callTmpl, funcMap, ev)
+}
 
 // Generate writes one .ts file per event plus index.ts into outDir.
 func (e *Engine) Generate(td codegen.TemplateData, outDir string) error {

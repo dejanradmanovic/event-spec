@@ -3,6 +3,7 @@ package golang
 import (
 	_ "embed"
 	"fmt"
+	"go/format"
 	"path/filepath"
 	"strconv"
 	"text/template"
@@ -16,7 +17,13 @@ var eventTmpl string
 //go:embed templates/eventspec.go.tmpl
 var eventSpecTmpl string
 
+//go:embed templates/call.go.tmpl
+var callTmpl string
+
+var samples = codegen.SampleLiterals{String: strconv.Quote, True: "true", Object: "map[string]any{}", Array: "[]any{}"}
+
 var funcMap = template.FuncMap{
+	"sample":     samples.SampleLiteral,
 	"valueName":  func(value string) string { return codegen.ToPascalCase(codegen.ValueName(value)) },
 	"comment":    codegen.CommentText,
 	"stringList": codegen.StringList,
@@ -37,6 +44,16 @@ func init() {
 
 // Engine generates Go source files from TemplateData.
 type Engine struct{}
+
+// ExampleCall implements [codegen.Caller].
+func (e *Engine) ExampleCall(ev codegen.EventTemplateData) (string, error) {
+	call, err := codegen.RenderCall(callTmpl, funcMap, ev)
+	if err != nil {
+		return "", err
+	}
+	formatted, err := format.Source([]byte(call))
+	return string(formatted), err
+}
 
 // Generate writes one .go file per event plus eventspec.go into outDir.
 func (e *Engine) Generate(td codegen.TemplateData, outDir string) error {

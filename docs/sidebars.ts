@@ -120,6 +120,7 @@ const sidebars: SidebarsConfig = {
         'cli/publish',
         'cli/admin',
         'cli/lsp',
+        'cli/mcp',
       ],
     },
   ],

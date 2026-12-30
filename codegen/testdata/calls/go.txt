@@ -1,0 +1,53 @@
+// es is analytics.New(client), of the generated package.
+err := es.ProductViewed(ctx, analytics.ProductViewedProperties{
+	Category:  analytics.ProductViewedCategoryClothing,
+	ProductId: "text",
+	// Optional: Currency *string
+})
+
+// es is analytics.New(client), of the generated package.
+err := es.SessionStarted(ctx)
+
+// es is analytics.New(client), of the generated package.
+err := es.SearchUsed(ctx, analytics.SearchUsedProperties{
+	// Optional: Query *string
+})
+
+// es is analytics.New(client), of the generated package.
+err := es.EverythingSent(ctx, analytics.EverythingSentProperties{
+	AArray:   []any{},
+	ABoolean: true,
+	AInteger: 1,
+	ANumber:  1.0,
+	AObject:  map[string]any{},
+	AString:  "text",
+	Default:  analytics.EverythingSentDefaultIn,
+	Discount: -3.0,
+	Quantity: 10,
+	Rating:   2.5,
+	// Optional: BArray *[]any
+	// Optional: BBoolean *bool
+	// Optional: BInteger *int64
+	// Optional: BNumber *float64
+	// Optional: BObject *map[string]any
+	// Optional: BString *string
+})
+
+// es is analytics.New(client), of the generated package.
+err := es.UserIdentified(ctx, userID, analytics.UserIdentifiedProperties{
+	Plan: analytics.UserIdentifiedPlanFree,
+	// Optional: Email *string
+})
+
+// es is analytics.New(client), of the generated package.
+err := es.AccountGrouped(ctx, groupID, analytics.AccountGroupedProperties{
+	Seats: 1,
+})
+
+// es is analytics.New(client), of the generated package.
+err := es.PageViewed(ctx, pageName, analytics.PageViewedProperties{
+	Path: "text",
+})
+
+// es is analytics.New(client), of the generated package.
+err := es.UserAliased(ctx, userID, previousID)

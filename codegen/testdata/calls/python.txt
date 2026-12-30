@@ -1,0 +1,71 @@
+# events is EventSpec(client), of the generated package.
+events.product_viewed(
+    {
+        "category": "clothing",
+        "product_id": "text",
+        # Optional: "currency": str
+    },
+)
+
+# events is EventSpec(client), of the generated package.
+events.session_started()
+
+# events is EventSpec(client), of the generated package.
+events.search_used(
+    {
+        # Optional: "query": str
+    },
+)
+
+# events is EventSpec(client), of the generated package.
+events.everything_sent(
+    {
+        "a_array": [],
+        "a_boolean": True,
+        "a_integer": 1,
+        "a_number": 1.0,
+        "a_object": {},
+        "a_string": "text",
+        "default": "in",
+        "discount": -3.0,
+        "quantity": 10,
+        "rating": 2.5,
+        # Optional: "b_array": list[object]
+        # Optional: "b_boolean": bool
+        # Optional: "b_integer": int
+        # Optional: "b_number": float
+        # Optional: "b_object": dict[str, object]
+        # Optional: "b_string": str
+    },
+)
+
+# events is EventSpec(client), of the generated package.
+events.user_identified(
+    user_id,
+    {
+        "plan": "free",
+        # Optional: "email": str
+    },
+)
+
+# events is EventSpec(client), of the generated package.
+events.account_grouped(
+    group_id,
+    {
+        "seats": 1,
+    },
+)
+
+# events is EventSpec(client), of the generated package.
+events.page_viewed(
+    page_name,
+    {
+        "path": "text",
+    },
+)
+
+# events is EventSpec(client), of the generated package.
+events.user_aliased(
+    user_id,
+    previous_id,
+)
